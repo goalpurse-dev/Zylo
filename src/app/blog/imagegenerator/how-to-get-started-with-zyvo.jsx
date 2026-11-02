@@ -24,7 +24,7 @@ const related = [
 ];
 
 const STEPS = [
-  { n: "1", title: "Create your account", desc: "Sign up with your email. No payment is needed: a free account gets 5 image generations. Video tools need a paid plan." },
+  { n: "1", title: "Create your account", desc: "Sign up with your email. No payment is needed: a free account gets 5 image generations and one free 10-second video preview. Full videos need a paid plan." },
   { n: "2", title: "Pick a tool that matches your idea", desc: "Zyvo is organized around specific formats — AI Fruit Story, 2AM Worlds, Clay Rescue, Micro Camera Animal, Face ASMR, the general image generator, and more. Pick the one that fits what you want to make." },
   { n: "3", title: "Describe your idea in plain language", desc: "No prompt-engineering knowledge required — describe the premise, world, or scene, and the tool handles the format-specific structure." },
   { n: "4", title: "Review and generate", desc: "Preview your setup, then generate. Progress shows in your workspace while the content is created." },
@@ -42,7 +42,7 @@ const FAQS = [
   },
   {
     q: "Can I try Zyvo without paying?",
-    a: "Yes. A free account gets 5 image generations in the AI image generator. Video tools like AI Fruit Story need a paid plan. See the pricing guide for how credits work.",
+    a: "Yes. A free account gets 5 image generations and one free 10-second video preview in the AI image generator. Full videos need a paid plan. See the pricing guide for how credits work.",
   },
   {
     q: "How do I publish what I generate?",

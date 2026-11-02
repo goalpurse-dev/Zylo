@@ -4,7 +4,7 @@
 
 Facts that are safe to repeat:
 
-- New accounts get 5 free image generations. Video tools need a paid plan.
+- New accounts get 5 free image generations and one free 10-second video preview. Full videos need a paid plan.
 - Plans are Starter, Pro and Generative, billed monthly or yearly in EUR, with a monthly credit allowance. Current prices are on the pricing page.
 - Long Form makes one video from a niche and an idea: researched script, voiceover, about 150 drawn scenes, three thumbnails and the YouTube title and description. The user can edit any scene before downloading.
 - Short-form templates each make one kind of 9:16 video from a short prompt.

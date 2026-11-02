@@ -72,7 +72,7 @@ const FAQS = [
   },
   {
     q: "Is Zyvo free to use?",
-    a: "Zyvo is free to start with 5 image generations in the AI image generator. Video tools like AI Fruit Story need a paid plan, which comes with monthly credits.",
+    a: "Zyvo is free to start with 5 image generations and one free 10-second video preview in the AI image generator. Full videos need a paid plan, which comes with monthly credits.",
   },
   {
     q: "Do I need any design or editing skills?",

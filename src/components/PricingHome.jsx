@@ -208,7 +208,7 @@ export default function Pricing() {
             to="/signup"
           >
             5 free AI images every 30 days and a look around every tool.
-            Making videos needs a plan.
+            Making full videos needs a plan.
           </SecondaryCard>
         </div>
 

@@ -27,7 +27,7 @@ export default function Faq() {
 
         <FaqItem
     question="How many free generations do I get?"
-    answer="Every new account gets 5 free AI images every 30 days in the image generator. Making videos needs a paid plan. No credit card required to start."
+    answer="Every new account gets 5 free AI images every 30 days in the image generator. Making full videos needs a paid plan. No credit card required to start."
 />
 
         <FaqItem
@@ -57,7 +57,7 @@ export default function Faq() {
 
         <FaqItem
     question="What's the difference between the free plan and paid plans?"
-    answer="The free plan gives you 5 AI images every 30 days and a look around every tool. Paid plans add monthly credits for every Zyvo tool and template, including videos and Long Form, plus higher quality tiers on Pro and Generative."
+    answer="The free plan gives you 5 AI images every 30 days, one free 10-second video preview and a look around every tool. Paid plans add monthly credits for every Zyvo tool and template, including videos and Long Form, plus higher quality tiers on Pro and Generative."
 />
 
 

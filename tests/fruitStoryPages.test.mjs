@@ -136,14 +136,14 @@ test("example videos are files we host: shown and in the schema once a slot has 
   for (const tag of page.match(/<video\b[^>]*>/g)) assert.match(tag, /preload="none"/);
 });
 
-test("free wording: free to start with 5 image generations, video tools need a paid plan", () => {
-  assert.equal(FREE_PLAN_LINE, "Start free with 5 image generations. Video tools like AI Fruit Story need a paid plan.");
+test("free wording: 5 image generations and one free 10-second preview, full videos need a paid plan", () => {
+  assert.equal(FREE_PLAN_LINE, "Start free with 5 image generations and one free 10-second video preview. Full videos need a paid plan.");
   assert.match(HOME_SEO.description, /Start free with 5 image generations\.$/);
   assert.ok(HOME_SEO.description.length <= 160);
   assert.match(read("src/pages/workspace/HomeV2.jsx"), /\{FREE_PLAN_LINE\}/);
   assert.match(read("src/app/blog/imagegenerator/is-zyvo-free.jsx"), /\{FREE_PLAN_LINE\}/);
   assert.match(IS_ZYVO_FREE_FAQ[0].a, /5 image generations/);
-  assert.match(IS_ZYVO_FREE_FAQ[0].a, /AI Fruit Story need a paid plan/);
+  assert.match(IS_ZYVO_FREE_FAQ[0].a, /[Ff]ull videos need a paid plan/);
   const faq = graphFor("/blog/is-zyvo-free").find((node) => node["@type"] === "FAQPage");
   assert.deepEqual(faq.mainEntity.map((q) => [q.name, q.acceptedAnswer.text]), IS_ZYVO_FREE_FAQ.map((f) => [f.q, f.a]));
 

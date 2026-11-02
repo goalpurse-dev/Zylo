@@ -240,7 +240,7 @@ export default function Pricing() {
             <div className="text-xs uppercase tracking-wider mb-1.5" style={{ color: "rgba(255,255,255,0.2)" }}>Free</div>
             <div className="text-3xl font-extrabold text-white">€0</div>
             <p className="mt-1 text-sm leading-relaxed" style={{ color: "rgba(255,255,255,0.35)" }}>
-              5 free AI images every 30 days and a look around every tool. Making videos needs a plan. No card needed.
+              5 free AI images every 30 days and a look around every tool. Making full videos needs a plan. No card needed.
             </p>
           </div>
           <Link

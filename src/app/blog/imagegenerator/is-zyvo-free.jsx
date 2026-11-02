@@ -85,7 +85,7 @@ export default function IsZyvoFree() {
           <section>
             <h2 className="text-[28px] font-bold text-[#110829] mb-4">The short answer</h2>
             <p className="text-[17px] leading-relaxed">
-              Zyvo is free to start. A free account costs nothing, needs no card and gives you 5 image generations in the AI image generator every 30 days. You can also open every tool and see how it works. Making videos is different: video tools like AI Fruit Story need a paid plan (Starter, Pro or Generative). Each plan adds credits to your balance every month, and every generation uses some of them.
+              Zyvo is free to start. A free account costs nothing, needs no card and gives you 5 image generations and one free 10-second video preview in the AI image generator every 30 days. You can also open every tool and see how it works. Making videos is different: full videos need a paid plan (Starter, Pro or Generative). Each plan adds credits to your balance every month, and every generation uses some of them.
             </p>
           </section>
 
@@ -104,7 +104,7 @@ export default function IsZyvoFree() {
           <section>
             <h2 className="text-[28px] font-bold text-[#110829] mb-4">Getting the most from a free account</h2>
             <p className="text-[17px] leading-relaxed">
-              Use the 5 image generations to learn how prompting works, and open the tools you are interested in to see each step before you choose a plan. The{" "}
+              Use the 5 image generations and one free 10-second video preview to learn how prompting works, and open the tools you are interested in to see each step before you choose a plan. The{" "}
               <Link to="/pricing" className="text-[#7A3BFF] hover:underline font-semibold">pricing page</Link> shows how many videos each plan makes in a month.
             </p>
           </section>

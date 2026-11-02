@@ -139,7 +139,7 @@ export default function ZyvoTemplateComparison() {
           <section className="pt-4">
             <h2 className="text-[26px] font-bold text-[#110829] mb-4">Start Free</h2>
             <p className="text-[16px] leading-relaxed mb-6">
-              Start free with 5 image generations. Video tools like AI Fruit Story need a paid plan.
+              Start free with 5 image generations and one free 10-second video preview. Full videos need a paid plan.
             </p>
             <Link
               to="/signup"

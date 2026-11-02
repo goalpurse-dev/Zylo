@@ -2,7 +2,7 @@
 // The footer (why, unsubscribe, company line) comes from _shared/emailRules.js.
 import { APP_URL } from "./emailRules.js";
 
-export const WELCOME_SUBJECT = "You’ve got 5 free image generations waiting";
+export const WELCOME_SUBJECT = "You’ve got 5 free image generations and one free 10-second video preview waiting";
 export const WELCOME_WHY = "You're getting this because you created a Zyvo account.";
 
 export function welcomeEmail(footer) {
@@ -15,7 +15,7 @@ export function welcomeEmail(footer) {
       </p>
 
       <p style="color:#d1d5db;font-size:16px;line-height:1.6;">
-        You currently have <b>5 free image generations</b> waiting for you — use them to create scroll-stopping content in seconds.
+        You currently have <b>5 free image generations and one free 10-second video preview</b> waiting for you — use them to create scroll-stopping content in seconds.
       </p>
 
       <p style="color:#d1d5db;font-size:16px;line-height:1.6;">

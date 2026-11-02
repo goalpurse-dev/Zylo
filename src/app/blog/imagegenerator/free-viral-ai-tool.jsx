@@ -91,7 +91,7 @@ export default function FreeViralAITool() {
           <p className="text-[17px] text-[#4A4A55] leading-relaxed">
             This guide breaks down exactly how it works, what the creators currently
             going viral are doing differently, and how to replicate their results
-            starting today. You can start free with 5 image generations; video tools need a paid plan.
+            starting today. You can start free with 5 image generations and one free 10-second video preview; full videos need a paid plan.
           </p>
         </section>
 
@@ -219,7 +219,7 @@ export default function FreeViralAITool() {
             </p>
             <div className="space-y-3">
               {[
-                "Free to start with 5 image generations, no credit card",
+                "Free to start with 5 image generations and one free 10-second video preview, no credit card",
                 "AI image generator + video generator in one workspace",
                 "Reference image support for consistent characters",
                 "Multiple viral-optimized visual styles built in",

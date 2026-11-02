@@ -130,7 +130,7 @@ export default function WhatIsAIFruitStory() {
             <p className="text-[17px] leading-relaxed mb-6">
               Start from one of the ready ideas in the tool, open one of the{" "}
               <Link to="/blog/best-ai-fruit-story-ideas" className="text-[#7A3BFF] hover:underline font-semibold">AI fruit story prompts</Link>, or write your own with the{" "}
-              <Link to="/blog/ai-fruit-story-prompt-formula" className="text-[#7A3BFF] hover:underline font-semibold">6-part prompt formula</Link>. Making videos needs a paid plan; the{" "}
+              <Link to="/blog/ai-fruit-story-prompt-formula" className="text-[#7A3BFF] hover:underline font-semibold">6-part prompt formula</Link>. Making full videos needs a paid plan; the{" "}
               <Link to="/blog/ai-fruit-story-pricing" className="text-[#7A3BFF] hover:underline font-semibold">pricing guide</Link> explains what the credits are spent on.
             </p>
             <Link

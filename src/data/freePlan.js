@@ -1,24 +1,24 @@
 // What a free Zyvo account gets, said the same way everywhere: Home, the
 // "Is Zyvo free" post and its JSON-LD. It matches the Free block on /pricing
-// (5 AI images every 30 days; making videos needs a plan).
+// (5 AI images every 30 days and one free 10-second video preview; full videos need a plan).
 //
 // Plain JS (no JSX, no import.meta, no JSON imports): Node build scripts
 // import this file too.
 //
-// Rule: no page may suggest a video template (AI Fruit Story and the others)
-// is free. Only the image generator has free generations.
+// Rule: no page may suggest a full video is free. What is free: the image
+// generator's allowance and one 10-second Cutaway preview per account.
 
-export const FREE_PLAN_LINE = "Start free with 5 image generations. Video tools like AI Fruit Story need a paid plan.";
+export const FREE_PLAN_LINE = "Start free with 5 image generations and one free 10-second video preview. Full videos need a paid plan.";
 
 // FAQ on /blog/is-zyvo-free (the post and its JSON-LD).
 export const IS_ZYVO_FREE_FAQ = [
   {
     q: "Is Zyvo actually free?",
-    a: "Zyvo is free to start. A free account gets 5 image generations in the AI image generator every 30 days, with no card needed. Video tools like AI Fruit Story need a paid plan.",
+    a: "Zyvo is free to start. A free account gets 5 image generations and one free 10-second video preview in the AI image generator every 30 days, with no card needed. Full videos need a paid plan.",
   },
   {
     q: "What can I do without paying?",
-    a: "Generate 5 images every 30 days in the AI image generator and look around every tool to see how it works. Making videos needs a paid plan.",
+    a: "Generate 5 images every 30 days in the AI image generator and look around every tool to see how it works. Making full videos needs a paid plan.",
   },
   {
     q: "How does the credit system work?",

@@ -288,7 +288,7 @@ export function structuredDataFor(pathname, givenMetadata, canonical) {
       "@type": "FAQPage",
       mainEntity: [
         ["What is Zyvo?", "Zyvo is an AI content creation platform for short-form video and image generation — a single workspace covering image generation, viral video templates, scripting, and publishing."],
-        ["Is Zyvo free to use?", "Zyvo is free to start with 5 image generations in the AI image generator. Video tools like AI Fruit Story need a paid plan, which comes with monthly credits."],
+        ["Is Zyvo free to use?", "Zyvo is free to start with 5 image generations and one free 10-second video preview in the AI image generator. Full videos need a paid plan, which comes with monthly credits."],
         ["Do I need any design or editing skills?", "No — every tool is built around describing what you want in plain language. No timeline editing, animation, or design software is required."],
         ["What platforms is Zyvo's content built for?", "Every tool outputs vertical, short-form-ready content built for TikTok, Instagram Reels, and YouTube Shorts."],
       ].map(([name, text]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } })),
@@ -305,7 +305,7 @@ export function structuredDataFor(pathname, givenMetadata, canonical) {
       mainEntity: [
         ["Do I need any design or video editing experience?", "No. Every Zyvo tool is built around describing what you want in plain language — no timeline editing, animation, or design software is required."],
         ["Which tool should I try first?", "Start with the general AI image generator to get a feel for prompting, or pick whichever format-specific tool matches content you already enjoy watching."],
-        ["Can I try Zyvo without paying?", "Yes. A free account gets 5 image generations in the AI image generator. Video tools like AI Fruit Story need a paid plan."],
+        ["Can I try Zyvo without paying?", "Yes. A free account gets 5 image generations and one free 10-second video preview in the AI image generator. Full videos need a paid plan."],
         ["How do I publish what I generate?", "Zyvo's workspace includes a publishing tool for scheduling and posting directly to TikTok, Instagram, and YouTube."],
       ].map(([name, text]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } })),
     });

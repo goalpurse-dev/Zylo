@@ -320,7 +320,7 @@ export default function AIProductPhotoGenerator() {
                 {
                   n: "01",
                   title: "Sign up free — no card required",
-                  body: "Create a Zyvo account in 30 seconds. You start with 5 free image generations, renewed every 30 days.",
+                  body: "Create a Zyvo account in 30 seconds. You start with 5 free image generations and one free 10-second video preview, renewed every 30 days.",
                 },
                 {
                   n: "02",
@@ -394,7 +394,7 @@ export default function AIProductPhotoGenerator() {
               <div className="bg-gradient-to-br from-[#0E0C15] via-[#1a0d38] to-[#0E0C15] px-8 py-10 text-center">
                 <p className="text-[12px] font-bold uppercase tracking-widest text-[#9B6FFF] mb-3">Start for free</p>
                 <h3 className="text-white text-2xl font-extrabold mb-3">Generate your first product photo in 10 seconds</h3>
-                <p className="text-white/50 text-[14px] mb-7 max-w-sm mx-auto">5 free image generations. No credit card. No photoshoot. Just results.</p>
+                <p className="text-white/50 text-[14px] mb-7 max-w-sm mx-auto">5 free image generations and one free 10-second video preview. No credit card. No photoshoot. Just results.</p>
                 <Link
                   to="/image-generator"
                   className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-white font-bold text-[15px] transition hover:opacity-90 active:scale-[0.98]"

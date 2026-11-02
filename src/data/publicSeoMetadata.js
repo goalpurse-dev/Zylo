@@ -321,7 +321,7 @@ export const PUBLIC_SEO_METADATA = {
   "/blog/is-zyvo-free": {
     ...blog(
       "Is Zyvo Free? Pricing, Plans, and Credits Explained",
-      "Zyvo is free to start with 5 image generations. Video tools like AI Fruit Story need a paid plan. What a plan adds and what decides the cost in credits.",
+      "Zyvo is free to start with 5 image generations and one free 10-second video preview. Full videos need a paid plan. What a plan adds and what decides the cost in credits.",
     ),
     image: `${SITE_URL}/blog-assets/is-zyvo-free-hero.png`,
   },

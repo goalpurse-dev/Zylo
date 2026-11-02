@@ -226,7 +226,7 @@ const ALL_BLOG_ARTICLES = [
   {
     "title": "Is Zyvo Free? Pricing, Plans, and Credits Explained",
     "slug": "/blog/is-zyvo-free",
-    "description": "Free to start with 5 image generations. Video tools like AI Fruit Story need a paid plan.",
+    "description": "Free to start with 5 image generations and one free 10-second video preview. Full videos need a paid plan.",
     "image": "/blog-assets/is-zyvo-free-hero.png",
     "category": "Tutorials",
     "tags": ["zyvo", "pricing", "free", "credits", "tutorials"],

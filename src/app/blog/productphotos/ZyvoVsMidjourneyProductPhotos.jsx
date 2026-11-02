@@ -373,7 +373,7 @@ export default function ZyvoVsMidjourneyProductPhotos() {
                 </thead>
                 <tbody>
                   {[
-                    ["Free tier", "✓ 5 image generations, no card", "✗ No free tier"],
+                    ["Free tier", "✓ 5 image generations and one free 10-second video preview, no card", "✗ No free tier"],
                     ["Entry paid plan", "€18/month — 750 credits", "$10/month — 200 images"],
                     ["Background removal", "Included in all plans", "Not available"],
                     ["Ecommerce presets", "Included", "Not available"],
@@ -390,7 +390,7 @@ export default function ZyvoVsMidjourneyProductPhotos() {
               </table>
             </div>
             <p className="text-[14px] text-[#4A4A55] leading-relaxed mb-12">
-              Zyvo is free to start: 5 image generations every 30 days with no credit card.
+              Zyvo is free to start: 5 image generations and one free 10-second video preview every 30 days with no credit card.
               Midjourney has no free tier in 2026 and requires a paid subscription from day one.
             </p>
 
@@ -524,7 +524,7 @@ export default function ZyvoVsMidjourneyProductPhotos() {
               <div className="bg-gradient-to-br from-[#0E0C15] via-[#1a0d38] to-[#0E0C15] px-8 py-10 text-center">
                 <p className="text-[12px] font-bold uppercase tracking-widest text-[#9B6FFF] mb-3">Try for free</p>
                 <h3 className="text-white text-2xl font-extrabold mb-3">See why Zyvo beats Midjourney for product photos</h3>
-                <p className="text-white/50 text-[14px] mb-7 max-w-sm mx-auto">5 free image generations. Background removal included. No Discord required.</p>
+                <p className="text-white/50 text-[14px] mb-7 max-w-sm mx-auto">5 free image generations and one free 10-second video preview. Background removal included. No Discord required.</p>
                 <Link
                   to="/image-generator"
                   className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl text-white font-bold text-[15px] transition hover:opacity-90 active:scale-[0.98]"
