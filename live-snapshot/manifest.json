@@ -1,0 +1,1812 @@
+[
+ {
+  "slug": "job-worker",
+  "version": 517,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-02T14:40:55.067Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b794dee4-837e-41b9-921a-57cd03b06f54_517/source/supabase/functions/job-worker/index.ts",
+  "files": 10,
+  "error": null
+ },
+ {
+  "slug": "prompt-enhancer",
+  "version": 189,
+  "status": "ACTIVE",
+  "updated_at": "2025-09-09T17:44:53.379Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_298848a6-fb63-491a-9aed-da9598172404_1/source/supabase/functions/prompt-enhancer/index.ts",
+  "files": 0,
+  "error": "Command failed: npx -y supabase@2.80.0 functions download prompt-enhancer --project-ref ilpiwoxubnevmxxikyvx --use-api"
+ },
+ {
+  "slug": "runware-image",
+  "version": 314,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T19:18:52.695Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_c26e72a4-224f-431a-b070-d7007ea4bc3b_283/source/supabase/functions/runware-image/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "runware-product",
+  "version": 185,
+  "status": "ACTIVE",
+  "updated_at": "2025-10-21T17:46:37.320Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_e444499c-d2cc-4906-a5ea-8d79cbf1aefd_3/source/supabase/functions/runware-product/index.ts",
+  "files": 0,
+  "error": "Command failed: npx -y supabase@2.80.0 functions download runware-product --project-ref ilpiwoxubnevmxxikyvx --use-api"
+ },
+ {
+  "slug": "runware-product-photo",
+  "version": 226,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-05T10:24:56.963Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_c4c000f1-5bf6-4dde-9acc-bb7a8bc65b18_108/source/supabase/functions/runware-product-photo/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "stripe-webhook",
+  "version": 227,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-02T20:50:48.258Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_466815b5-0f32-4dac-a33b-e9e9722b464e_227/source/supabase/functions/stripe-webhook/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "create-checkout-session",
+  "version": 209,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-04T15:12:21.542Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_0b7d9476-cdb0-470f-91d5-6603068ee2e9_174/source/supabase/functions/create-checkout-session/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "create-portal-session",
+  "version": 229,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-04T15:12:34.540Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_853c1f6e-a27a-4b3c-b440-36d752bd280e_194/source/supabase/functions/create-portal-session/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "patch-portal-config",
+  "version": 192,
+  "status": "ACTIVE",
+  "updated_at": "2025-11-20T20:02:02.957Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_42ea2f7f-5163-441f-bead-4f6020baaab4_48/source/supabase/functions/patch-portal-config/index.ts",
+  "files": 0,
+  "error": "Command failed: npx -y supabase@2.80.0 functions download patch-portal-config --project-ref ilpiwoxubnevmxxikyvx --use-api"
+ },
+ {
+  "slug": "billing-summary",
+  "version": 182,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-04T16:53:51.066Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_68ae4ada-7664-4e87-968e-250858fa1413_147/source/supabase/functions/billing-summary/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "create-checkout-session1",
+  "version": 175,
+  "status": "ACTIVE",
+  "updated_at": "2025-11-03T19:10:43.687Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_2206ea75-dd7c-4fe8-8ba6-21c928831c1a_1/source/supabase/functions/create-checkout-session1/index.ts",
+  "files": 0,
+  "error": "Command failed: npx -y supabase@2.80.0 functions download create-checkout-session1 --project-ref ilpiwoxubnevmxxikyvx --use-api"
+ },
+ {
+  "slug": "check-tool",
+  "version": 178,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_d9bfc7be-7076-4cee-95d2-0944b09bb6a9_55/source/supabase/functions/check-tool/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "check-entity-limit",
+  "version": 178,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_fffe46b8-f6a5-4742-b354-b8c6aca1759a_55/source/supabase/functions/check-entity-limit/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "contact-email",
+  "version": 177,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:43:22.871Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_cd3f49c0-eb2e-4cad-b572-f56b5455e35d_54/source/supabase/functions/contact-email/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "submit-feedback",
+  "version": 164,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:43:22.871Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_da3bbf95-e99c-4f0a-86b0-cff056e2d0cb_41/source/supabase/functions/submit-feedback/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "runware-ad-video",
+  "version": 193,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-05T10:24:51.987Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_5f920696-3582-446b-b6e8-03f11d903543_75/source/supabase/functions/runware-ad-video/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "runware-video",
+  "version": 262,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T18:11:11.832Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_cd7832c6-f61f-401f-a209-f1a62d330c56_230/source/supabase/functions/runware-video/index.ts",
+  "files": 8,
+  "error": null
+ },
+ {
+  "slug": "t2v-stub",
+  "version": 151,
+  "status": "ACTIVE",
+  "updated_at": "2025-11-18T17:05:30.474Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_5bc3808b-85f8-407e-b39a-ac7874f9ac60_1/source/supabase/functions/t2v-stub/index.ts",
+  "files": 0,
+  "error": "Command failed: npx -y supabase@2.80.0 functions download t2v-stub --project-ref ilpiwoxubnevmxxikyvx --use-api"
+ },
+ {
+  "slug": "t2v-video",
+  "version": 151,
+  "status": "ACTIVE",
+  "updated_at": "2025-11-18T17:08:34.926Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_6600128e-4659-4f58-89ad-38c7a5ad409c_1/source/supabase/functions/t2v-video/index.ts",
+  "files": 0,
+  "error": "Command failed: npx -y supabase@2.80.0 functions download t2v-video --project-ref ilpiwoxubnevmxxikyvx --use-api"
+ },
+ {
+  "slug": "background-library",
+  "version": 141,
+  "status": "ACTIVE",
+  "updated_at": "2026-01-07T20:15:13.979Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_f3a253a5-1622-481a-a37d-d867209c720e_1/source/supabase/functions/background-library/index.ts",
+  "files": 1,
+  "error": null
+ },
+ {
+  "slug": "plan-features",
+  "version": 154,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b03139db-8750-436a-9bab-421bb2e3939b_31/source/supabase/functions/plan-features/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "check-image-eligibility",
+  "version": 143,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_4cb1066f-6d68-4a4f-bba5-8d6c0b9d1661_20/source/supabase/functions/check-image-eligibility/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "generate-image-v2",
+  "version": 139,
+  "status": "ACTIVE",
+  "updated_at": "2026-03-03T21:14:28.762Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_f139e390-b3ba-4819-83d5-4652b8c44c86_3/source/supabase/functions/generate-image-v2/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "cancel-subscription",
+  "version": 133,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_481cbe39-c1ba-4421-8333-6f1b799919d0_10/source/supabase/functions/cancel-subscription/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "resume-subscription",
+  "version": 134,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_14db4d99-3221-4974-8d1d-c63ed61dd675_11/source/supabase/functions/resume-subscription/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "video-proxy",
+  "version": 137,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-05T10:25:02.140Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_c57e3dbc-f4e0-42c5-8706-f8428a1fbc48_19/source/supabase/functions/video-proxy/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "image-to-prompt",
+  "version": 135,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:43:22.871Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_45c33557-7182-4520-addd-6afc8452f986_12/source/supabase/functions/image-to-prompt/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "analyze-viral-score",
+  "version": 132,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_2e67c590-5c05-4968-9303-0bf31d06be3f_9/source/supabase/functions/analyze-viral-score/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "lipsync",
+  "version": 131,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_cf7e32f7-1582-4c01-bde5-51c666786765_8/source/supabase/functions/lipsync/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "fruit-story-planner",
+  "version": 177,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-05T09:57:37.891Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_ed2f68f4-1961-4183-b646-325aaf4c08f8_177/source/supabase/functions/fruit-story-planner/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "face-asmr-characters",
+  "version": 133,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:43:22.871Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_f14bbaef-4c4f-4a6b-8f37-cdf0447b777e_10/source/supabase/functions/face-asmr-characters/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "queue-worker",
+  "version": 142,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-14T10:30:24.655Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_fcc851f8-859c-4f29-87e1-8aba211c1020_56/source/supabase/functions/queue-worker/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "instagram-oauth-start",
+  "version": 133,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-01T14:31:06.851Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_ca31511e-1d44-4cea-ab3d-fa5bb4e51b15_10/source/supabase/functions/instagram-oauth-start/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "instagram-oauth-callback",
+  "version": 136,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-01T14:30:37.358Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_7dd008f0-abaf-4911-8116-e5106f23a723_13/source/supabase/functions/instagram-oauth-callback/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "instagram-account-status",
+  "version": 128,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_a634a5e8-1b05-4891-af06-3cf6ce8fcab3_5/source/supabase/functions/instagram-account-status/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "instagram-disconnect",
+  "version": 128,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_bc3c4e97-47c0-47fe-8eac-a73c3932eb73_5/source/supabase/functions/instagram-disconnect/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "instagram-publish-reel",
+  "version": 130,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T09:40:05.822Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_e0791b68-55d6-4027-827a-a0bcdbf8fe6f_7/source/supabase/functions/instagram-publish-reel/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "instagram-publish-status",
+  "version": 125,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_17c1221b-b962-45e4-8043-fa7ca247b667_2/source/supabase/functions/instagram-publish-status/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "generate-caption",
+  "version": 125,
+  "status": "ACTIVE",
+  "updated_at": "2026-06-26T16:35:56.806Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_df4828be-d66c-4688-93cd-9113ea3e19ad_2/source/supabase/functions/generate-caption/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "runware-video-atlascloud",
+  "version": 126,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-05T10:24:47.247Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_c5cd2f08-0688-4f78-87f0-89421b08fabd_8/source/supabase/functions/runware-video-atlascloud/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "cooking-voice-preview",
+  "version": 131,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-16T10:28:17.550Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_50fe5aaa-0afd-466e-8699-c604620f0743_13/source/supabase/functions/cooking-voice-preview/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "cooking-script-captions",
+  "version": 131,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T17:57:02.411Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_2916cea7-0c6c-41be-abd9-d751afcc6c85_13/source/supabase/functions/cooking-script-captions/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "cooking-voice-generate",
+  "version": 130,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-16T10:27:58.072Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_a4c72ca9-bbee-4f5a-851d-159500175388_12/source/supabase/functions/cooking-voice-generate/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "fruit-story-video-prompts",
+  "version": 126,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-05T09:57:37.891Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_02a7e636-fc96-4439-ac4b-44928f085cd3_126/source/supabase/functions/fruit-story-video-prompts/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "youtube-oauth-start",
+  "version": 126,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T14:25:57.738Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_90412364-37af-4a56-94a3-20ef72568c49_6/source/supabase/functions/youtube-oauth-start/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "youtube-oauth-callback",
+  "version": 124,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T14:52:23.287Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_5ff1391a-7d3a-4840-8ac8-686e60df94c9_4/source/supabase/functions/youtube-oauth-callback/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "youtube-disconnect",
+  "version": 121,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T11:41:10.716Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_267a484a-0a7e-49c3-b15f-efd9f6012bf4_1/source/supabase/functions/youtube-disconnect/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "youtube-publish-video",
+  "version": 122,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T13:15:57.257Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_f9a51565-6282-47e5-a2a5-bf9089f7c5e5_2/source/supabase/functions/youtube-publish-video/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "youtube-publish-status",
+  "version": 122,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T13:15:58.776Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_647bfc73-0b0b-426d-abd4-fd524346ca1c_2/source/supabase/functions/youtube-publish-status/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "youtube-account-status",
+  "version": 122,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T13:15:55.547Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_7c7d4f0d-06c9-4601-8ddf-9579a759e9a0_2/source/supabase/functions/youtube-account-status/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "youtube-analytics-overview",
+  "version": 122,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T14:25:55.453Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_6f567f86-f41e-426a-8524-be487da0f044_2/source/supabase/functions/youtube-analytics-overview/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "youtube-analytics-videos",
+  "version": 122,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T14:25:56.081Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_678808ec-e3e9-4ab2-bd8c-31d65720afa0_2/source/supabase/functions/youtube-analytics-videos/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "youtube-analytics-realtime",
+  "version": 122,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T14:25:57.036Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_fb96e777-00ec-46c3-aafc-41e50c09026e_2/source/supabase/functions/youtube-analytics-realtime/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "youtube-analytics-sync",
+  "version": 122,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T14:25:54.545Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_ca066070-b39d-4cd6-a9ea-6e0027116dc6_2/source/supabase/functions/youtube-analytics-sync/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "youtube-analytics-video-detail",
+  "version": 121,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-02T15:14:03.355Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_374d911b-87cc-4c99-ba57-d303a815ce06_1/source/supabase/functions/youtube-analytics-video-detail/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "cooking-speech-transcribe",
+  "version": 121,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-05T20:00:09.215Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_f156c4b3-1059-43bb-ac6d-4cba21b602a6_1/source/supabase/functions/cooking-speech-transcribe/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "generate-footballer-identity",
+  "version": 121,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-11T12:02:26.496Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b1db77b2-b29d-489c-be2b-de1aa557288b_1/source/supabase/functions/generate-footballer-identity/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "ai-insights-job",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T18:17:11.332Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_42c762fa-54bb-4c08-993d-2e19ddfe41be_1/source/supabase/functions/ai-insights-job/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "analytics-sync",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T18:17:22.847Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_53d966d8-9524-4b51-ba58-638f54695560_1/source/supabase/functions/analytics-sync/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "get-analytics",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T20:39:39.664Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_48cfa48e-4fe6-440e-84aa-8021442571ef_1/source/supabase/functions/get-analytics/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "instagram-media-sync",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T20:40:01.779Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_63031865-9571-4aeb-9fa6-1271a50102c6_1/source/supabase/functions/instagram-media-sync/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "instagram-schedule-worker",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T20:40:20.264Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_baabbcf9-ad92-44ff-9775-a610bc014b10_1/source/supabase/functions/instagram-schedule-worker/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "tiktok-account-status",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T20:40:39.504Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_86e225e3-7c8c-4faf-8c26-36f7a9c99318_1/source/supabase/functions/tiktok-account-status/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "tiktok-disconnect",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T20:41:24.697Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_feb9992c-869b-41d9-9e87-b471f9ac646e_1/source/supabase/functions/tiktok-disconnect/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "tiktok-oauth-callback",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T20:41:43.936Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_f76125d4-b7b5-4c63-99eb-d043d2d98a4b_1/source/supabase/functions/tiktok-oauth-callback/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "tiktok-oauth-start",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T20:42:21.873Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_2948c34f-82bd-4d25-aa4d-122dc8494c22_1/source/supabase/functions/tiktok-oauth-start/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "tiktok-publish-status",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T20:42:48.173Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_18ea2c2e-b7e5-498b-baf6-8729821fc0ad_1/source/supabase/functions/tiktok-publish-status/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "tiktok-publish-video",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-21T20:43:20.562Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_09d99793-9cc7-4eb9-8625-9b74f95b79b9_1/source/supabase/functions/tiktok-publish-video/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "two-am-planner",
+  "version": 126,
+  "status": "ACTIVE",
+  "updated_at": "2026-07-30T11:20:23.409Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_ca11301c-876e-4955-be0f-a5406f485fcc_8/source/supabase/functions/two-am-planner/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "fruit-story-ideas",
+  "version": 121,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-05T09:57:37.891Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_8a40b25c-bbb4-4706-b4a5-233a627920e4_121/source/supabase/functions/fruit-story-ideas/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "cleanup-generation-references",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-05T10:25:29.702Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_5597f8bc-af93-4e62-92f7-3c6d711fc759_1/source/supabase/functions/cleanup-generation-references/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-idea",
+  "version": 121,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-31T14:27:15.636Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_15ff5d07-de8b-4d46-8e9c-afdee11ac113_4/source/supabase/functions/thirty-days-idea/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-planner",
+  "version": 122,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-31T14:27:15.636Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_6df5432b-55d8-45f6-ae92-0f7857f32a35_5/source/supabase/functions/thirty-days-planner/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-script",
+  "version": 150,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-03T19:48:37.536Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_a4615829-4f64-4e6f-89d4-dd09ca4ba2d5_33/source/supabase/functions/thirty-days-script/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-scene-qa",
+  "version": 127,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-03T18:37:39.906Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_af5e4cb2-64e9-4170-905e-2c8256a60820_10/source/supabase/functions/thirty-days-scene-qa/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-voice-generate",
+  "version": 120,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-31T14:27:15.636Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_9c8fec94-1774-4708-af20-6ed2b1e90b36_3/source/supabase/functions/thirty-days-voice-generate/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-voice-preview",
+  "version": 120,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-31T14:27:15.636Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_5691e254-7afc-46fb-b7c4-8354529826be_3/source/supabase/functions/thirty-days-voice-preview/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-series-planner",
+  "version": 138,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-31T14:27:15.636Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_7c46986f-6c6d-44e0-b1c6-508f1b7b11bd_21/source/supabase/functions/thirty-days-series-planner/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-series-episode-planner",
+  "version": 159,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-03T18:50:12.860Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b440b81e-4e96-4ba0-aba6-b25ffbcc5280_42/source/supabase/functions/thirty-days-series-episode-planner/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-reference-qa",
+  "version": 120,
+  "status": "ACTIVE",
+  "updated_at": "2026-08-31T14:27:15.636Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_516f0b5c-e3cc-480f-b9a8-9f0956f63c0f_3/source/supabase/functions/thirty-days-reference-qa/index.ts",
+  "files": 2,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-generation-advance",
+  "version": 139,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-03T18:38:38.350Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_dbf95799-410a-4202-88fe-2741f5cebc26_22/source/supabase/functions/thirty-days-generation-advance/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "thirty-days-series-episode-commit",
+  "version": 128,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-01T12:48:25.152Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_df94145b-a728-4cdd-9214-78d467df36ae_11/source/supabase/functions/thirty-days-series-episode-commit/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "generate-long-form-ideas",
+  "version": 128,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-29T19:09:55.698Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_eaff077f-027f-4f78-8c93-c7bca08ded5c_67/source/supabase/functions/generate-long-form-ideas/index.ts",
+  "files": 7,
+  "error": null
+ },
+ {
+  "slug": "generate-long-form-preview",
+  "version": 119,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-06T19:32:03.185Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_6b0d6533-aab4-4b7d-b840-a99e6f167dcf_2/source/supabase/functions/generate-long-form-preview/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "create-long-form-discovery-session",
+  "version": 118,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-06T19:21:00.124Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_cb906404-4cca-4b29-b779-623e449d861d_1/source/supabase/functions/create-long-form-discovery-session/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "update-long-form-discovery-session",
+  "version": 120,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-07T19:28:16.469Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_97dc54ee-4399-408c-95c8-2dfb9e6e1574_19/source/supabase/functions/update-long-form-discovery-session/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "create-long-form-project",
+  "version": 122,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-24T20:45:36.288Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_eedece25-e5fc-47b9-a6c3-b29955a19b89_37/source/supabase/functions/create-long-form-project/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "generate-long-form-story-plan",
+  "version": 137,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T09:14:40.214Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_50c6f6a8-2683-4fce-bb66-f993067cf1e8_105/source/supabase/functions/generate-long-form-story-plan/index.ts",
+  "files": 15,
+  "error": null
+ },
+ {
+  "slug": "update-long-form-project",
+  "version": 137,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-22T19:12:55.287Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_168ff035-9cb6-4db3-a3f0-a01e8b2cee56_51/source/supabase/functions/update-long-form-project/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "generate-long-form-research",
+  "version": 126,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-07T06:07:29.986Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_71d2aed0-cea2-4221-a52b-7d6b5367e127_9/source/supabase/functions/generate-long-form-research/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "start-long-form-research",
+  "version": 121,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-28T15:23:24.650Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_5be5f084-af04-4bc2-9d89-39a4b51a8764_52/source/supabase/functions/start-long-form-research/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "advance-long-form-research",
+  "version": 150,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-01T12:37:38.090Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_fd98af3f-06fc-4a25-a895-d7e92d34e542_115/source/supabase/functions/advance-long-form-research/index.ts",
+  "files": 10,
+  "error": null
+ },
+ {
+  "slug": "advance-long-form-script",
+  "version": 160,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T09:14:09.648Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_ea1c4c7b-24df-4c25-a670-3c601ea4f8af_128/source/supabase/functions/advance-long-form-script/index.ts",
+  "files": 13,
+  "error": null
+ },
+ {
+  "slug": "start-long-form-script",
+  "version": 115,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T09:14:15.755Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_f7961c49-595e-40bf-a4dc-30db1aaf5280_83/source/supabase/functions/start-long-form-script/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "advance-long-form-visual-plan",
+  "version": 135,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-25T16:27:05.265Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_00953e67-39f1-4e0b-8178-55a2d70eab48_50/source/supabase/functions/advance-long-form-visual-plan/index.ts",
+  "files": 9,
+  "error": null
+ },
+ {
+  "slug": "start-long-form-visual-plan",
+  "version": 105,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-21T19:04:27.720Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_9002fe3f-540c-47d3-bedc-78263a443225_19/source/supabase/functions/start-long-form-visual-plan/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "advance-long-form-visual-world",
+  "version": 159,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-25T16:27:05.265Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_0d793c2c-dac5-48a1-a731-358cd0bde53f_74/source/supabase/functions/advance-long-form-visual-world/index.ts",
+  "files": 12,
+  "error": null
+ },
+ {
+  "slug": "start-long-form-visual-world",
+  "version": 100,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-22T12:05:24.308Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b6a0272c-0a71-4b42-ae8f-22bf94dff1bd_14/source/start-long-form-visual-world/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "regenerate-long-form-reference-asset",
+  "version": 99,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-13T14:19:43.918Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_56b54c2b-023a-4e08-90ec-d9addb631c80_11/source/supabase/functions/regenerate-long-form-reference-asset/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "edit-long-form-reference-asset",
+  "version": 94,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-11T09:06:56.308Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_70fb5d13-2781-4622-876c-30ccd327ad4f_6/source/supabase/functions/edit-long-form-reference-asset/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "character-turnaround",
+  "version": 103,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-14T10:30:24.655Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_c391ce0f-1972-4729-af77-19abe4122c40_17/source/supabase/functions/character-turnaround/index.ts",
+  "files": 7,
+  "error": null
+ },
+ {
+  "slug": "reference-profile-test",
+  "version": 108,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-21T22:06:00.888Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_3dfebeb5-2704-4b4a-a6ad-2cf3cea8fe92_22/source/supabase/functions/reference-profile-test/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "approve-long-form-reference-identity",
+  "version": 93,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-11T09:07:07.012Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_3e2dd18e-305e-4da8-b38e-e114bd12e4c9_5/source/supabase/functions/approve-long-form-reference-identity/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "approve-long-form-reference-asset",
+  "version": 89,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-13T18:26:54.990Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_181b1807-d82f-4212-a88e-d8fb1c30ef78_1/source/supabase/functions/approve-long-form-reference-asset/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "start-long-form-scene-generation",
+  "version": 122,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-23T14:46:32.566Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_d5ea7198-e739-4edb-963c-08103bb623f3_36/source/supabase/functions/start-long-form-scene-generation/index.ts",
+  "files": 16,
+  "error": null
+ },
+ {
+  "slug": "advance-long-form-scene-generation",
+  "version": 128,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-25T16:27:05.265Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_542af701-bf60-4c54-bfb7-d93ac468cc1a_43/source/supabase/functions/advance-long-form-scene-generation/index.ts",
+  "files": 17,
+  "error": null
+ },
+ {
+  "slug": "approve-long-form-scene",
+  "version": 88,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-13T20:43:11.815Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_6fe1b57f-bd58-4f4c-8c8b-d64f05ca8195_1/source/supabase/functions/approve-long-form-scene/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "retry-long-form-scene",
+  "version": 99,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-23T17:06:10.215Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_9777bb92-606c-4cb6-a146-4200e6515fa7_13/source/supabase/functions/retry-long-form-scene/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "edit-long-form-scene",
+  "version": 90,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-21T16:34:08.574Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_216e4ccd-d925-4335-97be-986657465184_4/source/supabase/functions/edit-long-form-scene/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "charge-long-form-episode-generation",
+  "version": 110,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-23T17:13:41.767Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_99d4df90-ab72-4bf4-b469-fde77a26fa43_24/source/supabase/functions/charge-long-form-episode-generation/index.ts",
+  "files": 16,
+  "error": null
+ },
+ {
+  "slug": "save-long-form-scene-tier",
+  "version": 88,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-30T21:17:50.479Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_91bf31a0-ee4c-407f-9ef0-060a1a974da2_52/source/supabase/functions/save-long-form-scene-tier/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "escalate-long-form-scene-to-generate",
+  "version": 106,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-23T14:46:32.566Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_65cd0fe7-0fc6-46ee-a536-1ed8dbf57327_20/source/supabase/functions/escalate-long-form-scene-to-generate/index.ts",
+  "files": 8,
+  "error": null
+ },
+ {
+  "slug": "analyze-long-form-narration-contract",
+  "version": 98,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-23T14:46:32.566Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_c1f2b8b3-94c7-420d-b848-e92e4fd99735_12/source/supabase/functions/analyze-long-form-narration-contract/index.ts",
+  "files": 9,
+  "error": null
+ },
+ {
+  "slug": "rebuild-long-form-episode-generation",
+  "version": 89,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-23T17:13:44.718Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_38bca42d-0ff9-4ba3-8e43-151f6b9582a9_3/source/supabase/functions/rebuild-long-form-episode-generation/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "reconcile-long-form-visual-world",
+  "version": 88,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-17T21:26:29.239Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_58dfa340-fc34-4472-8220-851bfdbc7140_2/source/supabase/functions/reconcile-long-form-visual-world/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "start-long-form-research-repair",
+  "version": 88,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-28T15:23:40.931Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_c85b560b-c72e-4b53-9fb6-424f33347674_19/source/supabase/functions/start-long-form-research-repair/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "pause-long-form-episode-generation",
+  "version": 87,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-21T16:41:43.159Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_90fe5a9a-50bb-4253-be0d-17abed591fdf_1/source/supabase/functions/pause-long-form-episode-generation/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "continue-long-form-episode-generation",
+  "version": 87,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-21T16:41:43.159Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_ee592157-a6c4-4c31-a23d-c8f2facb2761_1/source/supabase/functions/continue-long-form-episode-generation/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "resume-long-form-visual-plan",
+  "version": 88,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-21T19:04:27.720Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_e80c2a52-7f0a-4c2e-8f45-a2ee9774ece3_2/source/supabase/functions/resume-long-form-visual-plan/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "advance-long-form-chapter-gate",
+  "version": 87,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-22T07:42:05.110Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_1f3dd52b-fb13-42c4-aef7-6e8a809e0b15_1/source/supabase/functions/advance-long-form-chapter-gate/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "quote-long-form-generation",
+  "version": 94,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-23T14:46:32.566Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b6f0ce42-9eab-483b-91c1-5b268e727ec0_8/source/supabase/functions/quote-long-form-generation/index.ts",
+  "files": 15,
+  "error": null
+ },
+ {
+  "slug": "repair-long-form-storyboard",
+  "version": 92,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-23T14:53:01.287Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_58542154-7f0e-4381-8530-f9d13cd6164e_6/source/supabase/functions/repair-long-form-storyboard/index.ts",
+  "files": 15,
+  "error": null
+ },
+ {
+  "slug": "disable-long-form-scene-overlay",
+  "version": 87,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-22T19:05:46.416Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_c33be15c-e249-4290-89c2-a901445528ab_1/source/supabase/functions/disable-long-form-scene-overlay/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "repair-long-form-visual-plan-focal-subjects",
+  "version": 93,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-25T16:27:05.265Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_e74f9d26-0af7-4222-94ad-022d9e662d4d_8/source/supabase/functions/repair-long-form-visual-plan-focal-subjects/index.ts",
+  "files": 17,
+  "error": null
+ },
+ {
+  "slug": "compile-long-form-scenes",
+  "version": 91,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-23T17:10:15.782Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_9ed9fb1e-56a6-4e9f-84cf-ce0a805b6148_5/source/supabase/functions/compile-long-form-scenes/index.ts",
+  "files": 14,
+  "error": null
+ },
+ {
+  "slug": "generate-long-form-scene-sample",
+  "version": 89,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-25T16:26:15.422Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_12c366e8-c3a5-4951-a776-b56e8bd6aef7_4/source/supabase/functions/generate-long-form-scene-sample/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "repair-long-form-visual-plan-semantic-bindings",
+  "version": 88,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-25T16:27:05.265Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_9e722ad3-b98c-44a1-86b7-2300c06364a8_3/source/supabase/functions/repair-long-form-visual-plan-semantic-bindings/index.ts",
+  "files": 18,
+  "error": null
+ },
+ {
+  "slug": "generate-long-form-scene-sample-dispatch",
+  "version": 88,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-25T16:26:15.422Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_c29ec02f-dcbf-4db2-988c-9ae9b15dfc36_3/source/supabase/functions/generate-long-form-scene-sample-dispatch/index.ts",
+  "files": 7,
+  "error": null
+ },
+ {
+  "slug": "build-stickman-production-bible",
+  "version": 106,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-02T15:04:19.693Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_216e3d6a-e212-4aea-b98c-481b7c0741b2_71/source/supabase/functions/build-stickman-production-bible/index.ts",
+  "files": 11,
+  "error": null
+ },
+ {
+  "slug": "generate-long-form-narration-audio",
+  "version": 104,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-26T19:57:54.220Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_0600b08e-036b-4367-941d-26ea828aba71_87/source/supabase/functions/generate-long-form-narration-audio/index.ts",
+  "files": 15,
+  "error": null
+ },
+ {
+  "slug": "reconcile-long-form-narration-alignment",
+  "version": 87,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-24T14:59:12.548Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_96f9a54b-41ec-43a8-ba57-7a9bbf2df8a1_1/source/supabase/functions/reconcile-long-form-narration-alignment/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "lock-long-form-script",
+  "version": 89,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-28T18:28:14.454Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_45b9ff33-712f-44e9-8ca7-8b8067247fe8_20/source/supabase/functions/lock-long-form-script/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "get-long-form-beat-director-readiness",
+  "version": 87,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-24T14:59:26.292Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b702f3ba-75bf-4c88-8257-58107d9b4f6b_1/source/supabase/functions/get-long-form-beat-director-readiness/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "create-long-form-production-setup",
+  "version": 92,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-30T21:17:50.479Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_e190d051-375e-4178-9fd2-10f30003e1bb_56/source/supabase/functions/create-long-form-production-setup/index.ts",
+  "files": 7,
+  "error": null
+ },
+ {
+  "slug": "get-long-form-project-profile",
+  "version": 87,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-24T15:25:53.881Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_3927aeae-f11c-4c45-b4d7-51dbb9be924a_1/source/supabase/functions/get-long-form-project-profile/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "quote-long-form-project",
+  "version": 89,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-30T21:17:50.479Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_92b1eed4-b0a1-4c7d-8f86-4769f2dae239_53/source/supabase/functions/quote-long-form-project/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "update-long-form-narration-voice",
+  "version": 88,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-29T19:02:28.221Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_e13a58a1-eacf-4c72-9556-8eff59e2772d_27/source/supabase/functions/update-long-form-narration-voice/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "generate-style-preview-asset",
+  "version": 87,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-25T14:07:33.478Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_640bbccc-e266-4c0a-89fc-eac0cbfd0ce6_2/source/supabase/functions/generate-style-preview-asset/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "delete-long-form-project",
+  "version": 91,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-01T12:37:46.428Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_6a4c41d3-61b9-4695-9466-d92e0286c589_56/source/supabase/functions/delete-long-form-project/index.ts",
+  "files": 6,
+  "error": null
+ },
+ {
+  "slug": "generate-long-form-idea-thumbnails",
+  "version": 88,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T18:42:09.592Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_3f51e7c0-b92f-435e-bef3-ff018ce68a4d_56/source/supabase/functions/generate-long-form-idea-thumbnails/index.ts",
+  "files": 8,
+  "error": null
+ },
+ {
+  "slug": "build-stickman-beat-plan",
+  "version": 97,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-02T22:32:55.759Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b2ef93f6-4763-4472-9b91-45c4a08e1fdf_62/source/supabase/functions/build-stickman-beat-plan/index.ts",
+  "files": 12,
+  "error": null
+ },
+ {
+  "slug": "elevenlabs-quota-check",
+  "version": 75,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-28T18:31:57.163Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b23a4e94-19fe-4eca-928a-89f8a4b4101c_6/source/supabase/functions/elevenlabs-quota-check/index.ts",
+  "files": 7,
+  "error": null
+ },
+ {
+  "slug": "elevenlabs-pace-sample",
+  "version": 71,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-26T22:27:12.808Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_404debe2-530c-4d97-898b-41f90d06c61e_1/source/supabase/functions/elevenlabs-pace-sample/index.ts",
+  "files": 7,
+  "error": null
+ },
+ {
+  "slug": "runware-bakeoff-proxy",
+  "version": 77,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-06T19:32:47.911Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_50be423d-e3a1-4598-971b-31697b9fae82_44/source/supabase/functions/runware-bakeoff-proxy/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "anthropic-vision-proxy",
+  "version": 71,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-27T09:40:06.925Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_40d73f61-2b5e-4a72-93b5-e6e6b8e92b9d_1/source/supabase/functions/anthropic-vision-proxy/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "anthropic-director-proxy",
+  "version": 72,
+  "status": "ACTIVE",
+  "updated_at": "2026-09-27T12:32:45.932Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_4894a4b7-cb58-401f-a651-dca94e3381c7_2/source/supabase/functions/anthropic-director-proxy/index.ts",
+  "files": 3,
+  "error": null
+ },
+ {
+  "slug": "finish-long-form-render",
+  "version": 80,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T17:38:39.061Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_274f6d9f-60a3-4853-b6e0-7cbe410846a5_48/source/supabase/functions/finish-long-form-render/index.ts",
+  "files": 9,
+  "error": null
+ },
+ {
+  "slug": "advance-long-form-autopilot",
+  "version": 92,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T18:01:52.157Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_98f9d74c-e22a-47b0-97e6-6c2a83885592_60/source/supabase/functions/advance-long-form-autopilot/index.ts",
+  "files": 10,
+  "error": null
+ },
+ {
+  "slug": "start-long-form-autopilot",
+  "version": 77,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T09:14:27.963Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_03596165-f2e6-45e8-b17c-56ee23059d1b_45/source/supabase/functions/start-long-form-autopilot/index.ts",
+  "files": 9,
+  "error": null
+ },
+ {
+  "slug": "get-long-form-autopilot-status",
+  "version": 72,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T09:14:34.299Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_ecb862be-5e69-46d3-9a84-5c694a6eba31_40/source/supabase/functions/get-long-form-autopilot-status/index.ts",
+  "files": 7,
+  "error": null
+ },
+ {
+  "slug": "get-long-form-narration-status",
+  "version": 72,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T17:38:50.237Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_cd9af11a-d9d3-41d9-ba57-c8e8ed03cfce_40/source/supabase/functions/get-long-form-narration-status/index.ts",
+  "files": 10,
+  "error": null
+ },
+ {
+  "slug": "render-long-form-scene",
+  "version": 95,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-26T19:56:40.801Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_d28c14b8-0484-44a1-8722-3189a7fab108_78/source/supabase/functions/render-long-form-scene/index.ts",
+  "files": 25,
+  "error": null
+ },
+ {
+  "slug": "get-long-form-scenes",
+  "version": 83,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T18:01:48.694Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_bb17ccd2-b5d1-4870-9796-f3e502b63eae_51/source/supabase/functions/get-long-form-scenes/index.ts",
+  "files": 9,
+  "error": null
+ },
+ {
+  "slug": "update-long-form-scene",
+  "version": 80,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-26T19:35:43.567Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_7d99f492-c00d-4809-b385-43f9ee3c039a_63/source/supabase/functions/update-long-form-scene/index.ts",
+  "files": 18,
+  "error": null
+ },
+ {
+  "slug": "long-form-edit",
+  "version": 79,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T17:28:12.030Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_d537d69b-e828-4c06-bc7a-85276b6362c9_47/source/supabase/functions/long-form-edit/index.ts",
+  "files": 14,
+  "error": null
+ },
+ {
+  "slug": "long-form-render",
+  "version": 91,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T17:38:35.259Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_1c1dc895-a27f-4114-a5ed-8d737ab05f46_59/source/supabase/functions/long-form-render/index.ts",
+  "files": 18,
+  "error": null
+ },
+ {
+  "slug": "long-form-thumbnails",
+  "version": 93,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-05T09:57:37.891Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_3da4a71d-37ab-4aa2-aa3d-68b72a110def_93/source/supabase/functions/long-form-thumbnails/index.ts",
+  "files": 18,
+  "error": null
+ },
+ {
+  "slug": "long-form-youtube-text",
+  "version": 86,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T17:28:20.617Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_731645dc-22d3-4490-8c0c-d2632a9c49b4_54/source/supabase/functions/long-form-youtube-text/index.ts",
+  "files": 13,
+  "error": null
+ },
+ {
+  "slug": "long-form-publish-start",
+  "version": 65,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-03T19:50:23.258Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_2b2d6c8c-62e4-4732-af14-1098f2d9a76b_30/source/supabase/functions/long-form-publish-start/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "fruit-story-api",
+  "version": 92,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-05T09:57:37.891Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_e482318e-b8fd-4898-9f27-a8ce1dc4814d_92/source/supabase/functions/fruit-story-api/index.ts",
+  "files": 34,
+  "error": null
+ },
+ {
+  "slug": "fruit-worker",
+  "version": 91,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-05T09:57:37.891Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_f974c2bd-ab9e-4231-9978-ddf5d93e5cb0_91/source/supabase/functions/fruit-worker/index.ts",
+  "files": 29,
+  "error": null
+ },
+ {
+  "slug": "plan-prices",
+  "version": 39,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-03T14:34:56.364Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_700fdfec-f064-4e56-8bce-b2d196d9ee6f_4/source/supabase/functions/plan-prices/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "email-unsubscribe",
+  "version": 36,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-01T11:45:08.255Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_4e6dba63-2fb2-4c5a-bcdf-a6b42f3cb1c0_1/source/supabase/functions/email-unsubscribe/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "long-form-teaser",
+  "version": 40,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-05T09:57:37.891Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_1d0e54ab-9290-4063-be45-6ebf9a474691_40/source/supabase/functions/long-form-teaser/index.ts",
+  "files": 18,
+  "error": null
+ },
+ {
+  "slug": "blocky-story-api",
+  "version": 63,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-05T09:57:37.891Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_8cd72e4e-c42c-4697-8401-2f656c918903_63/source/supabase/functions/blocky-story-api/index.ts",
+  "files": 42,
+  "error": null
+ },
+ {
+  "slug": "blocky-worker",
+  "version": 62,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-05T09:57:37.891Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_f02142d0-31d7-4d6e-85e2-87c78aacc97c_62/source/supabase/functions/blocky-worker/index.ts",
+  "files": 37,
+  "error": null
+ },
+ {
+  "slug": "generation-sweeper",
+  "version": 36,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T19:19:00.964Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_647cf3ff-bb9c-4f67-b45b-8e498ddbe600_5/source/supabase/functions/generation-sweeper/index.ts",
+  "files": 8,
+  "error": null
+ },
+ {
+  "slug": "ops-status",
+  "version": 33,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-07T18:10:57.803Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_e4933d2c-6ac4-40aa-a6a4-de19ee2ee7e0_1/source/supabase/functions/ops-status/index.ts",
+  "files": 8,
+  "error": null
+ },
+ {
+  "slug": "check-email",
+  "version": 34,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-10T20:19:49.472Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_ea0991b7-8189-4341-a0a9-e077c49d833b_5/source/supabase/functions/check-email/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "resend-webhook",
+  "version": 34,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-10T20:19:43.249Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_1fad13c9-add8-438d-bedb-49d5260d1d3e_5/source/supabase/functions/resend-webhook/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "send-welcome-email",
+  "version": 41,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-03T21:07:08.502Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_779b22f6-f1cb-4ddf-be1a-7f4ef6e1eb03_41/source/supabase/functions/send-welcome-email/index.ts",
+  "files": 8,
+  "error": null
+ },
+ {
+  "slug": "abandoned-checkout-processor",
+  "version": 36,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-29T18:51:28.573Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b32883f5-4372-4560-9337-ed373973e8be_30/source/supabase/functions/abandoned-checkout-processor/index.ts",
+  "files": 4,
+  "error": null
+ },
+ {
+  "slug": "campaign-sender",
+  "version": 47,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-04T16:53:01.542Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_d496f650-b8b9-4eca-abb6-bc83ade6ac76_47/source/supabase/functions/campaign-sender/index.ts",
+  "files": 7,
+  "error": null
+ },
+ {
+  "slug": "content-machine-api",
+  "version": 52,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-04T17:46:39.677Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_6fbe443e-ab2d-4a8b-bf3a-f2a38b35c4cf_52/source/supabase/functions/content-machine-api/index.ts",
+  "files": 36,
+  "error": null
+ },
+ {
+  "slug": "content-machine-worker",
+  "version": 46,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-04T17:46:44.752Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_ec76c5a2-9333-4095-bf7d-eb8d071ab4af_46/source/supabase/functions/content-machine-worker/index.ts",
+  "files": 26,
+  "error": null
+ },
+ {
+  "slug": "cutaway-api",
+  "version": 51,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-04T19:23:20.843Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_d23580c2-c57b-4824-b112-af49791dce1e_51/source/supabase/functions/cutaway-api/index.ts",
+  "files": 17,
+  "error": null
+ },
+ {
+  "slug": "cutaway-callback",
+  "version": 46,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-03T21:30:56.879Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_650bba01-7b12-4eb0-8fc3-fb071a00b2b6_46/source/supabase/functions/cutaway-callback/index.ts",
+  "files": 11,
+  "error": null
+ },
+ {
+  "slug": "cutaway-watchdog",
+  "version": 46,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-04T19:23:25.007Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_65bbb7d8-3039-4b6b-8dbb-afd067ef9d26_46/source/supabase/functions/cutaway-watchdog/index.ts",
+  "files": 12,
+  "error": null
+ },
+ {
+  "slug": "ops-health",
+  "version": 22,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-05T09:57:37.891Z",
+  "verify_jwt": false,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_fd5e5363-5212-4401-b18c-a6dda8ecc27f_22/source/supabase/functions/ops-health/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "generate-script",
+  "version": 15,
+  "status": "ACTIVE",
+  "updated_at": "2026-10-26T22:11:00.577Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_f5d49b25-d137-419b-abd2-6f0225a3b2be_1/source/supabase/functions/generate-script/index.ts",
+  "files": 5,
+  "error": null
+ },
+ {
+  "slug": "funnel-dashboard",
+  "version": 4,
+  "status": "ACTIVE",
+  "updated_at": "2026-11-03T21:07:14.540Z",
+  "verify_jwt": true,
+  "entrypoint": "file:///tmp/user_fn_ilpiwoxubnevmxxikyvx_b4ac6b43-32eb-4ed9-bae2-aa6e7ae50a40_4/source/supabase/functions/funnel-dashboard/index.ts",
+  "files": 4,
+  "error": null
+ }
+]
