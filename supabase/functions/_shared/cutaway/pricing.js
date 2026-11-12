@@ -121,7 +121,9 @@ export const PRICES = Object.freeze({
  * The lengths a kind of video can be made in. Premade is 30 s only for now (owner, 2026-11-02): a saved layout has 11-13
  * sentences, so a "60 s" premade video came out at 35-45 s. Back to LENGTHS once there are real 60 s layouts.
  */
-export const lengthsFor = (kind) => (kind === "premade" ? [30] : LENGTHS);
+// Custom is 60 s only since 2026-11-12 (the owner's rule after the margin check: a 30 s custom cost about as much to plan
+// as a 60 s and failed more; 195 credits for 60 s). The custom-30 price row stays for old runs.
+export const lengthsFor = (kind) => (kind === "premade" ? [30] : [60]);
 
 /** Credits for one video: the server charges this, from the topic it classified itself (topics.js). */
 export function videoCredits(kind, lengthSec) {

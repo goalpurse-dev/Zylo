@@ -219,7 +219,7 @@ export default function CutawayBuilder({ values, onValuesChange, onGenerate, onR
           <div style={{ "--d": "90ms" }} className="cw-fade-up">
             <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-white/40 lg:mb-1.5">Length</p>
             <div className={`relative grid ${lengthChoices.length > 1 ? "grid-cols-2" : "grid-cols-1"} gap-1 rounded-xl border border-white/[0.07] bg-[#0E1012] p-1`}>
-              <span aria-hidden="true" className={`cw-thumb absolute inset-y-1 left-1 ${lengthChoices.length > 1 ? "w-[calc(50%-6px)]" : "right-1"} rounded-lg bg-white shadow-[0_4px_14px_rgba(0,0,0,.3)] ${lengthSec === LENGTHS[1] ? "translate-x-[calc(100%+4px)]" : ""}`} />
+              <span aria-hidden="true" className={`cw-thumb absolute inset-y-1 left-1 ${lengthChoices.length > 1 ? "w-[calc(50%-6px)]" : "right-1"} rounded-lg bg-white shadow-[0_4px_14px_rgba(0,0,0,.3)] ${lengthChoices.length > 1 && lengthSec === LENGTHS[1] ? "translate-x-[calc(100%+4px)]" : ""}`} />
               {lengthChoices.map((s) => (
                 <button
                   key={s}
@@ -286,7 +286,8 @@ export default function CutawayBuilder({ values, onValuesChange, onGenerate, onR
               <li><span className="font-bold text-cutaway/80">3.</span> Render: one continuous vertical video with captions and sound.</li>
             </ol>
             <p className="mt-2 text-[10.5px] font-semibold text-white/35">
-              {lengthSec} s video: {lengthsFor("premade").includes(lengthSec) ? <>{PRICES.video.credits.premade[lengthSec]} credits for a premade topic{soon ? " (custom topics are coming soon)" : `, ${PRICES.video.credits.custom[lengthSec]} for a custom one`}</> : `${PRICES.video.credits.custom[lengthSec]} credits for a custom topic`}. Charged once, when it starts; back in full if it fails.
+              {/* (custom topics are 60 s only since 2026-11-12, the owner's rule: the 30 s option is hidden for them) */}
+              {lengthSec} s video: {lengthsFor("premade").includes(lengthSec) ? <>{PRICES.video.credits.premade[lengthSec]} credits for a premade topic{soon ? " (custom topics are coming soon)" : `; custom topics are ${lengthsFor("custom").join(" or ")} s, ${lengthsFor("custom").map((s) => PRICES.video.credits.custom[s]).join(" or ")} credits`}</> : `${PRICES.video.credits.custom[lengthSec]} credits for a custom topic`}. Charged once, when it starts; back in full if it fails.
             </p>
           </div>
         </div>
