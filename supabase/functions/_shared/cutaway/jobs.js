@@ -50,7 +50,12 @@ export function sameToken(a, b) {
 // the swimming pool was stopped by a $0.70 cap at its preview check, after everything costly was paid). Well under what
 // customers pay (custom $2.72 / $3.90); the final steps (the voice, the first preview check, the post text) always run.
 export const RUN_CAP_USD = Object.freeze({ premade: 0.6, custom30: 1.5, custom60: 2.2 });
-export const runCapFor = (run) => (run.kind === "custom" ? (Number(run.length_sec) >= 60 ? RUN_CAP_USD.custom60 : RUN_CAP_USD.custom30) : RUN_CAP_USD.premade);
+// An owner test run may carry a LOWER cap (cutaway-api start, owner only: run.fallback.capUsd); never a higher one.
+export const runCapFor = (run) => {
+  const base = run.kind === "custom" ? (Number(run.length_sec) >= 60 ? RUN_CAP_USD.custom60 : RUN_CAP_USD.custom30) : RUN_CAP_USD.premade;
+  const own = Number(run?.fallback?.capUsd);
+  return Number.isFinite(own) && own > 0 && own < base ? own : base;
+};
 
 export function jobFor(run, { role, mode, urls, callback, layout = null, chunk = null, library = null }) {
   const job = {
