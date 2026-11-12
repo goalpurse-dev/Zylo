@@ -249,6 +249,68 @@ function layoutRulesRaw(L) {
       } else if (laundryThing && !B.use) { world.backdrop = { ...B, use: "laundry" }; notes.push(`${mainRig.id} is a laundry appliance: the kitchen is a laundry room`); }
     }
   }
+  // A REAL KITCHEN (the owner's rule of 2026-11-12, after the garbage disposal: "the sink sits in a real counter with
+  // cabinets underneath, never a disc on a table in the middle of the floor; appliances stand against a wall or in a
+  // counter"). Custom layouts only. 1. A rig's own table (a wide worktop slab on legs, and the disc of a sink on it) comes
+  // out: the kitchen runs its worktop across the gap with a sink basin set in it and an open cabinet under it, where the
+  // disposal and the pipes are seen. 2. The back wall moves up behind the appliances, so they stand in the gap between
+  // the counter runs, flush with them (the kitchen drew its counters at z -7 while appliances stood near z -1.8).
+  if (L.approved !== true && world.backdrop?.type === "kitchen") {
+    const B = world.backdrop, rigs = parts.filter((p) => p.kind === "rig" && Array.isArray(p.params?.nodes));
+    let counter = null;
+    for (const r of rigs) {
+      const pos = Array.isArray(r.params.pos) ? r.params.pos : [0, 0, 0], sc = Number(r.params.scale) || 1;
+      if (Math.abs(Number(r.params.rotY) || 0) > 0.05) continue;
+      r.params.nodes = r.params.nodes.map((n) => ({ ...n, shapes: [...(n.shapes ?? [])] }));
+      const W = (n, s) => [0, 1, 2].map((i) => pos[i] + sc * ((n.at?.[i] ?? 0) + (s.at?.[i] ?? 0)));
+      for (const n of r.params.nodes) {
+        const top = (n.shapes ?? []).find((s) => s.shape === "box" && Array.isArray(s.size) && s.size[0] >= 1.0 && s.size[1] <= 0.35 && s.size[2] >= 0.5 && W(n, s)[1] >= 1.2 && W(n, s)[1] <= 2.8);
+        if (!top) continue;
+        const ty = W(n, top)[1];
+        const legOf = (s) => s.shape === "box" && Array.isArray(s.size) && s.size[1] >= 0.8 && s.size[0] <= 0.35 && s.size[2] <= 0.35 && W(n, s)[1] + (s.size[1] * sc) / 2 <= ty + 0.15;
+        const discOf = (s) => s !== top && ["cylinder", "disc"].includes(s.shape) && Math.abs(W(n, s)[1] - ty) <= 0.3;
+        // (a table has legs: a slab without two legs is something else, the stove's range hood was taken for one)
+        if ((n.shapes ?? []).filter(legOf).length < 2) continue;
+        const gone = (n.shapes ?? []).filter((s) => s === top || legOf(s) || discOf(s));
+        const sink = (n.shapes ?? []).find(discOf);
+        n.shapes = (n.shapes ?? []).filter((s) => !gone.includes(s));
+        const faucet = r.params.nodes.some((x) => /faucet|tap/i.test(String(x.id)));
+        counter = { y: +(ty + (top.size[1] * sc) / 2).toFixed(3), sinkX: +(sink ? W(n, sink)[0] : W(n, top)[0]).toFixed(3), tap: !faucet };
+        notes.push(`${r.id}: its table (${gone.length} shapes) taken out; the kitchen's counter runs across with the sink in it`);
+        break;
+      }
+    }
+    // the wall right behind the furthest-back appliance (never behind anything else in the scene)
+    const zs = [];
+    for (const r of rigs) { const b = rigBox(r.params, { swept: false }); if (b) zs.push(b.min[2]); }
+    for (const p of parts) {
+      if (["light", "sign", "outline", "ambient"].includes(p.kind) || p.kind === "rig") continue;
+      const P = p.params ?? {};
+      for (const q of [P.pos, P.at, ...(Array.isArray(P.path) ? P.path : []), ...(Array.isArray(P.points) ? P.points : [])]) if (Array.isArray(q) && Number.isFinite(q[2])) zs.push(q[2] - 0.2);
+    }
+    const back0 = Number.isFinite(B.back) ? B.back : -7;
+    if (zs.length) {
+      const back = +(Math.min(...zs) - 0.05).toFixed(2);
+      if (back > back0 + 0.5 && back < -0.8) {
+        B.back = back; notes.push(`the kitchen wall moved up to z ${back}: the appliance stands in the counters, against the wall`);
+        // the counters run up to the appliance: the gap shrinks to what stands at counter depth (the rigs, and any pipe
+        // or token there), never wider than it was (an empty strip of floor beside a stove read as "in the middle")
+        const D = 0.62 * (Number(B.scale) || 2.2), xs = [];
+        for (const r of rigs) { const b = rigBox(r.params, { swept: true }); if (b && b.min[2] < back + D + 0.2) xs.push(b.min[0], b.max[0]); }
+        for (const p of parts) {
+          if (["light", "sign", "outline", "ambient", "rig", "fx", "arrows"].includes(p.kind)) continue;
+          const P = p.params ?? {};
+          for (const q of [P.pos, P.at, ...(Array.isArray(P.path) ? P.path : []), ...(Array.isArray(P.points) ? P.points : [])]) if (Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[2]) && q[2] < back + D + 0.2) xs.push(q[0]);
+        }
+        const g = Array.isArray(B.gap) && B.gap.length === 2 ? [Math.min(...B.gap), Math.max(...B.gap)] : [B.gapX0 ?? -1.8, B.gapX1 ?? 1.8];
+        if (xs.length) {
+          const ng = [+Math.max(g[0], Math.min(...xs) - 0.15).toFixed(2), +Math.min(g[1], Math.max(...xs) + 0.15).toFixed(2)];
+          if (ng[1] - ng[0] >= 0.8 && (ng[0] > g[0] + 0.05 || ng[1] < g[1] - 0.05)) { B.gap = ng; notes.push(`the kitchen's gap fits the appliance: ${ng.join(" to ")}`); }
+        }
+      }
+    }
+    if (counter) { B.counter = counter; world.backdrop = B; }
+  }
   // a room is open-topped since 2026-11-10 (kit/backdrops.js: its roof slice filled the top of high shots); it keeps its
   // ceiling when something hangs up there (a smoke detector, a ceiling light)
   if (world.backdrop?.type === "room" && world.backdrop.ceiling == null) {

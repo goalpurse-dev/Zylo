@@ -15,7 +15,8 @@ const ONOFF = (c = "on") => ({ show: [R(c, -0.2, 0.1)], hide: [R(c, -0.25, 0.05,
 export const VERBS = {
   settle: { show: [R("show", -0.1, 0.35, 1, "back")], fill: [R("fill", 0, 0.9, 1, "out")], sink: [R("sand", 0, 1.2)], float: [R("oil", 0, 0.9)], clear: [R("clear", 0, 1.0, 1, "inOut")] },
   creek: { show: [R("show", -0.1, 0.5, 1, "out")], dirty: [R("dirty", 0, 0.9, 1, "inOut")], clean: [R("clean", 0, 1.0, 1, "inOut")] },
-  flow: { start: [R("on", 0, 0.8)], stop: [R("off", 0, 0.4)] },
+  // (droop: the jet falls short and sags, "the spray droops": the spray gap of 2026-11-12)
+  flow: { start: [R("on", 0, 0.8)], stop: [R("off", 0, 0.4)], droop: [R("droop", 0, 1.2, 1, "out")] },
   prop: { show: [R("pop", -0.1, 0.3, 1, "lin")] },
   grate: { show: [R("show", -0.1, 0.3, 1, "lin")] },
   canopy: { build: [R("posts", -0.05, 0.5, 1, "out"), R("roof", 0.45, 0.8, 1, "lin")], ghost: [R("ghost", -0.3, 0.2, 1, "inOut")], unghost: [R("ghost", -0.2, 0.3, -1, "inOut")] },

@@ -183,11 +183,13 @@ function flowNew(ctx, p, api, { pts, curve, L, spray, look }) {
       update(tt) {
         clock.set(tt);
         const on = clamp(api.ch("on", tt) - api.ch("off", tt));
+        // droop (the owner's spray gap of 2026-11-12, "the spray droops"): the jet falls short, sags and thins
+        const dr = clamp(api.ch("droop", tt)), reach = Math.min(1, on * 1.2) * (1 - 0.55 * dr);
         D.forEach((d, i) => {
           const u = (tt * (p.speed ?? 2.4) / L + d.ph) % 1;
-          if (!(on > 0.02 && u <= Math.min(1, on * 1.2))) { im.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
-          v.copy(curve.getPointAt(u)).addScaledVector(d.off, u); q.setFromUnitVectors(Y, curve.getTangentAt(u).normalize());
-          const s = d.s * Math.min(1, on * 1.5); im.setMatrixAt(i, m4.compose(v, q, sc.set(s, s * 3.2, s)));
+          if (!(on > 0.02 && u <= reach)) { im.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
+          v.copy(curve.getPointAt(u)).addScaledVector(d.off, u); v.y -= dr * 0.9 * u * u; q.setFromUnitVectors(Y, curve.getTangentAt(u).normalize());
+          const s = d.s * Math.min(1, on * 1.5) * (1 - 0.35 * dr); im.setMatrixAt(i, m4.compose(v, q, sc.set(s, s * 3.2, s)));
         });
         im.instanceMatrix.needsUpdate = true;
       },
@@ -204,7 +206,8 @@ function flowNew(ctx, p, api, { pts, curve, L, spray, look }) {
     update(tt) {
       clock.set(tt);
       const on = clamp(api.ch("on", tt) - api.ch("off", tt));
-      sheet.visible = on > 0.02; mat.userData.stream.set({ on: Math.min(1, on * 1.5), reach: length * Math.min(1, on * 1.2) });
+      const dr = clamp(api.ch("droop", tt));
+      sheet.visible = on > 0.02; mat.userData.stream.set({ on: Math.min(1, on * 1.5) * (1 - 0.4 * dr), reach: length * Math.min(1, on * 1.2) * (1 - 0.5 * dr) });
       foam?.set(on > 0.8 ? (on - 0.8) / 0.2 : 0);
     },
   };
@@ -227,13 +230,13 @@ export function flow(ctx, p, api) {
   for (let i = 0; i < N; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(R0 * (0.85 + ((i * 7) % 5) * 0.08), 10, 8), m); s.castShadow = false; ctx.scene.add(s); const a = i * 2.39996; blobs.push({ s, ph: spray ? (i * 0.618034) % 1 : i / N, off: spray ? new THREE.Vector3(Math.cos(a), Math.sin(a), Math.cos(a * 1.7)).multiplyScalar(0.45 * (((i * 13) % 7) / 6)) : null }); }
   return {
     update(tt) {
-      const on = clamp(api.ch("on", tt) - api.ch("off", tt));
-      ribbon.visible = !spray && on > 0.02; ribbonM.opacity = 0.5 * on;
+      const on = clamp(api.ch("on", tt) - api.ch("off", tt)), dr = clamp(api.ch("droop", tt));
+      ribbon.visible = !spray && on > 0.02; ribbonM.opacity = 0.5 * on * (1 - 0.4 * dr);
       for (const b of blobs) {
         const u = (tt * (p.speed ?? 2.4) / L + b.ph) % 1;
-        // the blobs reach only as far as the flow has got (it starts at the top of the path)
-        b.s.visible = on > 0.02 && u <= Math.min(1, on * 1.2);
-        b.s.position.copy(curve.getPointAt(u)); if (b.off) b.s.position.addScaledVector(b.off, u); b.s.scale.setScalar(pop(Math.min(1, on * 1.5)));
+        // the blobs reach only as far as the flow has got (it starts at the top of the path); a droop falls short and sags
+        b.s.visible = on > 0.02 && u <= Math.min(1, on * 1.2) * (1 - 0.55 * dr);
+        b.s.position.copy(curve.getPointAt(u)); if (b.off) b.s.position.addScaledVector(b.off, u); b.s.position.y -= dr * 0.9 * u * u; b.s.scale.setScalar(pop(Math.min(1, on * 1.5)) * (1 - 0.35 * dr));
       }
     },
   };
@@ -387,7 +390,7 @@ export const CLARITY_CHANNELS = {
   grate: ["show"],
   settle: ["show", "fill", "sand", "oil", "clear"],
   creek: ["show", "dirty", "clean"],
-  flow: ["on", "off"],
+  flow: ["on", "off", "droop"],
   prop: ["pop"],
   canopy: ["posts", "roof", "ghost"],
 };

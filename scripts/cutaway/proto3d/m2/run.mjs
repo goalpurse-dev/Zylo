@@ -10,7 +10,7 @@ import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { DROP_ORDER, LENGTH, planTopic, repairLayout, openingOf, rewordBeats, missingWords, dropWords } from "./planner.mjs";
+import { DROP_ORDER, LENGTH, LENGTH_RANGE, planTopic, repairLayout, openingOf, rewordBeats, missingWords, dropWords } from "./planner.mjs";
 import { loadKey } from "./llm.mjs";
 import { makeVoice } from "./voice.mjs";
 import { makeVideo, preparePage, runProcess } from "./make.mjs";
@@ -346,6 +346,14 @@ export async function runTopic({ library = [], topic, out, proto, ff, lengthSec 
       }
       // 2. what still fails: the extras dropped with the story chain kept whole (the hook and the name stay, and stop it)
       const sp = salvagePlan(roles, still.map((f) => f.role));
+      // (never below the length: the owner's rule of 2026-11-12, a 60 s order is 55-68 s; the garbage disposal's salvage
+      // cut a 60 s video to 31 s. Failing extras that would take it under the floor stay in: the gate after a salvage
+      // only stops a failing hook or name line)
+      const floor = LENGTH_RANGE[lengthSec]?.[0];
+      if (floor && sp.drop.length && !reuse) {
+        const cutSec = (tl.sentences ?? []).filter((s) => sp.drop.includes(s.role)).reduce((k, s) => k + Math.max(0, s.t1 - s.t0) + 0.25, 0);
+        if (tl.lengthSec - cutSec < floor) { visionReport.salvage.keptForLength = { drop: sp.drop, lengthSec: tl.lengthSec, wouldBe: +(tl.lengthSec - cutSec).toFixed(1) }; sp.drop = []; }
+      }
       visionReport.salvage.drop = sp.drop;
       if (sp.drop.length) {
         const before = { voice, words, roles };
@@ -368,6 +376,18 @@ export async function runTopic({ library = [], topic, out, proto, ff, lengthSec 
     save("vision.json", visionReport);
     if (!blocking) fs.writeFileSync(accepted, JSON.stringify(layout, null, 1));
     if (blocking) { P({ stage: "failed", reason: "preview", problems: still.map((f) => `${f.role}: ${f.problem}`) }); return { ...report, ok: false, vision: visionReport, timelineChecks: checks, voiceUsd: vUsd, totalUsd: +(plan.costUsd + vUsd + extraUsd).toFixed(4) }; }
+  }
+  // the length gate (the owner's rule of 2026-11-12: a 60 s order is 55-68 s, never short): a new plan outside the range
+  // stops here, before the render, and is refunded (the planner's loop and word repairs and the salvage floor keep it in)
+  const range = !reuse ? LENGTH_RANGE[lengthSec] : null;
+  if (range) {
+    const len = compile(layout, words, speechEnd(ff, voice), { roles }).lengthSec;
+    save("length.json", { lengthSec: len, range });
+    if (len < range[0] || len > range[1]) {
+      const problems = [`the video is ${len.toFixed(1)} s, outside ${range[0]}-${range[1]} s for a ${lengthSec} s order`];
+      P({ stage: "failed", reason: "length", problems });
+      return { ...report, ok: false, problems, length: len, voiceUsd: vUsd, totalUsd: +(plan.costUsd + vUsd + extraUsd).toFixed(4) };
+    }
   }
   // the plan is ready (it passed the gate): the production worker uploads it here, so a retry or the CPU fallback renders
   // it without paying for it again; render: false stops here (the fallback's plan machine)

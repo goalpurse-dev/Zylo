@@ -25,7 +25,10 @@ for (const name of fs.existsSync(FAILURES) ? fs.readdirSync(FAILURES).sort() : [
     // (and a plan that failed its checks now passing them reaches the next step, one the real run never got to: the
     // ancient bridge's fact research after the rig-on-a-rig fix of 2026-11-04; the plan is fixed, there is nothing to replay)
     const further = r.pending && c.failed.code === "PLAN_FAILED" && !fs.existsSync(path.join(FAILURES, name, "answers", `${r.pending.split(":")[0]}.json`));
-    assert.ok(r.pending == null || /^words_repair/.test(r.pending) || further, `it asks a paid call the real run never made: ${r.pending}`);
+    // (an old 60 s plan with fewer than 8 loops now gets the length repair first: the owner's rule of 2026-11-12, short is
+    // a repair, never a pass; its reply was never recorded, so the replay stops there)
+    const lengthRepair = /^beats_repair_length/.test(r.pending ?? "") && c.lengthSec === 60;
+    assert.ok(r.pending == null || /^words_repair/.test(r.pending) || further || lengthRepair, `it asks a paid call the real run never made: ${r.pending}`);
     assert.deepEqual(r.problems, [], `it still stops: ${r.problems.join("; ")}`);
   });
 }
@@ -200,7 +203,10 @@ test("Beta: 3 custom videos per user per 24 hours, failed (refunded) ones not co
 
 test("a 60 s video is about 60 s (the owner's rule of 2026-11-05: a customer's 60 s video ran 40 s): a short narration is a problem the words repair fixes, and a premade grows each approved sentence", () => {
   const src = fs.readFileSync(path.join(M3, "../m2/planner.mjs"), "utf8");
-  assert.match(src, /const SHORT_SLACK = \{ 30: 2, 60: 15 \};/);
+  // (60 s: under 200 words is short since 2026-11-12, the owner's rule: a 60 s order is 55-68 s)
+  assert.match(src, /const SHORT_SLACK = \{ 30: 2, 60: 0 \};/);
+  assert.match(src, /export const MIN_LOOPS = \{ 60: 8 \};/);
+  assert.match(src, /export const LENGTH_RANGE = \{ 60: \[55, 68\] \};/);
   assert.match(src, /too short for \$\{lengthSec\} s: write/);
   assert.match(src, /aim: Math\.min\(30, Math\.round/);
   assert.match(src, /say the same thing in about \$\{b\.aim\} words/);

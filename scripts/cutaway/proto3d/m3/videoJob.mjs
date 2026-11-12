@@ -32,6 +32,28 @@ const LAYOUTS = path.resolve(here, "../m2/layouts");
 const GPU_USD_PER_SEC = 0.00016;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * The spend log (one line per paid call, { label, costUsd }) split by step: plan (the beat plan, the words, the kit
+ * check), facts, repairs (any repair, reword or salvage call), voice, checks (the picture checks). The post text is
+ * left out (booked as postUsd). Keys end in Usd: each becomes its own ledger stage (plan, facts, repairs, voice, checks).
+ */
+export const STEP_KEYS = Object.freeze(["planUsd", "factsUsd", "repairsUsd", "voiceUsd", "checksUsd"]);
+export const sumSteps = (o) => STEP_KEYS.reduce((k, x) => k + (Number(o?.[x]) || 0), 0);
+export function splitSpend(lines) {
+  const s = { planUsd: 0, factsUsd: 0, repairsUsd: 0, voiceUsd: 0, checksUsd: 0 };
+  for (const r of lines ?? []) {
+    const u = Number(r?.costUsd) || 0, l = String(r?.label ?? "");
+    if (!u || /post text/.test(l)) continue;
+    if (/voice/.test(l)) s.voiceUsd += u;
+    else if (/repair|reword|salvage|re-anchor/.test(l)) s.repairsUsd += u;
+    else if (/vision|preview/.test(l)) s.checksUsd += u;
+    else if (/fact/.test(l)) s.factsUsd += u;
+    else s.planUsd += u;
+  }
+  for (const k of Object.keys(s)) s[k] = +s[k].toFixed(6);
+  return s;
+}
+
 // ---------- the job's files ----------
 // (file:// URLs work too: the local test of the fallback roles)
 export async function get(url, file) {
@@ -92,10 +114,10 @@ async function main() {
   fs.mkdirSync(out, { recursive: true });
   // every paid call of this job, one line each (m2 llm.mjs and voice.mjs write it): what a failed job reports as spent
   const spendLog = path.join(dir, "spend.jsonl");
+  // (split by step for every run, the owner's rule of 2026-11-12: plan / facts / repairs / voice / checks; each key is
+  // its own ledger row. The post text is booked on its own, postUsd)
   const spentSoFar = () => {
-    const s = { planUsd: 0, voiceUsd: 0, checksUsd: 0 };
-    try { for (const l of fs.readFileSync(spendLog, "utf8").split("\n").filter(Boolean)) { const r = JSON.parse(l), u = Number(r.costUsd) || 0; if (/voice/.test(r.label)) s.voiceUsd += u; else if (/vision|preview/.test(r.label)) s.checksUsd += u; else s.planUsd += u; } } catch { /* nothing spent yet */ }
-    return s;
+    try { return splitSpend(fs.readFileSync(spendLog, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))); } catch { return splitSpend([]); }
   };
 
   // ---------- the callback ----------
@@ -241,6 +263,8 @@ async function main() {
           throw Object.assign(new Error(failedGate ? `the preview check blocked it: ${r.vision.failing.join(", ")}` : `the plan did not pass: ${(r.problems ?? []).join("; ").slice(0, 500)}`), { code: failedGate ? "GATE_FAILED" : "PLAN_FAILED", retryable: false, costs: { planUsd: r.planUsd ?? 0, voiceUsd: r.voiceUsd ?? 0, checksUsd: r.checksUsd ?? 0 } });
         }
         ready = r.ready; Object.assign(costs, r.ready.costs);
+        // the split by step when the log adds up to the same money (it always should; else the totals stay)
+        { const logged = spentSoFar(); if (Math.abs(sumSteps(logged) - sumSteps(costs)) <= 0.005) { for (const k of STEP_KEYS) costs[k] = logged[k]; } else console.error(`[cutaway] spend split skipped: log $${sumSteps(logged).toFixed(4)} vs totals $${sumSteps(costs).toFixed(4)}`); }
         const p = await postFor(ready.script); post = p.post; costs.postUsd = p.costUsd;
         await savePlan(ready, post);
         const frames = await sendFrames();
@@ -301,7 +325,7 @@ async function main() {
     Object.assign(costs, e.costs ?? {});
     // what this attempt spent, from its own log when the error didn't carry it (a crash, the voice check), and its GPU time
     const logged = spentSoFar();
-    for (const k of Object.keys(logged)) costs[k] = Math.max(Number(costs[k]) || 0, +logged[k].toFixed(5));
+    if (sumSteps(logged) >= sumSteps(costs) - 0.001) for (const k of STEP_KEYS) costs[k] = logged[k];
     if (mode === "gpu") costs.gpuUsd = +(((Date.now() - t0) / 1000) * GPU_USD_PER_SEC).toFixed(5);
     // the step it failed in, for the owner's Details
     const stage = c.code === "VOICE_FAILED" ? "voice" : c.code === "GATE_FAILED" ? "preview" : lastStage;

@@ -1,0 +1,37 @@
+{
+ "runId": "d38b9e94-65fe-4ce5-92ae-f44e425baec1",
+ "topic": "How a lawn sprinkler system works",
+ "lengthSec": 30,
+ "kind": "custom",
+ "at": "2026-11-12T21:03:28.158403+00:00",
+ "failed": {
+  "code": "PLAN_FAILED",
+  "message": "the plan did not pass: sentence problem3: fan3 (all the sprays droop and die off) does nothing in this beat; give it the verb that shows it, or show the part that does; sentence finish: fan1 (grass back, heads spray the lawn) does nothing in this beat; give it the verb that shows it, or show the part that does",
+  "stage": "scene",
+  "attempts": 1
+ },
+ "costUsd": 0.5167,
+ "answers": [
+  "beats_plan__1.json",
+  "beats_repair__1.json"
+ ],
+ "voice": false,
+ "problems": [
+  "sentence problem3: fan3 (all the sprays droop and die off) does nothing in this beat; give it the verb that shows it, or show the part that does",
+  "sentence finish: fan1 (grass back, heads spray the lawn) does nothing in this beat; give it the verb that shows it, or show the part that does"
+ ],
+ "spend": [
+  {
+   "label": "beats plan",
+   "usd": 0.3122,
+   "outputTokens": 21178,
+   "at": "2026-11-12T21:08:24.259Z"
+  },
+  {
+   "label": "beats repair",
+   "usd": 0.16696,
+   "outputTokens": 14178,
+   "at": "2026-11-12T21:09:48.202Z"
+  }
+ ]
+}
