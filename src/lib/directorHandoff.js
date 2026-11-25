@@ -39,3 +39,6 @@ export function readHandoff() {
 export function clearHandoff() {
   try { localStorage.removeItem(KEY); } catch { /* ignore */ }
 }
+
+/** "Copy prompt for Claude": short on purpose; get_draft / get_style carry every detail */
+export const claudePrompt = (draft, style) => `Use Zyvo. Build my video from draft ${draft.id} in the ${style.name} style.`;

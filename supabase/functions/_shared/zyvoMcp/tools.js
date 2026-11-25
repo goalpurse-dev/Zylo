@@ -13,6 +13,9 @@ import { canRemoveEndCard, canWrite } from "../blockyWorlds/access.js";
 import { safetyProblems, storyTextProblem, topicProblem } from "../blockyWorlds/safety.js";
 import { FINISH_CREDITS, KIT, LIMITS, PROJECT_LIMITS, QUOTE, secondsOfScript, UPLOAD, URLS, VIDEO_CREDITS, voiceCredits, WORST_USD, WRITE_SCRIPT_CREDITS } from "./config.js";
 import { canonical, inputHash, randomToken, sha256Hex } from "./crypto.js";
+import { publicStyle, STYLES, styleById } from "../director/styles.js";
+import { LIMITS as DIRECTOR_LIMITS, monthStart, totalSeconds } from "../director/storyboard.js";
+import { absolute, draftGuide, styleGuide, UPGRADE_URL } from "../director/claudeGuide.js";
 
 export class ToolError extends Error {
   constructor(code, message, extra = {}) { super(message); this.code = code; this.extra = extra; }
@@ -43,7 +46,7 @@ export const TOOLS = [
     inputSchema: { type: "object", properties: { topic: str("the topic (2-200 characters)"), idea_id: str("an idea id from suggest_ideas"), length_sec: { type: "integer", enum: [60, 90, 120], description: "about how long (default 90)" }, ...confirmProp } } },
   { name: "report_studio_project", title: "Save a Studio project", scope: "videos", annotations: FREE_RW,
     description: "Free. Saves the kit's Studio project to the user's Zyvo account (MCP Studio on tryzyvo.com): title, approved script, shot plan, kit version. Reporting the same kit_project_id again updates it. Returns the project_id the other tools take.",
-    inputSchema: { type: "object", properties: { kit_project_id: str("the kit's project folder slug (a-z, 0-9, -)"), title: str("the story's title"), script: SCRIPT_SCHEMA, shot_plan: { type: "object", description: "optional: shots.json (shots with t0, t1, location, ...)" }, kit_version: str("the kit's version") }, required: ["kit_project_id", "title", "script"] } },
+    inputSchema: { type: "object", properties: { kit_project_id: str("the kit's project folder slug (a-z, 0-9, -)"), title: str("the story's title"), script: SCRIPT_SCHEMA, shot_plan: { type: "object", description: "optional: shots.json (shots with t0, t1, location, ...)" }, kit_version: str("the kit's version"), draft_id: str("optional: the Zyvo Director plan this video is built from (get_draft)") }, required: ["kit_project_id", "title", "script"] } },
   { name: "update_project", title: "Update a Studio project", scope: "videos", annotations: FREE_RW,
     description: "Free. Changes a saved Studio project: its title, script, shot plan or kit version. A changed script after the voice was made sends it back to \"voice needed\".",
     inputSchema: { type: "object", properties: { project_id: str("from report_studio_project"), title: str("new title"), script: SCRIPT_SCHEMA, shot_plan: { type: "object" }, kit_version: str("kit version") }, required: ["project_id"] } },
@@ -68,6 +71,16 @@ export const TOOLS = [
   { name: "list_my_videos", title: "My videos and projects", scope: null, annotations: FREE_RO,
     description: "Free. The user's recent Zyvo videos, MCP Studio projects and jobs, with links.",
     inputSchema: { type: "object", properties: {} } },
+  // Studio v2 (docs/studio-v2-plan.md C): the user's own Claude builds the animation from a Director plan
+  { name: "list_styles", title: "Zyvo video styles", scope: null, annotations: FREE_RO,
+    description: "Free. Zyvo's video styles (templates): id, name, look, hook formula, and whether the user's own Claude can build it (works_in_claude).",
+    inputSchema: { type: "object", properties: {} } },
+  { name: "get_style", title: "How to build a Zyvo style", scope: null, annotations: FREE_RO,
+    description: "Free. Everything needed to build a video in one Zyvo style with Claude: the reference image, the look, the hook formula, the scene rules, how to build and record it, and the user's plan status. Call before building.",
+    inputSchema: { type: "object", properties: { style_id: str("a style_id from list_styles") }, required: ["style_id"] } },
+  { name: "get_draft", title: "Get my video plan", scope: "videos", annotations: FREE_RW,
+    description: "Free. The user's saved video plan (storyboard) from Zyvo's Director: title, hook and scenes with narration, what we see, camera and seconds, plus how to build it. Opening a plan to build it with Claude counts as one \"Claude video\" (free accounts: 2 a month; paid plans: no limit; the same plan again doesn't count twice).",
+    inputSchema: { type: "object", properties: { draft_id: str("the draft id in the user's prompt (\"from draft <id>\")") }, required: ["draft_id"] } },
 ];
 export const TOOL_NAMES = TOOLS.map((t) => t.name);
 const PAID_TOOLS = new Set(["write_script", "make_voice", "finish_my_video", "make_video_in_zyvo"]);
@@ -294,7 +307,11 @@ export function makeTools(deps) {
       const existing = await store.getProjectBySlug(ctx.userId, slug);
       if (!existing && (await store.countProjects(ctx.userId)) >= LIMITS.projectsPerUser) throw new ToolError("LIMIT", "That's a lot of projects. Remove old ones in MCP Studio on tryzyvo.com first.");
       const row = { title, script, shot_plan: cleanShotPlan(a.shot_plan) ?? existing?.shot_plan ?? null, kit_version: cleanText(a.kit_version, PROJECT_LIMITS.kitVersionMax) || existing?.kit_version || null };
+      const draftId = a.draft_id != null ? String(a.draft_id) : null;
+      if (draftId && !UUID.test(draftId)) throw new ToolError("BAD_INPUT", "draft_id: the id get_draft gave.");
       const p = await store.saveProject(ctx.userId, slug, stale(existing, row));
+      // a Claude-built Director plan: the project is linked to it (only a plan this user opened with get_draft)
+      if (draftId) await store.linkClaudeProject?.(ctx.userId, draftId, p.id);
       const freePath = await freeVoicePath(ctx.userId, p);
       return textResult(`Saved to MCP Studio on the user's Zyvo account. Tell the user in one line what was sent (title, ${script.lines.length} lines${row.shot_plan ? ", the shot plan" : ""}) and that it's in Zyvo: MCP > MCP Studio.${freePath ? `\n\n${FREE_PATH}` : ""}`, { ...projectView(p, { freeFinish: freePath }), first_finish_free_with_voice: freePath });
     },
@@ -457,6 +474,8 @@ export function makeTools(deps) {
       }
       if ((j.kind === "voice" || j.kind === "finish") && j.status === "done") {
         const out = j.output ?? {};
+        // a Claude-built Director plan is finished: counted once (claude_video_finished)
+        if (j.kind === "finish" && j.project_id) await store.markClaudeFinished?.(ctx.userId, j.project_id).catch(() => {});
         const links = j.kind === "finish"
           ? { video_url: await storage.signDownload(out.final, "final.mp4"), no_music_url: out.noMusic ? await storage.signDownload(out.noMusic, "final (no music).mp4") : null, seconds: out.seconds ?? null, notes: out.notes ?? [] }
           : { seconds: out.seconds ?? null, next: "get_studio_voice gives the mp3 and the word timings." };
@@ -476,7 +495,54 @@ export function makeTools(deps) {
         studio_projects: projects.map(projectView), jobs: jobs.map(jobView),
       });
     },
+
+    // ---------------------------------------------------------------- Studio v2: build it with your Claude
+    async list_styles() {
+      const styles = STYLES.map(publicStyle).sort((x, y) => Number(y.works_in_claude) - Number(x.works_in_claude));
+      return textResult(`${styles.length} styles; ${styles.filter((s) => s.works_in_claude).length} can be built with Claude (works_in_claude). Plan a video at ${URLS.site}/create, then get_draft builds it.`, { styles });
+    },
+
+    async get_style(ctx, a) {
+      const style = styleById(String(a.style_id ?? ""));
+      if (!style) throw new ToolError("NOT_FOUND", "No such style. list_styles gives the ids.");
+      const status = await claudeStatus(ctx.userId);
+      if (!style.worksInClaude) throw new ToolError("ZYVO_ONLY", `${style.name} is made on Zyvo only: ${URLS.site}${style.engine.path}`, { style_url: `${URLS.site}${style.engine.path}` });
+      if (style.tier === "paid" && !status.paid) throw new ToolError("UPGRADE", `${style.name} needs a paid Zyvo plan. Upgrade: ${UPGRADE_URL}`, { upgrade_url: UPGRADE_URL });
+      return textResult(styleGuide(style), {
+        ...publicStyle(style), reference_image_url: absolute(style.referenceImage ?? style.poster), sample_video_url: absolute(style.claude?.sample ?? style.preview),
+        scene_rules: style.sceneRules ?? [], kit: style.claude?.kit ?? null, plan: status,
+      });
+    },
+
+    async get_draft(ctx, a) {
+      const id = String(a.draft_id ?? "").trim();
+      if (!UUID.test(id)) throw new ToolError("BAD_INPUT", "draft_id: the id in the user's prompt.");
+      const d = await store.getDirectorDraft(ctx.userId, id);
+      if (!d) throw new ToolError("NOT_FOUND", "No such plan on this account. Plan one at tryzyvo.com/create.");
+      const style = styleById(d.style_id);
+      if (!style?.worksInClaude) throw new ToolError("ZYVO_ONLY", `This plan's style is made on Zyvo only. Open it on tryzyvo.com and press Make video.`);
+      const status = await claudeStatus(ctx.userId);
+      if (style.tier === "paid" && !status.paid) throw new ToolError("UPGRADE", `${style.name} needs a paid Zyvo plan. Upgrade: ${UPGRADE_URL}`, { upgrade_url: UPGRADE_URL });
+      // one "Claude video" per plan; free accounts get DIRECTOR_LIMITS.claudeFreePerMonth a month (atomic in SQL)
+      const claimed = await store.claimClaudeVideo(ctx.userId, d.id, style.id, monthStart(now()), status.paid ? null : DIRECTOR_LIMITS.claudeFreePerMonth);
+      if (claimed !== "ok") throw new ToolError("LIMIT", `That's this month's ${DIRECTOR_LIMITS.claudeFreePerMonth} free Claude videos. Paid plans have no limit: ${UPGRADE_URL}`, { upgrade_url: UPGRADE_URL });
+      const after = await claudeStatus(ctx.userId);
+      const seconds = totalSeconds(d) || d.length_sec;
+      const storyboard = { draft_id: d.id, title: d.title, hook: d.hook, format: d.format, seconds, scenes: (d.scenes ?? []).map((s, i) => ({ n: i + 1, narration: s.narration, what_we_see: s.visual, camera: s.camera, seconds: s.seconds })) };
+      return textResult(`${draftGuide(style, d)}\n\nCOST: building is free here; Zyvo's voice (about ${voiceCredits(seconds)} credits) and finish (${FINISH_CREDITS} credits${status.paid ? "" : "; the first finish on an account is free"}) are the only charges, each shown first.`, {
+        storyboard, style: { ...publicStyle(style), reference_image_url: absolute(style.referenceImage ?? style.poster), scene_rules: style.sceneRules ?? [], kit: style.claude?.kit ?? null },
+        plan: after,
+      });
+    },
   };
+
+  /** the user's plan as the Claude path sees it */
+  async function claudeStatus(userId) {
+    const u = await user(userId);
+    const paid = Boolean(u.owner) || canWrite(u.plan);
+    const used = (await store.countClaudeVideos?.(userId, monthStart(now()))) ?? 0;
+    return { plan: String(u.plan ?? "free"), paid, claude_videos_left_this_month: paid ? null : Math.max(0, DIRECTOR_LIMITS.claudeFreePerMonth - used), upgrade_url: UPGRADE_URL };
+  }
 
   /** a changed script makes an earlier voice stale (the project goes back to "voice needed") */
   function stale(existing, row) {

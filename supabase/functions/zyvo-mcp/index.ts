@@ -113,6 +113,24 @@ const store = {
   async updateProject(userId: string, id: string, row: any) { return must(await admin.from("zyvo_studio_projects").update({ ...row, updated_at: iso() }).eq("id", id).eq("user_id", userId).select("*").single()); },
   async listProjects(userId: string, n: number) { return (await admin.from("zyvo_studio_projects").select("*").eq("user_id", userId).is("deleted_at", null).order("updated_at", { ascending: false }).limit(n)).data ?? []; },
   async logKitDownload(row: any) { await admin.from("zyvo_kit_downloads").insert(row); },
+  // Studio v2: Director plans built with the user's own Claude (migration 20261225100000)
+  async getDirectorDraft(userId: string, id: string) { return (await admin.from("director_drafts").select("*").eq("id", id).eq("user_id", userId).is("deleted_at", null).maybeSingle()).data ?? null; },
+  async countClaudeVideos(userId: string, since: string) { const { count } = await admin.from("director_claude_videos").select("draft_id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since); return count ?? 0; },
+  async claimClaudeVideo(userId: string, draftId: string, styleId: string, since: string, limit: number | null) {
+    const { data, error } = await admin.rpc("director_claim_claude_video", { p_user: userId, p_draft: draftId, p_style: styleId, p_since: since, p_limit: limit });
+    if (error) throw new Error(error.message);
+    return data;
+  },
+  async linkClaudeProject(userId: string, draftId: string, projectId: string) { await admin.from("director_claude_videos").update({ project_id: projectId }).eq("user_id", userId).eq("draft_id", draftId); },
+  /** the first time a linked project's finish is done: stamp it and log claude_video_finished (Part D) */
+  async markClaudeFinished(userId: string, projectId: string) {
+    const { data } = await admin.from("director_claude_videos").update({ finished_at: iso() }).eq("user_id", userId).eq("project_id", projectId).is("finished_at", null).select("draft_id, style_id");
+    for (const r of data ?? []) {
+      await admin.from("director_drafts").update({ status: "done", updated_at: iso() }).eq("id", r.draft_id).eq("user_id", userId);
+      await admin.from("marketing_events").insert({ user_id: userId, event: "claude_video_finished", placement: "zyvo_mcp", target: r.style_id, path: null, meta: { draft_id: r.draft_id } });
+    }
+    return (data ?? []).length > 0;
+  },
   async voiceWords(p: any) {
     if (!p.voice?.words) return null;
     const { data } = await bucket().download(p.voice.words);

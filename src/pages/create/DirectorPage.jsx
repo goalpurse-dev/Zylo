@@ -5,6 +5,7 @@ import { CREATE_PATH, DIRECTOR_LIMITS, QUICK_ASKS, creditsFor, newSceneId, speak
 import { getDraft, reviseDraft, saveDraft } from "../../lib/director";
 import { trackCreate } from "../../components/create/useCatalog";
 import MakeChoice from "../../components/create/MakeChoice";
+import ClaudeOption from "../../components/create/ClaudeOption";
 
 const fmt = (s) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 const field = "w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[14px] text-white placeholder:text-white/30 focus:border-lime-300/40 focus:outline-none";
@@ -173,7 +174,7 @@ export default function DirectorPage() {
           </button>
         </div>
       </div>
-      {choose && style && <MakeChoice draft={latest.current ?? draft} style={style} plan={plan} onClose={() => setChoose(false)} navigate={navigate} />}
+      {choose && style && <MakeChoice draft={latest.current ?? draft} style={style} plan={plan} onClose={() => setChoose(false)} navigate={navigate} ClaudeOption={ClaudeOption} />}
     </div>
   );
 }

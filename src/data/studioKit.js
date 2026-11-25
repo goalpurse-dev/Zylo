@@ -34,6 +34,7 @@ export const CONNECTOR_TOOLS = [
   { name: "Story ideas", what: "Ideas for your town, each rule checked by our idea engine", price: "Free" },
   { name: "Save your Studio project", what: "Your script and shot plan show up in MCP Studio", price: "Free" },
   { name: "Check progress, list my videos", what: "Where a voice, finish or video is, with links", price: "Free" },
+  { name: "Build from my plan", what: "Claude gets your Director plan and the template's look, and builds the video", price: "Free", note: "free plan: 2 a month" },
   { name: "Write the script", what: "Our tested writer, from your topic or idea", price: `${WRITE_SCRIPT_CREDITS} credits` },
   { name: "Make the voice", what: "Our narrator voice with exact word timings", price: `${voiceCredits(60)}-${voiceCredits(120)} credits` },
   { name: "Finish my video", what: "Your recording with our voice, captions, sound effects and music", price: `${FINISH_CREDITS} credits`, note: "first one free" },
