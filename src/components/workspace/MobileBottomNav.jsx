@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import MobileCreateMenu, { WORKSPACE_TOOLS } from "./CreateMenu";
 import { BLOCKY_STORIES_PATH } from "../../data/blockyStories";
 import { isLongFormNew, trackLaunch } from "../launch/launch";
+import { CREATE_PATH } from "../../data/styles";
 
 /* ─── Workspace pop-up menu (image + video) ──────────────────────────────── */
 function CenteredActionMenu({ open, onClose, title, items, columns = 3 }) {
@@ -239,6 +240,7 @@ export default function MobileBottomNav({ hidden }) {
 
   const NAV_HEIGHT = 78;
   const createActive =
+    location.pathname.startsWith(CREATE_PATH) ||
     location.pathname.startsWith("/workspace/two-am") ||
     location.pathname.startsWith("/workspace/thirty-days") ||
     location.pathname.startsWith("/workspace/cartoon-drive-by") ||
@@ -312,11 +314,10 @@ export default function MobileBottomNav({ hidden }) {
 
           {/* Short Form — same orb everywhere, raised only on Home */}
           <NavItem
-            name="Short"
+            name="Create"
             icon={Sparkles}
             active={createOpen || (!anyMenuOpen && createActive)}
-            expanded={createOpen}
-            onClick={() => { setMoreOpen(false); setWorkspaceOpen(false); setCreateOpen((value) => !value); }}
+            onClick={() => { setMoreOpen(false); setWorkspaceOpen(false); setCreateOpen(false); navigate(CREATE_PATH); }}
           />
 
           {/* Long Form */}

@@ -16,6 +16,7 @@ import "../../styles/workspace-shell.css";
 import { NewBadge } from "../launch/LaunchUI.jsx";
 import { isLongFormNew, trackLaunch } from "../launch/launch";
 import { SHOW_EARN_IN_NAV } from "../../data/homeContent";
+import { CREATE_PATH, STUDIOS, studioPath } from "../../data/styles";
 
 const NAV_IDLE = "text-white/[0.88] hover:text-white hover:bg-white/[0.045] border border-transparent";
 const PINNED_TOOLS_KEY = "zyvo:pinned-tools:v1";
@@ -87,6 +88,8 @@ export default function ToolShell({ onClose }) {
   const isActive = (path) => location.pathname.startsWith(path);
   const anyPanelOpen = createOpen || workspaceOpen;
   const createActive = createOpen || (!anyPanelOpen && (
+    location.pathname === CREATE_PATH ||
+    isActive(`${CREATE_PATH}/director`) ||
     isActive("/workspace/two-am") ||
     isActive("/workspace/thirty-days") ||
     isActive("/workspace/cartoon-drive-by") ||
@@ -170,13 +173,24 @@ export default function ToolShell({ onClose }) {
 
             <NavItem
               icon={Sparkles}
-              label="Short Form"
+              label="Create"
               active={createActive}
-              onClick={() => {
-                setCreateOpen((value) => !value);
-                setWorkspaceOpen(false);
-              }}
+              onClick={() => go(CREATE_PATH)}
             />
+            {/* Studio v2: Create opens the Studios hub, the studios are listed under it. The old Short Form panel
+                still opens from buttons that send zyvo:open-create-menu; every template page stays reachable. */}
+            <div className="-mt-0.5 mb-1 ml-[30px] flex flex-col border-l border-white/[0.07] pl-2" data-testid="nav-studios">
+              {[...STUDIOS].sort((a, b) => a.sort - b.sort).map((studio) => (
+                <button
+                  key={studio.id}
+                  type="button"
+                  onClick={() => go(studioPath(studio.id))}
+                  className={`rounded-lg px-2 py-1 text-left text-[12.5px] font-medium transition ${!anyPanelOpen && isActive(studioPath(studio.id)) ? "text-lime-300" : "text-white/55 hover:text-white"}`}
+                >
+                  {studio.name.replace(/ Studio$/, "")}
+                </button>
+              ))}
+            </div>
 
             <NavItem
               icon={Clapperboard}

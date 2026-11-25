@@ -1,0 +1,203 @@
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
+import AuthModal from "../AuthModal";
+import { useAuth } from "../../context/AuthContext";
+import { creditsFor, directorPath, snapLength, styleById, studioById, DIRECTOR_LIMITS } from "../../data/styles";
+import { planVideo } from "../../lib/director";
+import { uploadUserFile } from "../../lib/storage";
+import { trackCreate, useVisibleStyles } from "./useCatalog";
+
+const FORMAT_LABEL = { "9:16": "Tall 9:16", "16:9": "Wide 16:9" };
+const lengthLabel = (s) => (s < 60 ? `${s}s` : `${s / 60} min`);
+const stateKey = (studioId) => `zyvo:create-bar:${studioId ?? "hub"}`;
+
+function readSaved(studioId) {
+  try { return JSON.parse(sessionStorage.getItem(stateKey(studioId)) ?? "null"); } catch { return null; }
+}
+
+/**
+ * THE PROMPT BAR (one for every studio): the picked template as a chip, a text box that grows, 3 example ideas, length +
+ * format as small visible pickers, add-chips for a reference image / a script to copy the style of / things to avoid,
+ * the live credit estimate and "Plan my video". Pinned to the bottom (above the mobile bottom nav).
+ * The parent can call ref.useStyle(id) ("Use this template" in the preview popup): chip set, placeholder = its hook,
+ * the text box focused.
+ */
+const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate }, ref) {
+  const studio = studioById(studioId) ?? studioById("short-form");
+  const navigate = useNavigate();
+  const { user } = useAuth() ?? {};
+  const visible = useVisibleStyles();
+  const saved = useMemo(() => readSaved(studioId), [studioId]);
+  const [styleId, setStyleId] = useState(saved?.styleId ?? null);
+  const [idea, setIdea] = useState(saved?.idea ?? "");
+  const [lengthSec, setLengthSec] = useState(saved?.lengthSec ?? studio.defaultLength);
+  const [format, setFormat] = useState(saved?.format ?? studio.format);
+  const [copyScript, setCopyScript] = useState(saved?.copyScript ?? "");
+  const [avoid, setAvoid] = useState(saved?.avoid ?? "");
+  const [refImage, setRefImage] = useState(saved?.refImage ?? null); // { path, name }
+  const [open, setOpen] = useState({ copy: Boolean(saved?.copyScript), avoid: Boolean(saved?.avoid) });
+  const [busy, setBusy] = useState(null); // null | "plan" | "upload"
+  const [error, setError] = useState(null);
+  const [signIn, setSignIn] = useState(false);
+  const box = useRef(null);
+  const fileInput = useRef(null);
+
+  const style = styleId ? styleById(styleId) : null;
+  const styleVisible = style && visible.some((s) => s.id === style.id);
+  const lengthChoices = useMemo(() => {
+    const ls = style ? studio.lengths.filter((l) => style.lengths.includes(l)) : studio.lengths;
+    return ls.length ? ls : style?.lengths ?? studio.lengths;
+  }, [style, studio]);
+  const formats = useMemo(() => (style ? style.formats : [studio.format]), [style, studio]);
+  const credits = style ? creditsFor(style, lengthSec) : null;
+
+  // keep length + format valid for the picked template
+  useEffect(() => { if (style && !lengthChoices.includes(lengthSec)) setLengthSec(snapLength({ lengths: lengthChoices }, lengthSec)); }, [style, lengthChoices, lengthSec]);
+  useEffect(() => { if (style && !formats.includes(format)) setFormat(formats.includes(studio.format) ? studio.format : formats[0]); }, [style, formats, format, studio.format]);
+  // the bar survives a sign-in (and a reload) in this tab
+  useEffect(() => {
+    try { sessionStorage.setItem(stateKey(studioId), JSON.stringify({ styleId, idea, lengthSec, format, copyScript, avoid, refImage })); } catch { /* private mode */ }
+  }, [studioId, styleId, idea, lengthSec, format, copyScript, avoid, refImage]);
+  // the text box grows with the text (never cut off; it scrolls only past 40% of the screen)
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, Math.round(window.innerHeight * 0.4))}px`;
+  }, [idea]);
+
+  useImperativeHandle(ref, () => ({
+    useStyle(id) {
+      setStyleId(id);
+      setError(null);
+      trackCreate("style_selected", { style: id, studio: studioId, placement: "preview_popup" });
+      requestAnimationFrame(() => box.current?.focus());
+    },
+  }), [studioId]);
+
+  const pickIdea = (text) => { setIdea(text); requestAnimationFrame(() => box.current?.focus()); };
+
+  const addImage = async (file) => {
+    if (!file) return;
+    if (!user) { setSignIn(true); return; }
+    if (!/^image\//.test(file.type) || file.size > 10 * 1024 * 1024) { setError("Pick an image under 10 MB."); return; }
+    setBusy("upload"); setError(null);
+    try { const r = await uploadUserFile(file, { prefix: "director" }); setRefImage({ path: r.path, name: file.name }); }
+    catch { setError("That image didn't upload. Try again."); }
+    finally { setBusy(null); }
+  };
+
+  const plan = async () => {
+    setError(null);
+    if (!style) { setError("Pick a template first."); onPickTemplate?.(); return; }
+    if (idea.trim().length < 3) { setError("Write your idea in a few words."); box.current?.focus(); return; }
+    if (!user) { setSignIn(true); return; }
+    setBusy("plan");
+    try {
+      const extras = { ...(refImage ? { reference_image: refImage.path } : {}), ...(copyScript.trim() ? { copy_script: copyScript.trim() } : {}), ...(avoid.trim() ? { avoid: avoid.trim() } : {}) };
+      const r = await planVideo({ styleId: style.id, studioId, idea: idea.trim(), lengthSec, format, extras });
+      trackCreate("plan_created", { style: style.id, studio: studioId, length: lengthSec, format });
+      try { sessionStorage.removeItem(stateKey(studioId)); } catch { /* ignore */ }
+      navigate(directorPath(r.draft.id));
+    } catch (e) {
+      setError(e.code === "DAILY_LIMIT" ? e.message : e.code === "SIGN_IN" ? "Sign in to plan a video." : e.message || "Planning didn't work. Try again.");
+    } finally { setBusy(null); }
+  };
+
+  const placeholder = style ? style.hook : "Pick a template, then write your idea…";
+
+  return (
+    <div className="sticky bottom-[calc(78px+env(safe-area-inset-bottom))] z-40 mt-6 px-3 pb-3 lg:bottom-0 lg:px-6 lg:pb-5" data-testid="prompt-bar">
+      <div className="mx-auto w-full max-w-[860px] rounded-[22px] border border-white/[0.1] bg-[#141618]/95 p-3 shadow-[0_-12px_50px_rgba(0,0,0,.55)] backdrop-blur-md">
+        {/* the template chip + example ideas */}
+        <div className="flex flex-wrap items-center gap-2">
+          {style && styleVisible ? (
+            <span className="inline-flex items-center gap-2 rounded-full border border-lime-300/35 bg-lime-300/[0.08] py-1 pl-1 pr-2 text-[13px] font-semibold text-lime-200" data-testid="style-chip">
+              <img src={style.poster} alt="" className="h-6 w-6 rounded-full object-cover" />
+              {style.name}
+              <button type="button" onClick={() => setStyleId(null)} className="ml-0.5 inline-flex items-center gap-1 rounded-full px-1 text-white/60 hover:text-white" aria-label={`Remove ${style.name}`}>
+                <X className="h-3.5 w-3.5" /><span className="sr-only">Remove</span>
+              </button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => onPickTemplate?.()} className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-white/20 px-3 py-1 text-[13px] font-semibold text-white/70 hover:border-lime-300/50 hover:text-lime-200">
+              <Sparkles className="h-3.5 w-3.5" /> Pick a template
+            </button>
+          )}
+          {style && styleVisible && style.ideas.map((t) => (
+            <button key={t} type="button" onClick={() => pickIdea(t)} className="max-w-[260px] truncate rounded-full bg-white/[0.05] px-3 py-1 text-[12px] text-white/70 hover:bg-white/[0.1] hover:text-white" title={t}>
+              {t}
+            </button>
+          ))}
+        </div>
+
+        {/* the text box */}
+        <label className="sr-only" htmlFor="create-idea">Your video idea</label>
+        <textarea
+          id="create-idea" ref={box} rows={2} value={idea} maxLength={DIRECTOR_LIMITS.ideaMax}
+          onChange={(e) => setIdea(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) plan(); }}
+          placeholder={placeholder}
+          className="mt-2 w-full resize-none overflow-y-auto bg-transparent px-1 text-[16px] leading-6 text-white placeholder:text-white/35 focus:outline-none"
+        />
+
+        {/* add-chips and their boxes */}
+        <div className="mt-1 flex flex-wrap gap-2">
+          <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(e) => { addImage(e.target.files?.[0]); e.target.value = ""; }} />
+          {refImage ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1 text-[12px] text-white/80">
+              <ImagePlus className="h-3.5 w-3.5" /> {refImage.name.slice(0, 24)}
+              <button type="button" onClick={() => setRefImage(null)} className="inline-flex items-center gap-0.5 text-white/50 hover:text-white"><X className="h-3 w-3" />Remove</button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => fileInput.current?.click()} disabled={busy === "upload"} className="rounded-full border border-white/12 px-3 py-1 text-[12px] font-medium text-white/70 hover:border-white/30 hover:text-white">
+              {busy === "upload" ? "Uploading…" : "+ Reference image"}
+            </button>
+          )}
+          {!open.copy && <button type="button" onClick={() => setOpen((o) => ({ ...o, copy: true }))} className="rounded-full border border-white/12 px-3 py-1 text-[12px] font-medium text-white/70 hover:border-white/30 hover:text-white">+ Script to copy the style of</button>}
+          {!open.avoid && <button type="button" onClick={() => setOpen((o) => ({ ...o, avoid: true }))} className="rounded-full border border-white/12 px-3 py-1 text-[12px] font-medium text-white/70 hover:border-white/30 hover:text-white">+ Things to avoid</button>}
+        </div>
+        {open.copy && (
+          <div className="mt-2">
+            <div className="flex items-center justify-between text-[12px] text-white/55"><span>Paste a script. We copy its style, not its words.</span><button type="button" onClick={() => { setCopyScript(""); setOpen((o) => ({ ...o, copy: false })); }} className="text-white/50 hover:text-white">Remove</button></div>
+            <textarea autoFocus rows={3} value={copyScript} maxLength={DIRECTOR_LIMITS.copyScriptMax} onChange={(e) => setCopyScript(e.target.value)} className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 p-2 text-[14px] text-white focus:border-lime-300/40 focus:outline-none" />
+          </div>
+        )}
+        {open.avoid && (
+          <div className="mt-2">
+            <div className="flex items-center justify-between text-[12px] text-white/55"><span>Things to avoid</span><button type="button" onClick={() => { setAvoid(""); setOpen((o) => ({ ...o, avoid: false })); }} className="text-white/50 hover:text-white">Remove</button></div>
+            <input autoFocus value={avoid} maxLength={DIRECTOR_LIMITS.avoidMax} onChange={(e) => setAvoid(e.target.value)} placeholder="e.g. no spiders, no sad ending" className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 p-2 text-[14px] text-white placeholder:text-white/30 focus:border-lime-300/40 focus:outline-none" />
+          </div>
+        )}
+
+        {/* length, format, price, button */}
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="flex items-center gap-1" role="group" aria-label="Length">
+            <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-white/40">Length</span>
+            {lengthChoices.length > 1 ? lengthChoices.map((l) => (
+              <button key={l} type="button" onClick={() => setLengthSec(l)} aria-pressed={l === lengthSec} className={`rounded-lg px-2 py-1 text-[12px] font-semibold ${l === lengthSec ? "bg-white text-black" : "bg-white/[0.06] text-white/70 hover:bg-white/[0.12]"}`}>{lengthLabel(l)}</button>
+            )) : <span className="rounded-lg bg-white/[0.06] px-2 py-1 text-[12px] font-semibold text-white/80">{lengthLabel(lengthChoices[0])}</span>}
+          </div>
+          <div className="flex items-center gap-1" role="group" aria-label="Format">
+            <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-white/40">Format</span>
+            {formats.length > 1 ? formats.map((f) => (
+              <button key={f} type="button" onClick={() => setFormat(f)} aria-pressed={f === format} className={`rounded-lg px-2 py-1 text-[12px] font-semibold ${f === format ? "bg-white text-black" : "bg-white/[0.06] text-white/70 hover:bg-white/[0.12]"}`}>{FORMAT_LABEL[f]}</button>
+            )) : <span className="rounded-lg bg-white/[0.06] px-2 py-1 text-[12px] font-semibold text-white/80">{FORMAT_LABEL[formats[0]]}</span>}
+          </div>
+          <div className="ml-auto flex items-center gap-3">
+            {credits != null && <span className="text-[13px] text-white/60" data-testid="credit-estimate">about {credits} credits</span>}
+            <button type="button" onClick={plan} disabled={busy === "plan"} className="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-bold text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.25)] transition hover:bg-lime-200 active:scale-[.98] disabled:opacity-70">
+              {busy === "plan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy === "plan" ? "Planning…" : "Plan my video"}
+            </button>
+          </div>
+        </div>
+        {error && <p className="mt-2 text-[13px] text-rose-300" role="alert">{error}</p>}
+        <p className="mt-1.5 text-[11px] text-white/35">Planning is free. You see every scene before anything is made.</p>
+      </div>
+      {signIn && <AuthModal mode="signup" title="Plan your video" subtitle="A free Zyvo account is all you need to plan." returnTo={typeof window !== "undefined" ? window.location.pathname : "/create"} onClose={() => setSignIn(false)} />}
+    </div>
+  );
+});
+
+export default PromptBar;

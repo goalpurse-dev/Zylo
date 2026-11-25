@@ -452,6 +452,14 @@
       "destination": "/app-shell"
     },
     {
+      "source": "/create",
+      "destination": "/app-shell"
+    },
+    {
+      "source": "/create/(.*)",
+      "destination": "/app-shell"
+    },
+    {
       "source": "/auth/(.*)",
       "destination": "/app-shell"
     },
