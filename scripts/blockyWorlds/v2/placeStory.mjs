@@ -109,7 +109,7 @@ Things every town already has (street lamps, houses, trees, cars, shops, benches
 Never leave a thing out. Return the JSON only.`;
 const C0 = await buildCatalogue();
 const SPROPS = allProps();
-const catIds = { weather: new Set([...C0.weathers.map((w) => w.id), ...C0.times.map((t) => t.id)]), person: new Set(C0.people.map((p) => p.id)), prop: new Set(Object.keys(SPROPS)), entity: new Set(C0.entities.map((e) => e.id)), animal: new Set(C0.animals.map((a) => a.id)), big: new Set(C0.big_things.map((b) => b.id)), rain: new Set(C0.rain_things.map((r) => r.id)), place: new Set([...C0.towns, ...C0.side_sets].map((p) => p.id)), effect: new Set(C0.effects.map((e) => e.id)), old: new Set(C0.props.map((p) => p.id)) };
+const catIds = { giant: new Set((C0.giants ?? []).map((g) => g.id)), scare: new Set((C0.scares ?? []).map((x) => x.id)), weather: new Set([...C0.weathers.map((w) => w.id), ...C0.times.map((t) => t.id)]), person: new Set(C0.people.map((p) => p.id)), prop: new Set(Object.keys(SPROPS)), entity: new Set(C0.entities.map((e) => e.id)), animal: new Set(C0.animals.map((a) => a.id)), big: new Set(C0.big_things.map((b) => b.id)), rain: new Set(C0.rain_things.map((r) => r.id)), place: new Set([...C0.towns, ...C0.side_sets].map((p) => p.id)), effect: new Set(C0.effects.map((e) => e.id)), old: new Set(C0.props.map((p) => p.id)) };
 const PLACE_OBJ = Object.fromEntries([...C0.towns, ...C0.side_sets].map((p) => [p.id, p.objects ?? []]));
 const PLACE_OBJ_ST = Object.assign({}, ...[...C0.towns, ...C0.side_sets].map((p) => p.object_states ?? {}));
 function objProblems(L, sc) {
@@ -124,7 +124,7 @@ function objProblems(L, sc) {
       if (["object", "worn"].includes(o.kind) && !catIds.prop.has(id) && !catIds.big.has(id) && !catIds.rain.has(id) && !catIds.effect.has(id) && !catIds.old.has(id) && !catIds.weather.has(id) && !pobj && !(o.attach === "place" && catIds.place.has(id))) out.push(`${tag}: an object resolves to a STORY PROP, PLACE OBJECT, BIG THING, RAINING THING or EFFECT, not ${id}`);
       if (o.kind === "worn" && (catIds.effect.has(id) || catIds.weather.has(id))) out.push(`${tag}: a thing on a body (a glowing nose, a flower on a head) is never an effect or weather: build it (attach face / head / back) or use a STORY PROP`);
       if (o.kind === "person" && !catIds.person.has(id)) out.push(`${tag}: a person resolves to a PERSON id, not ${id}`);
-      if (o.kind === "creature" && !catIds.entity.has(id) && !catIds.animal.has(id)) out.push(`${tag}: a creature resolves to an ENTITY or ANIMAL, not ${id}`);
+      if (o.kind === "creature" && !catIds.entity.has(id) && !catIds.animal.has(id) && !catIds.giant.has(id) && !catIds.scare.has(id)) out.push(`${tag}: a creature resolves to an ENTITY, GIANT, ANIMAL or SMALL SCARE, not ${id}`);
       if (o.attach === "place" && !catIds.big.has(id) && !pobj && !catIds.place.has(id)) out.push(`${tag}: attach place needs a PLACE OBJECT or the big thing (${id} is neither)`);
       if (catIds.prop.has(id) && ["head", "hand", "back", "feet", "ground"].includes(o.attach) && !(SPROPS[id].attach ?? []).includes(o.attach) && !(o.attach === "ground")) out.push(`${tag}: the ${id} goes ${SPROPS[id].attach.join(" / ")}, not ${o.attach}`);
     } else if (o.resolve === "build") {
@@ -211,7 +211,7 @@ function planProblems(p) {
   for (const c of p.cast) if (c.kind === "person" && c.id !== "me" && !catIds.person.has(c.library)) out.push(`cast ${c.id}: library must be a PERSON id of the catalogue (not ${c.library})`);
   for (const s of p.side_sets) if ((TOWN_HAS[p.town] ?? []).includes(s)) out.push(`${s} is part of ${p.town} itself: its lines happen in the town (drop it from the side sets)`);
   for (const o of OBJS) {
-    if (o.kind === "creature" && o.rid && !p.cast.some((c) => c.library === o.rid)) out.push(`the story object ${o.id} is the ${o.rid}: put it in the cast`);
+    if (o.kind === "creature" && o.rid && !catIds.scare.has(o.rid) && !p.cast.some((c) => c.library === o.rid)) out.push(`the story object ${o.id} is the ${o.rid}: put it in the cast`);
     if (o.rid === "big" && p.big_thing !== o.catalogue_id) out.push(`the story object ${o.id} is the big thing ${o.catalogue_id}: choose it as the big thing`);
     if (o.via === "object" && o.attach === "place" && o.rid !== "big" && !(PLACE_OBJ[p.town] ?? []).includes(o.rid) && !p.side_sets.some((s) => (PLACE_OBJ[s] ?? []).includes(o.rid))) out.push(`the story object ${o.id} is a ${o.rid}, which only ${Object.entries(PLACE_OBJ).filter(([, v]) => v.includes(o.rid)).map(([k]) => k).join(" / ")} has: choose that place`);
     if (o.kind === "place" && o.rid && sideIds.includes(o.rid) && !PLACE_WORDS[o.rid] && p.town !== o.rid && !p.side_sets.includes(o.rid) && !(TOWN_HAS[p.town] ?? []).includes(o.rid)) out.push(`the story place ${o.id} is ${o.rid}: choose it`);
@@ -220,7 +220,7 @@ function planProblems(p) {
   const BIGW = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|box|present|ribbon)\b/ };
   if (p.big_thing && BIGW[p.big_thing]) for (const sc of p.scenes) if (sc.place !== p.town) for (const li of sc.lines) if (BIGW[p.big_thing].test((script.lines[li - 1]?.text ?? "").toLowerCase())) out.push(`line ${li} names the ${p.big_thing.replace("_", " ")}, which only stands in the town's middle, but its scene is in ${sc.place} (give the lines that name it a scene of their own in the town; the lines before can stay in ${sc.place})`);
   // (an entity only when the story has a creature: a creature only appears where its line names it)
-  if (OBJS.some((o) => o.kind === "creature") && !p.cast.some((c) => c.kind === "entity" || c.kind === "animal")) out.push("the story has a creature but the cast has none");
+  if (OBJS.some((o) => o.kind === "creature" && !catIds.scare.has(o.rid)) && !p.cast.some((c) => ["entity", "animal", "giant"].includes(c.kind))) out.push("the story has a creature but the cast has none");
   for (const sc of p.scenes) if (sc.place !== p.town && !p.side_sets.includes(sc.place)) out.push(`scene ${sc.scene} is in ${sc.place}, which is not the town or a chosen side set`);
   for (const a of AVOID.split(",").filter(Boolean)) { const [k, v] = a.split(":"); if ((k === "town" && p.town === v) || (k === "side" && p.side_sets.includes(v)) || (k === "entity" && p.cast.some((c) => c.library === v))) out.push(`${v} is already used by another video: pick a different ${k === "side" ? "side set" : k}`); }
   return out;

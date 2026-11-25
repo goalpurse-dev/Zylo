@@ -2,7 +2,8 @@
  "towns": [
   "bright_city",
   "old_town",
-  "suburb"
+  "suburb",
+  "megacity"
  ],
  "side_sets": [
   "classroom",
@@ -25,7 +26,20 @@
   "attic",
   "forest_edge",
   "alley",
-  "rooftop"
+  "rooftop",
+  "night_bedroom",
+  "apartment_hallway",
+  "subway_station",
+  "train_carriage",
+  "cafeteria",
+  "bathroom",
+  "shop_shutters",
+  "castle_square",
+  "desert_pyramid",
+  "neon_city",
+  "time_machine",
+  "space_station",
+  "under_sea"
  ],
  "big_things": [
   "giant_door",
@@ -84,7 +98,17 @@
   "baby",
   "villain_mayor",
   "stretch_legs",
-  "stretch_neck"
+  "stretch_neck",
+  "firefighter",
+  "builder",
+  "janitor",
+  "reporter",
+  "scientist",
+  "guard",
+  "taxi_driver",
+  "mail_carrier",
+  "painter",
+  "grandma"
  ],
  "animals": [
   "dog",
@@ -132,7 +156,13 @@
   "smoke",
   "sparks",
   "confetti",
-  "lights_out"
+  "lights_out",
+  "searchlights",
+  "fireworks",
+  "portal",
+  "debris",
+  "flares",
+  "sirens"
  ],
  "skipped": {
   "stretch_arms": "3 tries: scaling the arm (each axis) made it wider, not longer; needs the arm bone length in char_v2",
@@ -160,6 +190,48 @@
   "balloon",
   "rope",
   "ladder",
-  "bucket"
+  "bucket",
+  "flashlight"
+ ],
+ "moves": [
+  "run",
+  "sprint_look_back",
+  "peek_corner",
+  "climb",
+  "fall",
+  "trip",
+  "point",
+  "wave",
+  "shiver",
+  "cover_mouth",
+  "cover_eyes",
+  "look_up_slowly",
+  "back_away",
+  "carry",
+  "push",
+  "hug",
+  "sit",
+  "sleep",
+  "wake_with_a_start",
+  "head_tilt",
+  "lean_in_villain",
+  "grin_widening",
+  "villain_reach",
+  "loom",
+  "stalk_walk",
+  "stretch_tall"
+ ],
+ "crowd_moves": [
+  "panic_run",
+  "freeze_all",
+  "all_look_up",
+  "cheer",
+  "gather_ring",
+  "scatter"
+ ],
+ "scares": [
+  "under_bed",
+  "closet",
+  "door_hand"
  ]
 }

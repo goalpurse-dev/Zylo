@@ -90,11 +90,21 @@ const R = runpod({ L, prefix: `blocky-worlds-test/blender-kit/v2-night-${TAG.rep
 const t0 = Date.now();
 pyRun("import sys,tarfile,os\nout,root=sys.argv[1],sys.argv[2]\nwith tarfile.open(out,'w:gz') as t:\n for f in sys.argv[3:]:\n  t.add(os.path.join(root,f),arcname=f)", path.join(dir, "v.tgz"), path.join(dir, "video"), "shots.py", "script.txt", "audio/words.json", "audio/voice.wav");
 await R.putFile("v.tgz", path.join(dir, "v.tgz"), "application/gzip");
-const r = await R.job(`v2 night ${TAG} (${N})`, { role: "preview", slug: "scenes", videoUrl: await R.signGet("v.tgz"), shots: stills.map((_, k) => k + 2).join(","), perSheet: 90, cols: 10, samples: 16, upload: await R.signPuts("p.tgz", 2) }, { maxRunSec: limit, ledgerKey: "runpod_stage" });
-if (!r.ok) { await R.cleanup().catch(() => {}); say(`render FAILED: ${String(r.error).slice(0, 600)}`); process.exit(1); }
-await R.fetchParts("p.tgz", r.output.upload.parts, path.join(dir, "p.tgz"));
+// long lists go as several jobs (a job stops at about 25 minutes; a dense town still takes about a minute)
+const PER = Number(arg("per-job", 16)), ids_ = stills.map((_, k) => k + 2), chunks = [];
+for (let i = 0; i < ids_.length; i += PER) chunks.push(ids_.slice(i, i + PER));
+const vurl = await R.signGet("v.tgz");
+const r = { ok: true, output: { gate: [], failed: {} }, execS: 0 };
+for (const [ci, ch] of chunks.entries()) {
+  const rj = await R.job(`v2 night ${TAG} part ${ci + 1}/${chunks.length} (${ch.length})`, { role: "preview", slug: "scenes", videoUrl: vurl, shots: ch.join(","), perSheet: 90, cols: 10, samples: 16, upload: await R.signPuts(`p${ci}.tgz`, 2) }, { maxRunSec: ch.length * 90 + 300, ledgerKey: "runpod_stage" });
+  if (!rj.ok) { say(`part ${ci + 1} FAILED: ${String(rj.error).slice(0, 300)}`); continue; }
+  await R.fetchParts(`p${ci}.tgz`, rj.output.upload.parts, path.join(dir, `p${ci}.tgz`));
+  pyRun("import sys,tarfile\nwith tarfile.open(sys.argv[1]) as t:\n t.extractall(sys.argv[2], filter='data')", path.join(dir, `p${ci}.tgz`), dir);
+  r.output.gate.push(...(rj.output.gate ?? []));
+  Object.assign(r.output.failed, rj.output.failed ?? {});
+  r.execS += rj.execS ?? 0;
+}
 await R.cleanup().catch(() => {});
-pyRun("import sys,tarfile\nwith tarfile.open(sys.argv[1]) as t:\n t.extractall(sys.argv[2], filter='data')", path.join(dir, "p.tgz"), dir);
 const wall = ((Date.now() - t0) / 1000).toFixed(0);
 const gate = (r.output.gate ?? []).map(String);
 fs.writeFileSync(path.join(OUT, "gate.txt"), gate.join("\n"));

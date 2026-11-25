@@ -31,7 +31,7 @@ class ZGiant:
         if self.state == "cover_eyes":
             return
         for s in (-1, 1):
-            sphere("%s_eye%d" % (n, s), r, (at[0] + s * gap, at[1], at[2]), zg_m("eye", col, 0.2, emit=col, estr=14.0), (1.4, 0.4, 0.45) if slit else (1, 0.5, 1), seg=12, parent=parent)
+            sphere("%s_eye%d" % (n, s), r, (at[0] + s * gap, at[1], at[2]), zg_m("eye", col, 0.2, emit=col, estr=5.0), (1.4, 0.4, 0.45) if slit else (1, 0.5, 1), seg=12, parent=parent)
 
     def _stilt(self, t0, t1):
         n, R = self.name, self.root
@@ -83,7 +83,7 @@ class ZGiant:
         if st != "cover_eyes":
             for k in range(5):      # a row of small eyes under the brow
                 x = (k - 2) * 2.0
-                sphere("%s_eye%d" % (n, k), 0.55 + 0.15 * (k % 2), (x, -11.6, (22.2 - abs(k - 2) * 0.5) * squash), zg_m("eye", "#FFE36A", 0.2, emit="#FFE36A", estr=14.0), (1, 0.4, 1), seg=10, parent=body)
+                sphere("%s_eye%d" % (n, k), 0.55 + 0.15 * (k % 2), (x, -11.6, (22.2 - abs(k - 2) * 0.5) * squash), zg_m("eye", "#FFE36A", 0.2, emit="#FFE36A", estr=5.0), (1, 0.4, 1), seg=10, parent=body)
         for s in (-1, 1):       # heavy arms that hang to the ground (knuckles on the street)
             sh = empty("%s_sh%d" % (n, s), (s * 13.5, -2.0, 18.0 * squash), body)
             a = {"reach_down": -70, "cover_eyes": -150, "walk": -25 * s, "peek_window": -95}.get(st, -8)
@@ -111,7 +111,7 @@ class ZGiant:
             box("%s_panel%d" % (n, k), (6.0 - k * 0.35, 0.5, 3.4), (3.0 - k * 0.17, 0, 1.7), pm, 0.08, parent=hj)
             box("%s_seam%d" % (n, k), (0.25, 0.6, 3.4), (0, 0, 1.7), dk, 0.0, parent=hj)
             if k in (2, 4) and st != "cover_eyes":       # eyes in the gaps between panels
-                sphere("%s_geye%d" % (n, k), 0.5, (0.6, -0.5, 1.7), zg_m("eye", "#BFF4FF", 0.2, emit="#BFF4FF", estr=14.0), (1, 0.4, 1), seg=10, parent=hj)
+                sphere("%s_geye%d" % (n, k), 0.5, (0.6, -0.5, 1.7), zg_m("eye", "#BFF4FF", 0.2, emit="#BFF4FF", estr=5.0), (1, 0.4, 1), seg=10, parent=hj)
             prev = hj
         self.head = box(n + "_crown", (4.0, 2.0, 3.0), (1.5, 0, 3.6 + 1.5), pm, 0.2, parent=prev)
         if st != "cover_eyes":

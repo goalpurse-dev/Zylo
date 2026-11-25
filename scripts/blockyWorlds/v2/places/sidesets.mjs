@@ -21,7 +21,7 @@ function side(id, name, look, o) {
   const two = o.two ?? [g(-1.6, -0.6), g(1.6, -0.6)], hero = o.hero ?? g(0, -1.8);
   return { id, name, kind: "side", look, indoor: o.indoor !== false, ground: o.ground ?? null, light: o.light ?? null,
     items: o.items, spots: { hero: { at: hero, tag: o.tag ?? name }, two_a: { at: two[0], tag: name }, two_b: { at: two[1], tag: name }, ...(o.spots ?? {}) },
-    creature_spots: o.creature_spots ?? {}, background: o.background ?? {}, cameras: { ...cams(hero, two, o.cams ?? {}, { far: o.far ?? 1 }) }, times: o.times ?? ["day", "night"], states: o.states ?? null };
+    creature_spots: o.creature_spots ?? {}, background: o.background ?? {}, cameras: Object.fromEntries(Object.entries(cams(hero, two, o.cams ?? {}, { far: o.far ?? 1 })).filter(([k]) => !o.only || o.only.includes(k))), times: o.times ?? ["day", "night"], states: o.states ?? null };
 }
 const R = (p) => ({ p: "room", at: [0, 0, 0], ...p });
 // a brass gear standing upright (its face to the camera): a disc, a hub and teeth round the rim

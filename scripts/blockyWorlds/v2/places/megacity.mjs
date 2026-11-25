@@ -134,7 +134,7 @@ export function megacity() {
   items.push({ p: "car", at: [60, -5.2, 0], c: "#3D7BE0", move: [12, 0, 0] }, { p: "car", at: [-70, 5.2, 0], rz: 180, c: "#E53935", move: [-12, 0, 0] }, { p: "car", at: [100, 1.8, 0], rz: 180, c: "#F2F2F2", move: [-12, 0, 0] });
   for (const [x, y, c] of [[39, -21, "#7FB86A"], [47.8, -21, "#B06AC8"], [56.6, -31, "#F2C200"], [65.4, -21, "#3D7BE0"], [43.4, -31, "#E8E8E8"]]) items.push({ p: "car", at: [x, y, 0.12], rz: 90, c });
   // step 7: emergency vehicles on the avenue, a bus, the helicopter with its searchlight, far crowds for the aerials
-  items.push({ p: "police_car", at: [-62, -4.4, 0], rz: 180 }, { p: "ambulance", at: [-112, 4.6, 0] }, { p: "truck", at: [118, -4.6, 0], rz: 180, c: "#6A994E" }, { p: "bus", at: [86, 4.4, 0] });
+  items.push({ p: "police_car", at: [-132, -4.4, 0], rz: 180 }, { p: "ambulance", at: [-112, 4.6, 0] }, { p: "truck", at: [118, -4.6, 0], rz: 180, c: "#6A994E" }, { p: "bus", at: [86, 4.4, 0] });
   items.push({ p: "helicopter", at: [14, 40, 0], z: 46 }, { p: "far_crowd", at: [0, 47, 0.2], n: 70, w: 36, d: 11 }, { p: "far_crowd", at: [-60, 9.4, 0.2], n: 30, w: 70, d: 2.4, seed: 9 }, { p: "far_crowd", at: [60, -9.4, 0.2], n: 30, w: 70, d: 2.4, seed: 21 });
   const T = {
     id: "megacity", name: "The Night Megacity", kind: "town", sky: "city", ground: { c: "#3A3D45" },
@@ -162,8 +162,8 @@ export function megacity() {
       aerial_avenue: { loc: [-175, 0, 58], tgt: [-50, 0, 4], lens: 20, shot: "top", people: [], aerial: true },
       town_wide: { loc: [0, -82, 115], tgt: [0, 24, 0], lens: 20, shot: "top", people: [], aerial: true },
       low_up: { loc: [-36, -3, 0.8], tgt: [-14, 8, 22], lens: 14, shot: "low", people: [], fixed: true },
-      roof_down: { loc: [-60, 17, hN[-60] + 3.2], tgt: [2, 30, 0], lens: 20, shot: "wide", people: [], fixed: true },
-      window_out: { loc: [-30.4, -18.6, 11.0], tgt: [-30, 12, 10.2], lens: 20, shot: "medium", people: ["in_room"], fixed: true, eye_at: [-30, -6.5, 10.9] },     // a giant's eye can fill the window
+      roof_down: { loc: [-52, 8, hN[-60] + 6], tgt: [2, 30, 0], lens: 20, shot: "wide", people: [], fixed: true },     // from the roof edge, out over the street
+      window_out: { loc: [-30.4, -18.6, 11.0], tgt: [-30, 12, 10.2], lens: 20, shot: "medium", people: [], fixed: true, eye_at: [-30, -6.5, 10.9] },     // a giant's eye can fill the window
       giant_eye: { loc: [-60, -6, 40], tgt: [-86, 0.6, 40], lens: 32, shot: "close", people: [], creature: "cr_reveal", reveal: "eye", monster: true, fixed: true },     // level with a giant's eyes (a rooftop)
       into_window: { loc: [-30.5, -5, 11.3], tgt: [-30, -14.5, 10.6], lens: 28, shot: "medium", people: ["in_room"], fixed: true },
       chase: { loc: [-48, -0.8, 3.6], tgt: [-40, 0.6, 2.4], lens: 26, shot: "medium", people: ["avenue_mid"] },

@@ -8,14 +8,14 @@ ZC_POSES.update({
     "sprint_back": {"thighL": (-58, 0, 0), "kneeL": (40, 0, 0), "thighR": (36, 0, 0), "kneeR": (90, 0, 0), "shoulderL": (56, -8, 0), "shoulderR": (-58, 8, 0), "elbowL": (-80, 0, 0), "elbowR": (-85, 0, 0), "torso": (-14, 0, 22), "neck": (0, 0, 70), "hip_dz": -0.1},
     "hide_low":    {"thighL": (-90, -10, 0), "kneeL": (125, 0, 0), "thighR": (-90, 10, 0), "kneeR": (125, 0, 0), "torso": (-38, 0, 0), "neck": (16, 0, 0), "shoulderL": (-70, -20, 0), "shoulderR": (-70, 20, 0), "elbowL": (-110, 0, 0), "elbowR": (-110, 0, 0), "hip_dz": -0.62},
     "prone":       {"thighL": (6, 0, 0), "thighR": (6, 0, 0), "shoulderL": (-170, -12, 0), "shoulderR": (-170, 12, 0), "elbowL": (-30, 0, 0), "elbowR": (-30, 0, 0), "neck": (40, 0, 0), "body_rx": -90, "body_dz": 0.35},
-    "crawl1":      {"thighL": (-80, 0, 0), "kneeL": (90, 0, 0), "thighR": (-40, 0, 0), "kneeR": (60, 0, 0), "shoulderL": (-100, -6, 0), "shoulderR": (-70, 6, 0), "neck": (40, 0, 0), "body_rx": -70, "body_dz": 0.2},
-    "crawl2":      {"thighL": (-40, 0, 0), "kneeL": (60, 0, 0), "thighR": (-80, 0, 0), "kneeR": (90, 0, 0), "shoulderL": (-70, -6, 0), "shoulderR": (-100, 6, 0), "neck": (40, 0, 0), "body_rx": -70, "body_dz": 0.2},
+    "crawl1":      {"thighL": (75, 0, 0), "kneeL": (0, 0, 0), "thighR": (60, 0, 0), "kneeR": (10, 0, 0), "shoulderL": (-75, -6, 0), "shoulderR": (-100, 6, 0), "neck": (50, 0, 0), "body_rx": -80, "body_dz": 1.0},
+    "crawl2":      {"thighL": (60, 0, 0), "kneeL": (10, 0, 0), "thighR": (75, 0, 0), "kneeR": (0, 0, 0), "shoulderL": (-100, -6, 0), "shoulderR": (-75, 6, 0), "neck": (50, 0, 0), "body_rx": -80, "body_dz": 1.0},
     "squeeze":     {"shoulderL": (-10, -2, 0), "shoulderR": (-10, 2, 0), "elbowL": (-120, 0, 0), "elbowR": (-120, 0, 0), "torso": (0, 0, 0), "neck": (-4, 0, 0)},
     "peek_side":   {"torso": (0, -34, 0), "neck": (0, -22, 0), "shoulderR": (-50, 34, 0), "elbowR": (-70, 0, 0), "shoulderL": (0, -10, 0), "thighL": (-8, -10, 0)},
     "climb1":      {"thighL": (-90, 0, 0), "kneeL": (95, 0, 0), "shoulderR": (-170, 6, 0), "shoulderL": (-120, -6, 0), "elbowL": (-30, 0, 0), "neck": (-20, 0, 0), "torso": (-6, 0, 0)},
     "climb2":      {"thighR": (-90, 0, 0), "kneeR": (95, 0, 0), "shoulderL": (-170, -6, 0), "shoulderR": (-120, 6, 0), "elbowR": (-30, 0, 0), "neck": (-20, 0, 0), "torso": (-6, 0, 0)},
     "jump_crouch": {"thighL": (-60, -6, 0), "kneeL": (90, 0, 0), "thighR": (-60, 6, 0), "kneeR": (90, 0, 0), "torso": (-28, 0, 0), "shoulderL": (40, -10, 0), "shoulderR": (40, 10, 0), "hip_dz": -0.35},
-    "jump_air":    {"thighL": (-40, 0, 0), "kneeL": (70, 0, 0), "thighR": (-20, 0, 0), "kneeR": (90, 0, 0), "shoulderL": (-160, -20, 0), "shoulderR": (-160, 20, 0), "neck": (-12, 0, 0), "body_dz": 1.4},
+    "jump_air":    {"thighL": (-40, 0, 0), "kneeL": (70, 0, 0), "thighR": (-20, 0, 0), "kneeR": (90, 0, 0), "shoulderL": (-160, -20, 0), "shoulderR": (-160, 20, 0), "neck": (-12, 0, 0), "body_dz": 0.8},
     "stumble":     {"thighL": (-30, 0, 0), "kneeL": (20, 0, 0), "thighR": (40, 0, 0), "kneeR": (60, 0, 0), "torso": (-34, 0, 0), "shoulderL": (-110, -30, 0), "shoulderR": (-100, 30, 0), "elbowL": (-20, 0, 0), "elbowR": (-20, 0, 0)},
     "fall":        {"thighL": (20, 0, 0), "kneeL": (30, 0, 0), "thighR": (-10, 0, 0), "kneeR": (40, 0, 0), "shoulderL": (-140, -40, 0), "shoulderR": (-130, 40, 0), "neck": (30, 0, 0), "body_rx": -60, "body_dz": 0.6},
     "wave":        {"shoulderR": (-160, 30, 0), "elbowR": (-40, 0, 20), "shoulderL": (0, -8, 0), "torso": (0, 0, 6), "neck": (0, 0, -6)},
@@ -101,12 +101,12 @@ def zv_move_set(kind, at, t0, t1):
     x, y, z = at
     wood, dk = mat("zm_wood", zc_rgb("#8A5A3A"), 0.8), mat("zm_dark", zc_rgb("#2E2A2A"), 0.9)
     if kind == "crate":
-        box("zm_crate", (2.2, 1.6, 1.6), (x + 0.2, y - 1.9, z + 0.8), wood, 0.05)
+        box("zp_fcrate", (2.2, 1.6, 1.6), (x + 0.2, y - 1.9, z + 0.8), wood, 0.05)     # (a cover: never counted as blocking)
     elif kind == "bed":
-        box("zm_bedtop", (3.2, 5.0, 0.45), (x, y + 0.6, z + 1.35), mat("zm_quilt", zc_rgb("#5B7FD0"), 0.9), 0.08)
-        for sx in (-1.5, 1.5):
+        box("zp_fbedtop", (3.4, 5.0, 0.45), (x, y + 0.6, z + 2.5), mat("zm_quilt", zc_rgb("#5B7FD0"), 0.9), 0.08)
+        for sx in (-1.6, 1.6):
             for sy in (-1.8, 3.0):
-                box("zm_bedleg%d%d" % (int(sx), int(sy)), (0.2, 0.2, 1.15), (x + sx, y + sy, z + 0.58), wood, 0.02)
+                box("zm_bedleg%d%d" % (int(sx), int(sy)), (0.2, 0.2, 2.3), (x + sx, y + sy, z + 1.15), wood, 0.02)
     elif kind == "bed_top":
         box("zm_bed", (3.2, 5.4, 1.0), (x, y, z + 0.5), mat("zm_quilt", zc_rgb("#5B7FD0"), 0.9), 0.08)
         box("zm_pillow", (2.0, 0.9, 0.35), (x, y - 2.0, z + 1.2), mat("zm_pil", zc_rgb("#F4F0E6"), 0.9), 0.1)
@@ -115,7 +115,7 @@ def zv_move_set(kind, at, t0, t1):
         for s in (-1, 1):
             box("zm_closet_side%d" % s, (0.2, 2.4, 5.6), (x + s * 1.5, y, z + 2.8), wood, 0.02)
         box("zm_closet_top", (3.2, 2.4, 0.2), (x, y, z + 5.7), wood, 0.02)
-        box("zm_closet_door", (1.5, 0.15, 5.4), (x + 0.75, y - 1.25, z + 2.8), mat("zm_door", zc_rgb("#B07A4A"), 0.8), 0.02)
+        box("zm_closet_door", (0.15, 1.5, 5.4), (x + 1.6, y - 2.0, z + 2.8), mat("zm_door", zc_rgb("#B07A4A"), 0.8), 0.02)     # the door wide open: the kid squeezed inside reads
     elif kind == "wall":
         box("zm_wall", (0.6, 6.0, 6.0), (x - 1.3, y + 0.4, z + 3.0), mat("zm_wallm", zc_rgb("#C8B8A0"), 0.9), 0.02)
     elif kind == "ladder":
@@ -157,7 +157,7 @@ def zv_move_test(move, phase, t0, t1, opt=None):
         o = zv_person("Mv2", "mom", (1.4, 0.6, 0), face_to=(0, 0, 2.0), pose="hug", face="happy", t0=t0, t1=t1)
     if setk == "victim":
         v = zv_person("Mv2", "me", (1.2, -2.2, 0), face_to=(0, -16, 2.0), pose="freeze", face="scared", t0=t0, t1=t1)
-        ch.root.location = (-0.4, 1.4, 0)
+        ch.root.location = (-1.8, 1.6, 0)
     if setk == "stretch" and phase > 0:
         zv_stretch(ch, legs=1.0 + 0.35 * phase, neck=1.0 + 0.5 * phase)
     cam = Cam()

@@ -213,7 +213,7 @@ def zv_grid_mat(p, night):
     br.inputs["Brick Width"].default_value = 1.0
     br.inputs["Row Height"].default_value = ch / cw
     br.inputs["Mortar Size"].default_value = 0.28
-    br.inputs["Bias"].default_value = -0.35
+    br.inputs["Bias"].default_value = 0.2       # about a third of the windows stay dark
     wall = zv_hex(p.get("c", "#888888"))
     br.inputs["Mortar"].default_value = (wall[0], wall[1], wall[2], 1)
     if night:
@@ -757,7 +757,7 @@ def zv_reveal_cam(P, c, at, kind, bounds=None):
         c["lens"] = 32.0
         return loc, Vector((E.x, E.y, ez - 0.04 * Hh))
     if c["reveal"] == "low":
-        loc = Vector((H.x, H.y, 0)) + u * max(20.0, 2.4 * Hh) + side * 3.0     # 12 behind the hero, a little to the side: the hero small, head above the captions
+        loc = Vector((H.x, H.y, 0)) + u * min(max(20.0, 2.4 * Hh), 26.0) + side * 2.4     # 12 behind the hero, a little to the side: the hero small, head above the captions
         loc.z = 2.2
         D_ = (Vector((E.x, E.y, 0)) - Vector((loc.x, loc.y, 0))).length
         top = bounds[1].z if bounds and bounds[1].z > -1e8 else Hh
@@ -766,7 +766,7 @@ def zv_reveal_cam(P, c, at, kind, bounds=None):
         lens = max(12.0, min(30.0, 12.0 / math.tan(min(1.3, 1.12 * math.atan((top - tz) / max(1.0, D_))))))
     else:
         ez = (bounds[0].z + 0.84 * (bounds[1].z - bounds[0].z)) if bounds and bounds[1].z > -1e8 else 0.84 * Hh
-        D_ = min(1.9 * Hh + 2.0, 14.0)      # never far enough to land inside a car / house; the lens frames the face + chest
+        D_ = min(1.9 * Hh + 2.0, 14.0 if Hh < 20 else 26.0)      # never far enough to land inside a car / house; the lens frames the face + chest
         loc = E + u * D_ + side * 0.3
         loc.z = max(1.2, ez - 0.05 * Hh)
         tgt = Vector((E.x, E.y, ez - 0.08 * Hh))
@@ -781,13 +781,14 @@ def zv_entity_light(lo, hi, cam_loc, night):
         return
     c = (lo + hi) / 2
     h = max(1.0, hi.z - lo.z)
+    hl = min(h, 14.0)          # (the light energy of a building-sized giant is capped: it was a white blob)
     d = Vector((c.x - cam_loc.x, c.y - cam_loc.y, 0))
     d = d.normalized() if d.length > 0.1 else Vector((0, 1, 0))
     side = Vector((-d.y, d.x, 0))
     k = 1.0 if night else 0.35
-    light("zs_entrim", "AREA", tuple(c + d * (0.7 * h) + side * 0.4 * h + Vector((0, 0, 0.45 * h))), k * 260 * h * h, (0.62, 0.8, 1.0), 0.5 * h, target=tuple(c + Vector((0, 0, 0.2 * h))))
-    light("zs_entrim2", "AREA", tuple(c + d * (0.7 * h) - side * 0.5 * h + Vector((0, 0, 0.2 * h))), k * 160 * h * h, (0.75, 0.6, 1.0), 0.5 * h, target=tuple(c))
-    light("zs_entfill", "AREA", tuple(c - d * (0.9 * h) + Vector((0, 0, 0.3 * h))), k * 45 * h * h, (0.55, 0.62, 0.85), 0.8 * h, target=tuple(c))
+    light("zs_entrim", "AREA", tuple(c + d * (0.7 * h) + side * 0.4 * h + Vector((0, 0, 0.45 * h))), k * 260 * hl * hl, (0.62, 0.8, 1.0), 0.5 * h, target=tuple(c + Vector((0, 0, 0.2 * h))))
+    light("zs_entrim2", "AREA", tuple(c + d * (0.7 * h) - side * 0.5 * h + Vector((0, 0, 0.2 * h))), k * 160 * hl * hl, (0.75, 0.6, 1.0), 0.5 * h, target=tuple(c))
+    light("zs_entfill", "AREA", tuple(c - d * (0.9 * h) + Vector((0, 0, 0.3 * h))), k * 45 * hl * hl, (0.55, 0.62, 0.85), 0.8 * h, target=tuple(c))
     if night:
         for ob in D.objects:
             if ob.name.startswith("Ent") and ob.type == "MESH":

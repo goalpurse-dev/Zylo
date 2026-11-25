@@ -1,0 +1,12 @@
+# Overnight build 2 (2026-11-25 night): log
+
+Start: ledger $6.62 (cap for the night $12 -> stop at $18.6).
+
+- Golden run finished first (golden_round2.md, commit ef411ba2a).
+- Step 0: 4 contact sheets (study/*.jpg, 1 frame / 2 s), 15 lines in study/notes.md. Methods only.
+- Step 1 look pass: window-grid shader on tower + shop walls (night: lit squares, a third dark), deep blue night sky with stars (world shader) + a moon, lamp pools of light (data), shiny night ground, far blue haze, compositor glow, searchlights effect, warm indoor lamp vs cold window. Render time per still: before 28.9 s, after 23.6 s (same worker; no increase). Sheet: sheet_look_before_after.jpg, sheet_look_extras.jpg. First pass too weak (grey sky through the haze, flat rooms): second pass darker sun, bluer sky, lighter haze, warmer rooms (look_after2).
+- Step 2 megacity: places/megacity.mjs (towers both sides of a wide avenue, taxis + traffic, plaza + fountain + big spot, scoreboard with title + number keys, 3 wallboards, parking lot, apartment with one lit room, water towers, long lit bridge over water, clock tower, alley, subway entrance, manhole with a glowing state), 18 cameras incl. aerial_avenue, low_up, roof_down, window_out, into_window, chase, tilt_danger (roll), reveal_low / reveal_face / giant_eye. Gear room side set. Sheet mega1: 20/22 pass (low_up and reveal_low too dark); gear room not rendered (job stopped at ~25 min: dense stills ~65 s each) -> placeTest now splits long lists into jobs of 16.
+- Fixed after mega1: giant rim light capped (white blobs), reveal_low distance capped at 40 (it landed inside a tower), roof camera moved out, about a third of windows dark.
+- Look pass 2 (look_after2): darker night sun, bluer sky, lighter haze, warmer rooms: 5/5 pass.
+- Step 3 giants (giants1): 2/31 pass. Causes: a parked police car between the reveal camera and the hero (moved), rim light of a building-sized giant blew out (capped), eyes too bright for bloom (lowered), reveal distance capped at 26, window_out without the hero (its eye at the window is the subject). Retry: giants2.
+- Step 4 acting (moves1): 90/99 strips pass the gates; judged by eye: 26 moves pass (marked in places/passed.json "moves"); 7 retried (moves2): crouch_hide + pull (the crate counted as blocking: it is a cover now), appear_behind (the victim's ear), jump (head cut: lower jump), hide_under_bed (the kid lay ON the bed: bed raised), hide_in_closet (kid hidden: door opened), crawl (new hands-and-knees pose). Crowds (crowds1): 18/18, all 6 crowd moves marked passed.
