@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, X } from "lucide-react";
+import { Check, Volume2, VolumeX, X } from "lucide-react";
 import { creditsFor } from "../../data/styles";
-import { LoopVideo } from "./StyleCard";
+import { LoopVideo, ViewsTag } from "./StyleCard";
 
 /**
  * A template's preview popup: the main video, 2-3 more examples (swipe on mobile), one example prompt, what's included,
@@ -11,6 +11,9 @@ import { LoopVideo } from "./StyleCard";
 export default function StylePreviewModal({ style, onClose, onUse }) {
   const videos = [style.preview ? { src: style.preview, poster: style.poster } : null, ...(style.examples ?? [])].filter(Boolean).filter((v, i, a) => a.findIndex((x) => x.src === v.src) === i);
   const [active, setActive] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const [muted, setMuted] = useState(true);
+  useEffect(() => { setProgress(0); }, [active]);
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -27,10 +30,39 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
         <button type="button" onClick={onClose} className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-white/[0.08] px-3 py-1.5 text-[12px] font-semibold text-white/70 hover:text-white"><X className="h-3.5 w-3.5" />Close</button>
         <div className="grid gap-4 sm:grid-cols-[minmax(0,260px)_1fr]">
           <div>
-            <div className="relative mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-[18px] bg-black">
+            <div className="relative mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-[18px] bg-black" data-testid="preview-player">
               {main ? (
-                <video key={main.src} src={main.src} poster={main.poster ?? style.poster} controls autoPlay muted loop playsInline className="h-full w-full object-cover" />
+                <video
+                  key={main.src} src={main.src} poster={main.poster ?? style.poster} autoPlay muted={muted} playsInline
+                  loop={videos.length === 1}
+                  onClick={(e) => (e.currentTarget.paused ? e.currentTarget.play() : e.currentTarget.pause())}
+                  onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) setProgress(v.currentTime / v.duration); }}
+                  onEnded={() => { setProgress(0); setActive((i) => (i + 1) % videos.length); }}
+                  className="h-full w-full cursor-pointer object-cover"
+                />
               ) : <img src={style.poster} alt="" className="h-full w-full object-cover" />}
+              {/* story-style bars: one per example, the playing one fills as it plays */}
+              {videos.length > 1 && <div className="pointer-events-none absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/55 to-transparent" aria-hidden="true" />}
+              {videos.length > 1 && (
+                <div className="pointer-events-none absolute inset-x-2 top-2 flex gap-1" aria-hidden="true">
+                  {videos.map((v, i) => (
+                    <span key={v.src} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25">
+                      <span className="block h-full rounded-full bg-white" style={{ width: `${i < active ? 100 : i === active ? Math.round(progress * 100) : 0}%`, transition: "width 250ms linear" }} />
+                    </span>
+                  ))}
+                </div>
+              )}
+              {videos.length > 1 && (
+                <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[11px] text-white/85 backdrop-blur" aria-live="polite">
+                  {String(active + 1).padStart(2, "0")} <span className="text-white/40">/ {String(videos.length).padStart(2, "0")}</span>
+                </span>
+              )}
+              {main && (
+                <button type="button" onClick={() => setMuted((m) => !m)} className="absolute right-2 top-4 inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur">
+                  {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}{muted ? "Sound on" : "Sound off"}
+                </button>
+              )}
+              {main?.views > 0 && <ViewsTag views={main.views} className="absolute bottom-2 left-2" />}
             </div>
             {videos.length > 1 && (
               <div className="mt-2 flex snap-x gap-2 overflow-x-auto pb-1" aria-label="More examples">

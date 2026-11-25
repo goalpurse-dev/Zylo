@@ -7,6 +7,7 @@ import { creditsFor, directorPath, snapLength, styleById, studioById, DIRECTOR_L
 import { DIRECTOR_MOCK, planVideo } from "../../lib/director";
 import { uploadUserFile } from "../../lib/storage";
 import { trackCreate, useVisibleStyles } from "./useCatalog";
+import { useTypewriter } from "./motion";
 
 const FORMAT_LABEL = { "9:16": "Tall 9:16", "16:9": "Wide 16:9" };
 const lengthLabel = (s) => (s < 60 ? `${s}s` : `${s / 60} min`);
@@ -40,6 +41,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate }, re
   const [busy, setBusy] = useState(null); // null | "plan" | "upload"
   const [error, setError] = useState(null);
   const [signIn, setSignIn] = useState(false);
+  const [focused, setFocused] = useState(false);
   const box = useRef(null);
   const fileInput = useRef(null);
 
@@ -105,7 +107,12 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate }, re
     } finally { setBusy(null); }
   };
 
-  const placeholder = style ? style.hook : "Pick a template, then write your idea…";
+  // the placeholder types the template's example ideas (or a few templates' first ideas) until the user starts typing;
+  // focused, it shows the hook formula
+  const typeLines = useMemo(() => (style ? style.ideas : visible.slice(0, 5).map((s) => s.ideas[0])), [style, visible]);
+  const fallback = style ? style.hook : "Pick a template, then write your idea…";
+  const typed = useTypewriter(typeLines, { active: !idea && !focused, fallback });
+  const placeholder = focused ? fallback : typed || fallback;
 
   return (
     <div className="sticky bottom-[calc(78px+env(safe-area-inset-bottom))] z-40 mt-6 px-3 pb-3 lg:bottom-0 lg:px-6 lg:pb-5" data-testid="prompt-bar">
@@ -137,6 +144,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate }, re
         <textarea
           id="create-idea" ref={box} rows={2} value={idea} maxLength={DIRECTOR_LIMITS.ideaMax}
           onChange={(e) => setIdea(e.target.value)}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) plan(); }}
           placeholder={placeholder}
           className="mt-2 w-full resize-none overflow-y-auto bg-transparent px-1 text-[16px] leading-6 text-white placeholder:text-white/35 focus:outline-none"

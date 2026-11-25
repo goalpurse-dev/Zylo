@@ -30,6 +30,8 @@
 //   claude        the Claude build's notes (honest line, sample look, kit) when worksInClaude
 //   gate          optional: the template id whose visibility switch hides it (CreateMenu's flagged tools)
 //   sort          lower first; badge: "NEW" | "POPULAR" | null
+//   views         optional: REAL public views of our best video in this style (a number), shown as "2.5M views" on the
+//                 card. Leave it out until there is a real number: never an estimate. examples[].views works the same.
 
 export const STUDIOS = Object.freeze([
   {

@@ -8,6 +8,7 @@ import { LoopVideo } from "../../components/create/StyleCard";
 import PromptBar from "../../components/create/PromptBar";
 import TemplatePicker from "../../components/create/TemplatePicker";
 import { trackCreate, useStudios } from "../../components/create/useCatalog";
+import Reveal from "../../components/create/Reveal";
 
 const ago = (iso) => {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
@@ -53,12 +54,13 @@ export default function CreateHub() {
   return (
     <div className="min-h-full">
       <div className="mx-auto w-full max-w-[1100px] px-4 pt-6 lg:px-6">
-        <h1 className="text-[28px] font-black tracking-[-0.03em] text-white sm:text-[34px]">What do you want to make?</h1>
+        <h1 className="text-[28px] font-black tracking-[-0.03em] text-white sm:text-[38px]">What do you want <span className="text-white/40">to make?</span></h1>
         <p className="mt-1 text-[15px] text-white/60">Pick a studio, choose a template, then plan your video scene by scene.</p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2" data-testid="studio-cards">
-          {studios.map((s) => (
-            <Link key={s.id} to={studioPath(s.id)} onClick={() => trackCreate("studio_opened", { target: s.id })} className="group relative overflow-hidden rounded-[22px] border border-white/[0.08] bg-black transition hover:border-lime-300/40" data-testid={`studio-${s.id}`}>
+          {studios.map((s, i) => (
+            <Reveal key={s.id} delay={(i % 2) * 90 + Math.floor(i / 2) * 60}>
+            <Link to={studioPath(s.id)} onClick={() => trackCreate("studio_opened", { target: s.id })} className="group relative overflow-hidden rounded-[22px] border border-white/[0.08] bg-black transition hover:border-lime-300/40" data-testid={`studio-${s.id}`}>
               <div className="relative aspect-[16/9] w-full">
                 <LoopVideo src={s.preview} poster={s.poster} className="h-full w-full object-cover opacity-80 transition group-hover:opacity-100" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
@@ -73,6 +75,7 @@ export default function CreateHub() {
                 </div>
               </div>
             </Link>
+            </Reveal>
           ))}
         </div>
 

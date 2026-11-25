@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Eye } from "lucide-react";
+import { viewsLabel } from "./motion";
 
 /** a looping preview that plays only while it is on screen (or hovered on desktop) and never downloads early */
 export function LoopVideo({ src, poster, className = "", eager = false }) {
@@ -24,6 +26,15 @@ export function Badge({ badge }) {
   return <span className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-black tracking-wide ${badge === "NEW" ? "bg-lime-300 text-[#11150D]" : "bg-white text-black"}`}>{badge}</span>;
 }
 
+/** "2.5M views" with an eye: only for real numbers in the registry */
+export function ViewsTag({ views, className = "" }) {
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-full bg-black/55 px-2 py-0.5 text-[10.5px] font-semibold text-white backdrop-blur ${className}`}>
+      <Eye className="h-3 w-3 text-lime-300" aria-hidden="true" />{viewsLabel(views)} views
+    </span>
+  );
+}
+
 /** one template in a studio's grid */
 export default function StyleCard({ style, onOpen }) {
   return (
@@ -33,6 +44,7 @@ export default function StyleCard({ style, onOpen }) {
         <Badge badge={style.badge} />
         {style.worksInClaude && <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-semibold text-white/85 backdrop-blur">Works with Claude</span>}
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-3 pt-10">
+          {style.views > 0 && <ViewsTag views={style.views} className="mb-1.5" />}
           <p className="text-[15px] font-bold leading-tight text-white">{style.name}</p>
           <p className="mt-0.5 line-clamp-1 text-[11.5px] text-white/60">{style.hook.replace(/___/g, "…")}</p>
         </div>

@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { ChevronLeft, Search } from "lucide-react";
 import { CATEGORIES, CREATE_PATH, studioById } from "../../data/styles";
 import StyleCard from "../../components/create/StyleCard";
+import Reveal from "../../components/create/Reveal";
 import StylePreviewModal from "../../components/create/StylePreviewModal";
 import PromptBar from "../../components/create/PromptBar";
 import TemplatePicker from "../../components/create/TemplatePicker";
@@ -35,7 +36,7 @@ export default function StudioPage() {
     <div className="min-h-full">
       <div className="mx-auto w-full max-w-[1100px] px-4 pt-5 lg:px-6">
         <Link to={CREATE_PATH} className="inline-flex items-center gap-1 text-[13px] font-semibold text-white/50 hover:text-white"><ChevronLeft className="h-4 w-4" />All studios</Link>
-        <h1 className="mt-2 text-[26px] font-black tracking-[-0.03em] text-white sm:text-[32px]">{studio.name}</h1>
+        <h1 className="mt-2 text-[26px] font-black tracking-[-0.03em] text-white sm:text-[34px]">{studio.name.replace(/ Studio$/, "")} <span className="text-white/40">Studio</span></h1>
         <p className="mt-1 text-[15px] text-white/60">{studio.line} Tap a template to see examples.</p>
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -55,7 +56,7 @@ export default function StudioPage() {
 
         {shown.length ? (
           <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="style-grid">
-            {shown.map((s) => <StyleCard key={s.id} style={s} onOpen={open} />)}
+            {shown.map((s, i) => <Reveal key={s.id} delay={(i % 4) * 70}><StyleCard style={s} onOpen={open} /></Reveal>)}
           </div>
         ) : (
           <div className="mt-6 rounded-xl border border-dashed border-white/10 p-8 text-center text-[14px] text-white/50">
