@@ -23,7 +23,10 @@ export const LIMITS = Object.freeze({
   scenesMax: 40,
   sceneSecMax: 30,
   chatKeep: 12,
+  claudeFreePerMonth: 2,    // "Make it with your Claude" on a free account (paid plans: no limit)
 });
+/** the first moment of this calendar month (UTC): the free Claude videos count from here */
+export const monthStart = (now = Date.now()) => { const d = new Date(now); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString(); };
 
 // eslint-disable-next-line no-control-regex -- strips control characters on purpose
 const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, max);

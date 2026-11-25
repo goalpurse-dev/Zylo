@@ -39,4 +39,4 @@ export const getDraft = (draftId) => call("get", { draftId });
 export const listDrafts = () => call("list");
 export const deleteDraft = (draftId) => call("delete", { draftId });
 /** "Make it on Zyvo" / "Make it with your Claude" chosen: { draftId, where } */
-export const markSent = (draftId, where) => call("sent", { draftId, where });
+export const markSent = (draftId, where, resultUrl = null) => call("sent", { draftId, where, resultUrl });

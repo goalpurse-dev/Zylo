@@ -100,3 +100,84 @@ test("model requests: the user's text is data, the schema is strict, the style's
   assert.match(v.messages[1].content, /Change ONLY what the user asks for/);
   assert.deepEqual(v.response_format.json_schema.schema.required, ["title", "hook", "scenes", "changed", "reply"]);
 });
+
+// ---------------------------------------------------------------- the Director API end to end (fake model, fake tables)
+import { DirectorError, makeDirector } from "../supabase/functions/_shared/director/api.js";
+
+const U = "11111111-1111-4111-8111-111111111111", V = "22222222-2222-4222-8222-222222222222";
+function fakes({ paid = false, answer } = {}) {
+  const t = { drafts: [], usage: [], claude: [] };
+  let n = 0;
+  const store = {
+    t,
+    async getDraft(u, id) { return t.drafts.find((d) => d.id === id && d.user_id === u && !d.deleted_at) ?? null; },
+    async countDrafts(u) { return t.drafts.filter((d) => d.user_id === u && !d.deleted_at).length; },
+    async listDrafts(u) { return t.drafts.filter((d) => d.user_id === u && !d.deleted_at); },
+    async insertDraft(r) { const d = { id: `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, chat: [], status: "draft", created_at: "x", updated_at: "x", ...r }; t.drafts.push(d); return d; },
+    async updateDraft(u, id, p) { const d = t.drafts.find((x) => x.id === id && x.user_id === u); Object.assign(d, p); return d; },
+    async countUsage(u, k) { return t.usage.filter((x) => x.user_id === u && x.kind === k && x.ok).length; },
+    async logUsage(r) { t.usage.push({ ...r, id: t.usage.length + 1 }); return t.usage.length; },
+    async markUsage(id, ok) { t.usage[id - 1].ok = ok; },
+    async countClaudeVideos(u) { return t.claude.filter((x) => x.user_id === u).length; },
+  };
+  const calls = [];
+  const llm = async (req, kind) => { calls.push({ req, kind }); if (answer) return answer(req, kind); return kind === "plan" ? SB : { ...SB, title: "X", changed: ["s2"], reply: "Changed scene 2.", scenes: [SB.scenes[0], { ...SB.scenes[1], narration: "He finds a door." }, SB.scenes[2]] }; };
+  return { store, llm, calls, director: makeDirector({ store, llm, user: async () => ({ plan: paid ? "pro" : "free", paid }) }) };
+}
+
+test("director: plan saves a draft fitted to the length, with the live estimate", async () => {
+  const f = fakes();
+  const r = await f.director.handle(U, { action: "plan", styleId: "in-this-town", studioId: "3d", idea: "everybody sings", lengthSec: 30, format: "16:9" });
+  assert.equal(r.draft.seconds, 30);
+  assert.equal(r.draft.format, "9:16", "a format the style can't make falls back");
+  assert.equal(r.draft.credits, 124);
+  assert.equal(f.store.t.drafts[0].user_id, U);
+  await assert.rejects(f.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "x y z", lengthSec: 15 }), /can be 30, 45, 60 seconds/);
+  await assert.rejects(f.director.handle(U, { action: "plan", styleId: "nope", idea: "abc", lengthSec: 30 }), /Pick a template/);
+});
+
+test("director: the daily plan cap counts only plans that worked", async () => {
+  const f = fakes({ answer: () => { throw new Error("down"); } });
+  await assert.rejects(f.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "abc", lengthSec: 30 }), (e) => e.code === "PLANNER");
+  assert.equal(await f.store.countUsage(U, "plan"), 0);
+  const g = fakes();
+  for (let i = 0; i < 20; i++) g.store.t.usage.push({ user_id: U, kind: "plan", ok: true });
+  await assert.rejects(g.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "abc", lengthSec: 30 }), (e) => e instanceof DirectorError && e.code === "DAILY_LIMIT" && e.status === 429);
+  assert.equal(g.calls.length, 0, "no model call over the cap");
+});
+
+test("director: chat changes only what was asked, keeps a short history; another user can't touch it", async () => {
+  const f = fakes();
+  const { draft } = await f.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "everybody sings", lengthSec: 30 });
+  const r = await f.director.handle(U, { action: "revise", draftId: draft.id, ask: "change scene 2 so he finds a door" });
+  assert.equal(r.draft.title, "T", "title wasn't listed as changed");
+  assert.equal(r.draft.scenes[1].narration, "He finds a door.");
+  assert.equal(r.draft.chat.length, 1);
+  assert.match(f.calls[1].req.messages[1].content, /DATA \(what the user wants changed\):\n"change scene 2 so he finds a door"/);
+  await assert.rejects(f.director.handle(V, { action: "get", draftId: draft.id }), (e) => e.code === "NOT_FOUND");
+  await assert.rejects(f.director.handle(V, { action: "revise", draftId: draft.id, ask: "hi there" }), (e) => e.code === "NOT_FOUND");
+});
+
+test("director: save cleans edits; get gives the plan status (free: 2 Claude videos a month)", async () => {
+  const f = fakes();
+  const { draft } = await f.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "everybody sings", lengthSec: 30 });
+  const s = await f.director.handle(U, { action: "save", draftId: draft.id, title: "Mine", scenes: [{ narration: "Only one", visual: "v", seconds: 5 }] });
+  assert.equal(s.draft.title, "Mine");
+  assert.equal(s.draft.scenes.length, 1);
+  assert.equal(s.draft.seconds, 5);
+  await assert.rejects(f.director.handle(U, { action: "save", draftId: draft.id, scenes: [] }), /at least one scene/);
+  f.store.t.claude.push({ user_id: U });
+  const g = await f.director.handle(U, { action: "get", draftId: draft.id });
+  assert.deepEqual([g.plan.paid, g.plan.claudeVideosLeft], [false, 1]);
+  const paid = fakes({ paid: true });
+  const p = await paid.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "abc", lengthSec: 30 });
+  assert.equal((await paid.director.handle(U, { action: "get", draftId: p.draft.id })).plan.claudeVideosLeft, null);
+});
+
+test("director: a reference image must be the user's own upload", async () => {
+  const f = fakes();
+  await f.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "abc", lengthSec: 30, extras: { reference_image: `${V}/director/x.png`, avoid: "spiders" } });
+  assert.deepEqual(f.store.t.drafts[0].extras, { avoid: "spiders" });
+  await f.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "abc", lengthSec: 30, extras: { reference_image: `${U}/director/abc-x.png` } });
+  assert.equal(f.store.t.drafts[1].extras.reference_image, `${U}/director/abc-x.png`);
+});

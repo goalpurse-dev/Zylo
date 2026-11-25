@@ -4,6 +4,7 @@ import { supabase } from "../../lib/supabaseClient";
 import ToolShell from "../../components/workspace/toolshell.jsx";
 import TopRow from "../../components/workspace/toprow.jsx";
 import MobileBottomNav from "../../components/workspace/MobileBottomNav";
+import DirectorPlanCard from "../../components/create/DirectorPlanCard";
 import WelcomeScreen from "../../components/WelcomeScreen";
 import WorkspaceRouteSeo from "../../components/seo/WorkspaceRouteSeo.jsx";
 import { WhatsNewModal } from "../../components/launch/LaunchUI.jsx";
@@ -284,6 +285,9 @@ useEffect(() => {
         >
           <Outlet />
         </div>
+
+        {/* Studio v2: a Director plan sent to a template page shows its card there (copy the script, change something) */}
+        <DirectorPlanCard />
 
         {/* WELCOME SCREEN — only dismissed by user action, never by page reload */}
         {showWelcome && !makingVideo && (

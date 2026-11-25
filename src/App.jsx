@@ -88,6 +88,7 @@ const McpLayout = lazy(() => import("./pages/studio/McpLayout"));
 // Studio v2 (docs/studio-v2-plan.md): the Create hub, the studios, the Director
 const CreateHub = lazy(() => import("./pages/create/CreateHub"));
 const StudioPage = lazy(() => import("./pages/create/StudioPage"));
+const DirectorPage = lazy(() => import("./pages/create/DirectorPage"));
 const McpTemplates = lazy(() => import("./pages/studio/McpTemplates"));
 const McpTemplateGuide = lazy(() => import("./pages/studio/McpTemplateGuide"));
 const ConnectAuthorize = lazy(() => import("./pages/studio/ConnectAuthorize"));
@@ -846,6 +847,7 @@ return (
       The old addresses redirect to the tabs, keeping ?connected=1 / ?tab=code and a project's #<id>. */}
   {/* Studio v2: the Create hub (/create), one page per studio (/create/:studioId) and the Director */}
   <Route path="/create" element={<CreateHub />} />
+  <Route path="/create/director/:draftId" element={<DirectorPage />} />
   <Route path="/create/:studioId" element={<StudioPage />} />
   <Route path={MCP_PATH} element={<McpLayout />}>
     <Route index element={<Navigate replace to={MCP_CONNECT_PATH} />} />
