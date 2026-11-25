@@ -102,6 +102,13 @@
 - STORY PROP doorbell: a little round doorbell button on a plate, glowing (states: off, glowing; goes: ground) [built by an earlier story].
 - STORY PROP lost_sock: a striped sock (states: plain; goes: hand / ground) [built by an earlier story].
 - STORY PROP shoes: a pair of sneakers (states: on; goes: feet) [built by an earlier story].
+- STORY PROP needles: a pair of knitting needles (states: plain; goes: hand) [built by an earlier story].
+- STORY PROP scarf: a long grey knitted scarf (states: plain; goes: hand / ground) [built by an earlier story].
+- STORY PROP blanket: a folded blue blanket (states: plain; goes: hand / ground) [built by an earlier story].
+- STORY PROP glasses: round glasses (states: on; goes: face) [built by an earlier story].
+- STORY PROP red_thread: a long red thread hanging down (states: hang; goes: ground) [built by an earlier story].
+- STORY PROP basket: a woven basket with a handle (states: empty; goes: ground) [built by an earlier story].
+- STORY PROP big_hand: a big dark furry hand reaching up with long fingers (states: reach; goes: ground) [built by an earlier story].
 - PLACE OBJECTS in suburb: mailbox (built into the place; states closed / open / letter / glowing; set per shot).
 - PLACE OBJECTS in control_room: screens (built into the place; states town / eyes; set per shot), red (built into the place; states covered / open / pressed; set per shot).
 

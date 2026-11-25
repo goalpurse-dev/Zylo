@@ -2562,6 +2562,85 @@
     "feet"
    ],
    "built": true
+  },
+  {
+   "id": "needles",
+   "look": "a pair of knitting needles",
+   "states": [
+    "plain"
+   ],
+   "attach": [
+    "hand"
+   ],
+   "built": true
+  },
+  {
+   "id": "scarf",
+   "look": "a long grey knitted scarf",
+   "states": [
+    "plain"
+   ],
+   "attach": [
+    "hand",
+    "ground"
+   ],
+   "built": true
+  },
+  {
+   "id": "blanket",
+   "look": "a folded blue blanket",
+   "states": [
+    "plain"
+   ],
+   "attach": [
+    "hand",
+    "ground"
+   ],
+   "built": true
+  },
+  {
+   "id": "glasses",
+   "look": "round glasses",
+   "states": [
+    "on"
+   ],
+   "attach": [
+    "face"
+   ],
+   "built": true
+  },
+  {
+   "id": "red_thread",
+   "look": "a long red thread hanging down",
+   "states": [
+    "hang"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "built": true
+  },
+  {
+   "id": "basket",
+   "look": "a woven basket with a handle",
+   "states": [
+    "empty"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "built": true
+  },
+  {
+   "id": "big_hand",
+   "look": "a big dark furry hand reaching up with long fingers",
+   "states": [
+    "reach"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "built": true
   }
  ],
  "effects": [
@@ -2598,6 +2677,11 @@
    "look": "the lights going out one by one"
   }
  ],
+ "giants": [],
+ "scares": [],
+ "moves": [],
+ "crowd_moves": [],
+ "cam_moves": [],
  "skipped": {
   "stretch_arms": "3 tries: scaling the arm (each axis) made it wider, not longer; needs the arm bone length in char_v2",
   "billboard": "built but not placed in a town or tested",
