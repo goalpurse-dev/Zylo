@@ -36,7 +36,7 @@ export default function DirectorPlanCard() {
   };
 
   return (
-    <aside className="fixed bottom-[calc(86px+env(safe-area-inset-bottom))] right-3 z-[95] w-[min(360px,calc(100vw-24px))] rounded-2xl border border-lime-300/25 bg-[#141618]/95 p-3 shadow-[0_18px_60px_rgba(0,0,0,.6)] backdrop-blur lg:bottom-5 lg:right-5" aria-label="Your plan" data-testid="plan-card">
+    <aside className="fixed bottom-[calc(86px+env(safe-area-inset-bottom))] right-3 z-[95] w-[min(360px,calc(100vw-24px))] rounded-2xl border border-lime-300/25 bg-[#141618]/95 p-3 shadow-[0_18px_60px_rgba(0,0,0,.6)] backdrop-blur lg:bottom-28 lg:right-5" aria-label="Your plan" data-testid="plan-card">
       <div className="flex items-center gap-2">
         <button type="button" onClick={() => setOpen((o) => !o)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
           <span className="rounded-full bg-lime-300 px-2 py-0.5 text-[10px] font-black text-[#11150D]">YOUR PLAN</span>

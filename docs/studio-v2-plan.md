@@ -110,3 +110,44 @@ Today none of them takes the Director's scenes directly. They get the joined nar
 - **2AM Worlds and 30 Days**: their own planner makes the scenes. Pass the Director's scenes in place of that planner's output.
 - **Cutaway**: topic only (80 chars). Its beat planner would need to take the Director's steps.
 - **Long Form**: topic only; it has its own long pipeline.
+
+## Part D: tracking (built)
+
+Every event goes through `trackCreate` in `src/components/create/useCatalog.js`. It uses `trackLaunch`, which sends a Vercel custom event and writes a row to `marketing_events`.
+
+| Event | When | Extra fields |
+|---|---|---|
+| `style_selected` | "Use this template" or the template picker puts a style in the prompt bar | style, studio |
+| `plan_created` | "Plan my video" worked | style, studio, length, format |
+| `plan_edited` | the first hand edit on the Director page (once per visit) | style |
+| `plan_chat_used` | a chat change worked | style, chip (`hook` / `ending` / `funny` / `shorter` / `free_text` / `from_result`) |
+| `video_started` | "Make it on Zyvo" or "Copy prompt for Claude" | style, where (`zyvo` / `claude`) |
+| `claude_connected` | the Connect panel first sees a Claude connection on this browser | |
+| `claude_video_finished` | **server side** (zyvo-mcp): the first time a Claude-built plan's finish is done | draft_id, style (target) |
+
+Extra events: `studio_opened`, `style_previewed`, `plan_change_from_result`.
+
+## Status (2026-11-26)
+
+- Commits are on local `laptop-transfer`: step 0, A, B, C, D. **Not pushed, not deployed, the migration not run.**
+- Tests (free): `tests/director.test.mjs` (14) and `tests/zyvoMcp.test.mjs` (20, including the 4 new connector tests) pass. The client build passes.
+- Checked in the browser with the local mock (`?mock=1`, localhost only: no model call, no account): the hub, a studio page, the preview popup, Use this template, the prompt bar, plan, a chat chip, the choice screen, Copy prompt, and Make it on Zyvo with the plan card on In This Town.
+
+### To go live (the owner)
+
+1. Run the migration `20261225100000_director_studio.sql`.
+2. Deploy `director-api` (new; verify_jwt on) and `zyvo-mcp` (new tools; **diff the live copy first**).
+3. Push `laptop-transfer` for the preview.
+
+### Open decisions / not done
+
+- **Claude's add-connector link** (`claude.ai/customize/connectors?modal=add_custom_connector&connectorName=Zyvo&connectorUrl=…`) is NOT verified. Our browser tool may not open Claude's settings. The 3 steps always show, so the panel works either way. Open the button once and see if Zyvo is filled in. If not, remove the button.
+- **Price estimates** are rough points per style, at the cheapest quality, in `styles.js` `price`. Each template page still shows the exact price. Check the numbers.
+- **3D Studio**: In This Town and Cutaway, plus Blocky Stories, which is not a Blender template but has a 3D blocky look. Remove it from `studios` if you want Blender only.
+- **Long Form Studio** has one template (Long Form Explainer). Fruit Story and Blocky Stories can render 16:9 but only up to 60 s.
+- **Missing media**: there are no looping previews for Blocky Stories, 2AM, 30 Days, Cooking Matic or Kit Swap (they show the poster). There are no 4-frame reference images for any style (the poster stands in). The only real Claude-made sample is In This Town's (`/media/studio-kit/bedtime-free.mp4`); Cutaway and Blocky Stories show the honest line without a sample.
+- **Claude path, 16:9**: Zyvo's finish makes 9:16 only, so get_draft tells Claude to build 9:16 and to say so in one line.
+- **Captions on the Claude path**: Claude shows 1–3 word captions in the preview but records without them, because finish_my_video adds our own word-timed captions. Otherwise the video would have two sets.
+- **Hand-off depth**: the engines get the topic, plus the plan card with the script and scene notes to paste. See "Engines that need per-scene input later" above.
+- **"Whisperer"** doesn't exist in this codebase.
+- **The reference image** is uploaded and saved on the draft. The planner only knows one was added; no engine uses it yet.

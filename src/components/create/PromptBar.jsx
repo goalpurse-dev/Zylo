@@ -4,7 +4,7 @@ import { ImagePlus, Loader2, Sparkles, X } from "lucide-react";
 import AuthModal from "../AuthModal";
 import { useAuth } from "../../context/AuthContext";
 import { creditsFor, directorPath, snapLength, styleById, studioById, DIRECTOR_LIMITS } from "../../data/styles";
-import { planVideo } from "../../lib/director";
+import { DIRECTOR_MOCK, planVideo } from "../../lib/director";
 import { uploadUserFile } from "../../lib/storage";
 import { trackCreate, useVisibleStyles } from "./useCatalog";
 
@@ -92,7 +92,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate }, re
     setError(null);
     if (!style) { setError("Pick a template first."); onPickTemplate?.(); return; }
     if (idea.trim().length < 3) { setError("Write your idea in a few words."); box.current?.focus(); return; }
-    if (!user) { setSignIn(true); return; }
+    if (!user && !DIRECTOR_MOCK) { setSignIn(true); return; }
     setBusy("plan");
     try {
       const extras = { ...(refImage ? { reference_image: refImage.path } : {}), ...(copyScript.trim() ? { copy_script: copyScript.trim() } : {}), ...(avoid.trim() ? { avoid: avoid.trim() } : {}) };
