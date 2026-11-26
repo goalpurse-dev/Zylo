@@ -30,6 +30,8 @@
 //   claude        the Claude build's notes (honest line, sample look, kit) when worksInClaude
 //   gate          optional: the template id whose visibility switch hides it (CreateMenu's flagged tools)
 //   sort          lower first; badge: "NEW" | "POPULAR" | null
+//   variants      optional: versions of the style shown in its popup ("Pick a version"): [{ id, name, poster, preview?,
+//                 direction (one extra sentence for the Director), ideas? (3) }]. The user's pick rides on the plan.
 //   views         optional: REAL public views of our best video in this style (a number), shown as "2.5M views" on the
 //                 card. Leave it out until there is a real number: never an estimate. examples[].views works the same.
 
@@ -81,6 +83,14 @@ export const STYLES = Object.freeze([
     formats: ["9:16"], lengths: [30, 45, 60], price: [[30, 124], [60, 219]], included: ALL_VOICE,
     tier: "free", worksInClaude: true,
     claude: { kit: "zyvo-roblox-story", honest: "With your Claude it's built in your own Roblox Studio: you play it and record it, so it takes longer but costs far less.", sample: "/media/studio-kit/bedtime-free.mp4" },
+    variants: [
+      { id: "funny", name: "Funny", poster: "/in-this-town/stories/milo.webp", preview: "/in-this-town/clips/milo-a.mp4", direction: "Keep it light and silly: the rule causes funny chaos, the twist is a joke.",
+        ideas: ["In this town, everybody sneezes glitter. Except me.", "In this town, dogs run the school. Except mine.", "In this town, everyone talks in rhymes. Except me."] },
+      { id: "spooky", name: "Spooky", poster: "/in-this-town/stories/tower.webp", preview: "/in-this-town/clips/tower-a.mp4", direction: "Make it eerie, not gory: night, empty streets, something is wrong with the rule, a creepy last line.",
+        ideas: ["In this town, nobody goes outside after 9. Except me.", "In this town, mirrors show tomorrow. Except mine.", "In this town, the streetlights follow you. Except me."] },
+      { id: "wholesome", name: "Wholesome", poster: "/in-this-town/stories/plane.webp", preview: "/in-this-town/clips/plane-a.mp4", direction: "Warm and kind: the rule is sweet, the exception learns something, a feel-good ending.",
+        ideas: ["In this town, everyone gets a hug at noon. Except me.", "In this town, birthdays last a week. Except mine.", "In this town, every kid has a pet cloud. Except me."] },
+    ],
     gate: "blocky-worlds", sort: 1, badge: "POPULAR",
   },
   {
@@ -250,6 +260,11 @@ export const STYLES = Object.freeze([
 // ---------------------------------------------------------------- helpers (the only logic over the rows)
 export const styleById = (id) => STYLES.find((s) => s.id === id) ?? null;
 export const studioById = (id) => STUDIOS.find((s) => s.id === id) ?? null;
+/** one version of a style (null when the style has none or the id isn't one of them) */
+export const variantOf = (style, id) => (style?.variants ?? []).find((v) => v.id === id) ?? null;
+/** every video of a style for the card + popup: the preview first, then the examples (no repeats) */
+export const videosOf = (style) => [style?.preview ? { src: style.preview, poster: style.poster } : null, ...(style?.examples ?? [])]
+  .filter(Boolean).filter((v, i, a) => a.findIndex((x) => x.src === v.src) === i);
 export const stylesInStudio = (studioId) => STYLES.filter((s) => s.studios.includes(studioId)).sort((a, b) => a.sort - b.sort);
 /** visible to this viewer: `visibleGates` = the set of gated template ids that are on for them */
 export const visibleStyles = (styles, visibleGates) => styles.filter((s) => !s.gate || visibleGates.has(s.gate));
@@ -295,6 +310,12 @@ export function registryProblems() {
     if (!s.formats?.length || !s.lengths?.length || !s.price?.length) out.push(`${s.id}: formats/lengths/price`);
     if (!["free", "paid"].includes(s.tier)) out.push(`${s.id}: bad tier`);
     if (s.worksInClaude && !s.claude?.honest) out.push(`${s.id}: works in Claude without the honest line`);
+    const vids = new Set();
+    for (const v of s.variants ?? []) {
+      if (!/^[a-z0-9-]{2,30}$/.test(v.id) || vids.has(v.id)) out.push(`${s.id}: bad or duplicate variant ${v.id}`);
+      vids.add(v.id);
+      if (!v.name || !v.poster || !v.direction || (v.ideas && v.ideas.length !== 3)) out.push(`${s.id}/${v.id}: variant missing name, poster, direction or 3 ideas`);
+    }
   }
   return out;
 }

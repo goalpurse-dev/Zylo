@@ -4,7 +4,7 @@
 //   llm    (request) -> the parsed JSON answer (OpenAI shape in, Claude covers when OpenAI fails: openaiFetch)
 //   user   (userId) -> { plan, paid }
 // Planning costs no credits, so it is capped per user per day (LIMITS.plansPerDay / revisionsPerDay).
-import { creditsFor, studioById, styleById } from "./styles.js";
+import { creditsFor, studioById, styleById, variantOf } from "./styles.js";
 import { applyRevision, cleanStoryboard, fitToLength, formatOk, LIMITS, monthStart, planRequest, reviseRequest, totalSeconds } from "./storyboard.js";
 
 export class DirectorError extends Error {
@@ -22,6 +22,8 @@ function cleanExtras(e, userId) {
   if (ref && PATH_RE.test(ref) && ref.startsWith(`${userId}/`)) out.reference_image = ref;
   const copy = text(e?.copy_script, LIMITS.copyScriptMax); if (copy) out.copy_script = copy;
   const avoid = text(e?.avoid, LIMITS.avoidMax); if (avoid) out.avoid = avoid;
+  // where the user said they want it made (the choice screen opens on it)
+  if (e?.where === "claude" || e?.where === "zyvo") out.where = e.where;
   return out;
 }
 
@@ -71,10 +73,13 @@ export function makeDirector({ store, llm, user, now = () => Date.now() }) {
       if ((await store.countDrafts(userId)) >= LIMITS.draftsPerUser) throw new DirectorError("LIMIT", "You have a lot of drafts. Delete a few old ones first.");
       await cap(userId, "plan");
       const extras = cleanExtras(b.extras, userId);
+      const variant = variantOf(style, String(b.variantId ?? ""));
+      if (variant) extras.variant = variant.id;
+      if (extras.where === "claude" && !style.worksInClaude) delete extras.where;
       const usageId = await store.logUsage({ user_id: userId, kind: "plan", ok: false });
       let sb;
       try {
-        const raw = await llm(planRequest({ style, idea, lengthSec, format, extras }), "plan");
+        const raw = await llm(planRequest({ style, idea, lengthSec, format, extras, variant }), "plan");
         sb = fitToLength(cleanStoryboard(raw), lengthSec);
         if (!sb.scenes.length) throw new Error("no scenes");
       } catch (e) {

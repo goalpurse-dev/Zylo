@@ -181,3 +181,12 @@ test("director: a reference image must be the user's own upload", async () => {
   await f.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "abc", lengthSec: 30, extras: { reference_image: `${U}/director/abc-x.png` } });
   assert.equal(f.store.t.drafts[1].extras.reference_image, `${U}/director/abc-x.png`);
 });
+
+test("director: a style's version goes into the plan request; 'where' is kept (Claude only for Claude styles)", async () => {
+  const f = fakes();
+  await f.director.handle(U, { action: "plan", styleId: "in-this-town", variantId: "spooky", idea: "the streetlights", lengthSec: 30, extras: { where: "claude" } });
+  assert.match(f.calls[0].req.messages[1].content, /Version: Spooky\. Make it eerie/);
+  assert.deepEqual(f.store.t.drafts[0].extras, { where: "claude", variant: "spooky" });
+  await f.director.handle(U, { action: "plan", styleId: "ai-fruit-story", variantId: "spooky", idea: "a mango", lengthSec: 30, extras: { where: "claude" } });
+  assert.deepEqual(f.store.t.drafts[1].extras, {}, "no such version, and Fruit is Zyvo only");
+});

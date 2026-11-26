@@ -30,7 +30,7 @@ export default function StudioPage() {
   if (!studio) return <Navigate replace to={CREATE_PATH} />;
 
   const open = (s) => { setPreview(s); trackCreate("style_previewed", { style: s.id, studio: studio.id }); };
-  const use = (s) => { setPreview(null); bar.current?.useStyle(s.id); };
+  const use = (s, variantId = null) => { setPreview(null); bar.current?.useStyle(s.id, variantId); };
 
   return (
     <div className="min-h-full">

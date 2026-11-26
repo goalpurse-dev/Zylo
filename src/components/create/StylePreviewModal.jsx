@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Volume2, VolumeX, X } from "lucide-react";
-import { creditsFor } from "../../data/styles";
+import { creditsFor, videosOf } from "../../data/styles";
 import { LoopVideo, ViewsTag } from "./StyleCard";
 
 /**
@@ -9,10 +9,13 @@ import { LoopVideo, ViewsTag } from "./StyleCard";
  * the price range and "Use this template" (closes, puts the template in the prompt bar, focuses the text box).
  */
 export default function StylePreviewModal({ style, onClose, onUse }) {
-  const videos = [style.preview ? { src: style.preview, poster: style.poster } : null, ...(style.examples ?? [])].filter(Boolean).filter((v, i, a) => a.findIndex((x) => x.src === v.src) === i);
+  // the style's videos, then each version's preview (so picking a version can show it)
+  const videos = [...videosOf(style), ...(style.variants ?? []).filter((v) => v.preview).map((v) => ({ src: v.preview, poster: v.poster }))]
+    .filter((v, i, a) => a.findIndex((x) => x.src === v.src) === i);
   const [active, setActive] = useState(0);
   const [progress, setProgress] = useState(0);
   const [muted, setMuted] = useState(true);
+  const [variant, setVariant] = useState(null);
   useEffect(() => { setProgress(0); }, [active]);
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
@@ -77,9 +80,23 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
           <div className="flex flex-col">
             <h2 className="pr-16 text-[22px] font-black leading-tight text-white">{style.name}</h2>
             <p className="mt-1 text-[14px] text-white/65">{style.direction}</p>
+            {style.variants?.length > 0 && (
+              <div className="mt-4" role="radiogroup" aria-label="Pick a version">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-white/40">Pick a version</p>
+                <div className="mt-2 flex gap-2 overflow-x-auto pb-1">
+                  {[{ id: null, name: "Any", poster: style.poster }, ...style.variants].map((v) => (
+                    <button key={v.id ?? "any"} type="button" role="radio" aria-checked={variant === v.id}
+                      onClick={() => { setVariant(v.id); const vv = v.id ? style.variants.find((x) => x.id === v.id) : null; if (vv?.preview) { const at = videos.findIndex((x) => x.src === vv.preview); if (at >= 0) setActive(at); } }}
+                      className={`flex shrink-0 items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-[13px] font-semibold transition ${variant === v.id ? "border-lime-300 bg-lime-300/[0.1] text-lime-200" : "border-white/10 text-white/70 hover:border-white/25"}`}>
+                      <img src={v.poster} alt="" className="h-7 w-7 rounded-full object-cover" />{v.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-white/40">Example idea</p>
-              <p className="mt-1 text-[14px] text-white">“{style.examplePrompt}”</p>
+              <p className="mt-1 text-[14px] text-white">“{(variant && style.variants?.find((x) => x.id === variant)?.ideas?.[0]) || style.examplePrompt}”</p>
             </div>
             <ul className="mt-4 grid grid-cols-3 gap-2 text-[13px]">
               {[["Voice", inc.voice], ["Captions", inc.captions], ["Music", inc.music]].map(([k, on]) => (
@@ -88,7 +105,7 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
             </ul>
             <p className="mt-4 text-[14px] text-white/70">Price: <span className="font-semibold text-white">{lo === hi ? `about ${lo}` : `about ${lo}–${hi}`} credits</span>{style.tier === "paid" ? " · paid plans" : " · free plan too"}</p>
             {style.worksInClaude && <p className="mt-1 text-[13px] text-white/50">Can also be made with your own Claude for fewer credits.</p>}
-            <button type="button" onClick={() => onUse(style)} className="mt-auto w-full rounded-xl bg-lime-300 px-4 py-3.5 text-[16px] font-black text-[#11150D] hover:bg-lime-200 active:scale-[.99] sm:mt-6" data-testid="use-template">
+            <button type="button" onClick={() => onUse(style, variant)} className="mt-auto w-full rounded-xl bg-lime-300 px-4 py-3.5 text-[16px] font-black text-[#11150D] hover:bg-lime-200 active:scale-[.99] sm:mt-6" data-testid="use-template">
               Use this template
             </button>
             <a href={style.engine.path} className="mt-2 text-center text-[12px] text-white/45 underline-offset-2 hover:text-white/70 hover:underline">Open the classic {style.name} page</a>

@@ -130,10 +130,11 @@ const SYSTEM = [
 ].join("\n");
 
 /** "Plan my video" */
-export function planRequest({ style, idea, lengthSec, format, extras = {} }) {
+export function planRequest({ style, idea, lengthSec, format, extras = {}, variant = null }) {
   const scenesHint = lengthSec <= 15 ? "3-4" : lengthSec <= 30 ? "5-7" : lengthSec <= 60 ? "7-12" : lengthSec <= 180 ? "12-24" : "20-40";
   const user = [
     styleBrief(style),
+    variant ? `Version: ${variant.name}. ${variant.direction}` : "",
     `Target length: ${lengthSec} seconds, ${scenesHint} scenes. Format: ${format === "16:9" ? "landscape 16:9" : "vertical 9:16"}.`,
     "Give scene ids s1, s2, s3...",
     `DATA (the user's idea):\n${JSON.stringify(clean(idea, LIMITS.ideaMax))}`,

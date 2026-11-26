@@ -45,9 +45,16 @@ export default function MakeChoice({ draft, style, plan, onClose, navigate, Clau
           <h2 className="text-[20px] font-black text-white">Where should we make it?</h2>
           <button type="button" onClick={onClose} className="inline-flex items-center gap-1 rounded-full bg-white/[0.08] px-3 py-1.5 text-[12px] font-semibold text-white/70 hover:text-white"><X className="h-3.5 w-3.5" />Close</button>
         </div>
+        {/* the side the user picked in the prompt bar comes first, with a ring */}
         <div className={`mt-4 grid gap-3 ${ClaudeOption && style.worksInClaude ? "md:grid-cols-2" : ""}`}>
-          <ZyvoOption draft={draft} style={style} navigate={navigate} />
-          {ClaudeOption && style.worksInClaude && <ClaudeOption draft={draft} style={style} plan={plan} />}
+          {(() => {
+            const claudeFirst = draft.extras?.where === "claude" && ClaudeOption && style.worksInClaude;
+            const zyvo = <div key="z" className={!claudeFirst && draft.extras?.where === "zyvo" ? "rounded-2xl ring-2 ring-lime-300/60" : ""}><ZyvoOption draft={draft} style={style} navigate={navigate} /></div>;
+            const claude = ClaudeOption && style.worksInClaude
+              ? <div key="c" className={claudeFirst ? "rounded-2xl ring-2 ring-[#D97757]/70" : ""}><ClaudeOption draft={draft} style={style} plan={plan} /></div>
+              : null;
+            return claudeFirst ? [claude, zyvo] : [zyvo, claude];
+          })()}
         </div>
       </section>
     </div>,

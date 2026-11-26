@@ -32,7 +32,7 @@ export async function mockDirector(action, b) {
       const style = styleById(b.styleId);
       if (!style) throw Object.assign(new Error("Pick a template first."), { code: "BAD_INPUT" });
       const sb = fakePlan(style, String(b.idea ?? ""), Number(b.lengthSec) || 30);
-      const d = { id: crypto.randomUUID(), style_id: style.id, studio_id: b.studioId ?? null, idea: b.idea ?? "", ...sb, length_sec: Number(b.lengthSec) || 30, format: b.format ?? "9:16", extras: b.extras ?? {}, chat: [], status: "draft", made_where: null, created_at: now, updated_at: now };
+      const d = { id: crypto.randomUUID(), style_id: style.id, studio_id: b.studioId ?? null, idea: b.idea ?? "", ...sb, length_sec: Number(b.lengthSec) || 30, format: b.format ?? "9:16", extras: { ...(b.extras ?? {}), ...(b.variantId ? { variant: b.variantId } : {}) }, chat: [], status: "draft", made_where: null, created_at: now, updated_at: now };
       rows.unshift(d); store(rows);
       return { draft: d, plansLeft: 19 };
     }

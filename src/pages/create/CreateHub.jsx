@@ -7,7 +7,9 @@ import { deleteDraft, listDrafts } from "../../lib/director";
 import { LoopVideo } from "../../components/create/StyleCard";
 import PromptBar from "../../components/create/PromptBar";
 import TemplatePicker from "../../components/create/TemplatePicker";
-import { trackCreate, useStudios } from "../../components/create/useCatalog";
+import { trackCreate, useStudios, useVisibleStyles } from "../../components/create/useCatalog";
+import VideoWall from "../../components/create/VideoWall";
+import { RecentStrip } from "../../components/create/RecentList";
 import Reveal from "../../components/create/Reveal";
 
 const ago = (iso) => {
@@ -47,15 +49,17 @@ export function MyDrafts() {
 /** /create: the Studios hub. One big card per studio, My drafts, and the prompt bar. */
 export default function CreateHub() {
   const studios = useStudios();
+  const allStyles = useVisibleStyles();
   const bar = useRef(null);
   const [picker, setPicker] = useState(false);
   useEffect(() => { document.title = "Create | Zyvo"; }, []);
 
   return (
     <div className="min-h-full">
-      <div className="mx-auto w-full max-w-[1100px] px-4 pt-6 lg:px-6">
-        <h1 className="text-[28px] font-black tracking-[-0.03em] text-white sm:text-[38px]">What do you want <span className="text-white/40">to make?</span></h1>
-        <p className="mt-1 text-[15px] text-white/60">Pick a studio, choose a template, then plan your video scene by scene.</p>
+      <div className="mx-auto w-full max-w-[1100px] px-4 pt-2 lg:px-6">
+        <VideoWall styles={allStyles} />
+        <h1 className="-mt-4 text-center text-[28px] font-black tracking-[-0.03em] text-white sm:text-[40px]">What do you want <span className="text-white/40">to make?</span></h1>
+        <p className="mt-1 text-center text-[15px] text-white/60">Pick a studio, choose a template, then plan your video scene by scene.</p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2" data-testid="studio-cards">
           {studios.map((s, i) => (
@@ -80,6 +84,7 @@ export default function CreateHub() {
         </div>
 
         <MyDrafts />
+        <RecentStrip title="Recently made" kinds={["image", "video"]} />
         <p className="mt-8 flex items-center gap-1.5 text-[12px] text-white/35"><FileText className="h-3.5 w-3.5" />Every plan is saved, so you can come back to it later.</p>
       </div>
       <PromptBar ref={bar} studioId={null} onPickTemplate={() => setPicker(true)} />
