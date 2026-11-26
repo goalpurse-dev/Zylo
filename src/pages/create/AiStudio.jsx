@@ -29,6 +29,8 @@ const IDEAS = {
   image: ["A tiny dragon sleeping in a teacup, soft morning light", "Neon city street in the rain, seen from above", "A cozy cabin made of books in a snowy forest"],
   video: ["A paper boat sailing down a rainy street, slow camera follow", "A cat astronaut floating past the moon, gentle spin", "Waves crashing in slow motion at golden hour"],
 };
+// the line the prompt box types out (owner 2026-11-26)
+const PROMPT_LINE = ["In this town, every time you laugh you grow in size, crazy twist at the end"];
 const MAX_KEEP = 40;
 const keyFor = (u) => `zyvo:ai-studio-chat:${u ?? "guest"}`;
 const nid = () => Math.random().toString(36).slice(2, 10);
@@ -56,7 +58,11 @@ export default function AiStudio() {
   const file = useRef(null);
   const watchers = useRef(new Map());
 
-  useEffect(() => { document.title = "AI Studio | Zyvo"; }, []);
+  // opening AI Studio always starts at the top (the workspace scrolls inside #workspace-scroll)
+  useEffect(() => {
+    document.title = "AI Studio | Zyvo";
+    document.getElementById("workspace-scroll")?.scrollTo({ top: 0 });
+  }, []);
   useEffect(() => { setThread(loadThread(user?.id)); }, [user?.id]);
   useEffect(() => { try { localStorage.setItem(keyFor(user?.id), JSON.stringify(thread.slice(-MAX_KEEP))); } catch { /* full */ } }, [thread, user?.id]);
   useEffect(() => { if (!SIZES[mode].some(([k]) => k === size)) setSize("9:16"); }, [mode, size]);
@@ -131,7 +137,7 @@ export default function AiStudio() {
   };
 
   const clear = () => { watchers.current.forEach((stop) => stop?.()); watchers.current.clear(); setThread([]); };
-  const typed = useTypewriter(IDEAS[mode], { active: !prompt && !focused, fallback: `Describe the ${mode} you want…` });
+  const typed = useTypewriter(PROMPT_LINE, { active: !prompt && !focused, fallback: PROMPT_LINE[0] });
   const empty = thread.length === 0;
 
   return (
@@ -202,7 +208,7 @@ export default function AiStudio() {
           <textarea id="ai-studio-prompt" ref={box} rows={1} value={prompt} maxLength={2000} onChange={(e) => setPrompt(e.target.value)}
             onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-            placeholder={focused ? `Describe the ${mode} you want…` : typed || `Describe the ${mode} you want…`}
+            placeholder={focused ? PROMPT_LINE[0] : typed || PROMPT_LINE[0]}
             className="min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2.5 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none" />
           <button type="button" onClick={() => send()} className="mb-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-black text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.3)] hover:bg-lime-200" data-testid="ai-studio-generate">
             <Sparkles className="h-4 w-4" />Generate{price != null && <span className="rounded-md bg-black/10 px-1.5 py-0.5 text-[12px] font-bold">{price}</span>}

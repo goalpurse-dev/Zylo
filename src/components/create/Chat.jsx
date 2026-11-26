@@ -7,8 +7,13 @@ import Logo from "../../assets/logo-mark.webp";
  */
 export function ChatScroll({ children, deps = [] }) {
   const end = useRef(null);
-  // new message: scroll it into view (smooth unless the device asks for less motion)
+  const seen = useRef(JSON.stringify(deps));
+  // new message: scroll it into view (smooth unless the device asks for less motion). Only when the messages really
+  // changed (not on opening the page, which always opens at the top; also safe when React runs effects twice)
   useEffect(() => {
+    const key = JSON.stringify(deps);
+    if (key === seen.current) return undefined;
+    seen.current = key;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     // the workspace scrolls inside #workspace-scroll (not the window): scroll that to the bottom, after paint
     const id = requestAnimationFrame(() => {
