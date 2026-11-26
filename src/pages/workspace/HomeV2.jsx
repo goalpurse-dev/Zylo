@@ -1,18 +1,15 @@
-// Home (the site root, "/"): the Long Form launch layout, built from the previous
-// Home's pieces (gradient headline, zyvo suite coverflow). The previous Home is
-// home.jsx, behind USE_LEGACY_HOME (src/data/homeContent.js) for one release.
+// Home (the site root, "/"). Rebuilt 2026-11-26 (owner): one prompt box (Maestro / Create / Quick), the studios,
+// trending templates, one In This Town section, Made with Zyvo, free credits, tutorials. The long Long Form niche
+// list lives in the Long Form studio now. The previous Home is home.jsx, behind USE_LEGACY_HOME (src/data/homeContent.js).
 import { useEffect, useState } from "react";
-import Glow from "../../components/workspace/Glow.jsx";
-import ZyvoSuiteCarousel from "../../components/workspace/ZyvoSuiteCarousel.jsx";
 import MadeWithZyvo from "../../components/home-v2/madeWithZyvo/MadeWithZyvo.jsx";
-import InThisTownLaunch from "../../components/home-v2/InThisTownLaunch.jsx";
-import RealThreeD from "../../components/home-v2/RealThreeD.jsx";
-import WorkflowNiches from "../../components/home-v2/WorkflowNiches.jsx";
 import useBlockyWorldsAccess from "../../components/viral-tools/blocky-worlds/api/blockyWorldsAccess";
 import { showBlockyWorlds } from "../../data/blockyWorlds";
-import { FeaturedTemplate, HOME_MAX_W, JumpBackInV2, LongFormSection, PathCards, PhoneTemplates, PhoneTools, SectionHeader, TutorialsRow, WhatsNewRow, suiteTemplates } from "../../components/home-v2/HomeV2Sections.jsx";
+import { FeaturedTemplate, HOME_MAX_W, JumpBackInV2, TutorialsRow } from "../../components/home-v2/HomeV2Sections.jsx";
+import { HomeHero, RewardsStrip, TrendingTemplates } from "../../components/home-v2/HomeHero.jsx";
+import StudioCards from "../../components/create/StudioCards.jsx";
 import { fetchShowcase } from "../../components/launch/launch";
-import { BLOCKY_TEMPLATE, TOWN_TEMPLATE } from "../../data/homeContent";
+import { TOWN_TEMPLATE } from "../../data/homeContent";
 import { BLOCKY_STORIES_FLAG, BLOCKY_STORIES_LAUNCHED } from "../../data/blockyStories";
 import { useFeatureFlag } from "../../lib/featureFlags";
 import FirstVideoHomeCard from "../../components/onboarding/FirstVideoHomeCard.jsx";
@@ -31,67 +28,46 @@ export default function HomeV2() {
     fetchShowcase("home").then(setLongFormCreations);
   }, []);
 
-  const [phone, setPhone] = useState(false);
-  useEffect(() => { setPhone(window.matchMedia("(max-width: 767px)").matches); }, []);
   // In This Town: only for visitors the server lets see it (the same answer as its menu entry and Home block)
   const townVisible = showBlockyWorlds(useBlockyWorldsAccess());
-  const templates = suiteTemplates(Date.now(), { blocky: blockyLive, town: townVisible });
 
   return (
     <div className="flex-1 pb-24 lg:pb-12">
-      {/* HERO: near-black ground, one soft neutral spotlight from the top
-          center (no tint, no motion) that fades out above the path cards. */}
       <div className="relative isolate flex flex-col overflow-hidden bg-[#090A0A] pb-2">
-        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[80px] bg-[radial-gradient(ellipse_75%_100%_at_50%_0%,rgba(255,255,255,0.09),rgba(255,255,255,0.035)_50%,transparent_100%)] md:h-[140px] md:bg-[radial-gradient(ellipse_40%_100%_at_50%_0%,rgba(255,255,255,0.09),rgba(255,255,255,0.035)_50%,transparent_100%)]" data-testid="hero-spotlight" />
-        <Glow compact />
+        <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[120px] bg-[radial-gradient(ellipse_75%_100%_at_50%_0%,rgba(190,242,100,0.10),rgba(255,255,255,0.03)_50%,transparent_100%)] md:h-[200px] md:bg-[radial-gradient(ellipse_40%_100%_at_50%_0%,rgba(190,242,100,0.10),rgba(255,255,255,0.03)_50%,transparent_100%)]" data-testid="hero-spotlight" />
         <SpamNote where="home" />
         <FirstVideoHomeCard />
-        <PhoneTools />
-        <PathCards />
+        {/* 1. one prompt box: Maestro (default) / Create / Quick */}
+        <HomeHero />
       </div>
 
-      {/* Centred content column, capped on big screens (the hero's cards use the same width). */}
       <div className={`mx-auto w-full ${HOME_MAX_W}`}>
-      <WhatsNewRow />
-      <InThisTownLaunch />
-      {/* "Not AI slop. Real 3D worlds.": how an In This Town video is built (shown with In This Town only) */}
-      <RealThreeD />
+        {/* 2. the studios (the same cards as the Create hub) */}
+        <section className="mt-10 px-4 md:px-[50px]">
+          <h2 className="text-[20px] font-bold tracking-tight text-white md:text-[28px]">Studios</h2>
+          <div className="mt-4"><StudioCards placement="home" /></div>
+        </section>
 
-      {/* Workflows for viral niches: a hub, pulsing lines, one card per template (In This Town first) */}
-      <WorkflowNiches />
+        {/* 3. trending templates */}
+        <div className="mt-12"><TrendingTemplates /></div>
 
-      {/* Short Form: the "short form suite" coverflow is the templates section (owner, 2026-11-17: under the workflows,
-          above Long Form; the Fruit series / free-plan lines under it removed) */}
-      <div className="mt-12">
-        {/* The coverflow keeps animating when hidden, so a phone drops it once it knows (the first render keeps its links for crawlers). */}
-        {!phone && <div className="hidden md:block"><ZyvoSuiteCarousel title="short form suite" items={templates} subtitle="Short Form templates for TikTok, Reels & Shorts" /></div>}
-        <div className="px-4 md:hidden"><SectionHeader title="Short Form templates" subtitle="For TikTok, Reels & Shorts." /></div>
-        <PhoneTemplates items={templates} />
-      </div>
+        {/* In This Town's own section (the only one on Home) */}
+        {townVisible && <FeaturedTemplate template={TOWN_TEMPLATE} testId="featured-in-this-town" />}
 
-      <LongFormSection />
+        {/* Hidden for users without projects */}
+        <JumpBackInV2 />
 
-      {/* In This Town's own section, the newest template first (shown with In This Town only) */}
-      {townVisible && <FeaturedTemplate template={TOWN_TEMPLATE} testId="featured-in-this-town" />}
+        {/* 4. Made with Zyvo: real posted videos, each with "Make one like this" */}
+        <div className="mt-12">
+          <MadeWithZyvo blocky={blockyLive} longFormItems={longFormCreations} arrivals={false} />
+        </div>
 
-      {/* Blocky Stories' own section, right above the featured template and built the same way (launched only). */}
-      {blockyLive && <FeaturedTemplate template={BLOCKY_TEMPLATE} testId="featured-blocky" />}
+        {/* 5. free credits + earning, then tutorials */}
+        <div className="mt-12"><RewardsStrip /></div>
+        <TutorialsRow />
 
-      {/* Featured template (src/data/homeContent.js: FEATURED_TEMPLATE) */}
-      <FeaturedTemplate />
-
-      {/* Tutorials, under the featured template (owner, 2026-11-10) */}
-      <TutorialsRow />
-
-      {/* Hidden for users without projects */}
-      <JumpBackInV2 />
-
-      {/* Made with Zyvo: the owner's own videos per template (src/data/communityShowcase.json) */}
-      <div className="mt-12">
-        <MadeWithZyvo blocky={blockyLive} longFormItems={longFormCreations} />
-      </div>
-      {/* The brand as people search for it ("zyvoai"), once, in the page's own text. */}
-      <p className="mt-12 px-4 text-center text-[12px] text-white/50 md:px-[50px]" data-testid="home-brand-line">Zyvo (ZyvoAI) · AI video generator for YouTube, TikTok and Reels</p>
+        {/* The brand as people search for it ("zyvoai"), once, in the page's own text. */}
+        <p className="mt-12 px-4 text-center text-[12px] text-white/50 md:px-[50px]" data-testid="home-brand-line">Zyvo (ZyvoAI) · AI video generator for YouTube, TikTok and Reels</p>
       </div>
     </div>
   );

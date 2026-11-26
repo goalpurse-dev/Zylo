@@ -238,13 +238,9 @@ test("Blocky is on Home while it is switched on for everyone (the global switch;
   assert.match(home, /const blockySwitch = useFeatureFlag\(BLOCKY_STORIES_FLAG, null\);/);
   // Before the switch has been read (the build's HTML), Home shows what is launched; after that the live switch decides.
   assert.match(home, /const blockyLive = blockySwitch\.loading \? BLOCKY_STORIES_LAUNCHED : blockySwitch\.enabled;/);
-  assert.equal(home.split("BLOCKY_TEMPLATE").length - 1, 2, "imported, and used once");
-  assert.match(home, /\{blockyLive && <FeaturedTemplate template=\{BLOCKY_TEMPLATE\} testId="featured-blocky" \/>\}/);
-  // (In This Town rides along with its own server-decided flag, 2026-11-17)
-  assert.match(home, /const templates = suiteTemplates\(Date\.now\(\), \{ blocky: blockyLive, town: townVisible \}\);/);
-  assert.match(home, /items=\{templates\}/);
-  // Its own section comes right before the featured one (Cartoon Drive By).
-  assert.ok(home.indexOf("featured-blocky") < home.indexOf("<FeaturedTemplate />") && home.indexOf("featured-blocky") > home.indexOf("ZyvoSuiteCarousel title="));
+  // Home rebuild (owner 2026-11-26): Blocky's videos show in Made with Zyvo only while the switch is on (no own section)
+  assert.match(home, /<MadeWithZyvo blocky=\{blockyLive\}/);
+  assert.doesNotMatch(home, /BLOCKY_TEMPLATE/);
   const sections = read("src/components/home-v2/HomeV2Sections.jsx");
   assert.match(sections, /export function suiteTemplates\(now = Date\.now\(\), \{ blocky = false, town = false \} = \{\}\) \{/, "off unless asked for");
   assert.match(sections, /\.\.\.\(blocky \? \[\{ name: BLOCKY_TEMPLATE\.name, path: BLOCKY_TEMPLATE\.path, \.\.\.BLOCKY_TEMPLATE\.suite \}\] : \[\]\),\n    \.\.\.TEMPLATES,/);

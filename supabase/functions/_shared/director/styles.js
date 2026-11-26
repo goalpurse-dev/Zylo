@@ -45,21 +45,26 @@ export const STUDIOS = Object.freeze([
     id: "short-form", name: "Short Form Studio", line: "Vertical shorts for TikTok, Reels and Shorts.",
     format: "9:16", lengths: [15, 30, 45, 60], defaultLength: 30,
     preview: "/in-this-town/clips/milo-a.mp4", poster: "/in-this-town/stories/milo.webp", sort: 1,
+    // the hub card: three tall clips side by side (In This Town, Blocky Stories, AI Fruit Story)
+    covers: [{ src: "/in-this-town/clips/milo-a.mp4", poster: "/in-this-town/stories/milo.webp" }, { src: null, poster: "/templates/BLOCKY/thumbnail.png" }, { src: "/viral-builder/ai-fruit/result.mp4", poster: "/viral-builder/ai-fruit/characters/bossmango.png" }],
   },
   {
-    id: "long-form", name: "Long Form Studio", line: "Wide YouTube videos, 1 to 10 minutes.",
-    format: "16:9", lengths: [60, 120, 180, 300, 600], defaultLength: 180,
-    preview: "/media/how-its-built/how-its-built-16x9.mp4", poster: "/onboarding/demo/landfill.jpg", sort: 2,
+    id: "long-form", name: "Long Form Studio", line: "Wide YouTube videos, 8 to 15 minutes.",
+    format: "16:9", lengths: [480, 600, 720, 900], defaultLength: 600,
+    preview: "/styles/long-form-preview.mp4", poster: "/styles/long-form-preview.jpg", sort: 2,
+    covers: [{ src: "/styles/long-form-preview.mp4", poster: "/styles/long-form-preview.jpg" }],
   },
   {
     id: "3d", name: "3D Studio", line: "Real 3D worlds we build and film for you.",
     format: "9:16", lengths: [30, 45, 60], defaultLength: 30,
     preview: "/in-this-town/clips/plane-a.mp4", poster: "/in-this-town/stories/plane.webp", sort: 3,
+    covers: [{ src: "/in-this-town/clips/plane-a.mp4", poster: "/in-this-town/stories/plane.webp" }, { src: "/cutaway-explainer/demo-landfill-clean.mp4", poster: "/onboarding/demo/landfill.jpg" }, { src: "/in-this-town/clips/tower-a.mp4", poster: "/in-this-town/stories/tower.webp" }],
   },
   {
     id: "explainer", name: "Explainer Studio", line: "Show how things work, step by step.",
     format: "9:16", lengths: [30, 45, 60], defaultLength: 30,
     preview: "/cutaway-explainer/demo-landfill-clean.mp4", poster: "/onboarding/demo/landfill.jpg", sort: 4,
+    covers: [{ src: "/cutaway-explainer/demo-landfill-clean.mp4", poster: "/onboarding/demo/landfill.jpg" }, { src: "/cutaway-explainer/example-french-drain-clean.mp4", poster: "/onboarding/demo/french_drain.jpg" }],
   },
 ]);
 
@@ -166,7 +171,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "face-asmr", name: "Face ASMR", category: "satisfying", studios: ["short-form"],
-    poster: "/face/face-preview.png", preview: "/face/preview.mp4", examples: [{ src: "/face/1.mp4" }, { src: "/face/2.mp4" }], referenceImage: null,
+    poster: "/face/face-preview.png", preview: "/face/1.mp4", examples: [], referenceImage: null, // /face/preview.mp4 and 2.mp4 look like real famous people: not used
     direction: "Close-up, satisfying clips of faces made of surprising materials being tapped and touched.",
     hook: "This face is made of ___.",
     ideas: ["A face made of glass", "A face made of jelly", "A face made of marble"],
@@ -174,8 +179,7 @@ export const STYLES = Object.freeze([
     sceneRules: ["One material per scene.", "Very close camera."],
     voice: "No voice (sounds only)", engine: { path: "/workspace/face-asmr", handoff: "prompt-stash" }, inputKind: "scenes",
     formats: ["9:16"], lengths: [15, 30], price: [[15, 57], [30, 114]], included: { voice: false, captions: false, music: false },
-    // its preview shows real-looking faces: kept off the decorative clip walls (wall: false)
-    tier: "paid", worksInClaude: false, sort: 7, badge: null, wall: false,
+    tier: "paid", worksInClaude: false, sort: 7, badge: null,
   },
   {
     id: "clay-rescue", name: "Clay Rescue", category: "satisfying", studios: ["short-form"],
@@ -251,19 +255,21 @@ export const STYLES = Object.freeze([
   },
   {
     id: "long-form", name: "Long Form Explainer", category: "explainers", studios: ["long-form", "explainer"],
-    poster: "/onboarding/demo/landfill.jpg", preview: "/media/how-its-built/how-its-built-16x9.mp4", examples: [{ src: "/media/how-its-built/how-its-built-16x9.mp4" }], referenceImage: null,
+    poster: "/styles/long-form-preview.jpg", preview: "/styles/long-form-preview.mp4", examples: [{ src: "/styles/long-form-preview.mp4", poster: "/styles/long-form-preview.jpg" }], referenceImage: null,
     direction: "A wide YouTube video that explains one topic in chapters, with simple drawn scenes and a clear narrator.",
     hook: "Here's what nobody tells you about ___.",
     ideas: ["Why the Roman Empire fell", "How credit cards really make money", "The history of the internet in 5 minutes"],
     examplePrompt: "How the pyramids were built",
     sceneRules: ["Group scenes into short chapters.", "One idea per scene.", "Recap at the end."],
     voice: NARRATOR, engine: { path: "/long-form", handoff: "prompt-stash" }, inputKind: "topic",
-    formats: ["16:9"], lengths: [60, 120, 180, 300, 600], price: [[60, 25], [600, 250]], included: ALL_VOICE,
+    formats: ["16:9"], lengths: [480, 600, 720, 900], price: [[480, 200], [900, 375]], included: ALL_VOICE, // 8-15 min (the Long Form page), ~25 credits a minute
     tier: "paid", worksInClaude: false, sort: 1, badge: null,
   },
 ].map((s) => Object.freeze(s)));
 
 // ---------------------------------------------------------------- helpers (the only logic over the rows)
+/** the card shape follows the template: 16:9 for wide (Long Form) templates, 9:16 for everything else */
+export const isWide = (style) => style?.formats?.[0] === "16:9";
 export const styleById = (id) => STYLES.find((s) => s.id === id) ?? null;
 export const studioById = (id) => STUDIOS.find((s) => s.id === id) ?? null;
 /** one version of a style (null when the style has none or the id isn't one of them) */

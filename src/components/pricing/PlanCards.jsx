@@ -8,6 +8,7 @@ import { cx } from "../ui/zyvo/styles";
 import { toast } from "sonner";
 import { LoadError, Num, PLAN_BEFORE_PORTAL_KEY, PLAN_COPY, usePricingData } from "./PricingData";
 import { OfferCredits } from "../offer/OfferBanners.jsx";
+import { planEquivalents } from "../../data/planEquivalents";
 import { LAUNCH_DEAL, launchDealForViewer, launchDealPrice, useLaunchDeal } from "../../lib/useLaunchDeal";
 
 export const DISPLAY_FONT = { fontFamily: "'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif", fontStretch: "condensed" };
@@ -74,9 +75,9 @@ function CreditsBox({ planId }) {
       <p className="text-[22px] font-black leading-none tracking-[-0.02em] text-white tabular-nums">
         <OfferCredits credits={PRICING_PLANS[planId].credits} /> <span className="text-[13px] font-bold tracking-normal text-white/55">credits / month</span>
       </p>
-      <ul className="mt-3 space-y-1.5 text-[13.5px] leading-snug text-white/80">
-        <li>≈ <Num status={costs.status} value={fruitCount} className="font-bold text-lime-300" /> AI Fruit TikToks ({fruit.headline.sec} s)</li>
-        <li>≈ <Num status={lf.status} value={longForm?.count} className="font-bold text-lime-300" /> YouTube videos ({LONG_FORM_HEADLINE_MINUTES} min)</li>
+      <ul className="mt-3 space-y-1.5 text-[13.5px] leading-snug text-white/80" data-testid="plan-equivalents">
+        <li>≈ <b className="text-lime-300">{planEquivalents(PRICING_PLANS[planId].credits).town.toLocaleString("en-US")}</b> In This Town videos</li>
+        <li>≈ <b className="text-lime-300">{planEquivalents(PRICING_PLANS[planId].credits).images.toLocaleString("en-US")}</b> quick images</li>
       </ul>
       <details className="group mt-2">
         <summary className="cursor-pointer list-none text-[11.5px] font-semibold text-white/45 hover:text-white/70 [&::-webkit-details-marker]:hidden">

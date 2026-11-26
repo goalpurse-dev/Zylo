@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowUp, Loader2, MessageSquare, Plus, Trash2, X } from "lucide-react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { ArrowUp, Coins, Loader2, MessageSquare, Plus, Trash2, X } from "lucide-react";
+import { useProfileCredits } from "../../hooks/useProfileCredits";
 import AuthModal from "../../components/AuthModal";
 import { useAuth } from "../../context/AuthContext";
 import Logo from "../../assets/logo-mark.webp";
@@ -71,7 +72,10 @@ export default function MaestroPage() {
   const [messages, setMessages] = useState([]);
   const [chat, setChat] = useState(null);
   const [chats, setChats] = useState([]);
-  const [text, setText] = useState("");
+  const location = useLocation();
+  const credits = useProfileCredits();
+  // Home's prompt box sends the text here, ready to send
+  const [text, setText] = useState(() => String(location.state?.text ?? ""));
   const [tag, setTag] = useState(null);
   const [sending, setSending] = useState(null); // the message being sent (shown as yours)
   const [error, setError] = useState(null);
@@ -100,7 +104,7 @@ export default function MaestroPage() {
     getChat(chatId).then((r) => { setChat(r.chat); setMessages(r.messages ?? []); setNewest(null); })
       .catch((e) => setError(e.message)).finally(() => setLoading(false));
   }, [chatId, signedIn]);
-  useEffect(() => { const el = box.current; if (!el) return; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, Math.round(window.innerHeight * 0.3))}px`; }, [text]);
+  useEffect(() => { const el = box.current; if (!el) return; el.style.height = "auto"; el.style.height = `${Math.max(52, Math.min(el.scrollHeight, Math.round(window.innerHeight * 0.3)))}px`; }, [text]);
   // a new message: down to it
   useEffect(() => {
     if (!messages.length && !sending) return;
@@ -137,34 +141,44 @@ export default function MaestroPage() {
 
   const composer = (
     <div className={`${empty ? "" : "sticky bottom-[calc(78px+env(safe-area-inset-bottom))] z-40 px-3 pb-3 lg:bottom-0 lg:px-6 lg:pb-5"}`}>
-      <div className="mx-auto w-full max-w-[760px]">
-        {suggestions.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-2" data-testid="template-suggestions">
-            {suggestions.map((s) => (
-              <button key={s.id} type="button" onClick={() => pick(s)} className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-[#141618] py-1 pl-1 pr-3 text-[13px] font-semibold text-white shadow-[0_8px_24px_rgba(0,0,0,.4)] hover:border-sky-300">
-                <img src={s.poster} alt="" className="h-6 w-6 rounded-full object-cover" />{s.name}<span className="font-mono text-[11.5px] text-sky-300">/{s.id}</span>
-              </button>
-            ))}
-          </div>
-        )}
+      <div className="relative mx-auto w-full max-w-[760px]">
+        {/* template suggestions: their row is reserved on the start screen (nothing jumps); in a chat they float above the box */}
+        <div className={empty ? "mb-2 h-[64px]" : "pointer-events-none absolute inset-x-0 bottom-full mb-2"}>
+          {suggestions.length > 0 && (
+            <div className="pointer-events-auto flex gap-2 overflow-x-auto pb-1" data-testid="template-suggestions">
+              {suggestions.map((s) => (
+                <button key={s.id} type="button" onClick={() => pick(s)} className="flex h-[58px] w-[240px] shrink-0 items-center gap-2.5 rounded-2xl border border-sky-400/30 bg-[#141618] p-1.5 pr-3 text-left shadow-[0_8px_24px_rgba(0,0,0,.4)] hover:border-sky-300">
+                  <img src={s.poster} alt="" className="h-full w-[38px] shrink-0 rounded-lg object-cover" />
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1.5 text-[13.5px] font-bold text-white"><span className="truncate">{s.name}</span><span className="font-mono text-[11px] text-sky-300">/{s.id}</span></span>
+                    <span className="block truncate text-[11.5px] text-white/65">{String(s.direction ?? s.hook ?? "").split(/(?<=\.)\s/)[0]}</span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="rounded-[22px] border border-white/[0.12] bg-[#16181a]/95 p-3 shadow-[0_-10px_50px_rgba(0,0,0,.5)] backdrop-blur-md">
           {tag && <div className="mb-1.5"><TemplateTag id={tag} onRemove={() => setTag(null)} /></div>}
           <div className="flex items-end gap-2">
             <label htmlFor="maestro-box" className="sr-only">Message Maestro</label>
-            <textarea id="maestro-box" ref={box} rows={empty ? 2 : 1} value={text} maxLength={4000}
+            <textarea id="maestro-box" ref={box} rows={2} value={text} maxLength={4000}
               onChange={(e) => setText(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (suggestions.length && text.startsWith("/")) pick(suggestions[0]); else send(text); }
               }}
               placeholder={focused ? "Ask Maestro anything, or type / for a template" : typed || "Ask Maestro anything"}
-              className="min-h-[44px] flex-1 resize-none bg-transparent px-1 py-2.5 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none" />
+              className="min-h-[52px] flex-1 resize-none bg-transparent px-1 py-1 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none" />
             <button type="button" onClick={() => send(text)} disabled={!text.trim() || Boolean(sending)} aria-label="Send" className="mb-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lime-300 text-[#11150D] shadow-[0_0_20px_rgba(190,242,100,.35)] transition hover:bg-lime-200 disabled:opacity-40" data-testid="maestro-send">
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-5 w-5" strokeWidth={2.6} />}
             </button>
           </div>
           <div className="mt-1 flex items-center justify-between px-1 text-[11.5px] text-white/55">
             <span>Type <span className="font-mono text-sky-300">/</span> for a template · Enter sends</span>
-            {left != null && <span>{left} {left === 1 ? "message" : "messages"} left today</span>}
+            <span className="flex items-center gap-3">
+              {left != null && left < 3 && <span className="text-amber-200/90">{left} {left === 1 ? "message" : "messages"} left today</span>}
+              {signedIn && credits != null && <Link to="/pricing" className="inline-flex items-center gap-1 font-semibold text-white/80 hover:text-white" title="Your credits"><Coins className="h-3.5 w-3.5 text-lime-300" />{Number(credits).toLocaleString()} credits</Link>}
+            </span>
           </div>
         </div>
         {error && <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}{/today's/.test(error) && <> <Link to="/pricing" className="font-bold text-lime-300">Upgrade</Link></>}</p>}

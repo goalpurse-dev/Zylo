@@ -7,6 +7,7 @@ import { PLAN_ORDER, PRICING_PLANS } from "../../lib/pricingOutputs";
 import { useLongFormTiers } from "../../lib/longFormTiers";
 import { PRICES } from "../viral-tools/cutaway-explainer/api/cutawayApi";
 import { RECOMMENDED_PLAN } from "./planChoice";
+import { planEquivalents } from "../../data/planEquivalents";
 
 const LONG_FORM_TIER = "v2";
 
@@ -30,6 +31,8 @@ export default function ComparePlansSheet({ prices, choose, busy, adminNote, onC
     return [
       ["Monthly credits", plan.credits.toLocaleString("en-US")],
       ["Videos like this one", `about ${Math.floor(plan.credits / creditsEach)}`],
+      ["In This Town videos", `≈ ${planEquivalents(plan.credits).town}`],
+      ["Quick images", `≈ ${planEquivalents(plan.credits).images.toLocaleString("en-US")}`],
       ["Max quality", plan.modelAccess[plan.modelAccess.length - 1]],
       ["Templates and tools", "All included"],
       ["Long-form minutes", perMinute ? `about ${Math.floor(plan.credits / perMinute)} min at ${LONG_FORM_TIER.toUpperCase()}` : lf.status === "error" ? "—" : "…"],

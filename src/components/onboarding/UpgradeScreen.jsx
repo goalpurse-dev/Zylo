@@ -14,6 +14,7 @@ import { PREVIEW, cliffhangerLine } from "../../../supabase/functions/_shared/cu
 import ComparePlansSheet from "./ComparePlansSheet.jsx";
 import { RECOMMENDED_PLAN } from "./planChoice";
 import "./onboarding.css";
+import { planEquivalents } from "../../data/planEquivalents";
 
 export { RECOMMENDED_PLAN };
 const OTHER_PLANS = ["pro", "generative"];
@@ -96,7 +97,7 @@ export default function UpgradeScreen({ run, adminLook = false, onExplore }) {
       </div>
       <ul className="mt-3.5 grid gap-2 text-[14.5px] font-semibold leading-snug text-white/90">
         <li className="flex justify-center gap-2.5 md:justify-start"><Tick /><span><b className="text-lime-300">Your video finishes right after payment.</b> It's a gift: free, no credits used.</span></li>
-        <li className="hidden gap-2.5 md:flex" data-testid="first-video-benefit-2"><Tick /><span><b className="text-lime-300">{main.credits.toLocaleString("en-US")} credits every month:</b> about {videosFor(RECOMMENDED_PLAN)} more videos like this one.</span></li>
+        <li className="hidden gap-2.5 md:flex" data-testid="first-video-benefit-2"><Tick /><span><b className="text-lime-300">{main.credits.toLocaleString("en-US")} credits every month:</b> about {videosFor(RECOMMENDED_PLAN)} more videos like this one (≈ {planEquivalents(main.credits).town} In This Town videos or ≈ {planEquivalents(main.credits).images.toLocaleString("en-US")} quick images).</span></li>
       </ul>
       <p className="mt-3 hidden flex-wrap justify-center gap-x-2.5 gap-y-1 text-[12px] font-semibold text-white/55 md:flex" data-testid="first-video-trust"><span>Cancel anytime</span><span>·</span><span>Secure payment by Stripe</span><span>·</span><span>Apple Pay &amp; Google Pay</span></p>
       <div className="mt-4 hidden gap-2 border-t border-white/10 pt-3.5 md:grid md:grid-cols-2" data-testid="first-video-other-plans">

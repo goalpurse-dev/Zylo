@@ -3,7 +3,7 @@
 // share it. Everything the user or the model sends is DATA: cleaned, size-capped, never run as instructions.
 import { creditsFor, styleById } from "./styles.js";
 
-export const LENGTHS = Object.freeze([15, 30, 45, 60, 90, 120, 180, 300, 600]);
+export const LENGTHS = Object.freeze([15, 30, 45, 60, 90, 120, 180, 300, 480, 600, 720, 900]);
 export const FORMATS = Object.freeze(["9:16", "16:9"]);
 /** a calm narrator's pace for planning (a little slower than our voice's 3.25 words a second, so lines never rush) */
 export const PLAN_WORDS_PER_SEC = 2.7;

@@ -122,15 +122,17 @@ function ShowcaseCard({ video, onOpen, index }) {
   const playing = usePlaySlot(`card:${video.id}`, want);
 
   return (
-    <Motion.button
+    <Motion.div
       ref={ref}
-      type="button"
       layout={!reduced}
       initial={reduced ? false : { opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
       exit={reduced ? undefined : { opacity: 0, scale: 0.96 }}
       viewport={{ once: true, margin: "0px 0px -40px 0px" }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1], delay: reduced ? 0 : (index % 5) * 0.06 }}
+    >
+    <button
+      type="button"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
@@ -153,7 +155,14 @@ function ShowcaseCard({ video, onOpen, index }) {
           <Play className="ml-0.5 h-3.5 w-3.5" fill="currentColor" />
         </span>
       )}
-    </Motion.button>
+    </button>
+    {video.template.path && (
+      <ToolLink to={video.template.path} onClick={() => trackLaunch("showcase_make_like", { placement: "community", target: video.template.path, videoId: video.id })}
+        className="mt-1.5 flex items-center justify-center gap-1 rounded-xl border border-white/10 bg-white/[0.04] py-1.5 text-[12.5px] font-bold text-white hover:border-lime-300/40" data-testid="mwz-make-like">
+        Make one like this <ArrowRight className="h-3.5 w-3.5" />
+      </ToolLink>
+    )}
+    </Motion.div>
   );
 }
 
@@ -240,7 +249,7 @@ function LongFormCard({ item }) {
 /* ─── the section ────────────────────────────────────────────────────────── */
 
 // blocky: Blocky Stories is switched on for everyone (Home's rule). longFormItems: Home's Long Form showcase.
-export default function MadeWithZyvo({ blocky = true, longFormItems = [] }) {
+export default function MadeWithZyvo({ blocky = true, longFormItems = [], arrivals = true }) {
   const templates = useMemo(() => showcaseTemplates(showcase, {
     base: BASE,
     hidden: HIDDEN_TEMPLATES,
@@ -290,14 +299,14 @@ export default function MadeWithZyvo({ blocky = true, longFormItems = [] }) {
       </div>
 
       {/* Latest arrivals */}
-      <div className="mb-8 md:mb-10">
+      {arrivals && <div className="mb-8 md:mb-10">
         <p className="mb-3 text-[11px] font-black uppercase tracking-[0.18em] text-lime-300">Latest arrivals</p>
         <div className="mwz-noscroll -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:pb-0">
           {latest.map((t, n) => (
             <LatestCard key={t.id} template={t} index={n} onOpen={(video) => open(flatVideos([t]), { ...video, template: t })} />
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* Filter chips: one row, scrolls on phones, the white highlight slides between chips */}
       <LayoutGroup id="mwz-chips">

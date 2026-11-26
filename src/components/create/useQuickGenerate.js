@@ -66,7 +66,7 @@ export function useQuickGenerate(storageName = "quick-generate") {
     }
     try {
       const job = req.mode === "image"
-        ? await generateImageFromUI({ modelKey: QUICK.imageModel, prompt: req.prompt, style: undefined, size: req.size, resolution: QUICK.imageRes })
+        ? await generateImageFromUI({ modelKey: QUICK.imageModel, prompt: req.prompt, style: undefined, size: req.size, resolution: QUICK.imageRes, refImages: req.ref?.url ? [req.ref.url] : [] })
         : await generateVideoFromUI({ modelKey: QUICK.videoModel, prompt: req.prompt, size: req.size, duration: String(req.seconds), resolution: QUICK.videoRes, refImages: req.ref?.url ? [req.ref.url] : [], withSound: false });
       if (!job?.id || job.ok === false || job.errors?.length) throw new Error(job?.errors?.[0]?.message || "rejected");
       patch(item.id, { jobId: job.id });

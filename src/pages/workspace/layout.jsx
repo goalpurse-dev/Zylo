@@ -105,10 +105,13 @@ export default function WorkspaceLayout() {
       }
       setShowWhatsNew(true);
       trackLaunch("whats_new_shown", { placement: TOWN_ANNOUNCEMENT, guest: !userId });
+      // ONCE per user (owner 2026-11-26): seen the moment it shows, on this device and on the account
+      try { localStorage.setItem(preferenceKey, "1"); } catch { /* storage unavailable */ }
+      if (userId) supabase.rpc("mark_announcement_seen", { p_key: TOWN_ANNOUNCEMENT }).then(() => {}, () => {});
     };
     timer = setTimeout(show, 600);
     return () => clearTimeout(timer);
-  }, [whatsNew, visitor, userId, location.pathname, townAccess, cookieAnswered, showWelcome]);
+  }, [whatsNew, visitor, userId, location.pathname, townAccess, cookieAnswered, showWelcome, preferenceKey]);
 
   /* ================= RESET HEADER ================= */
   useEffect(() => {
@@ -306,6 +309,7 @@ useEffect(() => {
         )}
 
         {showWhatsNew && whatsNew === visitor && location.pathname === "/" && <WhatsNewModal
+          corner
           onPreferenceChange={checked => {
             try {
               if (checked) localStorage.setItem(preferenceKey, "1");

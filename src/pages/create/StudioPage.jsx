@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { ChevronLeft, Search } from "lucide-react";
-import { CATEGORIES, CREATE_PATH, studioById } from "../../data/styles";
+import { CATEGORIES, CREATE_PATH, isWide, studioById } from "../../data/styles";
 import StyleCard from "../../components/create/StyleCard";
+import { LongFormSection } from "../../components/home-v2/HomeV2Sections.jsx";
 import Reveal from "../../components/create/Reveal";
 import { Lime, PageGlow } from "../../components/create/PageGlow";
 import StylePreviewModal from "../../components/create/StylePreviewModal";
@@ -20,6 +21,10 @@ export default function StudioPage() {
   const [preview, setPreview] = useState(null);
   const [picker, setPicker] = useState(false);
   const bar = useRef(null);
+  // ?template=<id> opens that template's popup (Home's "Make one like this")
+  const [params] = useSearchParams();
+  const wanted = params.get("template");
+  useEffect(() => { const s = styles.find((x) => x.id === wanted); if (s) setPreview(s); }, [wanted, styles]);
   useEffect(() => { if (studio) document.title = `${studio.name} | Zyvo`; }, [studio]);
 
   const chips = useMemo(() => [{ id: "all", label: "All", count: styles.length }, ...CATEGORIES.map((c) => ({ ...c, count: styles.filter((s) => s.category === c.id).length })).filter((c) => c.count > 0)], [styles]);
@@ -57,15 +62,15 @@ export default function StudioPage() {
         </div>
 
         {shown.length ? (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4" data-testid="style-grid">
-            {shown.map((s, i) => <Reveal key={s.id} delay={(i % 4) * 70}><StyleCard style={s} onOpen={open} /></Reveal>)}
+          <div className={`mt-4 grid gap-3 ${studio.format === "16:9" ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}`} data-testid="style-grid">
+            {shown.map((s, i) => <Reveal key={s.id} delay={(i % 4) * 70} className={studio.format !== "16:9" && isWide(s) ? "col-span-2" : ""}><StyleCard style={s} onOpen={open} /></Reveal>)}
           </div>
         ) : (
           <div className="mt-6 rounded-xl border border-dashed border-white/10 p-8 text-center text-[14px] text-white/50">
             {styles.length ? "No template matches that search." : "Templates for this studio are coming soon."}
           </div>
         )}
-        {studio.id === "long-form" && <p className="mt-4 text-[13px] text-white/45">More long templates are on the way.</p>}
+        {studio.id === "long-form" && <LongFormSection />}
       </div>
       <PromptBar key={studio.id} ref={bar} studioId={studio.id} onPickTemplate={() => setPicker(true)} />
       {preview && <StylePreviewModal style={preview} onClose={() => setPreview(null)} onUse={use} />}

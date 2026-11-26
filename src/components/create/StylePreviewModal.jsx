@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Volume2, VolumeX, X } from "lucide-react";
-import { creditsFor, videosOf } from "../../data/styles";
+import { creditsFor, isWide, videosOf } from "../../data/styles";
 import { LoopVideo, ViewsTag } from "./StyleCard";
 
 /**
@@ -16,6 +16,7 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
   const [progress, setProgress] = useState(0);
   const [muted, setMuted] = useState(true);
   const [variant, setVariant] = useState(null);
+  const wide = isWide(style);
   useEffect(() => { setProgress(0); }, [active]);
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
@@ -31,9 +32,9 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
       <button type="button" aria-label="Close preview" className="absolute inset-0 bg-black/75 backdrop-blur-[6px]" onClick={onClose} />
       <section role="dialog" aria-label={`${style.name} preview`} className="relative max-h-[92dvh] w-full max-w-[760px] overflow-y-auto rounded-t-[26px] border border-white/10 bg-[#121416] p-4 sm:rounded-[26px] sm:p-5" data-testid="style-preview">
         <button type="button" onClick={onClose} className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-white/[0.08] px-3 py-1.5 text-[12px] font-semibold text-white/70 hover:text-white"><X className="h-3.5 w-3.5" />Close</button>
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,260px)_1fr]">
+        <div className={`grid gap-4 ${wide ? "" : "sm:grid-cols-[minmax(0,260px)_1fr]"}`}>
           <div>
-            <div className="relative mx-auto aspect-[9/16] w-full max-w-[260px] overflow-hidden rounded-[18px] bg-black" data-testid="preview-player">
+            <div className={`relative mx-auto w-full overflow-hidden rounded-[18px] bg-black ${wide ? "aspect-video" : "aspect-[9/16] max-w-[260px]"}`} data-testid="preview-player">
               {main ? (
                 <video
                   key={main.src} src={main.src} poster={main.poster ?? style.poster} autoPlay muted={muted} playsInline
@@ -41,7 +42,7 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
                   onClick={(e) => (e.currentTarget.paused ? e.currentTarget.play() : e.currentTarget.pause())}
                   onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) setProgress(v.currentTime / v.duration); }}
                   onEnded={() => { setProgress(0); setActive((i) => (i + 1) % videos.length); }}
-                  className="h-full w-full cursor-pointer object-cover"
+                  className="h-full w-full cursor-pointer object-contain"
                 />
               ) : <img src={style.poster} alt="" className="h-full w-full object-cover" />}
               {/* story-style bars: one per example, the playing one fills as it plays */}

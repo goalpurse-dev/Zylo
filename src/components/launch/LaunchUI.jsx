@@ -158,11 +158,29 @@ export function LongFormLaunchBanner() {
   );
 }
 
-export function WhatsNewModal({ onClose, onPreferenceChange }) {
+export function WhatsNewModal({ onClose, onPreferenceChange, corner = false }) {
   const navigate = useNavigate();
   const [dontShowAgain, setDontShowAgain] = useState(false);
   const tutorial = tutorialFor("in_this_town");
   const close = () => onClose(dontShowAgain);
+
+  // corner (owner 2026-11-26): a small card in the corner, no dark screen, never over the top banner or the page's
+  // first sections; above the phone's bottom bar
+  if (corner) return (
+    <aside data-testid="whats-new" aria-label="New on Zyvo" className="fixed bottom-[calc(90px+env(safe-area-inset-bottom))] right-3 z-[95] flex w-[min(340px,calc(100vw-24px))] gap-3 rounded-2xl border border-white/12 bg-[#141618]/95 p-3 shadow-[0_18px_60px_rgba(0,0,0,.6)] backdrop-blur lg:bottom-5 lg:right-5">
+      <img src="/blocky-worlds/showcase/milo.jpg" alt="" className="h-20 w-16 shrink-0 rounded-xl object-cover" />
+      <div className="min-w-0 flex-1">
+        <p className="text-[11px] font-bold uppercase tracking-wide text-lime-300">New on Zyvo</p>
+        <p className="text-[15px] font-black text-white">In This Town</p>
+        <p className="mt-0.5 text-[12.5px] leading-snug text-white/75">One strange rule, a narrated blocky story with a twist.</p>
+        <div className="mt-2 flex items-center gap-2">
+          <button type="button" data-testid="whats-new-try" onClick={() => { close(); navigate(BLOCKY_WORLDS_PATH); }} className="inline-flex items-center gap-1 rounded-lg bg-lime-300 px-3 py-1.5 text-[12.5px] font-black text-[#11150D]">Make one <ArrowRight size={14} /></button>
+          {tutorial && <a href={tutorial.url} target="_blank" rel="noopener noreferrer" onClick={close} className="text-[12px] font-semibold text-white/70 hover:text-white">Tutorial</a>}
+        </div>
+      </div>
+      <button type="button" aria-label="Close" onClick={close} className="self-start rounded-full p-1 text-white/50 hover:text-white"><X size={16} /></button>
+    </aside>
+  );
 
   return (
     <Dialog open onClose={close} className="relative z-[300]">
