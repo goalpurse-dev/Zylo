@@ -177,3 +177,20 @@ Extra events: `studio_opened`, `style_previewed`, `plan_change_from_result`.
 
   **Not checked in a browser while signed in**: there's no account on localhost.
 - Checked on localhost at phone width (390 px) and on desktop with `?mock=1`.
+
+## Chat results + Library (2026-11-26, evening)
+
+- **AI Studio is a chat.** Your prompt goes on the right, and Zyvo's message on the left shows the result as it arrives.
+  - Defaults: image `image:nano.2` at 2k; video `video:seedance15pro` at 720p, 5 / 8 / 10 s, no sound.
+  - The Generate button shows the server's quote for exactly that job.
+  - Not enough credits: Zyvo replies with a message and nothing is charged.
+  - Jobs are followed with `watchJob`, and again after a reload.
+  - The thread is kept in localStorage (last 40 messages, per user).
+  - "More settings" opens the classic maker.
+- **The Director is a chat.** Your idea, then Zyvo's plan card (edit scenes in place, Make video), then each change and Zyvo's reply.
+- **Template results are not in the chat yet.** In This Town, Cutaway and the other templates still show their progress and result on their own page, with the plan card on it. Next step: follow the engine's run from the Director chat and post the finished video as a Zyvo message. Each engine has its own status action (blocky-worlds-api `status`, cutaway-api `status`, ...).
+- **Library** (`/workspace/creations`):
+  - Shelves with counts: All, Finished videos, Clips, Images, Long Form, Plans. Anything still being made is shown too.
+  - A big viewer with Download and "Turn into a video".
+  - The old `components/creations/library.jsx` is kept but no longer used. It can be deleted once the new page has been checked on the preview.
+  - **Template videos** saved in their own tables (In This Town runs, Cutaway, Fruit/Blocky stories) are only in the Library when their maker wrote a `jobs` row (the old page had the same limit).
