@@ -23,7 +23,7 @@ function Status({ item }) {
 /** "Recent" in the side menu: small rows */
 export function RecentRows({ limit = 4, onGo }) {
   const items = useRecent(limit);
-  if (!items.length) return <p className="px-2 py-2 text-[11px] leading-relaxed text-white/30">Your plans and videos show up here.</p>;
+  if (!items.length) return <p className="px-2 py-2 text-[11.5px] leading-relaxed text-white/55">Your plans and videos show up here.</p>;
   return (
     <div className="flex flex-col gap-0.5" data-testid="recent-rows">
       {items.map((it) => (

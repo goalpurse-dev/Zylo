@@ -4,6 +4,7 @@ import { ChevronLeft, Search } from "lucide-react";
 import { CATEGORIES, CREATE_PATH, studioById } from "../../data/styles";
 import StyleCard from "../../components/create/StyleCard";
 import Reveal from "../../components/create/Reveal";
+import { Lime, PageGlow } from "../../components/create/PageGlow";
 import StylePreviewModal from "../../components/create/StylePreviewModal";
 import PromptBar from "../../components/create/PromptBar";
 import TemplatePicker from "../../components/create/TemplatePicker";
@@ -33,11 +34,12 @@ export default function StudioPage() {
   const use = (s, variantId = null) => { setPreview(null); bar.current?.useStyle(s.id, variantId); };
 
   return (
-    <div className="min-h-full">
+    <div className="relative isolate min-h-full overflow-x-clip">
+      <PageGlow />
       <div className="mx-auto w-full max-w-[1100px] px-4 pt-5 lg:px-6">
         <Link to={CREATE_PATH} className="inline-flex items-center gap-1 text-[13px] font-semibold text-white/50 hover:text-white"><ChevronLeft className="h-4 w-4" />All studios</Link>
-        <h1 className="mt-2 text-[26px] font-black tracking-[-0.03em] text-white sm:text-[34px]">{studio.name.replace(/ Studio$/, "")} <span className="text-white/40">Studio</span></h1>
-        <p className="mt-1 text-[15px] text-white/60">{studio.line} Tap a template to see examples.</p>
+        <h1 className="mt-2 text-[26px] font-black tracking-[-0.03em] text-white sm:text-[34px]">{studio.name.replace(/ Studio$/, "")} <Lime>Studio</Lime></h1>
+        <p className="mt-1 text-[15px] text-white/80">{studio.line} Tap a template to see examples.</p>
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter templates">

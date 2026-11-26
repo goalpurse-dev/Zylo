@@ -11,6 +11,7 @@ import { trackCreate, useStudios, useVisibleStyles } from "../../components/crea
 import VideoWall from "../../components/create/VideoWall";
 import { RecentStrip } from "../../components/create/RecentList";
 import Reveal from "../../components/create/Reveal";
+import { Lime, PageGlow } from "../../components/create/PageGlow";
 
 const ago = (iso) => {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
@@ -55,11 +56,12 @@ export default function CreateHub() {
   useEffect(() => { document.title = "Create | Zyvo"; }, []);
 
   return (
-    <div className="min-h-full">
+    <div className="relative isolate min-h-full overflow-x-clip">
+      <PageGlow />
       <div className="mx-auto w-full max-w-[1100px] px-4 pt-2 lg:px-6">
         <VideoWall styles={allStyles} />
-        <h1 className="-mt-4 text-center text-[28px] font-black tracking-[-0.03em] text-white sm:text-[40px]">What do you want <span className="text-white/40">to make?</span></h1>
-        <p className="mt-1 text-center text-[15px] text-white/60">Pick a studio, choose a template, then plan your video scene by scene.</p>
+        <h1 className="-mt-4 text-center text-[28px] font-black tracking-[-0.03em] text-white sm:text-[40px]">What do you want <Lime>to make?</Lime></h1>
+        <p className="mt-1 text-center text-[15px] text-white/80">Pick a studio, choose a template, then plan your video scene by scene.</p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-2" data-testid="studio-cards">
           {studios.map((s, i) => (
