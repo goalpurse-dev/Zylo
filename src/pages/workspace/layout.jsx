@@ -184,7 +184,12 @@ useEffect(() => {
     "/long-form/new":                "Long Form",
   };
 
-  const title = titleMap[location.pathname] || (location.pathname.startsWith("/long-form/") ? "Long Form" : "Workspace");
+  // Studio v2 pages: Create, its studios, the Director, AI Studio
+  const studioTitle = location.pathname === "/create" ? "Create"
+    : location.pathname.startsWith("/create/director/") ? "Your plan"
+    : location.pathname.startsWith("/create/") ? "Create"
+    : location.pathname.startsWith("/ai-studio") ? "AI Studio" : null;
+  const title = titleMap[location.pathname] || studioTitle || (location.pathname.startsWith("/long-form/") ? "Long Form" : "Zyvo");
 
   useEffect(() => {
     const notice = noticeRef.current;

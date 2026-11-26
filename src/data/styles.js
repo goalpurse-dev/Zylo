@@ -6,3 +6,5 @@ export { FORMATS, LIMITS as DIRECTOR_LIMITS, QUICK_ASKS, estimateCredits, newSce
 export const CREATE_PATH = "/create";
 export const studioPath = (id) => `${CREATE_PATH}/${id}`;
 export const directorPath = (draftId) => `${CREATE_PATH}/director/${draftId}`;
+/** AI Studio: images + videos from one prompt bar (opens the existing image / video makers) */
+export const AI_STUDIO_PATH = "/ai-studio";

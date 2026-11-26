@@ -1,6 +1,6 @@
 import { useEffect, useState, isValidElement } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ChevronRight, Clapperboard, Home, Folder, Gift, HandCoins, LayoutGrid, Menu, Plug, Sparkles, X } from "lucide-react";
+import { ChevronRight, Home, Folder, Gift, HandCoins, Menu, Plug, Sparkles, TrendingUp, Wand2, X } from "lucide-react";
 import { useStudioOpen } from "../studio-kit/useStudioOpen";
 import { MCP_PATH } from "../../data/studioKit";
 import EarnBadge from "../affiliate/EarnBadge.jsx";
@@ -9,8 +9,7 @@ import { REWARDS_PATH } from "../../lib/rewards";
 import { createPortal } from "react-dom";
 import MobileCreateMenu, { WORKSPACE_TOOLS } from "./CreateMenu";
 import { BLOCKY_STORIES_PATH } from "../../data/blockyStories";
-import { isLongFormNew, trackLaunch } from "../launch/launch";
-import { CREATE_PATH } from "../../data/styles";
+import { AI_STUDIO_PATH, CREATE_PATH } from "../../data/styles";
 
 /* ─── Workspace pop-up menu (image + video) ──────────────────────────────── */
 function CenteredActionMenu({ open, onClose, title, items, columns = 3 }) {
@@ -124,14 +123,14 @@ function CenteredActionMenu({ open, onClose, title, items, columns = 3 }) {
 }
 
 /* ─── More: a bottom sheet with large rows ───────────────────────────────── */
+// Creations is its own tab now (Library); More keeps the earn pages and Claude
 const MORE_ITEMS = [
-  { id: "creations", label: "Creations", sub: "Everything you've made", path: "/workspace/creations", icon: Folder },
   { id: "rewards", label: "Rewards", sub: "Free credits for videos and invites", path: REWARDS_PATH, icon: Gift, earn: "Free credits" },
   { id: "affiliate", label: "Affiliate", sub: "Share your code, get paid", path: AFFILIATE_PATH, icon: HandCoins, earn: true },
+  { id: "earnings", label: "Earnings", sub: "What your videos earned", path: "/workspace/earnings", icon: TrendingUp },
 ];
-// owner-only until STUDIO_KIT_PUBLIC: shown only when the server says MCP is open for this account (after the owner's
-// Creations · Rewards · Affiliate order)
-const MCP_ITEM = { id: "mcp", label: "MCP", sub: "Claude + Roblox Studio templates", path: MCP_PATH, icon: Plug };
+// shown only when the server says the Claude connection is open for this account (after Rewards · Affiliate)
+const MCP_ITEM = { id: "mcp", label: "Use with Claude", sub: "Make videos in your own Claude", path: MCP_PATH, icon: Plug };
 const useMoreItems = () => (useStudioOpen() === "open" ? [...MORE_ITEMS, MCP_ITEM] : MORE_ITEMS);
 
 function MoreSheet({ open, onClose }) {
@@ -240,7 +239,7 @@ export default function MobileBottomNav({ hidden }) {
 
   const NAV_HEIGHT = 78;
   const createActive =
-    location.pathname.startsWith(CREATE_PATH) ||
+    location.pathname.startsWith(CREATE_PATH) || location.pathname.startsWith("/long-form") ||
     location.pathname.startsWith("/workspace/two-am") ||
     location.pathname.startsWith("/workspace/thirty-days") ||
     location.pathname.startsWith("/workspace/cartoon-drive-by") ||
@@ -320,24 +319,23 @@ export default function MobileBottomNav({ hidden }) {
             onClick={() => { setMoreOpen(false); setWorkspaceOpen(false); setCreateOpen(false); navigate(CREATE_PATH); }}
           />
 
-          {/* Long Form */}
+          {/* AI Studio: images + videos from one prompt (was Tools) */}
           <NavItem
-            name="Long"
-            icon={Clapperboard}
-            active={!anyMenuOpen && location.pathname.startsWith("/long-form")}
-            badge={isLongFormNew()}
-            onClick={() => { setMoreOpen(false); setCreateOpen(false); setWorkspaceOpen(false); if (!location.pathname.startsWith("/long-form")) trackLaunch("nav_long_form", { placement: "mobile_nav" }); navigate("/long-form"); }}
+            name="AI Studio"
+            icon={Wand2}
+            active={!anyMenuOpen && (location.pathname.startsWith(AI_STUDIO_PATH) || workspaceRouteActive)}
+            onClick={() => { setMoreOpen(false); setCreateOpen(false); setWorkspaceOpen(false); navigate(AI_STUDIO_PATH); }}
           />
 
-          {/* Tools */}
+          {/* Library: everything you made (Long Form moved under Create) */}
           <NavItem
-            name="Tools"
-            icon={LayoutGrid}
-            active={workspaceOpen || (!anyMenuOpen && workspaceRouteActive)}
-            onClick={() => { setMoreOpen(false); setCreateOpen(false); setWorkspaceOpen((value) => !value); }}
+            name="Library"
+            icon={Folder}
+            active={!anyMenuOpen && location.pathname.startsWith("/workspace/creations")}
+            onClick={() => { setMoreOpen(false); setCreateOpen(false); setWorkspaceOpen(false); navigate("/workspace/creations"); }}
           />
 
-          {/* More: Creations and Affiliate, in a bottom sheet */}
+          {/* More: Rewards, Affiliate, Earnings, Use with Claude, in a bottom sheet */}
           <NavItem
             name="More"
             icon={Menu}

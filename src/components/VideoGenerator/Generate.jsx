@@ -153,6 +153,11 @@ useEffect(() => {
   addImage({ id: String(refImage.id), url: refImage.url });
   setSelected([{ id: String(refImage.id), url: refImage.url }]);
 }, []);
+
+// AI Studio (/ai-studio) hands its prompt over in the navigation state
+useEffect(() => {
+  if (location.state?.prompt) setPrompt(String(location.state.prompt));
+}, []);
 const handleUpload = async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;

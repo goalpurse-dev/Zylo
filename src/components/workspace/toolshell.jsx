@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { createElement, useEffect, useState } from "react";
-import { ChevronRight, Clapperboard, DollarSign, Folder, HandCoins, Home, LayoutGrid, Pin, Plug, Sparkles, TrendingUp } from "lucide-react";
+import { ChevronRight, DollarSign, Folder, HandCoins, Home, Plug, Plus, Sparkles, TrendingUp, Wand2 } from "lucide-react";
 import { useStudioOpen } from "../studio-kit/useStudioOpen";
 import { MCP_PATH } from "../../data/studioKit";
 import EarnBadge from "../affiliate/EarnBadge.jsx";
@@ -14,9 +14,9 @@ import { BLOCKY_STORIES_PATH } from "../../data/blockyStories";
 import { CUTAWAY_PATH } from "../../data/cutawayExplainer";
 import "../../styles/workspace-shell.css";
 import { NewBadge } from "../launch/LaunchUI.jsx";
-import { isLongFormNew, trackLaunch } from "../launch/launch";
 import { SHOW_EARN_IN_NAV } from "../../data/homeContent";
-import { CREATE_PATH, STUDIOS, studioPath } from "../../data/styles";
+import { AI_STUDIO_PATH, CREATE_PATH, STUDIOS, studioPath } from "../../data/styles";
+import { RecentRows } from "../create/RecentList";
 
 const NAV_IDLE = "text-white/[0.88] hover:text-white hover:bg-white/[0.045] border border-transparent";
 const PINNED_TOOLS_KEY = "zyvo:pinned-tools:v1";
@@ -50,7 +50,7 @@ function NavItem({ icon, iconSrc, label, active, onClick, badge, earn }) {
       </span>
       <span className="text-[13.5px] font-semibold">{label}</span>
       {badge && <NewBadge className="ml-auto" />}
-      {earn && <EarnBadge className="ml-auto" label={typeof earn === "string" ? earn : "Earn"} />}
+      {earn && <span className="ml-auto shrink-0 origin-right scale-[0.86]"><EarnBadge label={typeof earn === "string" ? earn : "Earn"} /></span>}
     </button>
   );
 }
@@ -103,9 +103,6 @@ export default function ToolShell({ onClose }) {
     isActive("/workspace/kit-swap") ||
     isActive("/workspace/behind-the-scenes")
   ));
-  const workspaceActive = workspaceOpen || (!anyPanelOpen && (
-    isActive("/workspace/image-generator") || isActive("/workspace/video-generator") || isActive("/workspace/earnings")
-  ));
 
   const closePanels = () => {
     setCreateOpen(false);
@@ -150,6 +147,9 @@ export default function ToolShell({ onClose }) {
     .filter((tool) => !(tool.flag || "enabled" in tool) || shortFormTools.some((t) => t.id === tool.id));
   const pinLimitReached = pinnedIds.length >= 4;
 
+  // the new nav (2026-11-26): Create (the studios) + AI Studio (image & video) + your Library (Creations + Recent) + Earn
+  const aiStudioActive = !anyPanelOpen && (isActive(AI_STUDIO_PATH) || isActive("/workspace/image-generator") || isActive("/workspace/video-generator"));
+
   return (
     <>
       <DesktopCreatePanel open={createOpen} onClose={() => setCreateOpen(false)} pinnedIds={pinnedIds} onTogglePin={togglePin} pinLimitReached={pinLimitReached} />
@@ -158,12 +158,22 @@ export default function ToolShell({ onClose }) {
         <div className="zyvo-compact-shell relative flex h-full flex-col overflow-hidden rounded-[24px] px-3 py-4">
           <div className="pointer-events-none absolute inset-x-7 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
-          <div className="relative mb-6 flex items-center gap-2.5 px-1.5">
+          <div className="relative mb-4 flex items-center gap-2.5 px-1.5">
             <img src={Logo} alt="Zyvo" className="h-8 w-8 object-contain" />
             <span className="text-[18px] font-black tracking-[-0.035em] text-white">Zyvo</span>
           </div>
 
-          <nav className="relative flex flex-col gap-1.5">
+          {/* the one big action */}
+          <button
+            type="button"
+            onClick={() => go(CREATE_PATH)}
+            className="relative mb-4 inline-flex w-full items-center justify-center gap-2 rounded-[12px] bg-lime-300 px-3 py-2.5 text-[13.5px] font-black text-[#11150D] shadow-[0_0_28px_rgba(190,242,100,.22)] transition hover:bg-lime-200 active:scale-[0.985]"
+            data-testid="nav-new-video"
+          >
+            <Plus className="h-4 w-4" strokeWidth={3} />New video
+          </button>
+
+          <nav className="relative -mr-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-1">
             <NavItem
               icon={Home}
               label="Home"
@@ -171,15 +181,15 @@ export default function ToolShell({ onClose }) {
               onClick={() => go("/")}
             />
 
+            <NavSection label="Make" />
             <NavItem
               icon={Sparkles}
               label="Create"
-              active={createActive}
+              active={createActive || (!anyPanelOpen && isActive("/long-form"))}
               onClick={() => go(CREATE_PATH)}
             />
-            {/* Studio v2: Create opens the Studios hub, the studios are listed under it. The old Short Form panel
-                still opens from buttons that send zyvo:open-create-menu; every template page stays reachable. */}
-            <div className="-mt-0.5 mb-1 ml-[30px] flex flex-col border-l border-white/[0.07] pl-2" data-testid="nav-studios">
+            {/* the studios: Long Form lives here now (no separate Long Form item) */}
+            <div className="-mt-0.5 mb-1 ml-[22px] flex flex-col border-l border-white/[0.07] pl-2" data-testid="nav-studios">
               {[...STUDIOS].sort((a, b) => a.sort - b.sort).map((studio) => (
                 <button
                   key={studio.id}
@@ -191,34 +201,54 @@ export default function ToolShell({ onClose }) {
                 </button>
               ))}
             </div>
-
             <NavItem
-              icon={Clapperboard}
-              label="Long Form"
-              active={!anyPanelOpen && isActive("/long-form")}
-              badge={isLongFormNew()}
-              onClick={() => { if (!isActive("/long-form")) trackLaunch("nav_long_form", { placement: "sidebar" }); go("/long-form"); }}
+              icon={Wand2}
+              label="AI Studio"
+              active={aiStudioActive}
+              onClick={() => go(AI_STUDIO_PATH)}
             />
-
-            <NavItem
-              icon={LayoutGrid}
-              label="Workspace"
-              active={workspaceActive}
-              onClick={() => {
-                setWorkspaceOpen((value) => !value);
-                setCreateOpen(false);
-              }}
-            />
-
             {mcpOpen && (
               <NavItem
                 icon={Plug}
-                label="MCP"
+                label="Use with Claude"
                 active={!anyPanelOpen && isActive(MCP_PATH)}
                 onClick={() => go(MCP_PATH)}
               />
             )}
 
+            <NavSection label="Library" />
+            <NavItem
+              icon={Folder}
+              label="Creations"
+              active={!anyPanelOpen && isActive("/workspace/creations")}
+              onClick={() => go("/workspace/creations")}
+            />
+            <div className="ml-1 mt-0.5">
+              <p className="px-2 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/25">Recent</p>
+              <RecentRows limit={4} onGo={() => { closePanels(); onClose?.(); }} />
+            </div>
+
+            <NavSection label="Earn" />
+            <NavItem
+              icon={Gift}
+              label="Rewards"
+              earn="Free credits"
+              active={!anyPanelOpen && isActive(REWARDS_PATH)}
+              onClick={() => go(REWARDS_PATH)}
+            />
+            <NavItem
+              icon={HandCoins}
+              label="Affiliate"
+              earn
+              active={!anyPanelOpen && isActive(AFFILIATE_PATH)}
+              onClick={() => go(AFFILIATE_PATH)}
+            />
+            <NavItem
+              icon={TrendingUp}
+              label="Earnings"
+              active={!anyPanelOpen && isActive("/workspace/earnings")}
+              onClick={() => go("/workspace/earnings")}
+            />
             {SHOW_EARN_IN_NAV && (
               <NavItem
                 icon={DollarSign}
@@ -228,65 +258,34 @@ export default function ToolShell({ onClose }) {
               />
             )}
 
-            <NavItem
-              icon={TrendingUp}
-              label="Earnings"
-              active={!anyPanelOpen && isActive("/workspace/earnings")}
-              onClick={() => go("/workspace/earnings")}
-            />
-
-            <NavItem
-              icon={Gift}
-              label="Rewards"
-              earn="Free credits"
-              active={!anyPanelOpen && isActive(REWARDS_PATH)}
-              onClick={() => go(REWARDS_PATH)}
-            />
-
-            <NavItem
-              icon={HandCoins}
-              label="Affiliate"
-              earn
-              active={!anyPanelOpen && isActive(AFFILIATE_PATH)}
-              onClick={() => go(AFFILIATE_PATH)}
-            />
-
-            <NavItem
-              icon={Folder}
-              label="Creations"
-              active={!anyPanelOpen && isActive("/workspace/creations")}
-              onClick={() => go("/workspace/creations")}
-            />
+            {pinnedTools.length > 0 && (
+              <>
+                <NavSection label="Pinned" />
+                <div className="space-y-0.5">
+                  {pinnedTools.map((tool) => (
+                    <PinnedToolItem
+                      key={tool.id}
+                      tool={tool}
+                      active={isActive(tool.path)}
+                      onClick={() => go(tool.path)}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </nav>
 
-          <section className="mt-6 min-h-0 flex-1 overflow-y-auto px-1">
-            <div className="mb-2 flex items-center gap-2 px-1">
-              <Pin className="h-3 w-3 text-white/25" />
-              <p className="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/25">Pinned tools</p>
-            </div>
-
-            <div className="space-y-0.5">
-              {pinnedTools.length > 0 ? pinnedTools.map((tool) => (
-                <PinnedToolItem
-                  key={tool.id}
-                  tool={tool}
-                  active={isActive(tool.path)}
-                  onClick={() => go(tool.path)}
-                />
-              )) : (
-                <div className="rounded-[11px] border border-dashed border-white/[0.07] px-3 py-3 text-[10px] leading-relaxed text-white/25">
-                  Pin tools from any menu to keep them here.
-                </div>
-              )}
-            </div>
-          </section>
-
-          <div className="relative mx-1 mb-1 rounded-[14px] border border-white/[0.06] bg-white/[0.025] px-3 py-2.5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.13em] text-white/25">Zyvo workspace</p>
-            <p className="mt-0.5 text-[10px] text-white/40">Create. Grow. Repeat.</p>
+          <div className="relative mt-3 flex items-center justify-between gap-2 border-t border-white/[0.06] px-1.5 pt-3 text-[12px] text-white/40">
+            <button type="button" onClick={() => go("/pricing")} className="hover:text-white">Pricing</button>
+            <button type="button" onClick={() => go("/support")} className="hover:text-white">Help</button>
+            <button type="button" onClick={() => go("/settings")} className="hover:text-white">Settings</button>
           </div>
         </div>
       </div>
     </>
   );
+}
+
+function NavSection({ label }) {
+  return <p className="mt-3 px-3 pb-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/30">{label}</p>;
 }
