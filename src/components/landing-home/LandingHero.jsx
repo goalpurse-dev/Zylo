@@ -18,7 +18,7 @@ const SPOTS = [
 
 function SideClip({ style, spot }) {
   return (
-    <div className="lh-float pointer-events-none absolute hidden min-[1440px]:block" style={{ top: spot.top, [spot.side]: spot.x, width: spot.w, "--r": `${spot.r}deg`, "--d": `${spot.d}s`, "--delay": `${spot.delay}s` }} aria-hidden="true">
+    <div className="lh-float lh-side pointer-events-none absolute" style={{ top: spot.top, [spot.side]: spot.x, width: spot.w, "--r": `${spot.r}deg`, "--d": `${spot.d}s`, "--delay": `${spot.delay}s` }} aria-hidden="true">
       <div className="relative aspect-[9/16] overflow-hidden rounded-[18px] border border-white/10 shadow-[0_24px_60px_rgba(0,0,0,.6)]">
         <LoopVideo src={style.preview} poster={style.poster} className="h-full w-full" />
         {style.views > 0 && (
@@ -38,7 +38,7 @@ export default function LandingHero() {
   const shown = useCountUp(creators, onScreen);
   const clips = useVisibleStyles().filter((s) => !isWide(s) && s.preview).slice(0, SPOTS.length);
   return (
-    <section ref={ref} className="relative isolate overflow-hidden px-4 pb-10 pt-10 md:pb-16 md:pt-16" data-testid="landing-hero">
+    <section ref={ref} className="lh-hero relative isolate overflow-hidden px-4 pb-10 pt-10 md:pb-16 md:pt-16" data-testid="landing-hero">
       <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] bg-[radial-gradient(ellipse_60%_100%_at_50%_0%,rgba(190,242,100,0.13),rgba(255,255,255,0.03)_55%,transparent_100%)]" />
       {clips.map((s, i) => <SideClip key={s.id} style={s} spot={SPOTS[i]} />)}
       <div className="relative mx-auto max-w-[760px] text-center">
@@ -46,7 +46,7 @@ export default function LandingHero() {
           <span className="h-2 w-2 rounded-full bg-lime-300 shadow-[0_0_10px_rgba(190,242,100,.9)]" />
           Join <b className="tabular-nums text-white">{shown.toLocaleString("en-US")}+</b> creators
         </p>
-        <h1 className="text-[34px] font-black leading-[1.04] tracking-[-0.035em] text-white sm:text-[48px] md:text-[60px]">
+        <h1 className="lh-title font-black leading-[1.04] tracking-[-0.035em] text-white [text-wrap:balance]">
           Type an idea. Get{" "}a{" "}viral
           <span className="lh-word mt-1 text-lime-300" aria-live="polite">
             {WORDS.map((w, i) => <span key={w} data-on={i === word} aria-hidden={i !== word}>{w}.</span>)}

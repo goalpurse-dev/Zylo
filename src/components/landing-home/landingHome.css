@@ -4,9 +4,18 @@
 /* hero: the word that changes */
 /* its own centred line; the old word leaves quickly, then the new one rises in (never two at once) */
 .lh-word { display: grid; justify-items: center; }
-.lh-word > span { grid-area: 1 / 1; white-space: nowrap; }
+.lh-word > span { grid-area: 1 / 1; }
 .lh-word > span[data-on="false"] { opacity: 0; transform: translateY(-.25em); transition: opacity .18s ease, transform .18s ease; }
 .lh-word > span[data-on="true"] { opacity: 1; transform: none; transition: opacity .4s ease .2s, transform .45s cubic-bezier(.2,.8,.2,1) .2s; }
+
+/* hero: sized by ITS OWN width (side menu open or closed, any window from 1024 to 1920), not by the window */
+.lh-hero { container-type: inline-size; }
+.lh-title { font-size: clamp(30px, 6.4cqi, 60px); overflow-wrap: anywhere; }
+.lh-word > span { white-space: normal; }
+@container (min-width: 520px) { .lh-word > span { white-space: nowrap; } }
+/* the side clips only where there is room beside the 760 px column (2 x 190 px); otherwise hidden */
+.lh-side { display: none; }
+@container (min-width: 1180px) { .lh-side { display: block; } }
 
 /* hero: the clips drifting at the sides */
 @keyframes lh-drift { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(var(--r, 0deg)); } }

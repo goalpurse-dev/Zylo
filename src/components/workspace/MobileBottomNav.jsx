@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import MobileCreateMenu, { WORKSPACE_TOOLS } from "./CreateMenu";
 import { BLOCKY_STORIES_PATH } from "../../data/blockyStories";
 import { AI_STUDIO_PATH, CREATE_PATH, MAESTRO_PATH } from "../../data/styles";
+import { MAESTRO_AVATAR } from "../maestro/avatar";
 
 /* ─── Workspace pop-up menu (image + video) ──────────────────────────────── */
 function CenteredActionMenu({ open, onClose, title, items, columns = 3 }) {
@@ -313,9 +314,10 @@ export default function MobileBottomNav({ hidden }) {
           />
 
           {/* Maestro: the chat that plans and makes anything (owner 2026-11-26) */}
+          {/* the same look as the side menu: the robot in a thin lime-to-violet ring, a lime ring when you're there */}
           <NavItem
             name="Maestro"
-            icon={MessageCircle}
+            icon={<span className={`grid h-[26px] w-[26px] place-items-center rounded-full p-px ${!anyMenuOpen && location.pathname.startsWith(MAESTRO_PATH) ? "bg-lime-300" : "bg-gradient-to-br from-lime-300/70 to-violet-500/70"}`} data-testid="mobile-nav-maestro-avatar"><img src={MAESTRO_AVATAR} alt="" width="24" height="24" className="h-full w-full rounded-full bg-[#131516] object-cover" /></span>}
             active={!anyMenuOpen && location.pathname.startsWith(MAESTRO_PATH)}
             onClick={() => { setMoreOpen(false); setCreateOpen(false); setWorkspaceOpen(false); navigate(MAESTRO_PATH); }}
           />

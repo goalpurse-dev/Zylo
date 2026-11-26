@@ -11,6 +11,8 @@ import { savePendingPrompt } from "../../lib/pendingPrompt";
 import { useAuth } from "../../context/AuthContext";
 
 const AuthModal = lazy(() => import("../AuthModal"));
+// the same key AuthModal keeps returnTo in (kept here as text so Home does not load the popup up front)
+const POST_AUTH_RETURN_KEY = "zyvo:post-auth-return";
 
 // Home's three ways in (owner 2026-11-26): Maestro (the default), Create (a template video), Quick (an image or a short clip).
 const TABS = [
@@ -72,7 +74,7 @@ export function PromptTabs({ typing = false, placement = "home" }) {
       </div>
       {signUp && (
         <Suspense fallback={null}>
-          <AuthModal mode="signup" title="Make it with Zyvo" subtitle="A free account is all you need. Your idea will be waiting." returnTo={signUp} onClose={() => setSignUp(null)} />
+          <AuthModal mode="signup" title="Make it with Zyvo" subtitle="A free account is all you need. Your idea will be waiting." returnTo={signUp} onClose={(ok) => { const to = signUp; setSignUp(null); if (ok) { try { localStorage.removeItem(POST_AUTH_RETURN_KEY); } catch { /* none */ } navigate(to); } }} />
         </Suspense>
       )}
     </>

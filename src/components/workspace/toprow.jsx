@@ -5,13 +5,19 @@ const Credit = optUrl("/icons/credits.png", 96);
 import { useAuth } from "../../context/AuthContext";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
 import { supabase } from "../../lib/supabaseClient";
-import AuthModal from "../AuthModal.jsx";
+import AuthModal, { POST_AUTH_RETURN_KEY } from "../AuthModal.jsx";
 import CreatorRewardsModal from "../CreatorRewardsModal.jsx";
 import CreditSpendPopup from "./CreditSpendPopup.jsx";
 
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
+import { REWARDS_PATH } from "../../lib/rewards";
+import { REWARDS } from "../../../supabase/functions/_shared/rewards/config.js";
+import { SIGNUP_BONUS } from "../../../supabase/functions/_shared/signupBonus.js";
+
+// Rewards pays on a paid plan: up to the top video tier, and per friend whose first purchase goes through
+const FREE_CREDITS_LINE = `On any paid plan: up to ${REWARDS.videoTiers.at(-1).credits.toLocaleString("en-US")} credits for a video that gets views, and ${REWARDS.invite.inviterCredits} for each friend who buys. New accounts also get +${SIGNUP_BONUS.credits} credits on a first plan within ${SIGNUP_BONUS.days} days.`;
 
 import {
   Settings,
@@ -66,6 +72,7 @@ export default function TopRow({ onMenuClick, title }) {
   const [giftOpen, setGiftOpen] = useState(false);
   const [giftPos, setGiftPos] = useState({ top: 60, left: 0 });
   const [authModal, setAuthModal] = useState(null); // "login" | "signup" | null
+  const [freeCreditsSignUp, setFreeCreditsSignUp] = useState(false);
   const [rewardsModalOpen, setRewardsModalOpen] = useState(false);
 
   const profileRef = useRef(null);
@@ -154,23 +161,17 @@ export default function TopRow({ onMenuClick, title }) {
                 <ChevronDown className="w-3 h-3 opacity-60" />
               </button>
 
-              {/* Gift notification button */}
-              <div className="relative hidden lg:block" ref={giftRef}>
-                <button
-                  onClick={() => {
-                    if (giftRef.current) {
-                      const r = giftRef.current.getBoundingClientRect();
-                      setGiftPos({ top: r.bottom + 8, left: Math.max(8, r.right - 340) });
-                    }
-                    setGiftOpen((v) => !v);
-                  }}
-                  className="w-8 h-8 flex items-center justify-center rounded-full text-white/40 hover:text-white/70 hover:bg-white/5 transition"
-                >
-                  <Gift className="w-4 h-4" />
-                </button>
-
-                {/* portal rendered further down, shared with logged-in */}
-              </div>
+              {/* Free credits (owner 2026-11-26): the same pill as signed-in; opens sign-up, then the Rewards page */}
+              <button
+                onClick={() => setFreeCreditsSignUp(true)}
+                data-testid="topbar-free-credits-guest"
+                className="group relative flex items-center gap-1.5 overflow-hidden rounded-full border border-lime-300/30 bg-lime-300/[0.06] px-2.5 py-1.5 text-[13px] font-bold text-lime-200 transition hover:border-lime-300/60 hover:bg-lime-300/[0.1] sm:px-3"
+              >
+                <Gift className="h-4 w-4" />
+                <span className="sm:hidden">Free</span>
+                <span className="hidden sm:inline">Free credits</span>
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-8 w-6 rotate-12 bg-white/25 blur-[2px] transition-all duration-700 group-hover:left-[110%]" />
+              </button>
 
               {/* Pricing */}
               <button
@@ -379,6 +380,15 @@ export default function TopRow({ onMenuClick, title }) {
 
     {authModal && (
       <AuthModal mode={authModal} onClose={() => setAuthModal(null)} />
+    )}
+
+    {/* only what Rewards really gives (_shared/rewards/config.js) and the real sign-up bonus (_shared/signupBonus.js) */}
+    {freeCreditsSignUp && (
+      <AuthModal mode="signup" title="Sign up and earn free credits" subtitle={FREE_CREDITS_LINE} returnTo={REWARDS_PATH} onClose={(ok) => {
+        setFreeCreditsSignUp(false);
+        // signed in straight away (no email step): to Rewards now; the email and Google routes get there via /auth/callback
+        if (ok) { try { localStorage.removeItem(POST_AUTH_RETURN_KEY); } catch { /* none */ } navigate(REWARDS_PATH); }
+      }} />
     )}
 
     {rewardsModalOpen && (

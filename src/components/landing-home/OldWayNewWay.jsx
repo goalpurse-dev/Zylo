@@ -1,8 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, MousePointer2, Sparkles } from "lucide-react";
 import { MAESTRO_AVATAR } from "../maestro/avatar";
 import { useReducedMotion } from "../create/motion";
-import { LoopVideo } from "../create/StyleCard";
 import { BLENDER_FLAT } from "../../../supabase/functions/_shared/blockyWorlds/blenderPricing.js";
 import { useOnScreen } from "./hooks";
 
@@ -46,52 +45,80 @@ function OldWay() {
   );
 }
 
-/** the right side: a Maestro chat. The ask is typed, the plan appears, then the finished video plays (once on screen). */
+/**
+ * The right side: a Maestro chat, in four steps that loop while it is on screen: ask (typed) -> plan -> generate ->
+ * video. EVERY element is mounted from the start in its final place (the card never grows, nothing is cut off) and only
+ * fades / slides in and out; the clip is one small real file (193 KB), loaded once and replayed every loop.
+ */
+const STEPS = ["ask", "plan", "generate", "video"];
+const fade = (on, from = "translate-y-2") => `transition-all duration-500 ${on ? "opacity-100 translate-y-0 scale-100" : `opacity-0 ${from} pointer-events-none`}`;
+
 function NewWay({ active }) {
   const reduced = useReducedMotion();
   const [typed, setTyped] = useState(reduced ? ASK.length : 0);
-  const [stage, setStage] = useState(reduced ? 3 : 0); // 0 typing, 1 sent, 2 plan, 3 video
+  const [step, setStep] = useState(reduced ? 3 : 0);
+  const video = useRef(null);
   useEffect(() => {
     if (!active || reduced) return undefined;
-    let t = [];
+    const t = [];
     const run = () => {
-      setTyped(0); setStage(0);
-      for (let i = 1; i <= ASK.length; i++) t.push(setTimeout(() => setTyped(i), 400 + i * 55));
-      const end = 400 + ASK.length * 55;
-      t.push(setTimeout(() => setStage(1), end + 300));
-      t.push(setTimeout(() => setStage(2), end + 1300));
-      t.push(setTimeout(() => setStage(3), end + 3300));
-      t.push(setTimeout(run, end + 11000));
+      setTyped(0); setStep(0);
+      for (let i = 1; i <= ASK.length; i++) t.push(setTimeout(() => setTyped(i), 500 + i * 50));
+      const end = 500 + ASK.length * 50;
+      t.push(setTimeout(() => setStep(1), end + 500));
+      t.push(setTimeout(() => setStep(2), end + 2600));
+      t.push(setTimeout(() => setStep(3), end + 4400));
+      t.push(setTimeout(run, end + 12000));
     };
     run();
     return () => t.forEach(clearTimeout);
   }, [active, reduced]);
+  // the clip plays only on the video step while the section is on screen; rewinds for the next loop
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    if (active && step === 3) { try { v.currentTime = 0; } catch { /* not ready */ } v.play?.().catch(() => {}); }
+    else v.pause?.();
+  }, [active, step]);
+  const sent = step >= 1;
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-[20px] border border-lime-300/25 bg-[#121314]">
-      <div className="flex items-center gap-2 border-b border-white/10 px-3 py-2">
+    <div className="flex h-full flex-col overflow-hidden rounded-[20px] border border-lime-300/25 bg-[#121314]" data-demo-step={STEPS[step]} data-testid="chat-demo">
+      <div className="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-2">
         <img src={MAESTRO_AVATAR} alt="" width="22" height="22" className="h-[22px] w-[22px] rounded-full" loading="lazy" />
         <span className="text-[12px] font-bold text-white">Maestro</span>
       </div>
-      <div className="flex flex-1 flex-col gap-2.5 p-3">
-        {stage >= 1 && <div className="ml-auto max-w-[85%] rounded-[16px] rounded-br-md bg-white/[0.1] px-3 py-2 text-[13px] text-white">{ASK}</div>}
-        {stage >= 2 && (
-          <div className="flex gap-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-2.5 p-3">
+        {/* your message (its place is kept while it is still being typed below) */}
+        <div className={`ml-auto max-w-[85%] shrink-0 rounded-[16px] rounded-br-md bg-white/[0.1] px-3 py-2 text-[13px] text-white ${fade(sent)}`}>{ASK}</div>
+        {/* the plan and the video side by side: both have their final size from the start */}
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-2.5">
+          <div className={`flex min-h-0 gap-2 ${fade(step >= 1 && step < 4, "translate-y-3")}`} style={{ transitionDelay: step === 1 ? "350ms" : "0ms" }}>
             <img src={MAESTRO_AVATAR} alt="" width="24" height="24" className="h-6 w-6 shrink-0 rounded-full" loading="lazy" />
-            <div className="min-w-0 flex-1 rounded-[14px] border border-white/10 bg-white/[0.04] p-2.5">
+            <div className="min-w-0 flex-1 overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.04] p-2.5">
               <p className="text-[12px] font-bold text-white">Here's the plan: 5 scenes, 30 seconds</p>
-              <ul className="mt-1.5 space-y-0.5">{PLAN.map((x) => <li key={x} className="flex gap-1.5 text-[11.5px] text-white/80"><Check className="mt-0.5 h-3 w-3 shrink-0 text-lime-300" />{x}</li>)}</ul>
-              {stage === 2 && <span className="mt-2 inline-flex items-center gap-1 rounded-lg bg-lime-300 px-2.5 py-1 text-[11.5px] font-black text-[#11150D]"><Sparkles className="h-3 w-3" />Generate now ({BLENDER_FLAT.credits} credits)</span>}
+              <ul className="mt-1.5 space-y-0.5">{PLAN.map((x) => <li key={x} className="flex gap-1.5 text-[11.5px] leading-snug text-white/80"><Check className="mt-0.5 h-3 w-3 shrink-0 text-lime-300" />{x}</li>)}</ul>
+              {/* one button, three looks: offer -> making -> done (same size every step) */}
+              <div className="relative mt-2 h-7 w-full max-w-[220px] overflow-hidden rounded-lg">
+                <span className={`absolute inset-0 inline-flex items-center justify-center gap-1 bg-lime-300 text-[11.5px] font-black text-[#11150D] transition-opacity duration-300 ${step <= 1 ? "opacity-100" : "opacity-0"}`}><Sparkles className="h-3 w-3" />Generate now ({BLENDER_FLAT.credits} credits)</span>
+                <span className={`absolute inset-0 inline-flex items-center justify-center gap-1.5 bg-white/[0.08] text-[11.5px] font-bold text-white transition-opacity duration-300 ${step === 2 ? "opacity-100" : "opacity-0"}`}>
+                  <span className={`absolute inset-y-0 left-0 bg-lime-300/25 ${step === 2 ? "w-full transition-[width] duration-[1700ms] ease-linear" : "w-0"}`} aria-hidden="true" />
+                  <span className="relative">Making your video…</span>
+                </span>
+                <span className={`absolute inset-0 inline-flex items-center justify-center gap-1 bg-white/[0.08] text-[11.5px] font-bold text-lime-300 transition-opacity duration-300 ${step === 3 ? "opacity-100" : "opacity-0"}`}><Check className="h-3 w-3" />Ready</span>
+              </div>
             </div>
           </div>
-        )}
-        {stage >= 3 && (
-          <div className="mx-auto aspect-[9/16] w-[46%] max-w-[150px] overflow-hidden rounded-[14px] border border-white/10">
-            <LoopVideo src="/in-this-town/clips/milo-a.mp4" poster="/in-this-town/clips/milo-a.webp" className="h-full w-full" />
+          {/* the finished video: a real clip, in a box that is always there */}
+          <div className="relative aspect-[9/16] h-[200px] self-start overflow-hidden sm:h-[250px] rounded-[14px] border border-white/10 bg-black/40">
+            <span className={`absolute inset-0 grid place-items-center text-center text-[10.5px] font-semibold text-white/40 transition-opacity duration-300 ${step === 3 ? "opacity-0" : "opacity-100"}`}>{step === 2 ? "Building…" : "Your video"}</span>
+            <video ref={video} src="/in-this-town/clips/milo-a.mp4" poster="/in-this-town/clips/milo-a.webp" muted loop playsInline preload={active ? "auto" : "none"}
+              className={`absolute inset-0 h-full w-full object-cover ${fade(step === 3, "scale-95")}`} />
           </div>
-        )}
-        {stage === 0 && (
-          <div className="mt-auto rounded-[14px] border border-white/12 bg-black/30 px-3 py-2.5 text-[13px] text-white">{ASK.slice(0, typed)}<span className="lh-caret" /></div>
-        )}
+        </div>
+        {/* the box you type in: always there; empties once sent */}
+        <div className="shrink-0 rounded-[14px] border border-white/12 bg-black/30 px-3 py-2.5 text-[13px] text-white">
+          {step === 0 ? <>{ASK.slice(0, typed)}<span className="lh-caret" /></> : <span className="text-white/40">Ask Maestro anything</span>}
+        </div>
       </div>
     </div>
   );
@@ -106,12 +133,12 @@ export default function OldWayNewWay() {
       <div className="mx-auto mt-8 grid max-w-[1100px] gap-4 md:grid-cols-2">
         <div>
           <p className="mb-2 text-[13px] font-bold text-white/70">The old way: <span className="text-rose-300">days of work</span></p>
-          <div className="h-[380px]"><OldWay /></div>
+          <div className="h-[440px]"><OldWay /></div>
           <p className="mt-2 text-[12.5px] text-white/65">Build the set, rig the characters, record the voice, then edit for hours.</p>
         </div>
         <div>
           <p className="mb-2 text-[13px] font-bold text-white/70">With Zyvo: <span className="text-lime-300">one sentence</span></p>
-          <div className="h-[380px]"><NewWay active={on} /></div>
+          <div className="h-[440px]"><NewWay active={on} /></div>
           <p className="mt-2 text-[12.5px] text-white/65">Tell Maestro the idea, check the plan, press Generate.</p>
         </div>
       </div>

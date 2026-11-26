@@ -157,6 +157,7 @@ export default function ToolShell({ onClose }) {
   const maestroChats = useMaestroChats(4);
   const aiStudioActive = !anyPanelOpen && (isActive(AI_STUDIO_PATH) || isActive("/workspace/image-generator") || isActive("/workspace/video-generator"));
 
+  const maestroActive = !anyPanelOpen && location.pathname.startsWith(MAESTRO_PATH);
   return (
     <>
       <DesktopCreatePanel open={createOpen} onClose={() => setCreateOpen(false)} pinnedIds={pinnedIds} onTogglePin={togglePin} pinLimitReached={pinLimitReached} />
@@ -170,7 +171,7 @@ export default function ToolShell({ onClose }) {
             <span className="text-[18px] font-black tracking-[-0.035em] text-white">Zyvo</span>
           </div>
 
-          {/* Home at the very top, then MAESTRO (owner 2026-11-26): the chat that plans and makes anything + its chats */}
+          {/* Home at the very top, then MAESTRO (only the current page gets the active style) (owner 2026-11-26): the chat that plans and makes anything + its chats */}
           <div className="mb-2">
             <NavItem
               icon={Home}
@@ -179,19 +180,28 @@ export default function ToolShell({ onClose }) {
               onClick={() => go("/")}
             />
           </div>
-          <button
-            type="button"
-            onClick={() => go(MAESTRO_PATH)}
-            className={`group relative mb-1 flex w-full items-center gap-2.5 overflow-hidden rounded-[14px] px-2.5 py-2.5 text-left transition active:scale-[0.985] ${!anyPanelOpen && isActive(MAESTRO_PATH) ? "bg-lime-300 text-[#11150D]" : "bg-gradient-to-r from-lime-300 to-emerald-300 text-[#11150D] hover:brightness-105"} shadow-[0_0_28px_rgba(190,242,100,.25)]`}
-            data-testid="nav-maestro"
-          >
-            <img src={MAESTRO_AVATAR} alt="" width="32" height="32" className="h-8 w-8 shrink-0 rounded-full border border-black/20 object-cover" />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[15px] font-black leading-tight">Maestro</span>
-              <span className="block truncate text-[11px] font-semibold text-[#11150D]/70">Ask, plan, make anything</span>
-            </span>
-            <Plus className="h-4 w-4 shrink-0" strokeWidth={3} aria-label="New chat" />
-          </button>
+          {/* MAESTRO (owner 2026-11-26, round 3): a dark card like the other surfaces, a 1 px lime-to-violet border (the
+              robot's purple), glow on hover only; on /maestro a lime accent on the left. Idle it is never lime-filled, so
+              Home's active border right above never reads as a second highlighted button. */}
+          <div className={`group relative mb-1 mt-1 rounded-[15px] p-px transition ${maestroActive ? "bg-gradient-to-r from-lime-300/80 to-violet-500/80" : "bg-gradient-to-r from-lime-300/35 to-violet-500/35 hover:from-lime-300/60 hover:to-violet-500/60"} hover:shadow-[0_0_24px_rgba(190,242,100,.18)]`} data-testid="nav-maestro-card" data-active={maestroActive ? "true" : "false"}>
+            <button
+              type="button"
+              onClick={() => go(MAESTRO_PATH)}
+              aria-current={maestroActive ? "page" : undefined}
+              className={`relative flex w-full items-center gap-2.5 overflow-hidden rounded-[14px] px-2.5 py-2 text-left transition active:scale-[0.985] ${maestroActive ? "bg-[#1a1d1e]" : "bg-[#131516] group-hover:bg-[#171a1b]"}`}
+              data-testid="nav-maestro"
+            >
+              {maestroActive && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r-full bg-lime-300" aria-hidden="true" />}
+              <img src={MAESTRO_AVATAR} alt="" width="32" height="32" className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-violet-400/40" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14.5px] font-black leading-tight text-white">Maestro</span>
+                <span className="block truncate text-[11px] font-medium text-white/55">Ask, plan, make anything</span>
+              </span>
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-lime-300/40 bg-lime-300/10 text-lime-300 transition group-hover:bg-lime-300 group-hover:text-[#11150D]" title="New chat">
+                <Plus className="h-3.5 w-3.5" strokeWidth={3} aria-label="New chat" />
+              </span>
+            </button>
+          </div>
           <div className="mb-3 flex flex-col" data-testid="nav-maestro-chats">
             {maestroChats.map((c) => (
               <button key={c.id} type="button" onClick={() => go(maestroChatPath(c.id))}
