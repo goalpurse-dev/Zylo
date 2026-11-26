@@ -20,7 +20,7 @@ export default function StudioCards({ placement = "create" }) {
           <Reveal key={s.id} delay={(i % 2) * 90 + Math.floor(i / 2) * 60}>
             <Link to={studioPath(s.id)} onClick={() => trackCreate("studio_opened", { target: s.id, placement })} className="group block overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#111314] p-2.5 transition hover:border-lime-300/40" data-testid={`studio-${s.id}`}>
               {/* every card's media row has the same height; tiles keep their own shape inside it */}
-              <div className="flex h-[200px] items-center justify-center gap-1.5 overflow-hidden rounded-[14px] bg-black/40 sm:h-[250px]">
+              <div className="flex h-[165px] items-center justify-center gap-1.5 overflow-hidden rounded-[14px] bg-black/40 sm:h-[250px]">
                 {(wide ? covers.slice(0, 1) : covers.slice(0, 3)).map((c, n) => (
                   <div key={`${c.src ?? c.poster}-${n}`} className={`h-full max-w-full shrink overflow-hidden rounded-[12px] ${wide ? "aspect-video" : "aspect-[9/16]"}`}>
                     <LoopVideo src={c.src} poster={c.poster} className="h-full w-full" />

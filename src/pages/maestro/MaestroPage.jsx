@@ -177,7 +177,7 @@ export default function MaestroPage() {
             <span>Type <span className="font-mono text-sky-300">/</span> for a template · Enter sends</span>
             <span className="flex items-center gap-3">
               {left != null && left < 3 && <span className="text-amber-200/90">{left} {left === 1 ? "message" : "messages"} left today</span>}
-              {signedIn && credits != null && <Link to="/pricing" className="inline-flex items-center gap-1 font-semibold text-white/80 hover:text-white" title="Your credits"><Coins className="h-3.5 w-3.5 text-lime-300" />{Number(credits).toLocaleString()} credits</Link>}
+              {user && credits != null && <Link to="/pricing" className="inline-flex items-center gap-1 font-semibold text-white/80 hover:text-white" title="Your credits"><Coins className="h-3.5 w-3.5 text-lime-300" />{Number(credits).toLocaleString()} credits</Link>}
             </span>
           </div>
         </div>

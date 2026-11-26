@@ -102,7 +102,7 @@ export default function QuickGenerate() {
             </div>
             <Link to={mode === "image" ? "/workspace/image-generator" : "/workspace/video-generator"} state={{ prompt }} className="ml-auto text-[12px] font-semibold text-white/70 hover:text-white">More settings</Link>
           </div>
-          <div className="mt-3 flex items-end gap-2">
+          <div className="mt-3 flex flex-wrap items-end gap-2 sm:flex-nowrap">
             <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { addRef(e.target.files?.[0]); e.target.value = ""; }} />
             {ref ? (
               <span className="mb-1 inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.07] py-1 pl-1 pr-2 text-[12px] text-white/85">
@@ -111,15 +111,15 @@ export default function QuickGenerate() {
               </span>
             ) : (
               <button type="button" onClick={() => file.current?.click()} disabled={uploading} title="Start from an image" className="mb-1 inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/15 px-2.5 py-2 text-[12px] font-semibold text-white/85 hover:border-white/30">
-                <ImagePlus className="h-4 w-4" /><span className="hidden sm:inline">{uploading ? "Uploading…" : "Start from an image"}</span>
+                <ImagePlus className="h-4 w-4" /><span>{uploading ? "Uploading…" : "Start from an image"}</span>
               </button>
             )}
             <label htmlFor="quick-prompt" className="sr-only">What do you want to make?</label>
             <textarea id="quick-prompt" ref={box} rows={2} value={prompt} maxLength={2000} onChange={(e) => setPrompt(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) go(); }}
               placeholder={mode === "image" ? "Describe the image you want" : "Describe the clip you want"}
-              className="min-h-[52px] flex-1 resize-none bg-transparent px-1 py-1 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none" />
-            <button type="button" onClick={() => go()} disabled={going} className="mb-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-black text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.3)] hover:bg-lime-200 disabled:opacity-70" data-testid="quick-generate-go">
+              className="order-first min-h-[52px] w-full flex-1 basis-full resize-none bg-transparent px-1 py-1 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none sm:order-none sm:basis-0" />
+            <button type="button" onClick={() => go()} disabled={going} className="mb-0.5 ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-lime-300 sm:ml-0 px-4 py-2.5 text-[14px] font-black text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.3)] hover:bg-lime-200 disabled:opacity-70" data-testid="quick-generate-go">
               {going ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Generate{total != null && <span className="rounded-md bg-black/10 px-1.5 py-0.5 text-[12px] font-bold">{total} credits</span>}
             </button>
           </div>
@@ -154,7 +154,7 @@ export default function QuickGenerate() {
                             className="inline-flex items-center gap-1 rounded-lg bg-lime-300 px-2.5 py-1 text-[12px] font-black text-[#11150D]"><Download className="h-3.5 w-3.5" />Download</button>
                         )}
                         {m.status !== "making" && <button type="button" onClick={() => reuse(m)} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-[12px] font-bold text-white"><RotateCcw className="h-3.5 w-3.5" />Use again</button>}
-                        {m.status === "done" && <button type="button" onClick={() => toMaestro(m)} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-[12px] font-bold text-white"><MessageCircle className="h-3.5 w-3.5" />Make a video from this</button>}
+                        {m.status === "done" && <button type="button" onClick={() => toMaestro(m)} className="inline-flex items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1 text-[12px] font-bold text-white"><MessageCircle className="h-3.5 w-3.5" /><span className="sm:hidden">Make a video</span><span className="hidden sm:inline">Make a video from this</span></button>}
                         {m.status !== "making" && <button type="button" onClick={() => remove(m.id)} aria-label="Remove from this list" className="ml-auto inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-[12px] text-white/60 hover:text-white"><Trash2 className="h-3.5 w-3.5" />Remove</button>}
                       </div>
                     </div>
