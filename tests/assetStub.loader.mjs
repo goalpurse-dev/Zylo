@@ -50,7 +50,16 @@ export async function resolve(specifier, context, nextResolve) {
   if (ASSET_EXTENSIONS.has(ext)) {
     return { url: "test-asset-stub:" + encodeURIComponent(specifier), shortCircuit: true };
   }
-  return nextResolve(specifier, context);
+  // Vite resolves "./x" to "./x.js"; plain Node does not. A relative import with no extension that Node can't find is
+  // retried as .js (2026-11-26: Fruit's constants.js imports "../../../lib/tutorials", and Fruit's files stay as on main).
+  try {
+    return await nextResolve(specifier, context);
+  } catch (e) {
+    if (e?.code === "ERR_MODULE_NOT_FOUND" && /^\.{1,2}\//.test(specifier) && !ext.match(/^\.(m?js|jsx|ts|tsx|json)$/)) {
+      return nextResolve(`${specifier}.js`, context);
+    }
+    throw e;
+  }
 }
 
 export async function load(url, context, nextLoad) {

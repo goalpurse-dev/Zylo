@@ -110,7 +110,8 @@ export default function TopRow({ onMenuClick, title }) {
     return () => document.removeEventListener("mousedown", close);
   }, [giftOpen]);
 
-  if (loading) return null;
+  // while the login check runs: the bar's own height, empty (it used to be nothing, then pushed the page 60 px down)
+  if (loading) return <section className="z-[60] w-full bg-[#090A0A]" aria-hidden="true" data-testid="toprow-space"><div className="px-4 py-3 lg:px-6"><div className="h-9" /></div></section>;
 
   const formattedCredits = Intl.NumberFormat().format(credits);
   const initials = user

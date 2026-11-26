@@ -21,7 +21,8 @@ import Navbar from "./components/Navbar";
 import { Toaster } from "sonner";
 import ResumeCheckout from "./components/billing/ResumeCheckout.jsx";
 import PasswordRecoveryRedirect from "./components/auth/PasswordRecoveryRedirect.jsx";
-import LongFormScriptReadyNotifier from "./components/LongFormScriptReadyNotifier";
+// a background helper for Long Form projects: its own chunk (it is not needed to draw any page)
+const LongFormScriptReadyNotifier = lazy(() => import("./components/LongFormScriptReadyNotifier"));
 import { BLOCKY_STORIES_PATH } from "./data/blockyStories";
 import { CUTAWAY_PATH } from "./data/cutawayExplainer";
 import { BLOCKY_WORLDS_PATH } from "./data/blockyWorlds";
@@ -71,11 +72,9 @@ const TextToVoice = lazy(() => import("./pages/tools/TextToVoice"));
 
 // already lazy
 const Workspace = lazy(() => import("./pages/workspace/home.jsx"));
-const HomeV2 = lazy(() => import("./pages/workspace/HomeV2.jsx"));
 // Previous Home, kept for one release behind src/data/homeContent.js.
 
 // 🔥 ALSO lazy these workspace pages (important for performance)
-const WorkspaceLayout = lazy(() => import("./pages/workspace/layout.jsx"));
 const Creations = lazy(() => import("./pages/workspace/creations.jsx"));
 // Tool pages: loaded when opened, not with every page of the site.
 const AIFruitStory = lazy(() => import("./pages/workspace/AIFruitStory"));
@@ -220,19 +219,17 @@ const ViralScore = lazy(() => import("./pages/viral/ViralScore.jsx"));
 import ScrollToTop from "./components/ScrollToTop";
 import CookieConsent from "./components/CookieConsent";
 import OnboardingGate from "./components/onboarding/OnboardingGate.jsx";
-import { supabase } from "./lib/supabaseClient";
 import NotFoundRedirect from "./components/NotFoundRedirect";
-import PublicContentLayout from "./components/seo/PublicContentLayout.jsx";
+// the public layout and the stickman landing are their own chunks (lib/splitChunks.js; preloaded before hydrating)
+import { HomeV2, ImageGeneratorLanding, PublicContentLayout, StickmanVideoLanding, WorkspaceLayout } from "./lib/splitChunks.js";
 import { STICKMAN_LANDING_PAGES } from "./data/stickmanLandingPages.js";
 // Not lazy: this page is hydrated (src/main.jsx). A lazy route would leave its
 // Suspense boundary waiting for the chunk, and any state update in that gap
 // makes React drop the server HTML and redraw the page.
-import StickmanVideoLanding from "./pages/landing/StickmanVideoLanding.jsx";
-import WorkspaceRouteSeo from "./components/seo/WorkspaceRouteSeo.jsx";
+import WorkspaceRouteSeo from "./components/seo/LazyWorkspaceRouteSeo.jsx";
 import { clearRouteReloadAttempt, lazyRoute } from "./lib/lazyRouteRecovery.js";
-import PublicGallery from "./components/public-gallery/gallery";
+const PublicGallery = lazy(() => import("./components/public-gallery/gallery"));
 const AIFruitStoryLanding = lazy(() => import("./pages/landing/AIFruitStoryLanding.jsx"));
-const ImageGeneratorLanding = lazy(() => import("./pages/landing/ImageGeneratorLanding.jsx"));
 const BlockyStoriesLanding = lazy(() => import("./pages/landing/BlockyStoriesLanding.jsx"));
 const InThisTownLanding = lazy(() => import("./pages/landing/InThisTownLanding.jsx"));
 const InThisTownBlogGuide = lazy(() => import("./app/blog/InThisTownBlogGuide.jsx"));
@@ -330,7 +327,7 @@ import { Analytics } from "@vercel/analytics/react";
 
 
 
-import AuthCallbackPage from "./pages/AuthCallback.jsx";
+const AuthCallbackPage = lazy(() => import("./pages/AuthCallback.jsx"));
 const Unsubscribe = lazy(() => import("./pages/Unsubscribe.jsx"));
 const FaceAsmrPage           = lazy(() => import("./pages/workspace/FaceAsmr.jsx"));
 const MicroCameraAnimalPage  = lazy(() => import("./pages/workspace/MicroCameraAnimal.jsx"));
@@ -526,7 +523,7 @@ return (
   <OnboardingGate />
   {/* A reset-password link that lands anywhere in the app goes on to "set a new password". */}
   <PasswordRecoveryRedirect />
-  <LongFormScriptReadyNotifier />
+  <Suspense fallback={null}><LongFormScriptReadyNotifier /></Suspense>
 
     <main className={mainClass}>
    <Suspense fallback={

@@ -92,3 +92,48 @@ test("Quick Generate: the text on the left, then Start from an image, then Gener
 test("Recent hides Long Form's idea-grid thumbnails (they belong to a Long Form draft)", () => {
   assert.match(read("src/components/create/useRecent.js"), /\.or\(`tool_key\.is\.null,tool_key\.neq\.\$\{THUMBNAIL_IMAGE_TOOL_KEY\}`\)/);
 });
+
+test("cold load: Supabase, the SEO data and every route but Home stay out of the first download", () => {
+  const app = read("src/App.jsx");
+  assert.doesNotMatch(app, /^import .*supabaseClient/m, "App does not pull the client in");
+  for (const eager of ["/PublicContentLayout.jsx", "/StickmanVideoLanding.jsx", "seo/WorkspaceRouteSeo.jsx", "public-gallery/gallery", "/AuthCallback.jsx", "/LongFormScriptReadyNotifier"]) {
+    assert.ok(!new RegExp(`^import [^;]*${eager.replace(/[./]/g, "\$&")}`, "m").test(app), `${eager} is not a static import`);
+  }
+  assert.match(read("src/lib/supabaseClient.ts"), /import\("\.\/supabaseReal"\)/);
+  assert.match(read("src/pages/workspace/layout.jsx"), /LazyWorkspaceRouteSeo\.jsx/);
+  // hydrated pages get their split-off code BEFORE hydrating (same result as before the split)
+  const main = read("src/main.jsx");
+  assert.match(main, /preloadHydrationChunks\(window\.location\.pathname\)\.then\(hydrate, hydrate\)/);
+  const split = read("src/lib/splitChunks.js");
+  assert.match(split, /\? \[WorkspaceLayout\.preload\(\), HomeV2\.preload\(\)\]/, "Home preloads only its own code");
+});
+
+test("Home hydrates in place: nothing renders differently in the browser's first pass, nothing jumps", () => {
+  assert.match(read("src/components/workspace/CreateMenu.jsx"), /if \(import\.meta\.env\.SSR \|\| !mounted\) return null;/);
+  assert.match(read("src/components/landing-home/LandingHome.jsx"), /isHydratingFirstRender\(\)/);
+  assert.match(read("src/components/workspace/toprow.jsx"), /if \(loading\) return <section [^>]*data-testid="toprow-space"/, "the top bar keeps its height while loading");
+  assert.match(read("src/components/launch/AnnouncementBar.jsx"), /data-testid="launch-bar-space"/, "the launch bar keeps its space");
+  const hero = read("src/components/landing-home/LandingHero.jsx");
+  assert.match(hero, /useCountUp\(creators, onScreen && settled\)/, "the count waits until the page has settled");
+  assert.match(hero, /<PromptTabs typing=\{settled\}/);
+});
+
+test("the chat demo: everything mounted from the start, a real small clip, the card never grows", () => {
+  const demo = read("src/components/landing-home/OldWayNewWay.jsx");
+  assert.match(demo, /src="\/in-this-town\/clips\/milo-a\.mp4"/);
+  assert.ok(size("/in-this-town/clips/milo-a.mp4") < 1.5 * 1024 * 1024);
+  assert.doesNotMatch(demo, /\{stage >= \d && \(/, "no step mounts or unmounts the chat");
+  assert.match(demo, /data-demo-step=\{STEPS\[step\]\}/);
+});
+
+test("Free credits for guests: sign-up first, then Rewards; only the real amounts", async () => {
+  const top = read("src/components/workspace/toprow.jsx");
+  assert.match(top, /title="Sign up and earn free credits"/);
+  assert.match(top, /returnTo=\{REWARDS_PATH\}/);
+  assert.match(top, /REWARDS\.videoTiers\.at\(-1\)\.credits/);
+  assert.match(top, /REWARDS\.invite\.inviterCredits/);
+  assert.match(top, /SIGNUP_BONUS\.credits/);
+  const guest = top.slice(top.indexOf("NOT LOGGED IN"), top.indexOf("{/* ══ LOGGED IN ══ */}"));
+  assert.match(guest, /data-testid="topbar-free-credits-guest"/);
+  assert.doesNotMatch(guest, /giftRef/, "the guest header no longer opens the old gift menu");
+});

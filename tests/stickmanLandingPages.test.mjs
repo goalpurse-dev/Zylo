@@ -122,7 +122,8 @@ test("fast first paint: content inline, hydrated (not redrawn), app script after
   assert.doesNotMatch(read("index.html"), /user-scalable|maximum-scale/);
   assert.ok(read("src/main.jsx").includes("installViewportZoom();"));
   const entry = read("src/main.jsx");
-  assert.match(entry, /document\.documentElement\.dataset\.hydrate === "true" && container\.firstElementChild\) \{\s+ReactDOM\.hydrateRoot\(container, app/);
+  // hydrated, after the split-off page code has arrived (2026-11-26, lib/splitChunks.js)
+  assert.match(entry, /document\.documentElement\.dataset\.hydrate === "true" && container\.firstElementChild\) \{[\s\S]*?ReactDOM\.hydrateRoot\(container, app[\s\S]*?preloadHydrationChunks\(window\.location\.pathname\)\.then\(hydrate, hydrate\);/);
   assert.match(entry, /\} else \{\s+ReactDOM\.createRoot\(container\)\.render\(app\);/, "every other page keeps the client render");
   const gen = read("scripts/generateSeoHtml.js");
   // Every page is written with its content in place: React's inline swap script holds "/$" and "/&", which Google crawled as links.
@@ -130,10 +131,15 @@ test("fast first paint: content inline, hydrated (not redrawn), app script after
   assert.match(gen, /finalHtml\.includes\('"\/\$"'\) \|\| finalHtml\.includes\('"\/&"'\)/);
   assert.match(gen, /if \(head\.hydrate\) html = deferAppScript\(html\);/);
   assert.match(gen, /supportedEntryTypes[\s\S]*largest-contentful-paint[\s\S]*setTimeout\(go,3000\)/);
-  // A hydrated route must not be lazy: a pending chunk + any state update makes React redraw the page.
+  // A hydrated route must never be WAITING for its code when hydration starts (a pending chunk + any state update makes
+  // React redraw the page). Since 2026-11-26 it is its own chunk, fetched before hydrateRoot (lib/splitChunks.js), and a
+  // preloaded component renders without a Suspense pause (lib/preloadableLazy.js).
   const app = read("src/App.jsx");
-  assert.match(app, /^import StickmanVideoLanding from "\.\/pages\/landing\/StickmanVideoLanding\.jsx";/m);
-  assert.ok(!/StickmanVideoLanding = lazy\(/.test(app));
+  assert.ok(!/StickmanVideoLanding = lazy\(/.test(app), "not a plain lazy route");
+  const split = read("src/lib/splitChunks.js");
+  assert.match(split, /export const StickmanVideoLanding = preloadableLazy\(\(\) => import\("\.\.\/pages\/landing\/StickmanVideoLanding\.jsx"\)\);/);
+  assert.match(split, /StickmanVideoLanding\.preload\(\)/);
+  assert.match(read("src/lib/preloadableLazy.js"), /return Loaded \? createElement\(Loaded, props\) : createElement\(Lazy, props\);/);
 });
 
 // ---- /ai-stickman-video-generator/history ----

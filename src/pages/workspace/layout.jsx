@@ -6,7 +6,7 @@ import TopRow from "../../components/workspace/toprow.jsx";
 import MobileBottomNav from "../../components/workspace/MobileBottomNav";
 import DirectorPlanCard from "../../components/create/DirectorPlanCard";
 import WelcomeScreen from "../../components/WelcomeScreen";
-import WorkspaceRouteSeo from "../../components/seo/WorkspaceRouteSeo.jsx";
+import WorkspaceRouteSeo from "../../components/seo/LazyWorkspaceRouteSeo.jsx";
 import { WhatsNewModal } from "../../components/launch/LaunchUI.jsx";
 import AnnouncementBar from "../../components/launch/AnnouncementBar.jsx";
 import { OfferBar } from "../../components/offer/OfferBanners.jsx";

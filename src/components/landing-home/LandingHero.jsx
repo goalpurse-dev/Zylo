@@ -5,7 +5,7 @@ import { useVisibleStyles } from "../create/useCatalog";
 import { viewsLabel } from "../create/motion";
 import { isWide } from "../../data/styles";
 import { useCreatorCount } from "../../lib/creatorCount";
-import { useCountUp, useCycle, useOnScreen } from "./hooks";
+import { useCountUp, useCycle, useOnScreen, useSettled } from "./hooks";
 
 const WORDS = ["Roblox story", "3D explainer", "YouTube video"];
 // where the side clips sit (wide screens only, in the space beside the 760 px column; never over the prompt box): left and right columns, each a little tilted, drifting at its own pace
@@ -32,10 +32,12 @@ function SideClip({ style, spot }) {
 
 /** 1. HERO: what Zyvo is in one line, the real number of creators, the prompt box, real template clips at the sides */
 export default function LandingHero() {
-  const word = useCycle(WORDS.length, 2200);
+  // nothing moves until the page has loaded and gone idle (start-up stays light)
+  const settled = useSettled();
+  const word = useCycle(WORDS.length, 2200, settled);
   const creators = useCreatorCount();
   const [ref, onScreen] = useOnScreen(0.3);
-  const shown = useCountUp(creators, onScreen);
+  const [countRef, countText] = useCountUp(creators, onScreen && settled);
   const clips = useVisibleStyles().filter((s) => !isWide(s) && s.preview).slice(0, SPOTS.length);
   return (
     <section ref={ref} className="lh-hero relative isolate overflow-hidden px-4 pb-10 pt-10 md:pb-16 md:pt-16" data-testid="landing-hero">
@@ -44,10 +46,10 @@ export default function LandingHero() {
       <div className="relative mx-auto max-w-[760px] text-center">
         <p className="mx-auto mb-4 inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-[12.5px] font-semibold text-white/85" data-testid="creator-count">
           <span className="h-2 w-2 rounded-full bg-lime-300 shadow-[0_0_10px_rgba(190,242,100,.9)]" />
-          Join <b className="tabular-nums text-white">{shown.toLocaleString("en-US")}+</b> creators
+          Join <b className="tabular-nums text-white"><span ref={countRef}>{countText}</span>+</b> creators
         </p>
         <h1 className="lh-title font-black leading-[1.04] tracking-[-0.035em] text-white [text-wrap:balance]">
-          Type an idea. Get{" "}a{" "}viral
+          Type an idea. <br className="lh-br" />Get{" "}a{" "}viral
           <span className="lh-word mt-1 text-lime-300" aria-live="polite">
             {WORDS.map((w, i) => <span key={w} data-on={i === word} aria-hidden={i !== word}>{w}.</span>)}
           </span>
@@ -55,7 +57,7 @@ export default function LandingHero() {
         <p className="mx-auto mt-4 max-w-[560px] text-[16px] leading-snug text-white/80 md:text-[18px]">
           Zyvo writes the script, builds the scenes, adds the voice and captions, and hands you a finished video, ready to post.
         </p>
-        <div className="mt-7"><PromptTabs typing placement="landing" /></div>
+        <div className="mt-7"><PromptTabs typing={settled} placement="landing" /></div>
       </div>
     </section>
   );

@@ -221,6 +221,8 @@ export const PUBLISH_TOOLS = ALL_PUBLISH_TOOLS.filter((tool) => PUBLISH_SUITE_RE
 /* ─── Shared panel shell ──────────────────────────────────────────────────── */
 function DesktopPanel({ open, onClose, title, subtitle, sectionLabel, grid, children }) {
   const [opened, setOpened] = useState(open);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
   useEffect(() => { if (open) setOpened(true); }, [open]);
   useEffect(() => {
     if (!open) return;
@@ -236,7 +238,9 @@ function DesktopPanel({ open, onClose, title, subtitle, sectionLabel, grid, chil
   // renderer"), independent of whether `document` exists. import.meta.env.SSR
   // is only ever true in the build-time SEO HTML generator's dedicated SSR
   // bundle, never the real client bundle, so real users are unaffected.
-  if (import.meta.env.SSR) return null;
+  // ...and the browser's FIRST render must match the server's (nothing), or hydrating a prerendered page (Home) fails
+  // and React redraws the whole page: the portal appears right after the first render instead.
+  if (import.meta.env.SSR || !mounted) return null;
 
   return createPortal(
     <>

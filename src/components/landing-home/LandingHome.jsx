@@ -1,8 +1,9 @@
 // HOME FOR VISITORS WHO AREN'T SIGNED IN (owner 2026-11-26): a real landing page, what Zyvo is and the proof, top to
 // bottom. The hero comes with the page; every section below it is its own lazy chunk (the server render still has all
 // of it: entry-server waits for everything). Signed-in people get the prompt-first Home (pages/workspace/HomeV2.jsx).
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import "./landingHome.css";
+import { isHydratingFirstRender } from "../../lib/splitChunks.js";
 import LandingHero from "./LandingHero";
 import Reveal from "../create/Reveal";
 import StudioCards from "../create/StudioCards.jsx";
@@ -17,12 +18,27 @@ const ClaudeCards = lazy(() => import("./LandingExtras").then((m) => ({ default:
 const ToolBento = lazy(() => import("./LandingExtras").then((m) => ({ default: m.ToolBento })));
 const FinalCta = lazy(() => import("./LandingExtras").then((m) => ({ default: m.FinalCta })));
 
-// a lazy section keeps its place while its code loads (no jump)
-const Part = ({ children, h = 400, reveal = true, className = "mt-20 md:mt-28" }) => (
-  <div className={className}>
-    <Suspense fallback={<div style={{ minHeight: h }} aria-hidden="true" />}>{reveal ? <Reveal>{children}</Reveal> : children}</Suspense>
-  </div>
-);
+// A section below the hero: the server render has it in full (crawlers); in the browser its code is fetched and it is
+// drawn only once it comes within ~1.5 screens of view, so the first screen starts light. Its place is kept (no jump).
+function Part({ children, h = 400, reveal = true, className = "mt-20 md:mt-28" }) {
+  const ref = useRef(null);
+  // the server render, and the browser's first (hydrating) render of it, have every section; later visits wait
+  const [near, setNear] = useState(() => Boolean(import.meta.env?.SSR) || isHydratingFirstRender() || typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (near) return undefined;
+    const el = ref.current;
+    if (!el) return undefined;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "150% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  const hold = <div style={{ minHeight: h }} aria-hidden="true" />;
+  return (
+    <div ref={ref} className={className}>
+      {near ? <Suspense fallback={hold}>{reveal ? <Reveal>{children}</Reveal> : children}</Suspense> : hold}
+    </div>
+  );
+}
 
 export default function LandingHome() {
   return (
@@ -45,7 +61,7 @@ export default function LandingHome() {
         <Part h={260}><ClaudeCards /></Part>
         <Part h={620}><ToolBento /></Part>
         <Part h={120}><RewardsStrip /></Part>
-        <TutorialsRow />
+        <Part h={320} reveal={false} className=""><TutorialsRow /></Part>
         <Part h={320}><FinalCta /></Part>
         {/* The brand as people search for it ("zyvoai"), once, in the page's own text. */}
         <p className="mt-12 px-4 text-center text-[12px] text-white/50 md:px-[50px]" data-testid="home-brand-line">Zyvo (ZyvoAI) · AI video generator for YouTube, TikTok and Reels</p>

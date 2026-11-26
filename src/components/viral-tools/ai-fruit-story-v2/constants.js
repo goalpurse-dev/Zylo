@@ -1,5 +1,5 @@
 // Copy and fixed options for AI Fruit Story v2 (text follows the approved prototype).
-import { tutorialFor } from "../../../lib/tutorials.js";
+import { tutorialFor } from "../../../lib/tutorials";
 
 export const SINGLE_STEPS = ["Story", "Settings", "Scenes", "Clips", "Final video"];
 

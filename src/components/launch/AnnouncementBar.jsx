@@ -62,7 +62,9 @@ export default function AnnouncementBar() {
     return () => { live = false; };
   }, [user?.id]);
 
-  if (!seen || townAccess === "loading") return null;
+  // while it is still being decided, keep the bar's space (the same height as the bar), so the page doesn't jump down
+  // when it appears (owner 2026-11-26: layout shift on Home). It only closes up for people who already dismissed it.
+  if (!seen || townAccess === "loading") return <div aria-hidden="true" className="w-full border-b border-white/[0.08] bg-[#090A0A]" data-testid="launch-bar-space"><div className="min-h-9 py-1.5"><div className="h-6" /></div></div>;
   const active = [...ANNOUNCEMENTS].sort((a, b) => b.priority - a.priority)
     .find((a) => !seen.includes(`bar:${a.id}`) && (a.id !== "in_this_town_launch" || showBlockyWorlds(townAccess)));
   if (!active) return null;

@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
+import { preloadHydrationChunks } from "./lib/splitChunks.js";
 import "./index.css";
 import { installViewportZoom } from "./lib/viewportZoom.js";
 
@@ -28,7 +29,14 @@ if (document.documentElement.dataset.shell === "true") {
 }
 
 if (document.documentElement.dataset.hydrate === "true" && container.firstElementChild) {
-  ReactDOM.hydrateRoot(container, app, { onRecoverableError: (error) => console.warn("[hydrate]", error?.message ?? error) });
+  // the split-off layout pieces first (App.jsx), so hydration finds every component ready, as before the split
+  // __ZYVO_HYDRATING__: parts that normally wait to draw (Home's lower sections) draw like the server did, this once
+  const hydrate = () => {
+    window.__ZYVO_HYDRATING__ = true;
+    ReactDOM.hydrateRoot(container, app, { onRecoverableError: (error) => console.warn("[hydrate]", error?.message ?? error) });
+    setTimeout(() => { window.__ZYVO_HYDRATING__ = false; }, 4000);
+  };
+  preloadHydrationChunks(window.location.pathname).then(hydrate, hydrate);
 } else {
   ReactDOM.createRoot(container).render(app);
 }

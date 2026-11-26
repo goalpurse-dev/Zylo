@@ -13,6 +13,8 @@
 .lh-title { font-size: clamp(30px, 6.4cqi, 60px); overflow-wrap: anywhere; }
 .lh-word > span { white-space: normal; }
 @container (min-width: 520px) { .lh-word > span { white-space: nowrap; } }
+/* narrow: a fixed break after "Type an idea." (the web font arriving must never change the line count = no jump) */
+@container (min-width: 640px) { .lh-br { display: none; } }
 /* the side clips only where there is room beside the 760 px column (2 x 190 px); otherwise hidden */
 .lh-side { display: none; }
 @container (min-width: 1180px) { .lh-side { display: block; } }
