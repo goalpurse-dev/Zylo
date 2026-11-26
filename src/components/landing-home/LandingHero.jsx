@@ -47,7 +47,7 @@ export default function LandingHero() {
           Join <b className="tabular-nums text-white">{shown.toLocaleString("en-US")}+</b> creators
         </p>
         <h1 className="text-[34px] font-black leading-[1.04] tracking-[-0.035em] text-white sm:text-[48px] md:text-[60px]">
-          Type an idea. Get{"00a0"}a{"00a0"}viral
+          Type an idea. Get{" "}a{" "}viral
           <span className="lh-word mt-1 text-lime-300" aria-live="polite">
             {WORDS.map((w, i) => <span key={w} data-on={i === word} aria-hidden={i !== word}>{w}.</span>)}
           </span>
