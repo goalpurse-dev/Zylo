@@ -164,15 +164,20 @@ test("Phase 5b: finish-long-form-render settles on 'done' and applies renderBill
   const helper = await source("supabase/functions/_shared/longFormReservations.ts");
   assert.match(helper, /export const RENDER_IS_THE_LAST_REAL_STAGE = true/);
   assert.doesNotMatch(helper, /NARRATION_IS_CURRENTLY_THE_LAST_REAL_STAGE/);
-  assert.ok(helper.includes("if (outcome === \"done\") return \"settle\";"));
-  assert.ok(helper.includes("return terminal && Number(reservation.committed_credits) === 0 ? \"release\" : \"keep\";"));
+  // The refund rule since 2026-10-03 (migration 20261024100000, tests/replay/progressiveBilling.test.ts): a finished
+  // render settles the full quote; a failed render KEEPS the hold (the render is retried free). Everything comes back
+  // only when the whole video can't be made (long_form_failed_by_us), via the close/idle/delete paths.
+  assert.ok(helper.includes("return outcome === \"done\" ? \"settle\" : \"keep\";"));
+  assert.ok(!/return terminal && Number\(reservation\.committed_credits\) === 0 \? "release"/.test(helper), "the old release-on-terminal-render-failure rule is gone on purpose");
   const doneBlock = text.slice(text.indexOf('if (b.outcome === "done")'), text.indexOf("const terminal ="));
   assert.ok(doneBlock.includes("applyRenderBilling(admin, job.project_id, \"done\", true"));
   assert.match(doneBlock, /status: "complete"/);
   const failBlock = text.slice(text.indexOf("const terminal ="));
   assert.ok(failBlock.includes("applyRenderBilling(admin, job.project_id, \"failed\", terminal"));
   // Phase 6f: a failed render of an EDIT (EDL v2) never marks the project failed; older renders still do.
-  assert.ok(failBlock.includes('...(editRender ? {} : { status: "failed" }), status_reason: userReason'), "an edit render keeps the project status");
+  // (since then: an edit render goes back to its finished/ready status instead of leaving it untouched)
+  assert.ok(failBlock.includes('const back = editRender ? { status: proj?.final_video_path ? "complete" : "images_ready" } : { status: "failed" };'), "an edit render keeps the project usable");
+  assert.ok(failBlock.includes("update({ ...back, status_reason: userReason"), "an edit render keeps the project usable");
   assert.match(text, /stage: "render"/);
 });
 

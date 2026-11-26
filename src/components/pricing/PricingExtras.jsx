@@ -6,7 +6,8 @@ import { formatMoney } from "../../lib/planPrices";
 import KeyButton from "../ui/zyvo/KeyButton";
 import { FOCUS, cx } from "../ui/zyvo/styles";
 import { DISPLAY_FONT } from "./PlanCards";
-import { LoadError, Num, usePricingData } from "./PricingData";
+import { LoadError, Num, usePricingData } from "./PricingData";
+import { BILLING_FAQ, FREE_PLAN } from "../../../supabase/functions/_shared/billingPolicy.js";
 
 function Heading({ eyebrow, children, sub }) {
   return (
@@ -148,7 +149,7 @@ export function FreePlan() {
     <section className="flex flex-col gap-4 rounded-[24px] border border-white/[0.07] bg-[#0F1112] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6" aria-labelledby="free-title">
       <div>
         <h2 id="free-title" style={DISPLAY_FONT} className="text-[28px] font-extrabold uppercase leading-none text-white">Free</h2>
-        <p className="mt-1.5 max-w-[56ch] text-[13px] text-white/50">Sign up free: 5 AI images every 30 days and a look around every tool. Making videos needs a plan. No card needed.</p>
+        <p className="mt-1.5 max-w-[56ch] text-[13px] text-white/50">{FREE_PLAN}</p>
       </div>
       {!account.signedIn && (
         <Link to="/signup" className={cx("inline-flex h-11 shrink-0 items-center justify-center rounded-xl border border-white/15 px-5 text-[14px] font-bold text-white/75 hover:text-white", FOCUS)}>Sign up free</Link>
@@ -157,14 +158,8 @@ export function FreePlan() {
   );
 }
 
-const FAQS = [
-  { q: "Can I cancel anytime?", a: "Yes. Manage your plan in the Stripe portal. It stays active until the end of your paid period, with no surprise charges." },
-  { q: "Do unused credits roll over?", a: "Monthly credits add to your balance; they don't reset to zero. One-time packs never expire." },
-  { q: "How do upgrades and downgrades work?", a: "Both are handled securely in Stripe. Upgrades are instant (prorated). Downgrades take effect at your next renewal." },
-  { q: "Do you offer refunds?", a: "Unused credits are refundable within 7 days. Once credits are spent, refunds can't be issued because of AI generation costs." },
-  { q: "What do V2, V3 and V4 mean?", a: "They're quality tiers for Zyvo's templates and Long Form. V2 is on every plan, V3 needs Pro, V4 needs Generative. Higher tiers look sharper and use more credits." },
-  { q: "Is there a free plan?", a: "Yes. Sign up free for 5 AI images every 30 days and a look around every tool. Making videos needs a plan." },
-];
+// the FAQ lives in one shared file (Maestro answers from the same words): supabase/functions/_shared/billingPolicy.js
+const FAQS = BILLING_FAQ;
 
 export function Faq() {
   const [open, setOpen] = useState(null);

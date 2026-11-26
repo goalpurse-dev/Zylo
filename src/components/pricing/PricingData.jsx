@@ -8,7 +8,8 @@ import usePaymentAction from "../../hooks/usePaymentAction";
 import { useFeatureFlag } from "../../lib/featureFlags";
 import { useLongFormTiers } from "../../lib/longFormTiers";
 import { usePlanPrices } from "../../lib/planPrices";
-import { fruitHeadline, fruitToolKey } from "../../lib/pricingOutputs";
+import { fruitHeadline, fruitToolKey } from "../../lib/pricingOutputs";
+import { PLAN_LINES } from "../../../supabase/functions/_shared/billingPolicy.js";
 
 /**
  * Everything the pricing page reads, loaded once:
@@ -116,8 +117,5 @@ export function LoadError({ what = "live prices", onRetry, className = "" }) {
   );
 }
 
-export const PLAN_COPY = {
-  starter: { line: "Every tool and template at V2 quality.", tiers: ["v2"] },
-  pro: { line: "Sharper V3 quality and more credits.", tiers: ["v2", "v3"], badge: "Recommended: unlocks V3" },
-  generative: { line: "Every quality tier and the most credits.", tiers: ["v2", "v3", "v4"] },
-};
+// the plan lines live in one shared file (Maestro uses the same words): supabase/functions/_shared/billingPolicy.js
+export const PLAN_COPY = PLAN_LINES;

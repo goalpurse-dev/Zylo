@@ -11,6 +11,9 @@ import { STYLES, creditsFor, styleById, variantOf } from "../director/styles.js"
 import { totalSeconds } from "../director/storyboard.js";
 import { BLENDER_FLAT } from "../blockyWorlds/blenderPricing.js";
 import { CLAUDE_PRICES } from "../openaiBackup.js";
+import { PLAN_NAMES, PLAN_ORDER, accountLine, packFacts, planFacts, videoPrices, videosFor, zyvoKnowledge } from "./knowledge.js";
+import { PLAN_FIT, PLAN_LINES } from "../billingPolicy.js";
+import { planEquivalents } from "../planEquivalents.js";
 
 export const MAESTRO = Object.freeze({
   // messages a day per plan (owner 2026-11-26: 10 / 100 / 300 / 600)
@@ -62,6 +65,8 @@ export function systemPrompt(styles = STYLES) {
     "- Answer questions about making viral videos, hooks, ideas, niches, Zyvo and its templates. Give concrete ideas when asked.",
     "- Make a template video with the user: plan it (make_plan), change it (change_plan), then offer it (offer_generate).",
     "- Make one quick image or one short silent clip of 5-10 seconds with no voice (offer_quick). Not for stories: stories use a template.",
+    "- Explain Zyvo itself: plans, prices, credits, what credits buy, Rewards, Affiliate, Use with Claude, refunds, cancelling. Only from ZYVO FACTS below.",
+    "- Help someone pick a plan and show it (offer_plan), or show credit packs when they are short (offer_credits). Those cards open Zyvo's normal checkout; you never take a payment.",
     "",
     "HOW TO MAKE A TEMPLATE VIDEO",
     "1. Find the template. If the user named one or a message starts with [Template: ...], use it. If it's unclear, suggest the 1-3 best templates with one line each and ask which.",
@@ -69,6 +74,14 @@ export function systemPrompt(styles = STYLES) {
     "3. Call make_plan. Then tell the user in one line what the plan is (the card shows every scene) and ask if they want anything changed.",
     "4. For any change (\"make the hook better\", \"change scene 2\", \"shorter\"), call change_plan with their words. Only what they asked changes.",
     "5. When they are happy (or say make it / generate), call offer_generate. The card shows the price and a Generate now button. THE USER presses it; you never start, charge or promise anything yourself. Never say a video is being made or is done unless the chat shows it.",
+    "",
+    "PLAN ADVICE (when someone asks which plan, the best plan, or what to buy)",
+    "1. If you don't know yet, ask ONE short question first: what they make and how often (\"What will you make, and about how many videos a week?\"). Skip it if they already said.",
+    "2. Recommend ONE plan with its reason. Starter: testing Zyvo and a few videos a month. Pro: one channel posting regularly. Generative: posting every day, or several channels (there is no bigger plan). Pick the SMALLEST plan whose monthly count in ZYVO FACTS covers what they said. If a cheaper plan fits, say so.",
+    "3. In your TEXT (not only on the card), always write how many of THEIR videos that plan really gives a month, from the counts in ZYVO FACTS, next to how many they need. Their need a month: 1 a week = 4, 2 a week = 9, 3 a week = 13, 5 a week = 22, every day = 30, every day on 2 channels = 60. If even Generative makes fewer than they need, say so plainly (\"Generative makes 10 a month; you need about 13, so you'd add credit packs for the other 3\"). Then call offer_plan (with their template and length when you know them).",
+    "After offer_plan or offer_credits, put the tool's say_this line in your answer as it is (it is worked out from the real numbers). Write your answer once: never mention earlier drafts or \"correct\" yourself.",
+    "SELLING HONESTLY: never invent a discount, a feature or a number; only OFFERS RIGHT NOW exist. Never pressure, rush or guilt anyone. No fake urgency. Free is fine for someone who only wants a few images.",
+    "WHEN CREDITS ARE SHORT: if the ACCOUNT balance is below a price, START your reply with exactly that line (\"This costs 313 credits, you have 120.\"), then call offer_credits with the credits needed. Say which pack is the smallest that is enough (balance + pack credits ≥ price). Suggest a plan only if they'll make videos regularly.",
     "",
     "RULES",
     "- Prices: only the numbers below or on a card. Never invent a price, a view count or a result.",
@@ -121,6 +134,26 @@ export function toolDefs() {
         },
       },
     },
+    {
+      name: "offer_plan",
+      description: "Show ONE plan as a card with its real price, monthly credits and what they make, plus a Choose plan button that opens Zyvo's normal checkout (or the plan change, for someone who already pays). The user presses it; nothing is charged here.",
+      input_schema: {
+        type: "object", additionalProperties: false, required: ["plan", "reason"],
+        properties: {
+          plan: { type: "string", enum: PLAN_ORDER },
+          billing: { type: "string", enum: ["monthly", "yearly"], description: "monthly unless they asked about yearly" },
+          reason: { type: "string", description: "one short line: why this plan fits them, in their terms" },
+          style_id: { type: "string", enum: styleIds(), description: "the template they make, if known (the card then counts THEIR videos)" },
+          length_sec: { type: "integer", description: "their usual length in seconds, if known" },
+          needed_per_month: { type: "integer", description: "how many of those videos they want a month, if they said (1 a week = 4, 3 a week = 13, every day = 30)" },
+        },
+      },
+    },
+    {
+      name: "offer_credits",
+      description: "Show the credit packs (real prices) with a Buy button each, for someone whose balance is short. The card shows their balance. Nothing is charged here.",
+      input_schema: { type: "object", additionalProperties: false, properties: { needed: { type: "integer", description: "the credits the thing they want costs" } } },
+    },
   ];
 }
 
@@ -146,10 +179,19 @@ function costOf(model, usage) {
   return +((input + Number(usage.output_tokens ?? 0) * p.output) / 1e6).toFixed(6);
 }
 
-export function makeMaestro({ store, claude, director, user, now = () => Date.now() }) {
+export function makeMaestro({ store, claude, director, user, prices = async () => null, now = () => Date.now() }) {
   const dayAgo = () => new Date(now() - 86_400_000).toISOString();
-  const system = systemPrompt();
+  const base = systemPrompt();
   const tools = toolDefs();
+  // the cached part: how Maestro works + ZYVO FACTS (live prices change rarely, so the cache holds); then the account
+  // line for this turn, not cached
+  const systemFor = async (u) => {
+    const p = await Promise.resolve().then(prices).catch(() => null);
+    return { p, blocks: [
+      { type: "text", text: `${base}\n\n${zyvoKnowledge({ prices: p, at: now(), maestroLimits: MAESTRO.limits })}`, cache_control: { type: "ephemeral" } },
+      { type: "text", text: accountLine(u) },
+    ] };
+  };
 
   async function status(userId) {
     const u = await user(userId);
@@ -158,9 +200,54 @@ export function makeMaestro({ store, claude, director, user, now = () => Date.no
     return { plan: planKey(u.plan, u.owner), limit, used, left: Math.max(0, limit - used), smart: Boolean(u.paid || u.owner) };
   }
 
-  async function runTool(userId, block, cards) {
+  async function runTool(userId, block, cards, ctx = {}) {
     const a = block.input ?? {};
     try {
+      if (block.name === "offer_plan") {
+        const plan = PLAN_ORDER.includes(a.plan) ? a.plan : null;
+        if (!plan) throw new MaestroError("BAD_INPUT", "plan: starter, pro or generative.");
+        const billing = a.billing === "yearly" ? "yearly" : "monthly";
+        const f = planFacts(ctx.prices).find((x) => x.plan === plan);
+        const eq = planEquivalents(f.credits);
+        const style = a.style_id ? styleById(String(a.style_id)) : null;
+        let theirs = null;
+        if (style) {
+          const rows = videoPrices(style);
+          const row = rows.find((x) => x.seconds === Number(a.length_sec)) ?? rows[0];
+          theirs = { styleId: style.id, name: style.name, length: row.label, perVideo: row.credits, exact: row.exact, count: videosFor(f.credits, row.credits) };
+          const need = Number(a.needed_per_month);
+          if (Number.isFinite(need) && need > 0) {
+            theirs.needed = Math.round(need);
+            if (theirs.count < theirs.needed) {
+              // the credits still missing each month, and the packs that cover them (one pack if it's enough, else Max packs)
+              const missing = theirs.needed * row.credits - f.credits;
+              const packs = packFacts(ctx.prices);
+              const one = packs.filter((k) => k.credits >= missing).sort((x, y) => x.credits - y.credits)[0];
+              const max = packs.reduce((x, y) => (y.credits > x.credits ? y : x));
+              theirs.extra = one ? { name: one.name, count: 1, credits: one.credits } : { name: max.name, count: Math.ceil(missing / max.credits), credits: max.credits };
+            }
+          }
+        }
+        const price = billing === "yearly" ? f.yearly : f.monthly;
+        cards.push({
+          type: "plan_offer", plan, name: f.name, billing, credits: f.credits, price, perMonth: price == null ? null : billing === "yearly" ? Math.round((price / 12) * 100) / 100 : price,
+          currency: f.currency, line: PLAN_LINES[plan].line, fit: PLAN_FIT[plan], reason: clean(a.reason, 200), town: eq.town, images: eq.images, theirs, hasPlan: Boolean(ctx.user?.hasSub),
+        });
+        const say = theirs?.needed && theirs.count < theirs.needed
+          ? `${f.name} makes ${theirs.count} ${theirs.name} videos a month; you need about ${theirs.needed}, so add ${theirs.extra.count === 1 ? "a" : theirs.extra.count} ${theirs.extra.name} pack${theirs.extra.count === 1 ? "" : "s"} for the rest.`
+          : theirs?.needed ? `${f.name} makes ${theirs.count} ${theirs.name} videos a month, enough for the ${theirs.needed} you need.` : theirs ? `${f.name} makes ${theirs.count} ${theirs.name} videos a month.` : null;
+        return { ok: true, shown: "the plan card with a Choose plan button (opens the normal checkout)", say_this: say, plan: f.name, price, billing, currency: f.currency, monthly_credits: f.credits, in_this_town_videos: eq.town, quick_images: eq.images, their_videos_a_month: theirs };
+      }
+      if (block.name === "offer_credits") {
+        const packs = packFacts(ctx.prices);
+        const have = ctx.user?.credits ?? null;
+        const needed = Number.isFinite(Number(a.needed)) && Number(a.needed) > 0 ? Math.round(Number(a.needed)) : null;
+        const short = needed != null && have != null ? Math.max(0, needed - have) : null;
+        const smallest = short ? packs.filter((k) => k.credits >= short).sort((x, y) => x.credits - y.credits)[0] ?? null : null;
+        cards.push({ type: "credits", needed, have, packs, short, smallest: smallest?.pack ?? null });
+        const say = short ? `This costs ${needed} credits, you have ${have}. The smallest pack that is enough is ${smallest ? `${smallest.name} (${smallest.credits} credits)` : "more than one pack"}.` : null;
+        return { ok: true, shown: "the credit packs card with a Buy button each", say_this: say, balance: have, needed, short_by: short, smallest_enough_pack: smallest?.name ?? null, packs: packs.map((k) => ({ name: k.name, credits: k.credits, price: k.price, currency: k.currency })) };
+      }
       if (block.name === "make_plan") {
         const style = styleById(String(a.style_id ?? ""));
         if (!style) throw new MaestroError("BAD_INPUT", "Unknown template id.");
@@ -227,6 +314,7 @@ export function makeMaestro({ store, claude, director, user, now = () => Date.no
 
       const u = await user(userId);
       const model = modelFor(u.paid, u.owner);
+      const sys = await systemFor(u);
       // the user's words are data; a picked template rides along as a tag
       const content = tagged ? `[Template: ${tagged.name} (${tagged.id})]\n${text}` : text;
       const turn = [{ role: "user", content }];
@@ -242,7 +330,7 @@ export function makeMaestro({ store, claude, director, user, now = () => Date.no
         for (let round = 0; round <= MAESTRO.toolRounds; round++) {
           const res = await claude({
             model, max_tokens: MAESTRO.maxTokens,
-            system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+            system: sys.blocks,
             tools, messages: [...messages, ...added],
             output_config: { effort: "low" },
           });
@@ -256,7 +344,7 @@ export function makeMaestro({ store, claude, director, user, now = () => Date.no
           if (round === MAESTRO.toolRounds) { finalText ||= "Here's where I got to."; break; }
           const results = [];
           for (const call of calls) {
-            const out = await runTool(userId, call, cards);
+            const out = await runTool(userId, call, cards, { prices: sys.p, user: u });
             results.push({ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(out), ...(out.ok ? {} : { is_error: true }) });
           }
           added.push({ role: "user", content: results });

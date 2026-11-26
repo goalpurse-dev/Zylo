@@ -60,7 +60,7 @@ test("what Maestro knows: every template with its lengths, versions, price and h
   assert.equal(howMade(styleById("cutaway-explainer")), "cutaway");
   assert.equal(howMade(styleById("ai-fruit-story")), "page");
   assert.deepEqual(generatePrice(styleById("in-this-town"), 30), { credits: BLENDER_FLAT.credits, exact: true });
-  assert.deepEqual(toolDefs().map((t) => t.name), ["make_plan", "change_plan", "offer_generate", "offer_quick"]);
+  assert.deepEqual(toolDefs().map((t) => t.name), ["make_plan", "change_plan", "offer_generate", "offer_quick", "offer_plan", "offer_credits"]);
 });
 
 test("a chat: the template tag, a plan via the Director, a Generate card; the turn is replayed unchanged next time", async () => {

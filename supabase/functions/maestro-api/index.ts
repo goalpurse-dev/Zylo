@@ -36,10 +36,34 @@ const store = {
   async markUsage(id: number, patch: any) { await admin.from("maestro_usage").update(patch).eq("id", id); },
 };
 
+// a subscription that still bills (the same rule as the pricing page: src/hooks/usePlanCode.js)
+const LIVE_SUB = ["active", "paid", "trialing", "past_due"];
 async function user(userId: string) {
-  const [{ data: u }, { data: p }] = await Promise.all([admin.auth.admin.getUserById(userId), admin.from("profiles").select("plan_code").eq("id", userId).maybeSingle()]);
+  const [{ data: u }, { data: p }] = await Promise.all([admin.auth.admin.getUserById(userId), admin.from("profiles").select("plan_code, credit_balance, stripe_subscription_id, subscription_status").eq("id", userId).maybeSingle()]);
   const plan = String(p?.plan_code ?? "free").toLowerCase();
-  return { plan, paid: canWrite(plan), owner: OWNERS.includes(String(u?.user?.email ?? "").toLowerCase()) };
+  const status = p?.subscription_status ? String(p.subscription_status) : null;
+  return {
+    plan, paid: canWrite(plan), owner: OWNERS.includes(String(u?.user?.email ?? "").toLowerCase()),
+    credits: Number.isFinite(Number(p?.credit_balance)) ? Number(p.credit_balance) : null,
+    hasSub: Boolean(p?.stripe_subscription_id) && (status == null || LIVE_SUB.includes(status)),
+  };
+}
+
+// the live plan and pack prices: the plan-prices function (Stripe, the same numbers the pricing page shows), kept 10 min
+const PRICES_TTL_MS = 10 * 60 * 1000;
+let pricesCache: { at: number; body: unknown } | null = null;
+async function prices() {
+  if (pricesCache && Date.now() - pricesCache.at < PRICES_TTL_MS) return pricesCache.body;
+  try {
+    const res = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/plan-prices`, { method: "POST", headers: { "content-type": "application/json", apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "", Authorization: `Bearer ${Deno.env.get("SUPABASE_ANON_KEY") ?? ""}` }, body: "{}", signal: AbortSignal.timeout(5000) });
+    const body = await res.json();
+    if (!res.ok || !body?.plans) throw new Error(body?.error ?? `status ${res.status}`);
+    pricesCache = { at: Date.now(), body };
+    return body;
+  } catch (e) {
+    console.error("[maestro-api] prices", (e as any)?.message ?? e);
+    return pricesCache?.body ?? null; // a stale copy beats none; with none, Maestro says "see the pricing page"
+  }
 }
 
 /** one Messages call. Sonnet gets the refusal fallback (its beta); for Haiku, blocks only that beta knows are left out */
@@ -50,7 +74,7 @@ async function claude(request: any) {
   return await anthropic.messages.create({ ...request, messages } as any);
 }
 
-const maestro = makeMaestro({ store, claude, director: makeDirectorFor(admin), user });
+const maestro = makeMaestro({ store, claude, director: makeDirectorFor(admin), user, prices });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });

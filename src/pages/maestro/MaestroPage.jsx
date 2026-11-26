@@ -13,6 +13,7 @@ import { PageGlow } from "../../components/create/PageGlow";
 import { useVisibleStyles, trackCreate } from "../../components/create/useCatalog";
 import Markdown from "../../components/maestro/Markdown";
 import { GenerateCard, PlanCard, QuickCard } from "../../components/maestro/MaestroCards";
+import { CreditsCard, PlanOfferCard } from "../../components/maestro/MaestroSellCards";
 import { suggestTemplates } from "../../components/maestro/suggest";
 import { refreshMaestroChats } from "../../components/maestro/useMaestroChats";
 
@@ -59,7 +60,9 @@ function Answer({ m, reveal, onAsk, onShown }) {
         <Markdown text={done ? m.text : words.slice(0, shown).join("")} />
         {done && (m.cards ?? []).map((c, i) => c.type === "plan" ? <PlanCard key={i} card={c} onAsk={onAsk} />
           : c.type === "generate" ? <GenerateCard key={i} card={c} />
-          : c.type === "quick" ? <QuickCard key={i} card={c} cardKey={`${m.id}-${i}`} /> : null)}
+          : c.type === "quick" ? <QuickCard key={i} card={c} cardKey={`${m.id}-${i}`} />
+          : c.type === "plan_offer" ? <PlanOfferCard key={i} card={c} />
+          : c.type === "credits" ? <CreditsCard key={i} card={c} /> : null)}
       </div>
     </div>
   );
