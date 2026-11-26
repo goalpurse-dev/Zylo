@@ -151,3 +151,29 @@ Extra events: `studio_opened`, `style_previewed`, `plan_change_from_result`.
 - **Hand-off depth**: the engines get the topic, plus the plan card with the script and scene notes to paste. See "Engines that need per-scene input later" above.
 - **"Whisperer"** doesn't exist in this codebase.
 - **The reference image** is uploaded and saved on the draft. The planner only knows one was added; no engine uses it yet.
+
+## Navigation (2026-11-26)
+
+- **Side menu:**
+  - a lime **New video** button (goes to /create)
+  - Home
+  - **Make**: Create (plus the 4 studios), AI Studio, Use with Claude (when open)
+  - **Library**: Creations, plus the **Recent** rows
+  - **Earn**: Rewards, Affiliate, Earnings
+  - Pinned tools (only when there are some)
+  - footer: Pricing · Help · Settings
+
+  The Long Form and Workspace items are gone: Long Form is a studio under Create, and Workspace became AI Studio. The old Short Form and Workspace panels still open from buttons that send `zyvo:open-create-menu`.
+- **Phone bar:** Home · Create · AI Studio · Library · More. More holds Rewards, Affiliate, Earnings and Use with Claude.
+- **AI Studio** (`/ai-studio`): an Image / Video switch and one prompt. Generate opens `/workspace/image-generator` or `/workspace/video-generator` with `location.state.prompt` (and `refImage` for video). Models, prices and results stay on those pages.
+- **Results flow:** "Make it on Zyvo" opens the template's page, which shows its own progress and results, with the plan card on it. AI Studio opens the image or video maker. Everything started shows up in **Recent** (`useRecent`: Director drafts plus `jobs` rows with making / ready / didn't work), in the side menu and on the hub and AI Studio pages.
+- **Top bar (signed in):**
+  - the page title
+  - **Free credits** pill (goes to /rewards; on phones it reads "Free")
+  - one credits pill with a **+** (pricing)
+  - Upgrade (free plan only)
+  - What's new
+  - avatar menu (adds My creations, Free credits, Affiliate, Help)
+
+  **Not checked in a browser while signed in**: there's no account on localhost.
+- Checked on localhost at phone width (390 px) and on desktop with `?mock=1`.
