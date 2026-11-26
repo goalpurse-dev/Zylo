@@ -19,7 +19,8 @@
 //   sceneRules    short rules the Director (and Claude) follow for every scene
 //   voice         the default voice (a plain label; each engine maps it to its own voice)
 //   engine        which existing template renders it: { path, handoff } (handoff: how "Make it on Zyvo" passes the plan;
-//                 see the plan doc: "cutaway-topic" | "fruit-stash" | "town-stash" | "prompt-stash")
+//                 see the plan doc: "cutaway-topic" | "fruit-stash" | "town-stash" | "prompt-stash"; direct: "town" |
+//                 "cutaway" = Maestro can start it right in the chat, else Maestro opens the template's page)
 //   inputKind     what that engine takes today: "topic" | "script" | "scenes" (the plan doc lists who needs per-scene later)
 //   formats       the formats it can render; lengths: the lengths (seconds) it can render
 //   price         credit estimate points [[seconds, credits], ...] at the cheapest quality (interpolated). An ESTIMATE:
@@ -80,7 +81,7 @@ export const STYLES = Object.freeze([
     ideas: ["In this town, everybody's shadow tells the truth. Except mine.", "In this town, you get one wish on your 13th birthday. Except me.", "In this town, everybody sleeps at 8pm sharp. Except me."],
     examplePrompt: "In this town, everybody laughs when it rains. Except me.",
     sceneRules: ["Open on the town's rule in the first line.", "One kid tells it in first person.", "Show every thing the line names on screen.", "End with a twist about the rule."],
-    voice: NARRATOR, engine: { path: "/workspace/in-this-town", handoff: "town-stash" }, inputKind: "script",
+    voice: NARRATOR, engine: { path: "/workspace/in-this-town", handoff: "town-stash", direct: "town" }, inputKind: "script",
     formats: ["9:16"], lengths: [30, 45, 60], price: [[30, 124], [60, 219]], included: ALL_VOICE,
     tier: "free", worksInClaude: true,
     claude: { kit: "zyvo-roblox-story", honest: "With your Claude it's built in your own Roblox Studio: you play it and record it, so it takes longer but costs far less.", sample: "/media/studio-kit/bedtime-free.mp4" },
@@ -104,7 +105,7 @@ export const STYLES = Object.freeze([
     ideas: ["How a landfill works", "What's inside a water tower", "How a French drain keeps a basement dry"],
     examplePrompt: "How a septic tank works",
     sceneRules: ["One step of the process per scene.", "Cut away the outside to show the inside.", "Name the part on screen as the voice says it."],
-    voice: "Calm explainer", engine: { path: "/workspace/cutaway-explainer", handoff: "cutaway-topic" }, inputKind: "topic",
+    voice: "Calm explainer", engine: { path: "/workspace/cutaway-explainer", handoff: "cutaway-topic", direct: "cutaway" }, inputKind: "topic",
     formats: ["9:16"], lengths: [30, 60], price: [[30, 136], [60, 195]], included: ALL_VOICE,
     tier: "paid", worksInClaude: true,
     claude: { honest: "Your Claude makes a simpler 3D diagram version, not our full 3D render.", sample: null },

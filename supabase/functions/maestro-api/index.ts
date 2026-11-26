@@ -1,0 +1,70 @@
+// deno-lint-ignore-file no-explicit-any
+// maestro-api: MAESTRO, the chat (docs/studio-v2-plan.md "Maestro"). The logic is _shared/maestro/brain.js (tested in
+// Node); this file is the Deno glue: the user and their plan, the tables, and the Claude call.
+//   Free: Claude Haiku 5.5. Paid plans (and the owner): Claude Sonnet 5.5 with the server-side refusal fallback.
+//   Plans and changes go through the Director (_shared/director/deno.ts: Claude Sonnet 5.5 writes them).
+// Maestro never spends credits: making something is a card the user presses (the page starts the template itself).
+// Function secrets: ANTHROPIC_API_KEY (already set for the other functions), BLOCKY_WORLDS_OWNER_EMAILS (the owner list).
+// Deploy with verify_jwt on.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { cors, ok, err } from "../shared/cors.ts";
+import { requireUser } from "../shared/auth.ts";
+import { MAESTRO, MaestroError, makeMaestro } from "../_shared/maestro/brain.js";
+import { makeDirectorFor } from "../_shared/director/deno.ts";
+import { canWrite } from "../_shared/blockyWorlds/access.js";
+import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
+const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
+const must = (r: any) => { if (r.error) throw new Error(r.error.message); return r.data; };
+const iso = () => new Date().toISOString();
+
+const store = {
+  async getChat(userId: string, id: string) { return (await admin.from("maestro_chats").select("*").eq("id", id).eq("user_id", userId).is("deleted_at", null).maybeSingle()).data ?? null; },
+  async createChat(row: any) { return must(await admin.from("maestro_chats").insert(row).select("*").single()); },
+  async updateChat(id: string, patch: any) { await admin.from("maestro_chats").update(patch).eq("id", id); },
+  async listChats(userId: string, n: number) { return (await admin.from("maestro_chats").select("*").eq("user_id", userId).is("deleted_at", null).order("updated_at", { ascending: false }).limit(n)).data ?? []; },
+  async listMessages(chatId: string) { return (await admin.from("maestro_messages").select("*").eq("chat_id", chatId).order("id", { ascending: true }).limit(MAESTRO.turnsPerChat + 2)).data ?? []; },
+  async insertMessage(row: any) { return must(await admin.from("maestro_messages").insert(row).select("*").single()); },
+  // only answers that worked count toward the day
+  async countUsage(userId: string, since: string) { const { count } = await admin.from("maestro_usage").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("ok", true).gte("created_at", since); return count ?? 0; },
+  async logUsage(row: any) { return must(await admin.from("maestro_usage").insert(row).select("id").single()).id; },
+  async markUsage(id: number, patch: any) { await admin.from("maestro_usage").update(patch).eq("id", id); },
+};
+
+async function user(userId: string) {
+  const [{ data: u }, { data: p }] = await Promise.all([admin.auth.admin.getUserById(userId), admin.from("profiles").select("plan_code").eq("id", userId).maybeSingle()]);
+  const plan = String(p?.plan_code ?? "free").toLowerCase();
+  return { plan, paid: canWrite(plan), owner: OWNERS.includes(String(u?.user?.email ?? "").toLowerCase()) };
+}
+
+/** one Messages call. Sonnet gets the refusal fallback (its beta); for Haiku, blocks only that beta knows are left out */
+async function claude(request: any) {
+  const sonnet = request.model === MAESTRO.models.paid;
+  if (sonnet) return await anthropic.beta.messages.create({ ...request, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } as any);
+  const messages = request.messages.map((m: any) => (Array.isArray(m.content) ? { ...m, content: m.content.filter((b: any) => b.type !== "fallback") } : m));
+  return await anthropic.messages.create({ ...request, messages } as any);
+}
+
+const maestro = makeMaestro({ store, claude, director: makeDirectorFor(admin), user });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
+  if (req.method !== "POST") return err(req, "Method not allowed", 405);
+  const { user: u, authError } = await requireUser(req);
+  if (authError || !u) return err(req, "Sign in to chat with Maestro.", 401, { code: "SIGN_IN" });
+  const text = await req.text();
+  if (text.length > 20_000) return err(req, "That's too much text.", 413, { code: "BAD_INPUT" });
+  let body: any = {};
+  try { body = JSON.parse(text || "{}"); } catch { return err(req, "Bad request.", 400, { code: "BAD_INPUT" }); }
+  try {
+    return ok(req, await maestro.handle(u.id, body));
+  } catch (e) {
+    if (e instanceof MaestroError) return err(req, e.message, e.status, { code: e.code, ...e.extra });
+    console.error("[maestro-api]", (e as any)?.message ?? e, iso());
+    return err(req, "Something went wrong on our side.", 500, { code: "SERVER" });
+  }
+});
