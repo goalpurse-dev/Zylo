@@ -264,7 +264,7 @@ export function makeMaestro({ store, claude, director, user, now = () => Date.no
       } catch (e) {
         console.error("[maestro] claude failed:", e?.message ?? e);
         // the user's message stays in the chat; nothing is counted against the day
-        throw new MaestroError("BUSY", "Maestro couldn't answer just now. Try again in a moment.", 502);
+        throw new MaestroError("BUSY", "Maestro is taking a break, try again in a minute.", 502, { reason: String(e?.message ?? e).slice(0, 200) });
       }
       // a tool round left last (rare): close the turn so the next request is valid
       if (added.at(-1)?.role === "user") added.push({ role: "assistant", content: [{ type: "text", text: finalText || "Done." }] });

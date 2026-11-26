@@ -8,7 +8,7 @@
 //   name          what the card says
 //   category      the filter chip it sits under (CATEGORIES)
 //   studios       which studios list it (one or more of STUDIOS[].id)
-//   poster        a still (9:16 or 16:9), under /public
+//   poster        a still (9:16 or 16:9), under /public, WEB-SIZED (480 px wide webp in /styles/posters: some originals were 2-10 MB)
 //   preview       a short silent looping clip for the card (null = the poster only)
 //   examples      2-3 more example videos for the preview popup [{ src, poster? }]
 //   referenceImage  4 frames of a good example in one image (null until we make one; the poster stands in)
@@ -46,7 +46,7 @@ export const STUDIOS = Object.freeze([
     format: "9:16", lengths: [15, 30, 45, 60], defaultLength: 30,
     preview: "/in-this-town/clips/milo-a.mp4", poster: "/in-this-town/stories/milo.webp", sort: 1,
     // the hub card: three tall clips side by side (In This Town, Blocky Stories, AI Fruit Story)
-    covers: [{ src: "/in-this-town/clips/milo-a.mp4", poster: "/in-this-town/stories/milo.webp" }, { src: null, poster: "/templates/BLOCKY/thumbnail.png" }, { src: "/viral-builder/ai-fruit/result.mp4", poster: "/viral-builder/ai-fruit/characters/bossmango.png" }],
+    covers: [{ src: "/in-this-town/clips/milo-a.mp4", poster: "/in-this-town/stories/milo.webp" }, { src: null, poster: "/styles/posters/blocky-stories.webp" }, { src: "/viral-builder/ai-fruit/result.mp4", poster: "/styles/posters/ai-fruit-story.webp" }],
   },
   {
     id: "long-form", name: "Long Form Studio", line: "Wide YouTube videos, 8 to 15 minutes.",
@@ -121,7 +121,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "blocky-stories", name: "Blocky Stories", category: "stories", studios: ["short-form", "3d"],
-    poster: "/templates/BLOCKY/thumbnail.png", preview: null, examples: [], referenceImage: null,
+    poster: "/styles/posters/blocky-stories.webp", preview: null, examples: [], referenceImage: null,
     direction: "A funny narrated story with blocky game-style characters, quick cuts and big reactions.",
     hook: "My friend thought ___ was a good idea.",
     ideas: ["My friend built a house out of TNT", "The day the sun forgot to set", "I found a secret room under my bed"],
@@ -135,7 +135,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "ai-fruit-story", name: "AI Fruit Story", category: "stories", studios: ["short-form"],
-    poster: "/viral-builder/ai-fruit/characters/bossmango.png", preview: "/viral-builder/ai-fruit/result.mp4", examples: [{ src: "/viral-builder/ai-fruit/result.mp4" }], referenceImage: null,
+    poster: "/styles/posters/ai-fruit-story.webp", preview: "/viral-builder/ai-fruit/result.mp4", examples: [{ src: "/viral-builder/ai-fruit/result.mp4" }], referenceImage: null,
     direction: "A dramatic soap-opera story acted by talking fruit characters, with cliffhanger energy.",
     hook: "___ had no idea what was about to happen.",
     ideas: ["The banana finds out the apple lied", "The mango wins the lottery", "Two lemons fight over the last slice of cake"],
@@ -147,7 +147,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "two-am", name: "2AM Worlds", category: "trends", studios: ["short-form"],
-    poster: "/template/2am-world/preview.png", preview: null, examples: [], referenceImage: null,
+    poster: "/styles/posters/two-am.webp", preview: null, examples: [], referenceImage: null,
     direction: "Dreamy, nostalgic pictures of an empty world at 2AM, soft lights and a quiet mood.",
     hook: "POV: it's 2AM in ___.",
     ideas: ["A mountain ninja city", "A seaside creature town", "An abandoned mall in the rain"],
@@ -159,7 +159,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "thirty-days", name: "30 Days", category: "stories", studios: ["short-form"],
-    poster: "/template/thirty-days/preview.png", preview: null, examples: [], referenceImage: null,
+    poster: "/styles/posters/thirty-days.webp", preview: null, examples: [], referenceImage: null,
     direction: "Someone survives 30 days in a strange world, told as a day-by-day journey.",
     hook: "I spent 30 days in ___.",
     ideas: ["30 days inside a video game", "30 days on a planet made of candy", "30 days as a ghost"],
@@ -171,7 +171,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "face-asmr", name: "Face ASMR", category: "satisfying", studios: ["short-form"],
-    poster: "/face/face-preview.png", preview: "/face/1.mp4", examples: [], referenceImage: null, // /face/preview.mp4 and 2.mp4 look like real famous people: not used
+    poster: "/styles/posters/face-asmr.webp", preview: "/face/1.mp4", examples: [], referenceImage: null, // /face/preview.mp4 and 2.mp4 look like real famous people: not used
     direction: "Close-up, satisfying clips of faces made of surprising materials being tapped and touched.",
     hook: "This face is made of ___.",
     ideas: ["A face made of glass", "A face made of jelly", "A face made of marble"],
@@ -183,7 +183,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "clay-rescue", name: "Clay Rescue", category: "satisfying", studios: ["short-form"],
-    poster: "/clayrescue/smallpreview.webp", preview: "/clayrescue/homevideo.mp4", examples: [{ src: "/clayrescue/homevideo.mp4" }, { src: "/clayrescue/homevideo2.mp4" }], referenceImage: null,
+    poster: "/styles/posters/clay-rescue.webp", preview: "/clayrescue/homevideo.mp4", examples: [{ src: "/clayrescue/homevideo.mp4" }, { src: "/clayrescue/homevideo2.mp4" }], referenceImage: null,
     direction: "Cute clay scenes where something goes wrong and then gets fixed, problem then rescue.",
     hook: "This little ___ needed help.",
     ideas: ["A puppy stuck in a hole", "A broken bridge for a tiny train", "A turtle flipped on its back"],
@@ -195,7 +195,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "micro-camera-animal", name: "Micro Camera", category: "satisfying", studios: ["short-form"],
-    poster: "/viral-builder/micro-camera/preview.png", preview: "/viral-builder/micro-camera/video.mp4", examples: [{ src: "/viral-builder/micro-camera/video.mp4" }, { src: "/viral-builder/micro-camera/video2.mp4" }], referenceImage: null,
+    poster: "/styles/posters/micro-camera-animal.webp", preview: "/viral-builder/micro-camera/video.mp4", examples: [{ src: "/viral-builder/micro-camera/video.mp4" }, { src: "/viral-builder/micro-camera/video2.mp4" }], referenceImage: null,
     direction: "A tiny camera rides on an animal and shows its world up close.",
     hook: "We put a tiny camera on a ___.",
     ideas: ["A bee", "A cat", "A shark"],
@@ -207,7 +207,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "ai-cooking-matic", name: "AI Cooking Matic", category: "satisfying", studios: ["short-form"],
-    poster: "/templates/AICOOKING/thumbnail.png", preview: null, examples: [], referenceImage: null,
+    poster: "/styles/posters/ai-cooking-matic.webp", preview: null, examples: [], referenceImage: null,
     direction: "A dish cooked step by step in slick, satisfying close-ups with a short voice-over.",
     hook: "How to make ___ in 30 seconds.",
     ideas: ["Crispy smash burgers", "Ramen from scratch", "A giant chocolate cookie"],
@@ -219,7 +219,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "kit-swap", name: "Kit Swap", category: "trends", studios: ["short-form"],
-    poster: "/template/kit-swap/preview.png", preview: null, examples: [], referenceImage: null,
+    poster: "/styles/posters/kit-swap.webp", preview: null, examples: [], referenceImage: null,
     direction: "Famous-style footballers shown in another country's kit, one swap per scene.",
     hook: "What if ___ played for ___?",
     ideas: ["A striker in Brazil's kit", "A goalkeeper for Japan", "A captain for Italy"],
@@ -243,7 +243,7 @@ export const STYLES = Object.freeze([
   },
   {
     id: "behind-the-scenes", name: "Behind the Scenes", category: "trends", studios: ["short-form"],
-    poster: "/behind-the-scenes/poster.webp", preview: "/behind-the-scenes/example-1.mp4", examples: [{ src: "/behind-the-scenes/example-1.mp4" }, { src: "/behind-the-scenes/example-2.mp4" }], referenceImage: null,
+    poster: "/styles/posters/behind-the-scenes.webp", preview: "/behind-the-scenes/example-1.mp4", examples: [{ src: "/behind-the-scenes/example-1.mp4" }, { src: "/behind-the-scenes/example-2.mp4" }], referenceImage: null,
     direction: "One 8-second 'behind the scenes' clip of a famous kind of disaster being filmed on a set.",
     hook: "Behind the scenes of ___.",
     ideas: ["A volcano erupting in a city", "A giant wave hitting a beach", "A spaceship crash"],

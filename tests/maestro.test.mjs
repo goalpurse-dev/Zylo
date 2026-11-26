@@ -128,3 +128,19 @@ test("refusals and long chats", async () => {
   for (let i = 0; i < MAESTRO.turnsPerChat; i++) f.t.messages.push({ chat_id: c.chat.id, role: "user", text: "x", raw: [] });
   await assert.rejects(f.m.handle(U, { action: "send", chatId: c.chat.id, text: "more" }), (e) => e.code === "CHAT_FULL");
 });
+
+test("Maestro down: the ops alert fires when the server doesn't answer or several browsers couldn't reach it", async () => {
+  const { maestroAlert, MAESTRO_REPORTS_FOR_ALERT } = await import("../supabase/functions/_shared/opsHealth.js");
+  assert.equal(maestroAlert({ ping: { ok: false, status: 401 }, reports: 0 }), null, "a 401 without login = it answers");
+  assert.equal(maestroAlert({ ping: { ok: false, status: 401 }, reports: MAESTRO_REPORTS_FOR_ALERT - 1 }), null, "one phone in a tunnel is not an outage");
+  assert.ok(maestroAlert({ ping: { ok: false, status: 503 }, reports: 0 }).subject.startsWith("Maestro"));
+  assert.ok(maestroAlert({ ping: { ok: false, status: 0, error: "Signal timed out." }, reports: 0 }).text.includes("timed out"));
+  assert.ok(maestroAlert({ ping: { ok: false, status: 401 }, reports: MAESTRO_REPORTS_FOR_ALERT }));
+  const fs = await import("node:fs");
+  const client = fs.readFileSync(new URL("../src/lib/maestro.js", import.meta.url), "utf8");
+  assert.match(client, /Maestro is taking a break, try again in a minute\./);
+  assert.doesNotMatch(client, /Check your connection/, "never blames the user's connection");
+  assert.match(client, /event: "maestro_unreachable"/);
+  const ops = fs.readFileSync(new URL("../supabase/functions/ops-health/index.ts", import.meta.url), "utf8");
+  assert.match(ops, /maestroAlert\(\{ ping: mPing, reports: mReports \?\? 0 \}\)/);
+});

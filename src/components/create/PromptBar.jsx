@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ImagePlus, Loader2, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import AuthModal from "../AuthModal";
 import { useAuth } from "../../context/AuthContext";
+import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
 import { creditsFor, directorPath, snapLength, styleById, studioById, variantOf, DIRECTOR_LIMITS } from "../../data/styles";
 import { FINISH_CREDITS, voiceCredits } from "../../../supabase/functions/_shared/zyvoMcp/config.js";
 import { DIRECTOR_MOCK, planVideo } from "../../lib/director";
@@ -36,7 +37,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const [styleId, setStyleId] = useState(saved?.styleId ?? null);
   const location = useLocation();
   // Home hands over its text in the navigation state (the hero's Create tab)
-  const [idea, setIdea] = useState(location.state?.idea ?? saved?.idea ?? "");
+  const [idea, setIdea] = useState(location.state?.idea ?? (peekPendingPrompt("create") || saved?.idea) ?? "");
+  useEffect(() => { if (user) clearPendingPrompt("create"); }, [user]);
   const [lengthSec, setLengthSec] = useState(saved?.lengthSec ?? studio.defaultLength);
   const [format, setFormat] = useState(saved?.format ?? studio.format);
   const [copyScript, setCopyScript] = useState(saved?.copyScript ?? "");

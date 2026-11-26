@@ -252,3 +252,17 @@ export function helsinkiClock(nowIso) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Helsinki", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).formatToParts(new Date(nowIso)).map((p) => [p.type, p.value]));
   return { date: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) % 24 };
 }
+
+// MAESTRO DOWN (owner 2026-11-26): the ops tick's own ping of maestro-api (no login: a 401 means it answers) plus the
+// browsers that couldn't reach it since the last tick (marketing_events "maestro_unreachable", sent by src/lib/maestro.js).
+// -> an alert { subject, text } or null. One browser alone (a phone in a tunnel) is not an outage; the ping failing is.
+export const MAESTRO_REPORTS_FOR_ALERT = 3;
+export function maestroAlert({ ping, reports = 0 }) {
+  const answers = Boolean(ping) && (ping.ok || ping.status === 401 || ping.status === 400);
+  if (answers && reports < MAESTRO_REPORTS_FOR_ALERT) return null;
+  const why = !answers ? (ping?.error ? `no answer (${ping.error})` : `status ${ping?.status ?? "none"}`) : "it answers our check";
+  return {
+    subject: `Maestro: people can't reach it (${reports} in the last 10 min)`,
+    text: [`maestro-api: ${why}.`, `Browsers that couldn't reach Maestro in the last 10 minutes: ${reports}.`, "They see: \"Maestro is taking a break, try again in a minute.\" Check the function's logs in Supabase (maestro-api)."].join("\n"),
+  };
+}

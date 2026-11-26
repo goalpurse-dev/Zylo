@@ -3,6 +3,7 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { ChevronLeft, Search } from "lucide-react";
 import { CATEGORIES, CREATE_PATH, isWide, studioById } from "../../data/styles";
 import StyleCard from "../../components/create/StyleCard";
+import StudioTutorials from "../../components/create/StudioTutorials";
 import { LongFormSection } from "../../components/home-v2/HomeV2Sections.jsx";
 import Reveal from "../../components/create/Reveal";
 import { Lime, PageGlow } from "../../components/create/PageGlow";
@@ -71,6 +72,7 @@ export default function StudioPage() {
           </div>
         )}
         {studio.id === "long-form" && <LongFormSection />}
+        <StudioTutorials studioId={studio.id} />
       </div>
       <PromptBar key={studio.id} ref={bar} studioId={studio.id} onPickTemplate={() => setPicker(true)} />
       {preview && <StylePreviewModal style={preview} onClose={() => setPreview(null)} onUse={use} />}

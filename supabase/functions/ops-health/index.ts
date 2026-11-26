@@ -15,7 +15,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { alertAdmin } from "../_shared/adminAlert.ts";
 import { readRunwareBalance } from "../_shared/runwareBalance.ts";
-import { servicesFor, runpodLiveFrom, blenderOnFrom, countFailureKinds, dailyReport, failureKind, helsinkiClock, instantAlerts, judge, ownerEmails, ratePerDay, REPORT_HOUR_HELSINKI, stuckJobsLines, summarizeBackup } from "../_shared/opsHealth.js";
+import { servicesFor, runpodLiveFrom, blenderOnFrom, countFailureKinds, dailyReport, maestroAlert, failureKind, helsinkiClock, instantAlerts, judge, ownerEmails, ratePerDay, REPORT_HOUR_HELSINKI, stuckJobsLines, summarizeBackup } from "../_shared/opsHealth.js";
 
 const SECRET = Deno.env.get("OPS_HEALTH_SECRET") ?? "";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -219,6 +219,13 @@ async function tick() {
   const results = await collect();
   const alerts = instantAlerts(results);
   for (const a of alerts) await alertAdmin(a.subject, a.text, "ops-health"); // grouped: once per 6 h per kind
+  // Maestro: our own ping + the browsers that couldn't reach it since the last tick
+  try {
+    const mPing = await ping(`${env("SUPABASE_URL")}/functions/v1/maestro-api`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "status" }) });
+    const { count: mReports } = await sb.from("marketing_events").select("id", { count: "exact", head: true }).eq("event", "maestro_unreachable").gte("created_at", hoursAgo(10 / 60));
+    const m = maestroAlert({ ping: mPing, reports: mReports ?? 0 });
+    if (m) await alertAdmin(m.subject, m.text, "ops-health");
+  } catch (e) { console.error("[ops-health] maestro check", e); }
   const now = new Date().toISOString();
   const clock = helsinkiClock(now);
   let reportSent = false;

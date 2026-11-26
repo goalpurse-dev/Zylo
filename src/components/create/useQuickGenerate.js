@@ -3,6 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import { watchJob } from "../../lib/jobs";
 import { generateImageFromUI } from "../../lib/image-generator/generator";
 import { imagePriceItem } from "../../lib/image-generator/pricing";
+import { NANO_RESOLUTIONS } from "../../lib/image-generator/nanoResolutions";
 import { generateVideoFromUI } from "../../lib/video-generator/generator";
 import { videoPriceItem } from "../../lib/video-generator/pricing";
 import useToolPriceQuotes from "../../hooks/useToolPriceQuotes";
@@ -66,7 +67,7 @@ export function useQuickGenerate(storageName = "quick-generate") {
     }
     try {
       const job = req.mode === "image"
-        ? await generateImageFromUI({ modelKey: QUICK.imageModel, prompt: req.prompt, style: undefined, size: req.size, resolution: QUICK.imageRes, refImages: req.ref?.url ? [req.ref.url] : [] })
+        ? await generateImageFromUI({ modelKey: QUICK.imageModel, prompt: req.prompt, style: undefined, size: req.size, resolution: QUICK.imageRes, ...(NANO_RESOLUTIONS[req.size]?.[QUICK.imageRes] ?? {}), refImages: req.ref?.url ? [req.ref.url] : [] })
         : await generateVideoFromUI({ modelKey: QUICK.videoModel, prompt: req.prompt, size: req.size, duration: String(req.seconds), resolution: QUICK.videoRes, refImages: req.ref?.url ? [req.ref.url] : [], withSound: false });
       if (!job?.id || job.ok === false || job.errors?.length) throw new Error(job?.errors?.[0]?.message || "rejected");
       patch(item.id, { jobId: job.id });

@@ -9,6 +9,7 @@ import { saveMediaToDevice } from "../../lib/downloadMedia";
 import { DIRECTOR_MOCK } from "../../lib/director";
 import { QUICK, useQuickGenerate, useQuickPrice } from "../../components/create/useQuickGenerate";
 import { QUICK_INSPIRATION } from "../../components/create/quickInspiration";
+import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
 import { Lime, PageGlow } from "../../components/create/PageGlow";
 import Reveal from "../../components/create/Reveal";
 import { CREATE_PATH, MAESTRO_PATH, QUICK_GENERATE_PATH } from "../../data/styles";
@@ -27,7 +28,8 @@ export default function QuickGenerate() {
   const [size, setSize] = useState("9:16");
   const [seconds, setSeconds] = useState(5);
   const [count, setCount] = useState(1);
-  const [prompt, setPrompt] = useState(location.state?.prompt ?? "");
+  const [prompt, setPrompt] = useState(location.state?.prompt ?? peekPendingPrompt("quick"));
+  useEffect(() => { if (user) clearPendingPrompt("quick"); }, [user]);
   const [ref, setRef] = useState(location.state?.refImage ? { id: location.state.refImage.id, url: location.state.refImage.url, name: "Your image" } : null);
   const [error, setError] = useState(null);
   const [signIn, setSignIn] = useState(false);
@@ -103,6 +105,12 @@ export default function QuickGenerate() {
             <Link to={mode === "image" ? "/workspace/image-generator" : "/workspace/video-generator"} state={{ prompt }} className="ml-auto text-[12px] font-semibold text-white/70 hover:text-white">More settings</Link>
           </div>
           <div className="mt-3 flex flex-wrap items-end gap-2 sm:flex-nowrap">
+            <label htmlFor="quick-prompt" className="sr-only">What do you want to make?</label>
+            <textarea id="quick-prompt" ref={box} rows={2} value={prompt} maxLength={2000} onChange={(e) => setPrompt(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) go(); }}
+              placeholder={mode === "image" ? "Describe the image you want" : "Describe the clip you want"}
+              className="min-h-[52px] w-full flex-1 basis-full resize-none bg-transparent px-1 py-1 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none sm:basis-0" />
+            {/* the text takes the space on the left; the picture and Generate sit on the right (owner 2026-11-26) */}
             <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { addRef(e.target.files?.[0]); e.target.value = ""; }} />
             {ref ? (
               <span className="mb-1 inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/[0.07] py-1 pl-1 pr-2 text-[12px] text-white/85">
@@ -114,11 +122,6 @@ export default function QuickGenerate() {
                 <ImagePlus className="h-4 w-4" /><span>{uploading ? "Uploading…" : "Start from an image"}</span>
               </button>
             )}
-            <label htmlFor="quick-prompt" className="sr-only">What do you want to make?</label>
-            <textarea id="quick-prompt" ref={box} rows={2} value={prompt} maxLength={2000} onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) go(); }}
-              placeholder={mode === "image" ? "Describe the image you want" : "Describe the clip you want"}
-              className="order-first min-h-[52px] w-full flex-1 basis-full resize-none bg-transparent px-1 py-1 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none sm:order-none sm:basis-0" />
             <button type="button" onClick={() => go()} disabled={going} className="mb-0.5 ml-auto inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-lime-300 sm:ml-0 px-4 py-2.5 text-[14px] font-black text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.3)] hover:bg-lime-200 disabled:opacity-70" data-testid="quick-generate-go">
               {going ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Generate{total != null && <span className="rounded-md bg-black/10 px-1.5 py-0.5 text-[12px] font-bold">{total} credits</span>}
             </button>

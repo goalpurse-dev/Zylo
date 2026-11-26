@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowUp, Coins, Loader2, MessageSquare, Plus, Trash2, X } from "lucide-react";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
+import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
 import AuthModal from "../../components/AuthModal";
 import { useAuth } from "../../context/AuthContext";
-import Logo from "../../assets/logo-mark.webp";
+import { MAESTRO_AVATAR } from "../../components/maestro/avatar";
 import { MAESTRO_PATH, maestroChatPath, styleById } from "../../data/styles";
 import { MAESTRO_MOCK, deleteChat, getChat, listChats, maestroStatus, sendToMaestro } from "../../lib/maestro";
 import { useTypewriter } from "../../components/create/motion";
@@ -53,7 +54,7 @@ function Answer({ m, reveal, onAsk, onShown }) {
   useEffect(() => { if (reveal && done) onShown?.(); }, [reveal, done]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="flex items-start gap-3" data-role="assistant">
-      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-lime-300/30 bg-[#16191b] shadow-[0_0_18px_rgba(190,242,100,.15)]"><img src={Logo} alt="Maestro" className="h-5 w-5 object-contain" /></span>
+      <img src={MAESTRO_AVATAR} alt="Maestro" width="32" height="32" className="mt-0.5 h-8 w-8 shrink-0 rounded-full border border-violet-400/40 object-cover shadow-[0_0_18px_rgba(139,92,246,.25)]" />
       <div className="min-w-0 flex-1 pt-1 text-[15.5px] leading-relaxed text-white/90">
         <Markdown text={done ? m.text : words.slice(0, shown).join("")} />
         {done && (m.cards ?? []).map((c, i) => c.type === "plan" ? <PlanCard key={i} card={c} onAsk={onAsk} />
@@ -75,7 +76,9 @@ export default function MaestroPage() {
   const location = useLocation();
   const credits = useProfileCredits();
   // Home's prompt box sends the text here, ready to send
-  const [text, setText] = useState(() => String(location.state?.text ?? ""));
+  const [text, setText] = useState(() => String(location.state?.text ?? peekPendingPrompt("maestro")));
+  // a guest's idea from Home waits through sign-up; once signed in it is in the box, so it can go
+  useEffect(() => { if (user) clearPendingPrompt("maestro"); }, [user]);
   const [tag, setTag] = useState(null);
   const [sending, setSending] = useState(null); // the message being sent (shown as yours)
   const [error, setError] = useState(null);
@@ -192,7 +195,7 @@ export default function MaestroPage() {
       {empty ? (
         <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col px-4 pb-10 pt-[8vh]">
           <h1 className="flex items-center justify-center gap-3 text-center text-[30px] font-black tracking-[-0.02em] text-white sm:text-[44px]">
-            <img src={Logo} alt="" className="h-10 w-10 object-contain sm:h-12 sm:w-12" />{greeting()}{user?.user_metadata?.full_name ? `, ${user.user_metadata.full_name.split(" ")[0]}` : ""}
+            <img src={MAESTRO_AVATAR} alt="Maestro" width="56" height="56" className="h-11 w-11 rounded-full border border-violet-400/40 object-cover shadow-[0_0_30px_rgba(139,92,246,.35)] sm:h-14 sm:w-14" />{greeting()}{user?.user_metadata?.full_name ? `, ${user.user_metadata.full_name.split(" ")[0]}` : ""}
           </h1>
           <p className="mt-2 text-center text-[15.5px] text-white/80">I'm Maestro. Tell me your idea and I'll plan it, make it and change anything you want.</p>
           <div className="mt-7">{composer}</div>
@@ -236,7 +239,7 @@ export default function MaestroPage() {
             {sending && (
               <>
                 <div className="flex justify-end"><div className="max-w-[85%] rounded-[20px] rounded-br-md bg-white/[0.09] px-4 py-2.5 text-[15.5px] text-white">{sending.templateId && <div className="mb-1"><TemplateTag id={sending.templateId} /></div>}{sending.text}</div></div>
-                <div className="flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-full border border-lime-300/30 bg-[#16191b]"><img src={Logo} alt="" className="h-5 w-5" /></span>
+                <div className="flex items-center gap-3"><img src={MAESTRO_AVATAR} alt="" width="32" height="32" className="h-8 w-8 rounded-full border border-violet-400/40 object-cover" />
                   <span className="flex gap-1" aria-label="Maestro is thinking">{[0, 1, 2].map((i) => <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-lime-300" style={{ animationDelay: `${i * 120}ms` }} />)}</span></div>
               </>
             )}

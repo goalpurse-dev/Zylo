@@ -1,0 +1,36 @@
+/* The logged-out Home (src/components/landing-home). Every animation stops with prefers-reduced-motion, and the
+   looping ones run only while their section is on screen (.lh-live on the section). */
+
+/* hero: the word that changes */
+.lh-word { display: inline-grid; vertical-align: bottom; }
+.lh-word > span { grid-area: 1 / 1; transition: opacity .45s ease, transform .45s cubic-bezier(.2,.8,.2,1); }
+.lh-word > span[data-on="false"] { opacity: 0; transform: translateY(.45em); }
+.lh-word > span[data-on="true"] { opacity: 1; transform: none; }
+
+/* hero: the clips drifting at the sides */
+@keyframes lh-drift { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-14px) rotate(var(--r, 0deg)); } }
+.lh-float { animation: lh-drift var(--d, 9s) ease-in-out infinite; animation-delay: var(--delay, 0s); will-change: transform; }
+
+/* old way: clips sliding on the timeline, the cursor dragging */
+@keyframes lh-slide { 0% { transform: translateX(0); } 50% { transform: translateX(var(--dx, 40px)); } 100% { transform: translateX(0); } }
+@keyframes lh-cursor { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(var(--dx, 40px), 0); } }
+@keyframes lh-spin { to { transform: rotate(360deg); } }
+.lh-live .lh-clip { animation: lh-slide var(--d, 3.2s) ease-in-out infinite; animation-delay: var(--delay, 0s); }
+.lh-live .lh-cursor { animation: lh-cursor 3.2s ease-in-out infinite; }
+.lh-live .lh-spin { animation: lh-spin 6s linear infinite; }
+
+/* bento: voice waveform, captions, images popping in */
+@keyframes lh-wave { 0%, 100% { transform: scaleY(.25); } 50% { transform: scaleY(1); } }
+.lh-bar { transform-origin: center; transform: scaleY(.35); }
+.lh-live .lh-bar { animation: lh-wave var(--d, 1s) ease-in-out infinite; animation-delay: var(--delay, 0s); }
+@keyframes lh-pop { 0%, 8% { opacity: 0; transform: scale(.85); } 18%, 85% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(.96); } }
+.lh-pop { opacity: 0; }
+.lh-live .lh-pop { animation: lh-pop 6s ease-in-out infinite; animation-delay: var(--delay, 0s); }
+@keyframes lh-blink { 50% { opacity: 0; } }
+.lh-caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -.15em; background: currentColor; animation: lh-blink 1s steps(1) infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lh-float, .lh-live .lh-clip, .lh-live .lh-cursor, .lh-live .lh-spin, .lh-live .lh-bar, .lh-caret { animation: none !important; }
+  .lh-live .lh-pop, .lh-pop { animation: none !important; opacity: 1; }
+  .lh-word > span { transition: none; }
+}

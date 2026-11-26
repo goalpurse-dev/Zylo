@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, ArrowUp, Eye, Gift, Users } from "lucide-react";
 import { CREATE_PATH, MAESTRO_PATH, QUICK_GENERATE_PATH, isWide, studioPath } from "../../data/styles";
 import { useVisibleStyles, trackCreate } from "../create/useCatalog";
 import { LoopVideo } from "../create/StyleCard";
-import { viewsLabel } from "../create/motion";
+import { useTypewriter, viewsLabel } from "../create/motion";
 import { REWARDS_PATH } from "../../lib/rewards";
 import { AFFILIATE_PATH } from "../../lib/affiliate";
+import { savePendingPrompt } from "../../lib/pendingPrompt";
+import { useAuth } from "../../context/AuthContext";
+
+const AuthModal = lazy(() => import("../AuthModal"));
 
 // Home's three ways in (owner 2026-11-26): Maestro (the default), Create (a template video), Quick (an image or a short clip).
 const TABS = [
@@ -20,35 +24,44 @@ const STARTS = {
   quick: ["A tiny dragon sleeping in a teacup", "Neon city street in the rain, from above", "A cat astronaut floating past the moon"],
 };
 
-/** Home's hero: one prompt box with three tabs; sending opens that tool with the text already in its box */
-export function HomeHero() {
+/**
+ * The prompt box with Maestro / Create / Quick tabs. `typing`: the placeholder types example ideas (the logged-out
+ * Home). A guest who sends gets the sign-up popup; the text waits on the device (lib/pendingPrompt.js) and the tool
+ * has it in its box after sign-up.
+ */
+export function PromptTabs({ typing = false, placement = "home" }) {
   const navigate = useNavigate();
+  const { user } = useAuth() ?? {};
   const [tab, setTab] = useState("maestro");
   const [text, setText] = useState("");
+  const [focused, setFocused] = useState(false);
+  const [signUp, setSignUp] = useState(null); // the tool's path to come back to
   const box = useRef(null);
   const cur = TABS.find((t) => t.id === tab);
+  const typed = useTypewriter(STARTS[tab], { active: typing && !text && !focused, fallback: cur.hint });
   useEffect(() => { const el = box.current; if (!el) return; el.style.height = "auto"; el.style.height = `${Math.max(52, Math.min(el.scrollHeight, 200))}px`; }, [text]);
   const go = (t = text) => {
     const v = String(t).trim();
-    trackCreate("home_prompt", { target: tab });
+    trackCreate("home_prompt", { target: tab, placement, guest: !user });
+    if (!user) { if (v) savePendingPrompt(tab, v); setSignUp(cur.to); return; }
     navigate(cur.to, v ? { state: cur.state(v) } : undefined);
   };
   return (
-    <section className="mx-auto w-full max-w-[820px] px-4 pt-6 md:pt-10" data-testid="home-hero">
-      <h1 className="text-center text-[30px] font-black leading-[1.05] tracking-[-0.03em] text-white md:text-[46px]">What do you want to <span className="text-lime-300">make</span> today?</h1>
-      <div className="mt-5 rounded-[22px] border border-white/[0.12] bg-[#141618]/95 p-3 shadow-[0_20px_60px_rgba(0,0,0,.5)]">
-        <div className="flex items-center gap-0.5 rounded-full bg-white/[0.06] p-0.5 w-fit" role="tablist" aria-label="Which tool">
+    <>
+      <div className="rounded-[22px] border border-white/[0.12] bg-[#141618]/95 p-3 text-left shadow-[0_20px_60px_rgba(0,0,0,.5)]">
+        <div className="flex w-fit items-center gap-0.5 rounded-full bg-white/[0.06] p-0.5" role="tablist" aria-label="Which tool">
           {TABS.map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} onClick={() => { setTab(t.id); box.current?.focus(); }}
               className={`rounded-full px-3.5 py-1 text-[13px] font-bold transition ${tab === t.id ? "bg-white text-black" : "text-white/80 hover:text-white"}`}>{t.label}</button>
           ))}
         </div>
         <div className="mt-2 flex items-end gap-2">
-          <label htmlFor="home-prompt" className="sr-only">{cur.hint}</label>
-          <textarea id="home-prompt" ref={box} rows={2} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)}
+          <label htmlFor={`${placement}-prompt`} className="sr-only">{cur.hint}</label>
+          <textarea id={`${placement}-prompt`} ref={box} rows={2} value={text} maxLength={2000} onChange={(e) => setText(e.target.value)}
+            onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); go(); } }}
-            placeholder={cur.hint}
-            className="min-h-[52px] flex-1 resize-none bg-transparent px-1 py-1 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none" />
+            placeholder={typing && !focused ? typed || cur.hint : cur.hint}
+            className="min-h-[52px] flex-1 resize-none bg-transparent px-1 py-1 text-[16px] leading-6 text-white placeholder:text-white/50 focus:outline-none" />
           <button type="button" onClick={() => go()} aria-label="Go" className="mb-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lime-300 text-[#11150D] shadow-[0_0_20px_rgba(190,242,100,.35)] hover:bg-lime-200" data-testid="home-prompt-go">
             <ArrowUp className="h-5 w-5" strokeWidth={2.6} />
           </button>
@@ -57,6 +70,21 @@ export function HomeHero() {
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         {STARTS[tab].map((s) => <button key={s} type="button" onClick={() => go(s)} className="rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-[13px] font-medium text-white/90 hover:border-lime-300/40">{s}</button>)}
       </div>
+      {signUp && (
+        <Suspense fallback={null}>
+          <AuthModal mode="signup" title="Make it with Zyvo" subtitle="A free account is all you need. Your idea will be waiting." returnTo={signUp} onClose={() => setSignUp(null)} />
+        </Suspense>
+      )}
+    </>
+  );
+}
+
+/** the signed-in Home's hero: the prompt box under one line */
+export function HomeHero() {
+  return (
+    <section className="mx-auto w-full max-w-[820px] px-4 pt-6 md:pt-10" data-testid="home-hero">
+      <h1 className="mb-5 text-center text-[30px] font-black leading-[1.05] tracking-[-0.03em] text-white md:text-[46px]">What do you want to <span className="text-lime-300">make</span> today?</h1>
+      <PromptTabs placement="home" />
     </section>
   );
 }

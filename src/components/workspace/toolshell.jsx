@@ -16,6 +16,7 @@ import { NewBadge } from "../launch/LaunchUI.jsx";
 import { SHOW_EARN_IN_NAV } from "../../data/homeContent";
 import { AI_STUDIO_PATH, CREATE_PATH, MAESTRO_PATH, STUDIOS, maestroChatPath, studioPath } from "../../data/styles";
 import { useMaestroChats } from "../maestro/useMaestroChats";
+import { MAESTRO_AVATAR } from "../maestro/avatar";
 import { RecentRows } from "../create/RecentList";
 
 const NAV_IDLE = "text-white/[0.88] hover:text-white hover:bg-white/[0.045] border border-transparent";
@@ -184,7 +185,7 @@ export default function ToolShell({ onClose }) {
             className={`group relative mb-1 flex w-full items-center gap-2.5 overflow-hidden rounded-[14px] px-2.5 py-2.5 text-left transition active:scale-[0.985] ${!anyPanelOpen && isActive(MAESTRO_PATH) ? "bg-lime-300 text-[#11150D]" : "bg-gradient-to-r from-lime-300 to-emerald-300 text-[#11150D] hover:brightness-105"} shadow-[0_0_28px_rgba(190,242,100,.25)]`}
             data-testid="nav-maestro"
           >
-            <Sparkles className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <img src={MAESTRO_AVATAR} alt="" width="32" height="32" className="h-8 w-8 shrink-0 rounded-full border border-black/20 object-cover" />
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-black leading-tight">Maestro</span>
               <span className="block truncate text-[11px] font-semibold text-[#11150D]/70">Ask, plan, make anything</span>

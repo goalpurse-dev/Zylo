@@ -3,6 +3,7 @@ import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../lib/supabaseClient";
 import { DIRECTOR_MOCK, listDrafts } from "../../lib/director";
 import { directorPath, styleById } from "../../data/styles";
+import { THUMBNAIL_IMAGE_TOOL_KEY } from "../../lib/longFormIdeaThumbnails";
 
 const JOB_LIMIT = 8;
 const DRAFT_LIMIT = 6;
@@ -20,6 +21,8 @@ async function load(userId) {
       .eq("user_id", userId)
       .in("type", ["image", "video"])
       .is("settings->>long_form_internal", null)
+      // Long Form's idea-grid thumbnails are part of a Long Form draft, not something the user made here
+      .or(`tool_key.is.null,tool_key.neq.${THUMBNAIL_IMAGE_TOOL_KEY}`)
       .order("created_at", { ascending: false })
       .limit(JOB_LIMIT),
     listDrafts().then((r) => r.drafts ?? []).catch(() => []),

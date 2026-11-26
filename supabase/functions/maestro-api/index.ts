@@ -10,6 +10,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cors, ok, err } from "../shared/cors.ts";
+import { alertAdmin } from "../_shared/adminAlert.ts";
 import { requireUser } from "../shared/auth.ts";
 import { MAESTRO, MaestroError, makeMaestro } from "../_shared/maestro/brain.js";
 import { makeDirectorFor } from "../_shared/director/deno.ts";
@@ -63,8 +64,17 @@ Deno.serve(async (req) => {
   try {
     return ok(req, await maestro.handle(u.id, body));
   } catch (e) {
-    if (e instanceof MaestroError) return err(req, e.message, e.status, { code: e.code, ...e.extra });
+    if (e instanceof MaestroError) {
+      // Claude (and its backup) didn't answer: the owner's failure alerts (grouped, once per 6 h); the reason stays server-side
+      if (e.code === "BUSY") {
+        const { reason, ...extra } = (e.extra ?? {}) as any;
+        await alertAdmin("Maestro: the model didn't answer", `A Maestro message failed: ${reason ?? "no reason"}.\nThe user saw "Maestro is taking a break, try again in a minute." Nothing was counted against their day.`, "maestro-api").catch(() => {});
+        return err(req, e.message, e.status, { code: e.code, ...extra });
+      }
+      return err(req, e.message, e.status, { code: e.code, ...e.extra });
+    }
     console.error("[maestro-api]", (e as any)?.message ?? e, iso());
-    return err(req, "Something went wrong on our side.", 500, { code: "SERVER" });
+    await alertAdmin("Maestro: server error", `maestro-api failed: ${String((e as any)?.message ?? e).slice(0, 300)}`, "maestro-api").catch(() => {});
+    return err(req, "Maestro is taking a break, try again in a minute.", 500, { code: "SERVER" });
   }
 });
