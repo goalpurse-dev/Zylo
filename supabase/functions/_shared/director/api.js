@@ -6,6 +6,7 @@
 // Planning costs no credits, so it is capped per user per day (LIMITS.plansPerDay / revisionsPerDay).
 import { creditsFor, studioById, styleById, variantOf } from "./styles.js";
 import { applyRevision, cleanStoryboard, fitToLength, formatOk, LIMITS, monthStart, planRequest, reviseRequest, totalSeconds } from "./storyboard.js";
+import { COPY_PARTS, REFERENCE, cardSummary, defaultCopy, engineSettings, townNote } from "../reference/breakdown.js";
 
 export class DirectorError extends Error {
   constructor(code, message, status = 400, extra = {}) { super(message); this.code = code; this.status = status; this.extra = extra; }
@@ -24,6 +25,19 @@ function cleanExtras(e, userId) {
   const avoid = text(e?.avoid, LIMITS.avoidMax); if (avoid) out.avoid = avoid;
   // where the user said they want it made (the choice screen opens on it)
   if (e?.where === "claude" || e?.where === "zyvo") out.where = e.where;
+  // a scanned reference video (its id) and what to copy from it (owner 2026-11-26)
+  if (UUID.test(String(e?.reference?.id ?? ""))) {
+    const copy = defaultCopy();
+    for (const p of COPY_PARTS) if (typeof e.reference.copy?.[p.id] === "boolean") copy[p.id] = e.reference.copy[p.id];
+    out.reference = { id: e.reference.id, copy };
+  }
+  // reference images: the user's own files, each with a role
+  if (Array.isArray(e?.reference_images)) {
+    const imgs = e.reference_images.slice(0, REFERENCE.maxImages)
+      .map((x) => ({ path: text(x?.path, 300), role: REFERENCE.imageRoles.includes(x?.role) ? x.role : "style" }))
+      .filter((x) => PATH_RE.test(x.path) && x.path.startsWith(`${userId}/`));
+    if (imgs.length) out.reference_images = imgs;
+  }
   return out;
 }
 
@@ -39,7 +53,7 @@ export function draftView(d) {
   };
 }
 
-export function makeDirector({ store, llm, user, now = () => Date.now() }) {
+export function makeDirector({ store, llm, user, references = null, now = () => Date.now() }) {
   const dayAgo = () => new Date(now() - 86_400_000).toISOString();
 
   async function mine(userId, id) {
@@ -76,10 +90,21 @@ export function makeDirector({ store, llm, user, now = () => Date.now() }) {
       const variant = variantOf(style, String(b.variantId ?? ""));
       if (variant) extras.variant = variant.id;
       if (extras.where === "claude" && !style.worksInClaude) delete extras.where;
+      // the reference video's breakdown (the user's own, finished scan): director notes + what the card shows
+      let breakdown = null;
+      if (extras.reference && references) {
+        breakdown = await references.get(userId, extras.reference.id).catch(() => null);
+        if (breakdown) {
+          extras.reference.card = cardSummary(breakdown);
+          const engine = style.engine?.direct === "town" ? "town" : style.engine?.direct === "cutaway" ? "cutaway" : null;
+          if (engine) extras.reference.engine = { [engine]: engineSettings(engine, breakdown, extras.reference.copy) };
+          if (engine === "town") extras.reference.townNote = townNote(breakdown, extras.reference.copy);
+        } else delete extras.reference;
+      }
       const usageId = await store.logUsage({ user_id: userId, kind: "plan", ok: false });
       let sb;
       try {
-        const raw = await llm(planRequest({ style, idea, lengthSec, format, extras, variant }), "plan");
+        const raw = await llm(planRequest({ style, idea, lengthSec, format, extras, variant, reference: breakdown }), "plan");
         sb = fitToLength(cleanStoryboard(raw), lengthSec);
         if (!sb.scenes.length) throw new Error("no scenes");
       } catch (e) {

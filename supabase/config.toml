@@ -237,3 +237,7 @@ verify_jwt = false
 # Supabase JWT (docs/zyvo-studio-kit-plan.md B).
 [functions.zyvo-mcp]
 verify_jwt = false
+
+# reference-api: the scan machine (HMAC token) and the cleanup cron (secret) call it without a login; it checks users itself
+[functions.reference-api]
+verify_jwt = false

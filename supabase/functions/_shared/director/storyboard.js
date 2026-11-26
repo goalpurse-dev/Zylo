@@ -2,6 +2,7 @@
 // no imports beyond the registry: the edge function director-api, the zyvo-mcp connector, the site and the Node tests
 // share it. Everything the user or the model sends is DATA: cleaned, size-capped, never run as instructions.
 import { creditsFor, styleById } from "./styles.js";
+import { defaultCopy, directorNotes, scenesFromReference } from "../reference/breakdown.js";
 
 export const LENGTHS = Object.freeze([15, 30, 45, 60, 90, 120, 180, 300, 480, 600, 720, 900]);
 export const FORMATS = Object.freeze(["9:16", "16:9"]);
@@ -130,8 +131,11 @@ const SYSTEM = [
 ].join("\n");
 
 /** "Plan my video" */
-export function planRequest({ style, idea, lengthSec, format, extras = {}, variant = null }) {
-  const scenesHint = lengthSec <= 15 ? "3-4" : lengthSec <= 30 ? "5-7" : lengthSec <= 60 ? "7-12" : lengthSec <= 180 ? "12-24" : "20-40";
+export function planRequest({ style, idea, lengthSec, format, extras = {}, variant = null, reference = null }) {
+  const copy = extras.reference?.copy ?? defaultCopy();
+  const fromRef = reference ? scenesFromReference(reference, lengthSec, copy) : null;
+  const scenesHint = fromRef ? `about ${fromRef}` : lengthSec <= 15 ? "3-4" : lengthSec <= 30 ? "5-7" : lengthSec <= 60 ? "7-12" : lengthSec <= 180 ? "12-24" : "20-40";
+  const roles = { style: "the look to follow", character: "a character to keep looking the same", place: "a place to set scenes in", product: "a product or logo to show clearly" };
   const user = [
     styleBrief(style),
     variant ? `Version: ${variant.name}. ${variant.direction}` : "",
@@ -141,6 +145,8 @@ export function planRequest({ style, idea, lengthSec, format, extras = {}, varia
     extras.copy_script ? `DATA (a script whose STYLE to copy: its pace, tone and structure, never its words or story):\n${JSON.stringify(clean(extras.copy_script, LIMITS.copyScriptMax))}` : "",
     extras.avoid ? `DATA (things to avoid):\n${JSON.stringify(clean(extras.avoid, LIMITS.avoidMax))}` : "",
     extras.reference_image ? "The user added a reference image for the look; keep visuals consistent with one look throughout." : "",
+    reference ? directorNotes(reference, copy) : "",
+    extras.reference_images?.length ? `The user added reference images: ${extras.reference_images.map((x, i) => `image ${i + 1}: ${roles[x.role] ?? roles.style}`).join("; ")}. Use them in the visuals where they fit (a product or logo appears clearly at least once).` : "",
   ].filter(Boolean).join("\n\n");
   return {
     model: PLAN_MODEL,

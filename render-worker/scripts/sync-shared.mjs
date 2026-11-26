@@ -19,6 +19,8 @@ const files = [
   "supabase/functions/_shared/fonts/LilitaOne-Regular.ttf",
   // The Content Machine slide templates (Dockerfile.cm).
   "supabase/functions/_shared/contentMachine/slides/templates.js",
+  // The reference scan (Dockerfile.scan): what a breakdown is.
+  "supabase/functions/_shared/reference/breakdown.js",
 ];
 for (const f of files) {
   mkdirSync(path.dirname(path.join(out, f)), { recursive: true });

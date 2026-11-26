@@ -71,4 +71,11 @@ export function directorUser(admin: any) {
   };
 }
 
-export const makeDirectorFor = (admin: any) => makeDirector({ store: directorStore(admin), llm: plannerLlm, user: directorUser(admin) });
+// a scanned reference video: only the user's own finished scan (reference_scans, owner 2026-11-26)
+const directorReferences = (admin: any) => ({
+  async get(userId: string, id: string) {
+    const { data } = await admin.from("reference_scans").select("breakdown").eq("id", id).eq("user_id", userId).eq("status", "done").maybeSingle();
+    return data?.breakdown ?? null;
+  },
+});
+export const makeDirectorFor = (admin: any) => makeDirector({ store: directorStore(admin), llm: plannerLlm, user: directorUser(admin), references: directorReferences(admin) });
