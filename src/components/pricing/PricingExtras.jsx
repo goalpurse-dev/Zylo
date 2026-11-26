@@ -6,7 +6,7 @@ import { formatMoney } from "../../lib/planPrices";
 import KeyButton from "../ui/zyvo/KeyButton";
 import { FOCUS, cx } from "../ui/zyvo/styles";
 import { DISPLAY_FONT } from "./PlanCards";
-import { LoadError, Num, usePricingData } from "./PricingData";
+import { LoadError, Num, usePricingData } from "./PricingData";
 import { BILLING_FAQ, FREE_PLAN } from "../../../supabase/functions/_shared/billingPolicy.js";
 
 function Heading({ eyebrow, children, sub }) {

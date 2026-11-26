@@ -8,7 +8,7 @@ import usePaymentAction from "../../hooks/usePaymentAction";
 import { useFeatureFlag } from "../../lib/featureFlags";
 import { useLongFormTiers } from "../../lib/longFormTiers";
 import { usePlanPrices } from "../../lib/planPrices";
-import { fruitHeadline, fruitToolKey } from "../../lib/pricingOutputs";
+import { fruitHeadline, fruitToolKey } from "../../lib/pricingOutputs";
 import { PLAN_LINES } from "../../../supabase/functions/_shared/billingPolicy.js";
 
 /**
