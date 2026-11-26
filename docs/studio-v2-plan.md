@@ -194,3 +194,30 @@ Extra events: `studio_opened`, `style_previewed`, `plan_change_from_result`.
   - A big viewer with Download and "Turn into a video".
   - The old `components/creations/library.jsx` is kept but no longer used. It can be deleted once the new page has been checked on the preview.
   - **Template videos** saved in their own tables (In This Town runs, Cutaway, Fruit/Blocky stories) are only in the Library when their maker wrote a `jobs` row (the old page had the same limit).
+
+## Maestro + Quick Generate (2026-11-26, late)
+
+- **Maestro** (`/maestro`, `/maestro/:chatId`) is first in the side menu, under Home, with its recent chats listed below it. On phones it has its own tab.
+  - A Claude-like chat. It answers questions. For a template it asks that template's questions (length, version, shape), then:
+    1. `make_plan`: the plan card appears in the chat.
+    2. `change_plan`: for requests like "make the hook better".
+    3. `offer_generate`: a card with the price.
+  - The user presses **Generate now**, and the page starts the template:
+    - **In This Town**: `adaptStory`, then `start`, both with `flat: true` (313 credits flat).
+    - **Cutaway**: the exact quote, then `start`.
+    - Every other template opens its own page with the plan.
+  - A started video is followed in the chat until the finished video appears there.
+  - Quick image / clip cards reuse `useQuickGenerate`.
+  - Typing "roblox", "explain", "/" and similar words suggests templates above the box. Picking one adds a blue `/template` tag, sent as `templateId`.
+- **Brain by plan:** Free uses Claude Haiku 5.5; paid plans and the owner use Claude Sonnet 5.5, with the server-side refusal fallback (`fallbacks: "default"`).
+  - Daily messages: 10 / 100 / 300 / 600 for Free / Starter / Pro / Generative. Only answers that worked count.
+  - Each turn's exact API messages are stored in `maestro_messages.raw` and replayed unchanged.
+  - Chats are capped at 80 turns.
+- **Plans** (from Maestro and the Create pages) are written by Claude Sonnet 5.5 with structured outputs, with gpt-5-mini as the backup (`_shared/director/deno.ts`).
+- **Cost per Maestro message** (our cost): Haiku about $0.001; Sonnet about $0.01–0.03; a plan about $0.02.
+- **Quick Generate** (`/generate`; `/ai-studio` forwards there) makes one image, or a 5 / 8 / 10 s clip with no voice. Results show in a grid. It is not a chat.
+- **Prices:** In This Town's styles-list price is now its real flat price (`BLENDER_FLAT`, 313). The old 124–219 points were wrong.
+- **To go live:**
+  - Run `20261226100000_maestro.sql` (and the earlier `20261225100000_director_studio.sql`).
+  - Deploy `maestro-api` (new) and `director-api`.
+  - Both need `ANTHROPIC_API_KEY`, already set for other functions.
