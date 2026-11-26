@@ -1,6 +1,6 @@
 import { useEffect, useState, isValidElement } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ChevronRight, Home, Folder, Gift, HandCoins, Menu, Plug, Sparkles, TrendingUp, Wand2, X } from "lucide-react";
+import { ChevronRight, Home, Folder, Gift, HandCoins, Menu, MessageCircle, Plug, Sparkles, TrendingUp, Wand2, X } from "lucide-react";
 import { useStudioOpen } from "../studio-kit/useStudioOpen";
 import { MCP_PATH } from "../../data/studioKit";
 import EarnBadge from "../affiliate/EarnBadge.jsx";
@@ -9,7 +9,7 @@ import { REWARDS_PATH } from "../../lib/rewards";
 import { createPortal } from "react-dom";
 import MobileCreateMenu, { WORKSPACE_TOOLS } from "./CreateMenu";
 import { BLOCKY_STORIES_PATH } from "../../data/blockyStories";
-import { AI_STUDIO_PATH, CREATE_PATH } from "../../data/styles";
+import { AI_STUDIO_PATH, CREATE_PATH, MAESTRO_PATH } from "../../data/styles";
 
 /* ─── Workspace pop-up menu (image + video) ──────────────────────────────── */
 function CenteredActionMenu({ open, onClose, title, items, columns = 3 }) {
@@ -125,6 +125,7 @@ function CenteredActionMenu({ open, onClose, title, items, columns = 3 }) {
 /* ─── More: a bottom sheet with large rows ───────────────────────────────── */
 // Creations is its own tab now (Library); More keeps the earn pages and Claude
 const MORE_ITEMS = [
+  { id: "quick", label: "Quick Generate", sub: "One image or a short clip from one line", path: AI_STUDIO_PATH, icon: Wand2 },
   { id: "rewards", label: "Rewards", sub: "Free credits for videos and invites", path: REWARDS_PATH, icon: Gift, earn: "Free credits" },
   { id: "affiliate", label: "Affiliate", sub: "Share your code, get paid", path: AFFILIATE_PATH, icon: HandCoins, earn: true },
   { id: "earnings", label: "Earnings", sub: "What your videos earned", path: "/workspace/earnings", icon: TrendingUp },
@@ -254,8 +255,8 @@ export default function MobileBottomNav({ hidden }) {
   const [moreOpen, setMoreOpen] = useState(false);
   const anyMenuOpen = createOpen || workspaceOpen || moreOpen;
   const moreItems = useMoreItems();
-  const moreRouteActive = moreItems.some((item) => location.pathname.startsWith(item.path));
-  const workspaceRouteActive =
+  // More lights up on its pages, and on the classic image / video makers (Quick Generate's "More settings")
+  const moreRouteActive = moreItems.some((item) => location.pathname.startsWith(item.path)) ||
     location.pathname.startsWith("/workspace/image-generator") ||
     location.pathname.startsWith("/workspace/video-generator");
 
@@ -311,20 +312,20 @@ export default function MobileBottomNav({ hidden }) {
             onClick={() => { setMoreOpen(false); setCreateOpen(false); setWorkspaceOpen(false); navigate("/"); }}
           />
 
-          {/* Short Form — same orb everywhere, raised only on Home */}
+          {/* Maestro: the chat that plans and makes anything (owner 2026-11-26) */}
+          <NavItem
+            name="Maestro"
+            icon={MessageCircle}
+            active={!anyMenuOpen && location.pathname.startsWith(MAESTRO_PATH)}
+            onClick={() => { setMoreOpen(false); setCreateOpen(false); setWorkspaceOpen(false); navigate(MAESTRO_PATH); }}
+          />
+
+          {/* Create: the studios and templates */}
           <NavItem
             name="Create"
             icon={Sparkles}
             active={createOpen || (!anyMenuOpen && createActive)}
             onClick={() => { setMoreOpen(false); setWorkspaceOpen(false); setCreateOpen(false); navigate(CREATE_PATH); }}
-          />
-
-          {/* AI Studio: images + videos from one prompt (was Tools) */}
-          <NavItem
-            name="Generate"
-            icon={Wand2}
-            active={!anyMenuOpen && (location.pathname.startsWith(AI_STUDIO_PATH) || workspaceRouteActive)}
-            onClick={() => { setMoreOpen(false); setCreateOpen(false); setWorkspaceOpen(false); navigate(AI_STUDIO_PATH); }}
           />
 
           {/* Library: everything you made (Long Form moved under Create) */}

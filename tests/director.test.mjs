@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { BLENDER_FLAT } from "../supabase/functions/_shared/blockyWorlds/blenderPricing.js";
 import { CATEGORIES, STUDIOS, STYLES, creditsFor, publicStyle, registryProblems, snapLength, styleById, stylesInStudio, visibleStyles } from "../supabase/functions/_shared/director/styles.js";
 import { applyRevision, cleanStoryboard, estimateCredits, fitToLength, narrationOf, planRequest, reviseRequest, scriptWithNotes, totalSeconds } from "../supabase/functions/_shared/director/storyboard.js";
 
@@ -34,12 +35,15 @@ test("registry: gated styles hide unless their switch is on", () => {
 
 test("credit estimate: interpolated between points, flat with one point, grows past the last", () => {
   const town = styleById("in-this-town");
-  assert.equal(creditsFor(town, 30), 124);
-  assert.equal(creditsFor(town, 60), 219);
-  assert.equal(creditsFor(town, 45), Math.ceil(124 + 95 / 2));
+  // In This Town: its one flat price (what its page really charges), at every length
+  assert.equal(creditsFor(town, 30), BLENDER_FLAT.credits);
+  assert.equal(creditsFor(town, 60), BLENDER_FLAT.credits);
+  const cut = styleById("cutaway-explainer");
+  assert.equal(creditsFor(cut, 30), 136);
+  assert.equal(creditsFor(cut, 45), Math.ceil(136 + 59 / 2), "interpolated");
   assert.equal(creditsFor(styleById("cartoon-drive-by"), 60), 167);
   assert.ok(creditsFor(styleById("long-form"), 600) === 250);
-  assert.equal(estimateCredits("in-this-town", 30), 124);
+  assert.equal(estimateCredits("in-this-town", 30), BLENDER_FLAT.credits);
   assert.equal(snapLength(town, 50), 45);
 });
 
@@ -130,7 +134,7 @@ test("director: plan saves a draft fitted to the length, with the live estimate"
   const r = await f.director.handle(U, { action: "plan", styleId: "in-this-town", studioId: "3d", idea: "everybody sings", lengthSec: 30, format: "16:9" });
   assert.equal(r.draft.seconds, 30);
   assert.equal(r.draft.format, "9:16", "a format the style can't make falls back");
-  assert.equal(r.draft.credits, 124);
+  assert.equal(r.draft.credits, BLENDER_FLAT.credits);
   assert.equal(f.store.t.drafts[0].user_id, U);
   await assert.rejects(f.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "x y z", lengthSec: 15 }), /can be 30, 45, 60 seconds/);
   await assert.rejects(f.director.handle(U, { action: "plan", styleId: "nope", idea: "abc", lengthSec: 30 }), /Pick a template/);

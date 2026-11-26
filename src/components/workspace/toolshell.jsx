@@ -14,7 +14,8 @@ import { CUTAWAY_PATH } from "../../data/cutawayExplainer";
 import "../../styles/workspace-shell.css";
 import { NewBadge } from "../launch/LaunchUI.jsx";
 import { SHOW_EARN_IN_NAV } from "../../data/homeContent";
-import { AI_STUDIO_PATH, CREATE_PATH, STUDIOS, studioPath } from "../../data/styles";
+import { AI_STUDIO_PATH, CREATE_PATH, MAESTRO_PATH, STUDIOS, maestroChatPath, studioPath } from "../../data/styles";
+import { useMaestroChats } from "../maestro/useMaestroChats";
 import { RecentRows } from "../create/RecentList";
 
 const NAV_IDLE = "text-white/[0.88] hover:text-white hover:bg-white/[0.045] border border-transparent";
@@ -39,28 +40,17 @@ function getInitialPinnedTools() {
 // the menu is narrow: long badge words get their short form here (the full words stay in the code and other menus)
 const SHORT_EARN = { "Free credits": "Free" };
 
-// each item's colour tile (a little colour per row, like the app icons people know)
-const TONES = {
-  home: "from-slate-400 to-slate-600",
-  create: "from-lime-300 to-emerald-500",
-  ai: "from-violet-400 to-fuchsia-500",
-  claude: "from-orange-300 to-[#D97757]",
-  library: "from-sky-400 to-blue-600",
-  rewards: "from-pink-400 to-rose-500",
-  affiliate: "from-amber-300 to-orange-500",
-  earnings: "from-teal-300 to-cyan-600",
-};
-
-function NavItem({ icon, iconSrc, label, active, onClick, badge, earn, tone = "home" }) {
+function NavItem({ icon, iconSrc, label, active, onClick, badge, earn }) {
   return (
     <button
       onClick={onClick}
-      className={`relative flex w-full min-w-0 items-center gap-2.5 rounded-[12px] px-2 py-1.5 text-left transition-all duration-200 active:scale-[0.985] ${active ? "zyvo-nav-active text-white" : NAV_IDLE}`}
+      className={`relative flex w-full min-w-0 items-center gap-2 rounded-[10px] px-3 py-1.5 text-left transition-all duration-200 active:scale-[0.985] ${active ? "zyvo-nav-active text-white" : NAV_IDLE}`}
     >
-      <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-[9px] bg-gradient-to-br ${TONES[tone] ?? TONES.home} text-white shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_4px_12px_rgba(0,0,0,.35)]`}>
+      {/* plain icons, no colour tiles (owner 2026-11-26) */}
+      <span className="zyvo-nav-icon grid h-5 w-5 shrink-0 place-items-center transition">
         {iconSrc
-          ? <img src={iconSrc} alt="" className="h-4 w-4 object-contain" />
-          : createElement(icon, { className: "h-[15px] w-[15px] drop-shadow-[0_1px_1px_rgba(0,0,0,.35)]", strokeWidth: 2.4 })}
+          ? <img src={iconSrc} alt="" className="h-5 w-5 object-contain" />
+          : createElement(icon, { className: "h-[16px] w-[16px]", strokeWidth: 2 })}
       </span>
       <span className="min-w-0 truncate text-[13.5px] font-semibold">{label}</span>
       {badge && <NewBadge className="ml-auto" />}
@@ -163,6 +153,7 @@ export default function ToolShell({ onClose }) {
   const pinLimitReached = pinnedIds.length >= 4;
 
   // the new nav (2026-11-26): Create (the studios) + AI Studio (image & video) + your Library (Creations + Recent) + Earn
+  const maestroChats = useMaestroChats(4);
   const aiStudioActive = !anyPanelOpen && (isActive(AI_STUDIO_PATH) || isActive("/workspace/image-generator") || isActive("/workspace/video-generator"));
 
   return (
@@ -178,27 +169,41 @@ export default function ToolShell({ onClose }) {
             <span className="text-[18px] font-black tracking-[-0.035em] text-white">Zyvo</span>
           </div>
 
-          {/* the one big action */}
-          <button
-            type="button"
-            onClick={() => go(CREATE_PATH)}
-            className="relative mb-4 inline-flex w-full items-center justify-center gap-2 rounded-[12px] bg-lime-300 px-3 py-2.5 text-[13.5px] font-black text-[#11150D] shadow-[0_0_28px_rgba(190,242,100,.22)] transition hover:bg-lime-200 active:scale-[0.985]"
-            data-testid="nav-new-video"
-          >
-            <Plus className="h-4 w-4" strokeWidth={3} />New video
-          </button>
-
-          <nav className="relative -mr-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden pr-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,.12)_transparent]">
+          {/* Home at the very top, then MAESTRO (owner 2026-11-26): the chat that plans and makes anything + its chats */}
+          <div className="mb-2">
             <NavItem
-              icon={Home} tone="home"
+              icon={Home}
               label="Home"
               active={!anyPanelOpen && location.pathname === "/"}
               onClick={() => go("/")}
             />
+          </div>
+          <button
+            type="button"
+            onClick={() => go(MAESTRO_PATH)}
+            className={`group relative mb-1 flex w-full items-center gap-2.5 overflow-hidden rounded-[14px] px-2.5 py-2.5 text-left transition active:scale-[0.985] ${!anyPanelOpen && isActive(MAESTRO_PATH) ? "bg-lime-300 text-[#11150D]" : "bg-gradient-to-r from-lime-300 to-emerald-300 text-[#11150D] hover:brightness-105"} shadow-[0_0_28px_rgba(190,242,100,.25)]`}
+            data-testid="nav-maestro"
+          >
+            <Sparkles className="h-5 w-5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-black leading-tight">Maestro</span>
+              <span className="block truncate text-[11px] font-semibold text-[#11150D]/70">Ask, plan, make anything</span>
+            </span>
+            <Plus className="h-4 w-4 shrink-0" strokeWidth={3} aria-label="New chat" />
+          </button>
+          <div className="mb-3 flex flex-col" data-testid="nav-maestro-chats">
+            {maestroChats.map((c) => (
+              <button key={c.id} type="button" onClick={() => go(maestroChatPath(c.id))}
+                className={`truncate rounded-lg px-2.5 py-1 text-left text-[12.5px] transition ${isActive(maestroChatPath(c.id)) ? "text-lime-300" : "text-white/60 hover:text-white"}`}>
+                {c.title}
+              </button>
+            ))}
+          </div>
 
+          <nav className="relative -mr-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overflow-x-hidden pr-1 [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,.12)_transparent]">
             <NavSection label="Make" />
             <NavItem
-              icon={Sparkles} tone="create"
+              icon={Sparkles}
               label="Create"
               active={createActive || (!anyPanelOpen && isActive("/long-form"))}
               onClick={() => go(CREATE_PATH)}
@@ -217,14 +222,14 @@ export default function ToolShell({ onClose }) {
               ))}
             </div>
             <NavItem
-              icon={Wand2} tone="ai"
+              icon={Wand2}
               label="Quick Generate"
               active={aiStudioActive}
               onClick={() => go(AI_STUDIO_PATH)}
             />
             {mcpOpen && (
               <NavItem
-                icon={Plug} tone="claude"
+                icon={Plug}
                 label="Use with Claude"
                 active={!anyPanelOpen && isActive(MCP_PATH)}
                 onClick={() => go(MCP_PATH)}
@@ -233,7 +238,7 @@ export default function ToolShell({ onClose }) {
 
             <NavSection label="Library" />
             <NavItem
-              icon={Folder} tone="library"
+              icon={Folder}
               label="Creations"
               active={!anyPanelOpen && isActive("/workspace/creations")}
               onClick={() => go("/workspace/creations")}
@@ -245,28 +250,28 @@ export default function ToolShell({ onClose }) {
 
             <NavSection label="Earn" />
             <NavItem
-              icon={Gift} tone="rewards"
+              icon={Gift}
               label="Rewards"
               earn="Free credits"
               active={!anyPanelOpen && isActive(REWARDS_PATH)}
               onClick={() => go(REWARDS_PATH)}
             />
             <NavItem
-              icon={HandCoins} tone="affiliate"
+              icon={HandCoins}
               label="Affiliate"
               earn
               active={!anyPanelOpen && isActive(AFFILIATE_PATH)}
               onClick={() => go(AFFILIATE_PATH)}
             />
             <NavItem
-              icon={TrendingUp} tone="earnings"
+              icon={TrendingUp}
               label="Earnings"
               active={!anyPanelOpen && isActive("/workspace/earnings")}
               onClick={() => go("/workspace/earnings")}
             />
             {SHOW_EARN_IN_NAV && (
               <NavItem
-                icon={DollarSign} tone="earnings"
+                icon={DollarSign}
                 label="Earn"
                 active={!anyPanelOpen && (location.pathname === "/workspace/earn" || isActive("/workspace/earn/"))}
                 onClick={() => go("/workspace/earn")}

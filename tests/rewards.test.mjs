@@ -58,12 +58,12 @@ test("the badge is a transparent PNG", () => {
   assert.ok(statSync(new URL("../public/rewards/made-with-zyvo.png", import.meta.url)).size < 200_000);
 });
 
-test("navigation: sidebar Rewards + 'Free credits'; More sheet Rewards · Affiliate · Earnings; top bar 'Free credits'", () => {
+test("navigation: sidebar Rewards + 'Free credits'; More sheet Quick Generate · Rewards · Affiliate · Earnings; top bar 'Free credits'", () => {
   const shell = read("src/components/workspace/toolshell.jsx");
   assert.match(shell, /label="Rewards"\s+earn="Free credits"/);
   assert.ok(shell.indexOf('label="Rewards"') < shell.indexOf('label="Affiliate"'), "Rewards right before Affiliate");
   const nav = read("src/components/workspace/MobileBottomNav.jsx");
-  assert.deepEqual([...nav.matchAll(/\{ id: "(creations|rewards|affiliate|earnings)"/g)].map((m) => m[1]), ["rewards", "affiliate", "earnings"]);
+  assert.deepEqual([...nav.matchAll(/\{ id: "(creations|quick|rewards|affiliate|earnings)"/g)].map((m) => m[1]), ["quick", "rewards", "affiliate", "earnings"]);
   assert.match(read("src/components/workspace/toprow.jsx"), /data-testid="topbar-earn-credits"/);
   const vercel = JSON.parse(read("vercel.json"));
   assert.ok(vercel.rewrites.some((r) => r.source === "/rewards" && r.destination === "/app-shell"));

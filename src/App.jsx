@@ -90,6 +90,7 @@ const CreateHub = lazy(() => import("./pages/create/CreateHub"));
 const StudioPage = lazy(() => import("./pages/create/StudioPage"));
 const DirectorPage = lazy(() => import("./pages/create/DirectorPage"));
 const QuickGenerate = lazy(() => import("./pages/create/QuickGenerate"));
+const MaestroPage = lazy(() => import("./pages/maestro/MaestroPage"));
 const McpTemplates = lazy(() => import("./pages/studio/McpTemplates"));
 const McpTemplateGuide = lazy(() => import("./pages/studio/McpTemplateGuide"));
 const ConnectAuthorize = lazy(() => import("./pages/studio/ConnectAuthorize"));
@@ -848,6 +849,8 @@ return (
       The old addresses redirect to the tabs, keeping ?connected=1 / ?tab=code and a project's #<id>. */}
   {/* Studio v2: the Create hub (/create), one page per studio (/create/:studioId) and the Director */}
   <Route path="/create" element={<CreateHub />} />
+  <Route path="/maestro" element={<MaestroPage />} />
+  <Route path="/maestro/:chatId" element={<MaestroPage />} />
   <Route path="/generate" element={<QuickGenerate />} />
   <Route path="/ai-studio" element={<Navigate replace to="/generate" />} />
   <Route path="/create/director/:draftId" element={<DirectorPage />} />

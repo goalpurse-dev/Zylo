@@ -37,6 +37,9 @@
 //   views         optional: REAL public views of our best video in this style (a number), shown as "2.5M views" on the
 //                 card. Leave it out until there is a real number: never an estimate. examples[].views works the same.
 
+// the only import: In This Town's one flat price, so every page shows what the template really charges
+import { BLENDER_FLAT } from "../blockyWorlds/blenderPricing.js";
+
 export const STUDIOS = Object.freeze([
   {
     id: "short-form", name: "Short Form Studio", line: "Vertical shorts for TikTok, Reels and Shorts.",
@@ -82,7 +85,7 @@ export const STYLES = Object.freeze([
     examplePrompt: "In this town, everybody laughs when it rains. Except me.",
     sceneRules: ["Open on the town's rule in the first line.", "One kid tells it in first person.", "Show every thing the line names on screen.", "End with a twist about the rule."],
     voice: NARRATOR, engine: { path: "/workspace/in-this-town", handoff: "town-stash", direct: "town" }, inputKind: "script",
-    formats: ["9:16"], lengths: [30, 45, 60], price: [[30, 124], [60, 219]], included: ALL_VOICE,
+    formats: ["9:16"], lengths: [30, 45, 60], price: [[30, BLENDER_FLAT.credits]], included: ALL_VOICE, // one flat price per video (what the In This Town page charges)
     tier: "free", worksInClaude: true,
     claude: { kit: "zyvo-roblox-story", honest: "With your Claude it's built in your own Roblox Studio: you play it and record it, so it takes longer but costs far less.", sample: "/media/studio-kit/bedtime-free.mp4" },
     variants: [
