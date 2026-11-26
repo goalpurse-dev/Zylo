@@ -11,7 +11,7 @@ import { useReducedMotion } from "./motion";
 export default function VideoWall({ styles }) {
   const reduced = useReducedMotion();
   const clips = useMemo(() => {
-    const all = styles.flatMap((s) => [...videosOf(s), ...(s.variants ?? []).filter((v) => v.preview).map((v) => ({ src: v.preview, poster: v.poster }))]);
+    const all = styles.filter((s) => s.wall !== false).flatMap((s) => [...videosOf(s), ...(s.variants ?? []).filter((v) => v.preview).map((v) => ({ src: v.preview, poster: v.poster }))]);
     const seen = new Set();
     return all.filter((v) => (seen.has(v.src) ? false : (seen.add(v.src), true))).slice(0, 11);
   }, [styles]);

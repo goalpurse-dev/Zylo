@@ -32,6 +32,7 @@
 //   sort          lower first; badge: "NEW" | "POPULAR" | null
 //   variants      optional: versions of the style shown in its popup ("Pick a version"): [{ id, name, poster, preview?,
 //                 direction (one extra sentence for the Director), ideas? (3) }]. The user's pick rides on the plan.
+//   wall          optional: false keeps the style's clips off the decorative clip walls (e.g. real-looking faces)
 //   views         optional: REAL public views of our best video in this style (a number), shown as "2.5M views" on the
 //                 card. Leave it out until there is a real number: never an estimate. examples[].views works the same.
 
@@ -169,7 +170,8 @@ export const STYLES = Object.freeze([
     sceneRules: ["One material per scene.", "Very close camera."],
     voice: "No voice (sounds only)", engine: { path: "/workspace/face-asmr", handoff: "prompt-stash" }, inputKind: "scenes",
     formats: ["9:16"], lengths: [15, 30], price: [[15, 57], [30, 114]], included: { voice: false, captions: false, music: false },
-    tier: "paid", worksInClaude: false, sort: 7, badge: null,
+    // its preview shows real-looking faces: kept off the decorative clip walls (wall: false)
+    tier: "paid", worksInClaude: false, sort: 7, badge: null, wall: false,
   },
   {
     id: "clay-rescue", name: "Clay Rescue", category: "satisfying", studios: ["short-form"],

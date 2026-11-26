@@ -27,7 +27,7 @@ export function SideWalls({ styles, offset = 0 }) {
   const reduced = useReducedMotion();
   const clips = useMemo(() => {
     // one clip from each template first, then second clips, so the sides show many different templates
-    const per = styles.map((st) => [...videosOf(st), ...(st.variants ?? []).filter((v) => v.preview).map((v) => ({ src: v.preview, poster: v.poster }))]);
+    const per = styles.filter((st) => st.wall !== false).map((st) => [...videosOf(st), ...(st.variants ?? []).filter((v) => v.preview).map((v) => ({ src: v.preview, poster: v.poster }))]);
     const all = [];
     for (let round = 0; round < 4; round++) for (const list of per) if (list[round]) all.push(list[round]);
     const seen = new Set();

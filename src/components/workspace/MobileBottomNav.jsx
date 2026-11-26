@@ -321,7 +321,7 @@ export default function MobileBottomNav({ hidden }) {
 
           {/* AI Studio: images + videos from one prompt (was Tools) */}
           <NavItem
-            name="AI Studio"
+            name="Generate"
             icon={Wand2}
             active={!anyMenuOpen && (location.pathname.startsWith(AI_STUDIO_PATH) || workspaceRouteActive)}
             onClick={() => { setMoreOpen(false); setCreateOpen(false); setWorkspaceOpen(false); navigate(AI_STUDIO_PATH); }}

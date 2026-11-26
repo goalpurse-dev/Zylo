@@ -218,7 +218,7 @@ export default function ToolShell({ onClose }) {
             </div>
             <NavItem
               icon={Wand2} tone="ai"
-              label="AI Studio"
+              label="Quick Generate"
               active={aiStudioActive}
               onClick={() => go(AI_STUDIO_PATH)}
             />

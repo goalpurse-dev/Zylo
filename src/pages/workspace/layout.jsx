@@ -188,7 +188,8 @@ useEffect(() => {
   const studioTitle = location.pathname === "/create" ? "Create"
     : location.pathname.startsWith("/create/director/") ? "Your plan"
     : location.pathname.startsWith("/create/") ? "Create"
-    : location.pathname.startsWith("/ai-studio") ? "AI Studio" : null;
+    : location.pathname.startsWith("/generate") ? "Quick Generate"
+    : location.pathname.startsWith("/maestro") ? "Maestro" : null;
   const title = titleMap[location.pathname] || studioTitle || (location.pathname.startsWith("/long-form/") ? "Long Form" : "Zyvo");
 
   useEffect(() => {

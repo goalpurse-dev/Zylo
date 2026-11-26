@@ -76,12 +76,12 @@ test("IPs are hashed, never kept raw", async () => {
   assert.notEqual(h, await hashIp("203.0.113.9", "other"));
 });
 
-test("navigation: sidebar Affiliate + Earn badge; mobile Home · Create · AI Studio · Library · More", () => {
+test("navigation: sidebar Affiliate + Earn badge; mobile Home · Create · Generate · Library · More", () => {
   const shell = read("src/components/workspace/toolshell.jsx");
   assert.match(shell, /label="Affiliate"\s+earn/);
   const nav = read("src/components/workspace/MobileBottomNav.jsx");
   const names = [...nav.matchAll(/<NavItem\s+name="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(names, ["Home", "Create", "AI Studio", "Library", "More"]);
+  assert.deepEqual(names, ["Home", "Create", "Generate", "Library", "More"]);
   assert.match(nav, /name="Library"[\s\S]*?navigate\("\/workspace\/creations"\)/, "Creations is the Library tab");
   assert.match(nav, /label: "Affiliate".*earn: true/);
   assert.match(nav, /active=\{moreOpen \|\| \(!anyMenuOpen && moreRouteActive\)\}/, "More is active on its pages");

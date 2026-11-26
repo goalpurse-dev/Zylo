@@ -6,5 +6,9 @@ export { FORMATS, LIMITS as DIRECTOR_LIMITS, QUICK_ASKS, estimateCredits, newSce
 export const CREATE_PATH = "/create";
 export const studioPath = (id) => `${CREATE_PATH}/${id}`;
 export const directorPath = (draftId) => `${CREATE_PATH}/director/${draftId}`;
-/** AI Studio: images + videos from one prompt bar (opens the existing image / video makers) */
-export const AI_STUDIO_PATH = "/ai-studio";
+/** QUICK GENERATE: one image or one short clip from one line (not for stories). /ai-studio, its old name, forwards here */
+export const QUICK_GENERATE_PATH = "/generate";
+export const AI_STUDIO_PATH = QUICK_GENERATE_PATH;
+/** MAESTRO: the chat that answers, plans and makes any template */
+export const MAESTRO_PATH = "/maestro";
+export const maestroChatPath = (id) => `${MAESTRO_PATH}/${id}`;
