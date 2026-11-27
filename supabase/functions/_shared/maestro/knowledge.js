@@ -13,6 +13,7 @@ import { PLAN_CREDITS, TOPUP_CREDITS } from "../stripePlanPrices.js";
 import { BILLING_FAQ, FAILED_RUNS, FREE_PLAN, PLAN_FIT, PLAN_LINES, WHERE_TO_CANCEL } from "../billingPolicy.js";
 import { QUICK_IMAGE_CREDITS, TOWN_VIDEO_CREDITS, planEquivalents } from "../planEquivalents.js";
 import { REWARDS } from "../rewards/config.js";
+import { LIVE } from "../liveFeatures.js";
 import { AFFILIATE } from "../affiliate/config.js";
 import { SIGNUP_BONUS } from "../signupBonus.js";
 import { OFFER, offerLive } from "../offer.js";
@@ -63,7 +64,7 @@ export function liveOffers(at = Date.now(), prices = null) {
 }
 
 /** the knowledge block of Maestro's prompt */
-export function zyvoKnowledge({ prices = null, at = Date.now(), maestroLimits = null, styles = STYLES } = {}) {
+export function zyvoKnowledge({ prices = null, at = Date.now(), maestroLimits = null, styles = STYLES, live = LIVE } = {}) {
   const plans = planFacts(prices);
   const cur = prices?.currency ?? "eur";
   const priced = Boolean(prices?.plans);
@@ -99,8 +100,9 @@ export function zyvoKnowledge({ prices = null, at = Date.now(), maestroLimits = 
   L.push(`OFFERS RIGHT NOW: ${offers.length ? offers.join(" ") : "No discount or coupon is running."} New accounts: +${SIGNUP_BONUS.credits} bonus credits on their first plan if they buy within ${SIGNUP_BONUS.days} days of signing up. Never mention any other discount.`);
   L.push("");
   const t = REWARDS.videoTiers;
-  L.push(`REWARDS (free credits; earning needs a paid plan, free accounts can look): post a video made with Zyvo; when it reaches ${t.map((x) => `${fmt(x.views)} views → ${fmt(x.credits)} credits`).join(", ")} (a re-check pays only the difference; up to ${REWARDS.submissionsPerWeek} video links a week). Invite a friend: when their FIRST purchase goes through you get ${REWARDS.invite.inviterCredits} credits and they get ${REWARDS.invite.friendCredits} (up to ${REWARDS.invite.maxPerMonth} invite rewards a month). On the Rewards page.`);
-  L.push(`AFFILIATE (for creators who share Zyvo): ${Math.round(AFFILIATE.cashRate * 100)}% in cash or ${Math.round(AFFILIATE.creditRate * 100)}% in credits of a referred person's FIRST payment, available after ${AFFILIATE.holdDays} days; cash is paid by PayPal or Wise from ${money(AFFILIATE.minCashPayoutEur, "eur")}. People who sign up with your code get ${AFFILIATE.signupBonusCredits} credits. On the Affiliate page.`);
+  // only what is live (_shared/liveFeatures.js): a program that isn't live yet is never explained or offered
+  if (live.rewards) L.push(`REWARDS (free credits; earning needs a paid plan, free accounts can look): post a video made with Zyvo; when it reaches ${t.map((x) => `${fmt(x.views)} views → ${fmt(x.credits)} credits`).join(", ")} (a re-check pays only the difference; up to ${REWARDS.submissionsPerWeek} video links a week). Invite a friend: when their FIRST purchase goes through you get ${REWARDS.invite.inviterCredits} credits and they get ${REWARDS.invite.friendCredits} (up to ${REWARDS.invite.maxPerMonth} invite rewards a month). On the Rewards page.`);
+  if (live.affiliate) L.push(`AFFILIATE (for creators who share Zyvo): ${Math.round(AFFILIATE.cashRate * 100)}% in cash or ${Math.round(AFFILIATE.creditRate * 100)}% in credits of a referred person's FIRST payment, available after ${AFFILIATE.holdDays} days; cash is paid by PayPal or Wise from ${money(AFFILIATE.minCashPayoutEur, "eur")}. People who sign up with your code get ${AFFILIATE.signupBonusCredits} credits. On the Affiliate page.`);
   L.push(`USE WITH CLAUDE: connect Zyvo to your own Claude (the Use with Claude page) and make In This Town videos from there. The free Zyvo Studio Kit builds the story in your own Roblox Studio for free (you record it). Through Claude, Zyvo can write the script (${WRITE_SCRIPT_CREDITS} credits), make the voice (a few credits), finish your recording (${FINISH_CREDITS} credits), or make the whole video in Zyvo (${VIDEO_CREDITS} credits).`);
   if (maestroLimits) L.push(`MAESTRO (this chat): included in every plan. Messages a day: Free ${maestroLimits.free}, Starter ${maestroLimits.starter}, Pro ${maestroLimits.pro}, Generative ${maestroLimits.generative}.`);
   return L.join("\n");

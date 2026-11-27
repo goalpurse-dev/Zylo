@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowUp, Coins, Loader2, MessageSquare, Paperclip, Plus, Trash2, X } from "lucide-react";
 import { BreakdownCard, ScanProgress } from "../../components/reference/ReferenceInputs";
 import { useReferenceScan } from "../../components/reference/useReferenceScan";
-import { REFERENCE_MOCK, uploadReferenceImage } from "../../lib/references";
+import { REFERENCE_MOCK, REFERENCE_UI, uploadReferenceImage } from "../../lib/references";
 import { REFERENCE as REF_LIMITS, referenceLink } from "../../../supabase/functions/_shared/reference/breakdown.js";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
 import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
@@ -130,6 +130,7 @@ export default function MaestroPage() {
   const attachInput = useRef(null);
   const scanning = Boolean(rs.scan && rs.scan.status !== "done" && rs.scan.status !== "failed");
   const attach = async (files) => {
+    if (!REFERENCE_UI) return;
     if (!signedIn) { setSignIn(true); return; }
     setAttachError(null);
     for (const file of [...files]) {
@@ -142,6 +143,7 @@ export default function MaestroPage() {
   };
   // a pasted TikTok / Shorts / Instagram link starts the scan by itself
   const onPaste = (e) => {
+    if (!REFERENCE_UI) return;
     const link = referenceLink(e.clipboardData?.getData("text") ?? "");
     if (link && !rs.scan) { if (!signedIn) { setSignIn(true); return; } rs.fromLink(link.url); }
   };
@@ -202,8 +204,8 @@ export default function MaestroPage() {
         </div>
         <div
           className={`relative rounded-[22px] border bg-[#16181a]/95 p-3 shadow-[0_-10px_50px_rgba(0,0,0,.5)] backdrop-blur-md ${dragOver ? "border-lime-300" : "border-white/[0.12]"}`}
-          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)}
-          onDrop={(e) => { e.preventDefault(); setDragOver(false); attach(e.dataTransfer?.files ?? []); }}
+          onDragOver={(e) => { if (!REFERENCE_UI) return; e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => { if (!REFERENCE_UI) return; e.preventDefault(); setDragOver(false); attach(e.dataTransfer?.files ?? []); }}
           data-testid="maestro-composer"
         >
           {dragOver && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-[22px] bg-lime-300/10 text-[14px] font-bold text-lime-200">Drop a video or images</div>}
@@ -234,10 +236,10 @@ export default function MaestroPage() {
           )}
           <div className="flex items-end gap-2">
             <label htmlFor="maestro-box" className="sr-only">Message Maestro</label>
-            <input ref={attachInput} type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,image/*" multiple className="hidden" onChange={(e) => { attach(e.target.files ?? []); e.target.value = ""; }} />
+            {REFERENCE_UI && <><input ref={attachInput} type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,image/*" multiple className="hidden" onChange={(e) => { attach(e.target.files ?? []); e.target.value = ""; }} />
             <button type="button" onClick={() => (signedIn ? attachInput.current?.click() : setSignIn(true))} aria-label="Attach a reference video or images" title="Attach a reference video or images" className="mb-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/[0.08] hover:text-white" data-testid="maestro-attach">
               <Paperclip className="h-[18px] w-[18px]" />
-            </button>
+            </button></>}
             <textarea id="maestro-box" ref={box} rows={2} value={text} maxLength={4000} onPaste={onPaste}
               onChange={(e) => setText(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
               onKeyDown={(e) => {

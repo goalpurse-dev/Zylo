@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Clapperboard, Download, ExternalLink, Image as ImageIcon, Loader2, RotateCcw, Sparkles } from "lucide-react";
-import { directorPath, narrationOf, styleById } from "../../data/styles";
+import { directorPath, styleById } from "../../data/styles";
 import { getDraft } from "../../lib/director";
 import { handoffToZyvo } from "../../lib/directorHandoff";
 import { saveMediaToDevice } from "../../lib/downloadMedia";
@@ -12,6 +12,8 @@ import { cutawayServer } from "../viral-tools/cutaway-explainer/api/cutawayApi";
 import { useQuickGenerate, useQuickPrice } from "../create/useQuickGenerate";
 import { refreshRecent } from "../create/useRecent";
 import { trackCreate } from "../create/useCatalog";
+import { prepareTown, startTown } from "../../lib/townHandover";
+import { LIVE } from "../../../supabase/functions/_shared/liveFeatures.js";
 
 const fmt = (s) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 const runKey = (draftId) => `zyvo:maestro-run:${draftId}`;
@@ -61,6 +63,8 @@ export function GenerateCard({ card }) {
   const [credits, setCredits] = useState(card.credits);
   const [exact, setExact] = useState(card.exact);
   const [busy, setBusy] = useState(false);
+  // In This Town: the lines saved as written + the exact price for that length (nothing charged yet)
+  const [town, setTown] = useState(null); // { draftId, credits }
   const timer = useRef(null);
   const cutawayLen = card.seconds > 45 ? 60 : 30;
 
@@ -100,8 +104,18 @@ export function GenerateCard({ card }) {
       if (card.how === "page") { navigate(handoffToZyvo(draft, style)); return; }
       if (MAESTRO_MOCK) { save({ kind: card.how, runId: "mock", status: "making", pct: 0, startedAt: Date.now() }); return; }
       if (card.how === "town") {
-        const d = await worldsCall("adaptStory", { text: narrationOf(draft), flat: true });
-        const r = await worldsCall("start", { draftId: d.id, flat: true });
+        // the plan's lines go to In This Town word for word (no rewrite); the exact price first, charged only at start
+        let t = town;
+        if (!t) {
+          const p = await prepareTown(worldsCall, draft, card.seconds);
+          if (p.problems?.length) { save({ status: "failed", error: `${p.problems[0]} Nothing was charged.` }); return; }
+          t = { draftId: p.draftId, credits: p.credits };
+          setTown(t);
+          // a different price than the button showed: show it and wait for a second press
+          if (Number.isFinite(t.credits) && t.credits !== Number(credits)) { setCredits(t.credits); setExact(true); return; }
+        }
+        if (Number.isFinite(t.credits) && Number(balance) < t.credits) { setCredits(t.credits); return; }
+        const r = await startTown(worldsCall, t.draftId);
         save({ kind: "town", runId: r.id, status: "making", pct: 0, startedAt: Date.now() });
       } else {
         const r = await cutawayServer.start({ topic: String(draft.idea || draft.title).slice(0, 80), lengthSec: cutawayLen });
@@ -128,7 +142,7 @@ export function GenerateCard({ card }) {
           {short ? (
             <div className="mt-3 text-[13.5px] text-white/90">
               This costs <b>{credits} credits</b>, you have <b>{balance}</b>. Nothing was charged.
-              <div className="mt-2 flex gap-2"><Link to="/pricing" className="rounded-lg bg-lime-300 px-3 py-1.5 text-[13px] font-black text-[#11150D]">Get credits</Link><Link to="/rewards" className="rounded-lg border border-white/15 px-3 py-1.5 text-[13px] font-bold text-white">Free credits</Link></div>
+              <div className="mt-2 flex gap-2"><Link to="/pricing" className="rounded-lg bg-lime-300 px-3 py-1.5 text-[13px] font-black text-[#11150D]">Get credits</Link>{LIVE.rewards && <Link to="/rewards" className="rounded-lg border border-white/15 px-3 py-1.5 text-[13px] font-bold text-white">Free credits</Link>}</div>
             </div>
           ) : (
             <button type="button" onClick={go} disabled={busy} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-3 text-[15px] font-black text-[#11150D] shadow-[0_0_26px_rgba(190,242,100,.3)] hover:bg-lime-200 disabled:opacity-70" data-testid="generate-now">

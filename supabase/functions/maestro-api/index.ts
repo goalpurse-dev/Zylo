@@ -5,6 +5,9 @@
 //   Plans and changes go through the Director (_shared/director/deno.ts: Claude Sonnet 5.5 writes them).
 // Maestro never spends credits: making something is a card the user presses (the page starts the template itself).
 // Function secrets: ANTHROPIC_API_KEY (already set for the other functions), BLOCKY_WORLDS_OWNER_EMAILS (the owner list).
+// OWNER-ONLY (owner 2026-11-27): STUDIO_V2_ACCESS (_shared/studioV2/access.js). { action: "access" } answers every
+// signed-in user ({ studioV2: true|false }: the site shows the new UI only on true); everything else is a 404 for anyone
+// the switch does not let in. STUDIO_V2_ACCESS=off closes it for the owner too (the rollback).
 // Deploy with verify_jwt on.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
@@ -16,6 +19,7 @@ import { MAESTRO, MaestroError, makeMaestro } from "../_shared/maestro/brain.js"
 import { makeDirectorFor } from "../_shared/director/deno.ts";
 import { canWrite } from "../_shared/blockyWorlds/access.js";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
+import { STUDIO_V2_CLOSED, studioV2Allowed } from "../_shared/studioV2/access.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
@@ -92,6 +96,10 @@ Deno.serve(async (req) => {
   if (text.length > 20_000) return err(req, "That's too much text.", 413, { code: "BAD_INPUT" });
   let body: any = {};
   try { body = JSON.parse(text || "{}"); } catch { return err(req, "Bad request.", 400, { code: "BAD_INPUT" }); }
+  // the owner-only switch, before anything is read, written or sent to a model
+  const allowed = studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS });
+  if (body?.action === "access") return ok(req, { studioV2: allowed });
+  if (!allowed) return new Response(JSON.stringify(STUDIO_V2_CLOSED), { status: 404, headers: { ...cors(req), "content-type": "application/json" } });
   try {
     return ok(req, await maestro.handle(u.id, body));
   } catch (e) {

@@ -4,8 +4,11 @@
 import { supabase } from "./supabaseClient";
 import { uploadUserFile } from "./storage";
 import { REFERENCE, guessImageRole, referenceLink } from "../../supabase/functions/_shared/reference/breakdown.js";
+import { LIVE } from "../../supabase/functions/_shared/liveFeatures.js";
 
 export const REFERENCE_MOCK = Boolean(import.meta.env?.DEV) && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mock") === "1";
+/** the reference inputs are shown only once the scanner is live (_shared/liveFeatures.js), or in the localhost mock */
+export const REFERENCE_UI = LIVE.referenceScan || REFERENCE_MOCK;
 
 export class ReferenceUploadError extends Error {}
 

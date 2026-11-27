@@ -7,6 +7,7 @@ import { LoopVideo } from "../create/StyleCard";
 import { useTypewriter, viewsLabel } from "../create/motion";
 import { REWARDS_PATH } from "../../lib/rewards";
 import { AFFILIATE_PATH } from "../../lib/affiliate";
+import { LIVE } from "../../../supabase/functions/_shared/liveFeatures.js";
 import { savePendingPrompt } from "../../lib/pendingPrompt";
 import { useAuth } from "../../context/AuthContext";
 
@@ -122,6 +123,8 @@ export function TrendingTemplates({ max = 8 }) {
 
 /** Free credits and the partner program, one strip */
 export function RewardsStrip() {
+  // only once those programs are live (_shared/liveFeatures.js)
+  if (!LIVE.rewards && !LIVE.affiliate) return null;
   return (
     <section className="grid gap-3 px-4 sm:grid-cols-2 md:px-[50px]" data-testid="home-rewards">
       <Link to={REWARDS_PATH} className="flex items-center gap-3 rounded-2xl border border-lime-300/25 bg-lime-300/[0.06] p-4 hover:border-lime-300/50">

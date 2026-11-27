@@ -30,6 +30,7 @@ import { MCP_CONNECT_PATH, MCP_PATH, MCP_STUDIO_PATH, OLD_CONNECT_CLAUDE_PATH, O
 import { AFFILIATE_PATH, captureRefFromUrl } from "./lib/affiliate";
 import { REWARDS_PATH, captureInviteFromUrl } from "./lib/rewards";
 import BlockyWorldsGate from "./components/viral-tools/blocky-worlds/BlockyWorldsGate";
+import StudioV2Only from "./components/StudioV2Only";
 
 // pages…
 //import Home from "./pages/Home";
@@ -845,13 +846,15 @@ return (
   {/* The MCP section (Zyvo Studio Kit + connector, docs/zyvo-studio-kit-plan.md): Connect, Templates, MCP Studio.
       The old addresses redirect to the tabs, keeping ?connected=1 / ?tab=code and a project's #<id>. */}
   {/* Studio v2: the Create hub (/create), one page per studio (/create/:studioId) and the Director */}
-  <Route path="/create" element={<CreateHub />} />
-  <Route path="/maestro" element={<MaestroPage />} />
-  <Route path="/maestro/:chatId" element={<MaestroPage />} />
-  <Route path="/generate" element={<QuickGenerate />} />
-  <Route path="/ai-studio" element={<Navigate replace to="/generate" />} />
-  <Route path="/create/director/:draftId" element={<DirectorPage />} />
-  <Route path="/create/:studioId" element={<StudioPage />} />
+  {/* OWNER-ONLY for now (owner 2026-11-27): StudioV2Only asks the server (src/lib/studioV2.js); anyone else gets what an
+      unknown address gives today */}
+  <Route path="/create" element={<StudioV2Only><CreateHub /></StudioV2Only>} />
+  <Route path="/maestro" element={<StudioV2Only><MaestroPage /></StudioV2Only>} />
+  <Route path="/maestro/:chatId" element={<StudioV2Only><MaestroPage /></StudioV2Only>} />
+  <Route path="/generate" element={<StudioV2Only><QuickGenerate /></StudioV2Only>} />
+  <Route path="/ai-studio" element={<StudioV2Only><Navigate replace to="/generate" /></StudioV2Only>} />
+  <Route path="/create/director/:draftId" element={<StudioV2Only><DirectorPage /></StudioV2Only>} />
+  <Route path="/create/:studioId" element={<StudioV2Only><StudioPage /></StudioV2Only>} />
   <Route path={MCP_PATH} element={<McpLayout />}>
     <Route index element={<Navigate replace to={MCP_CONNECT_PATH} />} />
     <Route path="connect" element={<ConnectClaude />} />

@@ -10,6 +10,7 @@ import { DIRECTOR_MOCK, planVideo } from "../../lib/director";
 import { trackCreate, useVisibleStyles } from "./useCatalog";
 import { ReferenceImages, ReferenceVideoPanel } from "../reference/ReferenceInputs";
 import { useReferenceScan } from "../reference/useReferenceScan";
+import { REFERENCE_UI } from "../../lib/references";
 
 const NO_IDEAS = [];
 // with no template picked: general ideas (owner 2026-11-26), not one template's
@@ -200,8 +201,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
             {/* the extras live behind Options on every screen */}
             {more && (
               <div className="mt-2 flex flex-wrap gap-2">
-                {!open.video && <button type="button" onClick={() => openRef("video")} className="rounded-full border border-lime-300/30 px-3 py-1 text-[12px] font-semibold text-lime-200 hover:border-lime-300/60" data-testid="add-reference-video">+ Reference video</button>}
-                {!open.images && <button type="button" onClick={() => openRef("images")} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Reference images</button>}
+                {REFERENCE_UI && !open.video && <button type="button" onClick={() => openRef("video")} className="rounded-full border border-lime-300/30 px-3 py-1 text-[12px] font-semibold text-lime-200 hover:border-lime-300/60" data-testid="add-reference-video">+ Reference video</button>}
+                {REFERENCE_UI && !open.images && <button type="button" onClick={() => openRef("images")} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Reference images</button>}
                 {!open.copy && <button type="button" onClick={() => setOpen((o) => ({ ...o, copy: true }))} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Script to copy the style of</button>}
                 {!open.avoid && <button type="button" onClick={() => setOpen((o) => ({ ...o, avoid: true }))} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Things to avoid</button>}
               </div>
