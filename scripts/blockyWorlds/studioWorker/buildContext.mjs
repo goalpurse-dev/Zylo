@@ -47,7 +47,9 @@ export function contextFiles() {
   add(path.join(ROOT, "supabase/functions/_shared/fonts/LilitaOne-Regular.ttf"));
   // THE THREE.JS ENGINE (owner-only option): its code, package files and the caption font (no node_modules, no outputs)
   const TJ = path.join(ROOT, "scripts/threejsEngine");
-  for (const f of walk(TJ).filter((f) => /\.(mjs|js|json|py|html|css|ttf|woff2?)$/.test(f) && !/[\\/](node_modules|out|tts|recreate)[\\/]/.test(f))) add(f);
+  // (the v2 snapshot's own tools that need the rest of v2 and are not on the engine's path stay out)
+  const V2_TOOLS = /[\\/]v2src[\\/](addMusic|castSheet|charSheet|clipTest|copyVoiceSample|placeStory|placeTest|placeVideo|previewVideo|stageTest|storyMake|storyStills|voiceSamples)\.mjs$/;
+  for (const f of walk(TJ).filter((f) => /\.(mjs|js|json|py|html|css|ttf|woff2?)$/.test(f) && !/[\\/](node_modules|out|tts|recreate)[\\/]/.test(f) && !V2_TOOLS.test(f))) add(f);
   // the node_modules / out / assets exclusion is for the engine's own folders only: blenderKit/assets/catalog.json (the
   // director's asset catalog) must reach the image
   return [...files].filter((f) => !/^scripts\/blockyWorlds\/engine\/(.*\/)?(node_modules|out|assets)\//.test(f) && !/(^|\/)node_modules\//.test(f)).sort();
