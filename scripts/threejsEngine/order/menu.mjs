@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, "..", "..", "..");
 const TJ = path.join(ROOT, "reference", "blocky-worlds", "threejs");
-const { STAGE_A } = await import(pathToFileURL(path.join(ROOT, "scripts", "blockyWorlds", "v2", "stageA.mjs")).href);
+const { STAGE_A } = await import(pathToFileURL(path.join(HERE, "..", "v2src", "stageA.mjs")).href);   // the snapshot (the repo v2 folder is not in the worker image)
 const { BLOCKED_CAST } = await import(pathToFileURL(path.join(HERE, "..", "page", "blocked.js")).href);
 
 // the roofs (sets.js buildHouse at the town scale: north houses at x = 30k, y = 24; south at x = 30k + 12, y = -24;
