@@ -125,6 +125,32 @@ It keeps nothing for lines after k, because none was made.
 
 **Failure:** the same rules as a paid run (retries, then a clear failure). Nothing is charged, since the video was a gift.
 
+### 3e. Agreed with the engine chat (2026-11-27), replacing the matching parts of 3a-3c
+1. **Fit the length first (text only).**
+   - The worker stretches a script to its ordered 60-120 s by adding lines between the user's lines; every original line is kept.
+   - previewStart runs that text-only step on the whole draft first (~$0.02, no voice) and saves the fitted lines.
+   - k, `preview.lines` and `preview.nextLine` come from the fitted lines, so the line shown on the lock is the one the paid video says.
+   - The preview is exempt from the 60 s minimum (it is 10 s by design).
+   - This counts as "the full script, written once as text".
+2. **Voice on resume: the whole take is remade** (one voice, one request, one setting).
+   - The preview's 10 s voice is thrown away (~$0.02).
+   - Remaking the take costs ~$0.12 at 60 s and ~$0.23 at 120 s. It is paid after the plan is bought.
+3. **"Reuse" means the plan, not the 10 s file.**
+   - The final is one continuous render, so the preview file is not spliced in.
+   - On resume, the shot rows and passed stills checks for lines 0..k are reused, re-timed to the new voice. Lines k+1..end are planned around them.
+   - The whole-story checks (the ending rule, the main thing in a third of the shots) run on resume.
+   - Kept: the timed lines, rows and checks for 0..k, and the 10 s video.
+   - **OPEN: THE OWNER DECIDES.** The engine chat proposes that the preview also plans places, cast and story objects for the WHOLE script (text only, ~$0.05).
+     - That breaks the owner's rule "nothing after second 10 is planned before payment".
+     - Until the owner says otherwise, the preview plans places, cast and objects for lines 0..k only, and the rest is planned on resume.
+4. **Cost: ~$0.08-0.12 per preview.**
+   - The parts: the text fit ~$0.02, rows for 0..k ~$0.02, the 10 s voice ~$0.02, the GPU pod ~$0.02-0.03 (it bills from start-up, ~3-4 min). The whole-script place plan would add ~$0.05, only if the owner allows it.
+   - Previews skip the AI look and the review pause (only 2-4 shots).
+5. **Run row fields:**
+   - `kind: "preview"`, `credits: 0`, `preview: { seconds: 10, lines: [0..k] }`, plus a reference to the fitted lines.
+   - Resume reads the same run id.
+   - Costs are booked to `free_preview`. The $40 a day check stays in the API, at start.
+
 ### 3d. What the chat side will do (mine, after the go)
 
 - **Before the preview:** the Generate card shows "Make my free video" (no credits) and calls `previewStart`.
