@@ -224,7 +224,25 @@ async function results(pod, k, parts) {
 }
 
 /** the stills of these job folders (each: job.json + gate.json) through the framing gate, on the pod */
-export async function stills(pod, dirs, { onProgress = null } = {}) {
+export async function stills(pod, dirs, { onProgress = null, onDir = null } = {}) {
+  // (owner 2026-11-27, the live feed) ONE pod job per group, all queued at once: each group's stills come back (and are
+  // handed to onDir) the moment that group is done, not at the end of the round
+  if (dirs.length > 1 || onDir) {
+    const ks = [];
+    for (const d of dirs) {
+      const j = rel(path.join(d, "job.json")), g = rel(path.join(d, "gate.json")), job = JSON.parse(fs.readFileSync(path.join(d, "job.json"), "utf8"));
+      const always = [j, g, ...(job.set?.payload && /\/orders\//.test(job.set.payload) ? [job.set.payload.replace(/^\//, "")] : [])];
+      ks.push([d, await submitJob(pod, { kind: "stills", dirs: [rel(d)] }, [j, g, ...filesOfJob(job)], { always })]);
+    }
+    let done = 0;
+    for (const [d, k] of ks) {
+      const r = await waitJob(pod, k, "stills", {});
+      await results(pod, r.k, r.parts);
+      const f = path.join(d, "gate_out.json"); if (fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify(JSON.parse(fs.readFileSync(f, "utf8")).map((x, i) => ({ ...x, png: path.join(d, `still_${i + 1}.png`) }))));
+      done++; onProgress?.(done, ks.length); await onDir?.(d);
+    }
+    return { groups: ks.length };
+  }
   const rels = [], always = [];
   for (const d of dirs) { const j = rel(path.join(d, "job.json")), g = rel(path.join(d, "gate.json")); rels.push(j, g); always.push(j, g); rels.push(...filesOfJob(JSON.parse(fs.readFileSync(path.join(d, "job.json"), "utf8")))); }
   // a re-planned place copy changes between rounds: always sent again

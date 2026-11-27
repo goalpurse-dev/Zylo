@@ -338,6 +338,9 @@ const keyOf = (s) => JSON.stringify([s.place.id, s.time, s.states]);
 // video), every still is drawn on the pod (pod/client.mjs); without it, here (the laptop)
 const PODC = process.env.THREEJS_POD ? await import("../pod/client.mjs") : null;
 const POD = PODC ? await PODC.openPod(process.env.THREEJS_POD) : null;   // the pod's state file (pod/client.mjs savePod)
+/** THE LIVE FEED (owner 2026-11-27): one line per checked shot (the worker makes the thumbnail and writes the feed) */
+const feedDir = (m, tag) => { if (!m) return; const f = path.join(m.dir, "gate_out.json"); if (!fs.existsSync(f)) return; const res = JSON.parse(fs.readFileSync(f, "utf8"));
+  m.G.forEach((x, k) => { const fl = [...(res[k]?.fails ?? []), ...(x.s.codeFails ?? [])]; console.log(`FEEDSHOT ${JSON.stringify({ n: x.i + 1, png: res[k]?.png ?? null, ok: !fl.length, fails: fl.slice(0, 2), repaired: tag === "fix1", safe: tag === "safe" })}`); }); };
 /** progress for the page: the worker turns these lines into the run's stage + percent */
 const progress = (stage, pct, detail = "") => console.log(`PROGRESS ${JSON.stringify({ stage, pct: Math.round(pct * 10) / 10, detail })}`);
 async function renderStills(list, tag, band = null) {
@@ -361,7 +364,7 @@ async function renderStills(list, tag, band = null) {
   const t0 = Date.now();
   if (POD) {
     // all of this round's groups in ONE pod job (the pod keeps every file it already has)
-    try { await PODC.stills(POD, made.map((m) => m.dir), { onProgress: (d, n) => band && n && progress(band[0], band[1] + (band[2] - band[1]) * (d / n), `${d} of ${n} groups`) }); }
+    try { await PODC.stills(POD, made.map((m) => m.dir), { onProgress: (d, n) => band && n && progress(band[0], band[1] + (band[2] - band[1]) * (d / n), `${d} of ${n} groups`), onDir: (d) => feedDir(made.find((m) => m.dir === d), tag) }); }
     catch (e) { for (const { G } of made) for (const x of G) out.set(x.i, { ok: false, fails: [`render error: ${String(e.message).slice(0, 200)}`] }); return { out, renderS: (Date.now() - t0) / 1000 }; }
   }
   for (const [k0, { G, dir }] of made.entries()) {
@@ -382,6 +385,7 @@ async function renderStills(list, tag, band = null) {
 const t0 = Date.now();
 const DUR = 1.5;
 let S = rows.map((r, i) => shotOf(r, DUR, { idx: i }));
+console.log(`FEEDSHOTS ${JSON.stringify(rows.map((r, i) => ({ n: i + 1, line: r.line, text: script.lines[r.line - 1]?.text ?? "" })))}`);
 progress("previews", 42, "test-shooting every shot");
 let { out: G, renderS } = await renderStills(S.map((s, i) => ({ s, i })), "a", ["previews", 42, 52]);
 progress("checking", 52, "checking every frame");

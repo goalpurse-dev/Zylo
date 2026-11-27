@@ -48,10 +48,12 @@ export function progressOf(line) {
   return null;
 }
 
-const run = (node, args, env, log, onLine = null) => new Promise((resolve) => {
-  let err = "";
+const run = (node, args, env, log, onLine = null, onFeed = null) => new Promise((resolve) => {
+  let err = "", buf = "";
   const p = spawn(node, args, { env, stdio: ["ignore", "pipe", "pipe"] });
-  p.stdout.on("data", (b) => String(b).split("\n").filter(Boolean).forEach((l) => { const pr = progressOf(l); if (pr) onLine?.(pr); if (!/^PROGRESS /.test(l)) log(`threejs: ${l}`); }));
+  p.stdout.on("data", (b) => { buf += String(b); const parts = buf.split("\n"); buf = parts.pop(); parts.filter(Boolean).forEach((l) => {
+    const fm = l.match(/^(FEEDSHOTS|FEEDSHOT) (.*)$/); if (fm) { try { onFeed?.(fm[1], JSON.parse(fm[2])); } catch { /* */ } return; }
+    const pr = progressOf(l); if (pr) onLine?.(pr); if (!/^PROGRESS /.test(l)) log(`threejs: ${l}`); }); });
   p.stderr.on("data", (b) => { err = (err + String(b)).slice(-6000); });
   p.on("close", (code) => resolve({ code, err }));
 });
@@ -65,7 +67,7 @@ export function makeThreejsSteps({ base, anthropicKey, cfg, env = process.env, n
   const book = (dir, L, key, usd) => { L.costs[key] = +((Number(L.costs[key]) || 0) + (Number(usd) || 0)).toFixed(5); try { fs.writeFileSync(path.join(dir, "costs.json"), JSON.stringify(L.costs)); } catch { /* the runner books from L */ } };
   const client = async () => podClient ?? (await import("../pod/client.mjs"));
   // ONE pod per run folder: started with the voice, used by direct and final, terminated at the end or on a failure
-  const PODS = new Map(), PROG = new Map();
+  const PODS = new Map(), PROG = new Map(), FEEDS = new Map();
   const ensurePod = (dir, L, log) => {
     if (finalOn !== "pod") return null;
     if (!PODS.has(dir)) {
@@ -91,7 +93,11 @@ export function makeThreejsSteps({ base, anthropicKey, cfg, env = process.env, n
     /** the Three.js port: the v2 planner (one round, repairs in code) + stills through the framing gate + repairs */
     async direct({ script, dir, L, card = null, log = console.log, onProgress = null }) {
       const D = threejsDir(dir); tidy(D); fs.mkdirSync(path.join(D, "voice"), { recursive: true });
-      const prog = (p) => { try { onProgress?.(p); } catch { /* never fatal */ } };
+      // THE LIVE FEED (owner 2026-11-27, docs/in-this-town-live-feed.md): written here only, never fatal
+      const F = await import("../pod/feed.mjs").then((m) => m.makeFeed({ runId: path.basename(dir), env, log })).catch(() => null);
+      FEEDS.set(dir, F);
+      const prog = (p) => { try { onProgress?.(p); } catch { /* never fatal */ } try { if (p?.stage && p.stage !== "previews" && p.stage !== "fixing") F?.step(p.stage, p.detail ?? ""); else if (p?.stage) F?.step(p.stage, F.feed.step.detail || p.detail || ""); } catch { /* */ } };
+      const onFeed = (kind, x) => { try { if (kind === "FEEDSHOTS") F?.shots(x); else F?.shot(x.n, x); } catch { /* */ } };
       PROG.set(dir, prog);
       prog({ stage: "directing", pct: 10, detail: "starting" });
       fs.writeFileSync(path.join(D, "lines_in.json"), JSON.stringify({ title: script.title, lines: script.lines.map((l) => l.text ?? l) }));
@@ -124,7 +130,8 @@ export function makeThreejsSteps({ base, anthropicKey, cfg, env = process.env, n
       if (a.code !== 0) return stop(`the Three.js planner failed: ${a.err.slice(-300)}`);
       L.check?.("threejs ai look", 0.1);
       // (on the pod path the same run also writes the final's segment jobs: the stills + repairs are not done twice)
-      const b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", "5", "--yes", ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog);
+      const b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", "5", "--yes", ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
+      await F?.flush();
       const R = fs.existsSync(path.join(D, "render_result.json")) ? JSON.parse(fs.readFileSync(path.join(D, "render_result.json"), "utf8")) : null;
       book(dir, L, "threejs_ai_look", R?.aiUsd ?? 0);
       if (!R) return stop(`the Three.js stills failed: ${b.err.slice(-300)}`);
@@ -161,6 +168,7 @@ export function makeThreejsSteps({ base, anthropicKey, cfg, env = process.env, n
         const f = path.join(D, "video.mp4");
         if (r.code !== 0 || !fs.existsSync(f)) throw Object.assign(new Error(`the Three.js final failed: ${r.err.slice(-300)}`), { code: "RENDER_FAILED" });
         prog({ stage: "finishing", pct: 93, detail: "finishing up" });
+        try { await FEEDS.get(dir)?.video(); } catch { /* never fatal */ }
         return { final: f, noMusic: null, frames: null, jobs: null, wallSec: null, gate: null, cuts: null, mix: null };
       } catch (e) { throw Object.assign(e, { code: e.code ?? "RENDER_FAILED" }); }
       finally { await endPod(dir, L, log); }
