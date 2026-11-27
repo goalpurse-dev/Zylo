@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process";
 export const FEED_BUCKET = "blocky-worlds-renders";
 export const feedPrefix = (runId) => `threejs-live/${runId}`;
 // the steps in plain words (the page's own stage labels: _shared/blockyWorlds/studioStages.js STUDIO_STAGES)
-export const STEP_WORDS = { voice: "Recording the narrator", plan: "Timing every line", directing: "Directing every shot", previews: "Test-shooting every shot", checking: "Checking every frame", fixing: "Fixing the weak shots", rendering: "Rendering the video", finishing: "Finishing up", done: "Your video is ready" };
+export const STEP_WORDS = { voice: "Recording the narrator", plan: "Timing every line", directing: "Directing every shot", previews: "Test-shooting every shot", checking: "Checking every frame", fixing: "Fixing the weak shots", rendering: "Rendering the video", finishing: "Finishing up", review: "Your shots are ready: continue, or change a shot", done: "Your video is ready" };
 
 export function makeFeed({ runId, env = process.env, log = () => {} }) {
   const url = env.SUPABASE_URL, key = env.SUPABASE_SERVICE_ROLE_KEY;
@@ -48,6 +48,12 @@ export function makeFeed({ runId, env = process.env, log = () => {} }) {
     },
     /** the finished video (the run's own final file; the status call signs it) */
     video() { feed.video = { ready: true, at: new Date().toISOString() }; feed.step = { stage: "done", words: STEP_WORDS.done, detail: "" }; return save(); },
+    /** THE REVIEW PAUSE (owner 2026-11-27): { open, until, seconds, notes: [{ n, note, state }] }; open:false once it goes on */
+    review(r) {
+      feed.review = { open: !!r.open, until: String(r.until ?? ""), seconds: Number(r.seconds) || 60, notes: (r.notes ?? []).slice(0, 8).map((x) => ({ n: Number(x.n) || 0, note: String(x.note ?? "").slice(0, 300), state: ["queued", "done", "skipped"].includes(x.state) ? x.state : "queued" })) };
+      if (r.open) feed.step = { stage: "review", words: STEP_WORDS.review, detail: feed.review.notes.some((x) => x.state === "queued") ? "re-shooting your change" : `continues by itself in ${feed.review.seconds} s` };
+      return save();
+    },
     flush: () => writing,
   };
 }

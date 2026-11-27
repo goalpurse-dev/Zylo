@@ -52,7 +52,7 @@ const run = (node, args, env, log, onLine = null, onFeed = null) => new Promise(
   let err = "", buf = "";
   const p = spawn(node, args, { env, stdio: ["ignore", "pipe", "pipe"] });
   p.stdout.on("data", (b) => { buf += String(b); const parts = buf.split("\n"); buf = parts.pop(); parts.filter(Boolean).forEach((l) => {
-    const fm = l.match(/^(FEEDSHOTS|FEEDSHOT) (.*)$/); if (fm) { try { onFeed?.(fm[1], JSON.parse(fm[2])); } catch { /* */ } return; }
+    const fm = l.match(/^(FEEDSHOTS|FEEDSHOT|REVIEW) (.*)$/); if (fm) { try { onFeed?.(fm[1], JSON.parse(fm[2])); } catch { /* */ } return; }
     const pr = progressOf(l); if (pr) onLine?.(pr); if (!/^PROGRESS /.test(l)) log(`threejs: ${l}`); }); });
   p.stderr.on("data", (b) => { err = (err + String(b)).slice(-6000); });
   p.on("close", (code) => resolve({ code, err }));
@@ -61,6 +61,7 @@ const run = (node, args, env, log, onLine = null, onFeed = null) => new Promise(
 // THE ORDERED LENGTH (owner 2026-11-27: "the order was 1:00 and the video is 40 s; minimum is 60 s, always"): the script is
 // fitted BEFORE the voice: the production voice reads ~3.95 words a second after its 1.25x pace (live run e4c3ee6f:
 // 158 words = 40 s), so a 60 s order needs ~250 words. Lengths are 60-120 s.
+export const REVIEW_SECONDS = 60;   // the review pause after the stills (owner 2026-11-27)
 export const LENGTH = Object.freeze({ minSec: 60, maxSec: 120, wps: 3.95, marginSec: 3 });
 export const wordsOf2 = (lines) => lines.map((l) => String(l.text ?? l).trim()).join(" ").split(/\s+/).filter(Boolean).length;
 export const targetSec = (run) => Math.min(LENGTH.maxSec, Math.max(LENGTH.minSec, Number(run?.length_sec) || LENGTH.minSec));
@@ -173,7 +174,20 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       const F = await import("../pod/feed.mjs").then((m) => m.makeFeed({ runId: path.basename(dir), env, log })).catch(() => null);
       FEEDS.set(dir, F);
       const prog = (p) => { try { onProgress?.(p); } catch { /* never fatal */ } try { if (p?.stage && p.stage !== "previews" && p.stage !== "fixing") F?.step(p.stage, p.detail ?? ""); else if (p?.stage) F?.step(p.stage, F.feed.step.detail || p.detail || ""); } catch { /* */ } };
-      const onFeed = (kind, x) => { try { if (kind === "FEEDSHOTS") F?.shots(x); else F?.shot(x.n, x); } catch { /* */ } };
+      // THE REVIEW PAUSE (owner 2026-11-27): while the renderer waits, the owner's answers (blocky-worlds-api reviewContinue /
+      // reviewChange -> threejs-live/<runId>/review_in.json) are copied into the run folder every 2 s for the renderer
+      let reviewPoll = null;
+      const reviewUrl = `${env.SUPABASE_URL}/storage/v1/object/blocky-worlds-renders/threejs-live/${path.basename(dir)}/review_in.json`;
+      const SK = { Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: env.SUPABASE_SERVICE_ROLE_KEY };
+      const reviewCopy = async () => { try { const r = await fetch(`${reviewUrl}?t=${Date.now()}`, { headers: { ...SK, "cache-control": "no-cache" } }); if (r.ok) fs.writeFileSync(path.join(D, "review_in.json"), await r.text()); } catch { /* next tick */ } };
+      const onFeed = (kind, x) => { try {
+        if (kind === "FEEDSHOTS") F?.shots(x);
+        else if (kind === "REVIEW") {
+          F?.review(x);
+          if (x.open && !reviewPoll) { reviewPoll = "starting"; fs.rmSync(path.join(D, "review_in.json"), { force: true }); fetch(reviewUrl, { method: "DELETE", headers: SK }).catch(() => {}).finally(() => { reviewPoll = setInterval(reviewCopy, 2000); }); }   // a stale answer from an earlier try never counts
+          if (!x.open && reviewPoll) { if (typeof reviewPoll !== "string") clearInterval(reviewPoll); reviewPoll = null; }
+        } else F?.shot(x.n, x);
+      } catch { /* */ } };
       PROG.set(dir, prog);
       prog({ stage: "directing", pct: 10, detail: "starting" });
       fs.writeFileSync(path.join(D, "lines_in.json"), JSON.stringify({ title: script.title, lines: script.lines.map((l) => l.text ?? l) }));
@@ -204,9 +218,10 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       const calls = fs.existsSync(path.join(D, "calls.json")) ? JSON.parse(fs.readFileSync(path.join(D, "calls.json"), "utf8")) : [];
       book(dir, L, "threejs_planner", calls.reduce((s, c) => s + (Number(c.usd) || 0), 0));
       if (a.code !== 0) return stop(`the Three.js planner failed: ${a.err.slice(-300)}`);
-      L.check?.("threejs ai look", 0.1);
+      L.check?.("threejs ai look", 0.2);   // the AI look + up to 8 owner notes in the review pause
       // (on the pod path the same run also writes the final's segment jobs: the stills + repairs are not done twice)
-      const b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", "5", "--yes", ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
+      const b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", "5", "--yes", ...(F && env.SUPABASE_URL ? ["--review", String(REVIEW_SECONDS)] : []), ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
+      if (reviewPoll && typeof reviewPoll !== "string") clearInterval(reviewPoll); reviewPoll = null;
       await F?.flush();
       const R = fs.existsSync(path.join(D, "render_result.json")) ? JSON.parse(fs.readFileSync(path.join(D, "render_result.json"), "utf8")) : null;
       book(dir, L, "threejs_ai_look", R?.aiUsd ?? 0);
