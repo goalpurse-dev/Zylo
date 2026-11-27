@@ -66,7 +66,7 @@ async function main() {
     await step(job, "cutting");
     const ff = await ffScan(video, dir);
     await step(job, "listening");
-    const breakdown = await analyze(ff, { elevenKey: env("ELEVENLABS_KEY"), anthropicKey: env("ANTHROPIC_API_KEY"), onStep: () => step(job, "watching") });
+    const breakdown = await analyze(ff, { elevenKey: env("ELEVENLABS_KEY"), openaiKey: env("OPENAI_API_KEY"), anthropicKey: env("ANTHROPIC_API_KEY"), onStep: () => step(job, "watching") });
     // the shot thumbnails (each shot's middle frame) and the contact sheet go to storage; the frames' local paths become those paths
     // (the same shots as the contact sheet: at most 30, sampled evenly over a long edit)
     const thumbs = job.uploads?.thumbs ?? [];

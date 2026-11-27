@@ -45,6 +45,41 @@ export async function cuts(file, threshold = REFERENCE.sceneThreshold) {
   return [...err.matchAll(/pts_time:([\d.]+)/g)].map((m) => Number(m[1]));
 }
 
+/**
+ * A second cut finder for clean 3D renders: hard cuts between frames of the same colours (a yard, then the same yard
+ * underground) fool the scene score. Tiny grayscale frames at 10 fps; a cut is a frame-to-frame change far above the
+ * video's usual motion (6x the rolling median, and at least 12 of 255).
+ */
+export async function diffCuts(file, fps = 10) {
+  const W = 32, H = 18;
+  const buf = await new Promise((resolve, reject) => {
+    const p = spawn(FFMPEG, ["-hide_banner", "-nostdin", "-loglevel", "error", "-i", file, "-an", "-vf", `fps=${fps},scale=${W}:${H},format=gray`, "-f", "rawvideo", "-"], { stdio: ["ignore", "pipe", "pipe"] });
+    const parts = [];
+    p.stdout.on("data", (d) => parts.push(d));
+    p.on("error", reject);
+    p.on("close", (code) => (code === 0 ? resolve(Buffer.concat(parts)) : reject(new Error(`ffmpeg diff exited ${code}`))));
+  });
+  const n = Math.floor(buf.length / (W * H));
+  const diffs = [];
+  for (let k = 1; k < n; k++) {
+    let s = 0;
+    for (let j = 0; j < W * H; j++) s += Math.abs(buf[k * W * H + j] - buf[(k - 1) * W * H + j]);
+    diffs.push(s / (W * H));
+  }
+  const out = [];
+  for (let k = 0; k < diffs.length; k++) {
+    const win = diffs.slice(Math.max(0, k - 15), k + 16).slice().sort((a, b) => a - b);
+    const median = win[Math.floor(win.length / 2)] || 0;
+    if (diffs[k] >= 12 && diffs[k] >= 6 * Math.max(median, 1)) out.push((k + 1) / fps);
+  }
+  return out;
+}
+/** both finders together; cuts closer than 0.3 s are one cut */
+export async function allCuts(file) {
+  const merged = [...(await cuts(file)), ...(await diffCuts(file))].sort((a, b) => a - b);
+  return merged.filter((t, k) => k === 0 || t - merged[k - 1] >= 0.3);
+}
+
 /** one frame at time t, `w` px wide (jpg) */
 async function frameAt(file, t, out, w = 360) {
   await run(FFMPEG, ["-hide_banner", "-nostdin", "-y", "-ss", String(Math.max(0, t)), "-i", file, "-frames:v", "1", "-vf", `scale=${w}:-2`, "-q:v", "4", out]);
@@ -114,7 +149,7 @@ export async function audioFile(file, out) {
 export async function ffScan(file, workDir) {
   const info = await probe(file);
   if (info.seconds > REFERENCE.maxVideoSec + 1) throw new Error(`TOO_LONG ${Math.round(info.seconds)}s`);
-  const shots = shotsFromCuts(await cuts(file), info.seconds);
+  const shots = shotsFromCuts(await allCuts(file), info.seconds);
   await keyframes(file, shots, path.join(workDir, "frames"));
   const sheet = await contactSheet(shots, path.join(workDir, "sheet.jpg"));
   const sound = info.hasAudio ? await audio(file) : { lufs: null, silences: [] };

@@ -6,7 +6,7 @@
 //   POST { action: "cleanup" } + x-cleanup-secret     (the hourly cron): files older than 72 h are deleted
 // The logic is _shared/reference/api.js; the scan itself runs on a render-app machine (render-worker/src/scan).
 // Secrets: FLY_API_TOKEN, FLY_RENDER_APP, REFERENCE_SCAN_IMAGE, REFERENCE_SCAN_SECRET, REFERENCE_CLEANUP_SECRET.
-// The machine needs ELEVENLABS_KEY and ANTHROPIC_API_KEY (Fly secrets on the render app).
+// The machine needs ELEVENLABS_KEY, OPENAI_API_KEY (transcript backup) and ANTHROPIC_API_KEY (Fly secrets on the render app).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cors, ok, err } from "../shared/cors.ts";

@@ -7,8 +7,9 @@ import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
 import { creditsFor, directorPath, snapLength, styleById, studioById, variantOf, DIRECTOR_LIMITS } from "../../data/styles";
 import { FINISH_CREDITS, voiceCredits } from "../../../supabase/functions/_shared/zyvoMcp/config.js";
 import { DIRECTOR_MOCK, planVideo } from "../../lib/director";
-import { uploadUserFile } from "../../lib/storage";
 import { trackCreate, useVisibleStyles } from "./useCatalog";
+import { ReferenceImages, ReferenceVideoPanel } from "../reference/ReferenceInputs";
+import { useReferenceScan } from "../reference/useReferenceScan";
 
 const NO_IDEAS = [];
 // with no template picked: general ideas (owner 2026-11-26), not one template's
@@ -43,8 +44,10 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const [format, setFormat] = useState(saved?.format ?? studio.format);
   const [copyScript, setCopyScript] = useState(saved?.copyScript ?? "");
   const [avoid, setAvoid] = useState(saved?.avoid ?? "");
-  const [refImage, setRefImage] = useState(saved?.refImage ?? null); // { path, name }
-  const [open, setOpen] = useState({ copy: Boolean(saved?.copyScript), avoid: Boolean(saved?.avoid) });
+  // reference images (up to 6, each with a role) and one reference video, scanned like a director (owner 2026-11-26)
+  const [refImages, setRefImages] = useState(saved?.refImages ?? (saved?.refImage ? [{ ...saved.refImage, role: "style" }] : []));
+  const rs = useReferenceScan("create");
+  const [open, setOpen] = useState({ copy: Boolean(saved?.copyScript), avoid: Boolean(saved?.avoid), video: false, images: Boolean(saved?.refImages?.length) });
   const [busy, setBusy] = useState(null); // null | "plan" | "upload"
   const [error, setError] = useState(null);
   const [signIn, setSignIn] = useState(false);
@@ -52,7 +55,6 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const [variantId, setVariantId] = useState(saved?.variantId ?? null);
   const [where, setWhere] = useState(saved?.where === "claude" ? "claude" : "zyvo"); // where it gets made
   const box = useRef(null);
-  const fileInput = useRef(null);
 
   const style = styleId ? styleById(styleId) : null;
   const variant = variantOf(style, variantId);
@@ -73,8 +75,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   useEffect(() => { if (style && !formats.includes(format)) setFormat(formats.includes(studio.format) ? studio.format : formats[0]); }, [style, formats, format, studio.format]);
   // the bar survives a sign-in (and a reload) in this tab
   useEffect(() => {
-    try { sessionStorage.setItem(stateKey(studioId), JSON.stringify({ styleId, variantId, where, idea, lengthSec, format, copyScript, avoid, refImage })); } catch { /* private mode */ }
-  }, [studioId, styleId, variantId, where, idea, lengthSec, format, copyScript, avoid, refImage]);
+    try { sessionStorage.setItem(stateKey(studioId), JSON.stringify({ styleId, variantId, where, idea, lengthSec, format, copyScript, avoid, refImages: refImages.map((x) => ({ path: x.path, name: x.name, role: x.role })) })); } catch { /* private mode */ }
+  }, [studioId, styleId, variantId, where, idea, lengthSec, format, copyScript, avoid, refImages]);
   // the text box grows with the text (never cut off; it scrolls only past 40% of the screen)
   useEffect(() => {
     const el = box.current;
@@ -96,15 +98,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
 
   const pickIdea = (text) => { setIdea(text); requestAnimationFrame(() => box.current?.focus()); };
 
-  const addImage = async (file) => {
-    if (!file) return;
-    if (!user) { setSignIn(true); return; }
-    if (!/^image\//.test(file.type) || file.size > 10 * 1024 * 1024) { setError("Pick an image under 10 MB."); return; }
-    setBusy("upload"); setError(null);
-    try { const r = await uploadUserFile(file, { prefix: "director" }); setRefImage({ path: r.path, name: file.name }); }
-    catch { setError("That image didn't upload. Try again."); }
-    finally { setBusy(null); }
-  };
+  // the reference inputs need an account (the files are the user's own)
+  const openRef = (which) => { if (!user && !DIRECTOR_MOCK) { setSignIn(true); return; } setOpen((o) => ({ ...o, [which]: true })); };
 
   const plan = async () => {
     setError(null);
@@ -113,7 +108,15 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
     if (!user && !DIRECTOR_MOCK) { setSignIn(true); return; }
     setBusy("plan");
     try {
-      const extras = { where: inClaude ? "claude" : "zyvo", ...(refImage ? { reference_image: refImage.path } : {}), ...(copyScript.trim() ? { copy_script: copyScript.trim() } : {}), ...(avoid.trim() ? { avoid: avoid.trim() } : {}) };
+      // the first Style image is also the plan's one look image (as before); every image goes with its role
+      const lookImage = refImages.find((x) => x.role === "style") ?? null;
+      const extras = {
+        where: inClaude ? "claude" : "zyvo",
+        ...(lookImage ? { reference_image: lookImage.path } : {}),
+        ...(refImages.length ? { reference_images: refImages.map(({ path, role }) => ({ path, role })) } : {}),
+        ...(rs.ready ? { reference: rs.ready } : {}),
+        ...(copyScript.trim() ? { copy_script: copyScript.trim() } : {}), ...(avoid.trim() ? { avoid: avoid.trim() } : {}),
+      };
       const r = await planVideo({ styleId: style.id, variantId: variant?.id ?? null, studioId, idea: idea.trim(), lengthSec, format, extras });
       trackCreate("plan_created", { style: style.id, studio: studioId, length: lengthSec, format, where: extras.where, variant: variant?.id ?? null });
       try { sessionStorage.removeItem(stateKey(studioId)); } catch { /* ignore */ }
@@ -197,21 +200,14 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
             {/* the extras live behind Options on every screen */}
             {more && (
               <div className="mt-2 flex flex-wrap gap-2">
-                <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(e) => { addImage(e.target.files?.[0]); e.target.value = ""; }} />
-                {refImage ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1 text-[12px] text-white/85">
-                    <ImagePlus className="h-3.5 w-3.5" /> {refImage.name.slice(0, 24)}
-                    <button type="button" onClick={() => setRefImage(null)} className="inline-flex items-center gap-0.5 text-white/60 hover:text-white"><X className="h-3 w-3" />Remove</button>
-                  </span>
-                ) : (
-                  <button type="button" onClick={() => fileInput.current?.click()} disabled={busy === "upload"} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">
-                    {busy === "upload" ? "Uploading…" : "+ Reference image"}
-                  </button>
-                )}
+                {!open.video && <button type="button" onClick={() => openRef("video")} className="rounded-full border border-lime-300/30 px-3 py-1 text-[12px] font-semibold text-lime-200 hover:border-lime-300/60" data-testid="add-reference-video">+ Reference video</button>}
+                {!open.images && <button type="button" onClick={() => openRef("images")} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Reference images</button>}
                 {!open.copy && <button type="button" onClick={() => setOpen((o) => ({ ...o, copy: true }))} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Script to copy the style of</button>}
                 {!open.avoid && <button type="button" onClick={() => setOpen((o) => ({ ...o, avoid: true }))} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Things to avoid</button>}
               </div>
             )}
+            {open.video && <ReferenceVideoPanel rs={rs} onClose={() => setOpen((o) => ({ ...o, video: false }))} />}
+            {open.images && <ReferenceImages images={refImages} onChange={(next) => { setRefImages(next); if (!next.length) setOpen((o) => ({ ...o, images: false })); }} />}
             {open.copy && (
               <div className="mt-2">
                 <div className="flex items-center justify-between text-[12px] text-white/65"><span>Paste a script. We copy its style, not its words.</span><button type="button" onClick={() => { setCopyScript(""); setOpen((o) => ({ ...o, copy: false })); }} className="text-white/60 hover:text-white">Remove</button></div>

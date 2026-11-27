@@ -118,7 +118,8 @@ test("plan finder: the cheapest plan that covers the credits and every chosen ti
 });
 
 test("the page says only what data backs: no fake counters, urgency, ratings, testimonials or $ prices", () => {
-  const page = ["src/pages/Pricing.jsx", ...["PlanCards", "PlanFinder", "OutputTables", "PricingExtras", "PricingData"].map((f) => `src/components/pricing/${f}.jsx`)].map(read).join("\n");
+  // (the plan lines and the FAQ the page shows live in _shared/billingPolicy.js since 2026-11-26: Maestro reads them too)
+  const page = ["src/pages/Pricing.jsx", ...["PlanCards", "PlanFinder", "OutputTables", "PricingExtras", "PricingData"].map((f) => `src/components/pricing/${f}.jsx`), "supabase/functions/_shared/billingPolicy.js"].map(read).join("\n");
   for (const banned of [/spots left/i, /78%/, /80% of/i, /Or it's free/i, /2,000,8|2000847|useLiveCounter/, /800\+/, /4\.9/, /TESTIMONIALS|Sarah M\.|Marcus T\.|Priya S\./, /strikethrough/, /Enterprise|SSO/, /particle|blink-dot|animate-pulse rounded-full bg-green/i, /\$\d/, /5 image generations/]) {
     assert.doesNotMatch(page, banned, String(banned));
   }

@@ -55,7 +55,14 @@ export async function mockMaestro(action, b) {
     if (b.templateId) { chat.style_id = b.templateId; chat.styleId = b.templateId; }
     const mine = { id: s.messages.length + 1, chat_id: chat.id, role: "user", text: b.text, cards: [], templateId: b.templateId ?? null, at: now };
     s.messages.push(mine);
-    const a = await answer(s, chat, String(b.text), b.templateId);
+    // a scanned reference video (the page sends its card along in mock mode): the card, then 2 lines on what is copied
+    const refCard = b.reference?.id && b.referenceCard ? { type: "reference", scanId: b.reference.id, card: b.referenceCard, copy: b.reference.copy } : null;
+    const base = await answer(s, chat, String(b.text), b.templateId);
+    const copied = refCard ? Object.entries(refCard.copy ?? {}).filter(([k, on]) => on && k !== "topic").map(([k]) => k).join(", ") : "";
+    const a = refCard ? { text: `Got it. I'll copy its ${copied}: about ${refCard.card.shots} shots, ${refCard.card.pace}, the same kind of hook.
+What's new: your story, your characters, no words or logos from that video.
+
+${base.text}`, cards: [refCard, ...(base.cards ?? [])] } : base;
     const reply = { id: s.messages.length + 1, chat_id: chat.id, role: "assistant", text: a.text, cards: a.cards ?? [], templateId: null, at: now };
     s.messages.push(reply);
     chat.updatedAt = now;

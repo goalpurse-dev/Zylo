@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowUp, Coins, Loader2, MessageSquare, Plus, Trash2, X } from "lucide-react";
+import { ArrowUp, Coins, Loader2, MessageSquare, Paperclip, Plus, Trash2, X } from "lucide-react";
+import { BreakdownCard, ScanProgress } from "../../components/reference/ReferenceInputs";
+import { useReferenceScan } from "../../components/reference/useReferenceScan";
+import { REFERENCE_MOCK, uploadReferenceImage } from "../../lib/references";
+import { REFERENCE as REF_LIMITS, referenceLink } from "../../../supabase/functions/_shared/reference/breakdown.js";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
 import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
 import AuthModal from "../../components/AuthModal";
@@ -61,6 +65,7 @@ function Answer({ m, reveal, onAsk, onShown }) {
         {done && (m.cards ?? []).map((c, i) => c.type === "plan" ? <PlanCard key={i} card={c} onAsk={onAsk} />
           : c.type === "generate" ? <GenerateCard key={i} card={c} />
           : c.type === "quick" ? <QuickCard key={i} card={c} cardKey={`${m.id}-${i}`} />
+          : c.type === "reference" ? <div key={i} className="mt-3"><BreakdownCard card={c.card} copy={c.copy} /></div>
           : c.type === "plan_offer" ? <PlanOfferCard key={i} card={c} />
           : c.type === "credits" ? <CreditsCard key={i} card={c} /> : null)}
       </div>
@@ -117,6 +122,30 @@ export default function MaestroPage() {
     requestAnimationFrame(() => { const sc = document.getElementById("workspace-scroll"); sc?.scrollTo({ top: sc.scrollHeight, behavior: "smooth" }); });
   }, [messages.length, sending]);
 
+  // reference video + images attached to the next message (paperclip, drag and drop, or a pasted link)
+  const rs = useReferenceScan("maestro");
+  const [refImages, setRefImages] = useState([]);
+  const [dragOver, setDragOver] = useState(false);
+  const [attachError, setAttachError] = useState(null);
+  const attachInput = useRef(null);
+  const scanning = Boolean(rs.scan && rs.scan.status !== "done" && rs.scan.status !== "failed");
+  const attach = async (files) => {
+    if (!signedIn) { setSignIn(true); return; }
+    setAttachError(null);
+    for (const file of [...files]) {
+      if (/^video\//.test(file.type) || /\.(mp4|mov|webm)$/i.test(file.name)) { if (!rs.scan) rs.fromFile(file); }
+      else if (/^image\//.test(file.type) && refImages.length < REF_LIMITS.maxImages) {
+        try { const im = await uploadReferenceImage(file); setRefImages((l) => [...l, im].slice(0, REF_LIMITS.maxImages)); }
+        catch (e) { setAttachError(e.message || "That image didn't upload."); }
+      }
+    }
+  };
+  // a pasted TikTok / Shorts / Instagram link starts the scan by itself
+  const onPaste = (e) => {
+    const link = referenceLink(e.clipboardData?.getData("text") ?? "");
+    if (link && !rs.scan) { if (!signedIn) { setSignIn(true); return; } rs.fromLink(link.url); }
+  };
+
   const toBottom = () => requestAnimationFrame(() => { const sc = document.getElementById("workspace-scroll"); sc?.scrollTo({ top: sc.scrollHeight, behavior: "smooth" }); });
   const suggestions = useMemo(() => (tag ? [] : suggestTemplates(text, styles)), [text, styles, tag]);
   const typed = useTypewriter(PROMPT_LINES, { active: !text && !focused, fallback: "Ask Maestro anything" });
@@ -129,7 +158,14 @@ export default function MaestroPage() {
     setSending({ text: t, templateId });
     setText(""); setTag(null);
     try {
-      const r = await sendToMaestro({ chatId: chat?.id ?? chatId, text: t, templateId });
+      const reference = rs.ready;
+      const r = await sendToMaestro({
+        chatId: chat?.id ?? chatId, text: t, templateId,
+        ...(reference ? { reference, ...(REFERENCE_MOCK ? { referenceCard: rs.scan.card } : {}) } : {}),
+        ...(refImages.length ? { referenceImages: refImages.map(({ path, role }) => ({ path, role })) } : {}),
+      });
+      if (reference) rs.clear();
+      setRefImages([]);
       setMessages((list) => [...list, ...r.messages]);
       setNewest(r.messages[1]?.id ?? null);
       setLeft(r.left);
@@ -139,7 +175,7 @@ export default function MaestroPage() {
       setError(e.code === "DAILY_LIMIT" ? e.message : e.code === "SIGN_IN" ? "Sign in to chat with Maestro." : e.message || "Maestro couldn't answer. Try again.");
       setText(t); setTag(templateId);
     } finally { setSending(null); }
-  }, [chat, chatId, navigate, sending, signedIn, tag]);
+  }, [chat, chatId, navigate, sending, signedIn, tag, rs, refImages]);
 
   const pick = (s) => { setTag(s.id); setText((v) => v.replace(/^\/\S*\s*/, "")); requestAnimationFrame(() => box.current?.focus()); trackCreate("style_selected", { style: s.id, placement: "maestro" }); };
   const remove = async (id) => { setChats((l) => l.filter((c) => c.id !== id)); await deleteChat(id).catch(() => {}); refreshMaestroChats(); if (id === (chat?.id ?? chatId)) navigate(MAESTRO_PATH); };
@@ -164,18 +200,52 @@ export default function MaestroPage() {
             </div>
           )}
         </div>
-        <div className="rounded-[22px] border border-white/[0.12] bg-[#16181a]/95 p-3 shadow-[0_-10px_50px_rgba(0,0,0,.5)] backdrop-blur-md">
+        <div
+          className={`relative rounded-[22px] border bg-[#16181a]/95 p-3 shadow-[0_-10px_50px_rgba(0,0,0,.5)] backdrop-blur-md ${dragOver ? "border-lime-300" : "border-white/[0.12]"}`}
+          onDragOver={(e) => { e.preventDefault(); setDragOver(true); }} onDragLeave={() => setDragOver(false)}
+          onDrop={(e) => { e.preventDefault(); setDragOver(false); attach(e.dataTransfer?.files ?? []); }}
+          data-testid="maestro-composer"
+        >
+          {dragOver && <div className="pointer-events-none absolute inset-0 z-10 grid place-items-center rounded-[22px] bg-lime-300/10 text-[14px] font-bold text-lime-200">Drop a video or images</div>}
           {tag && <div className="mb-1.5"><TemplateTag id={tag} onRemove={() => setTag(null)} /></div>}
+          {(rs.scan || rs.error || refImages.length > 0 || attachError) && (
+            <div className="mb-2 space-y-2" data-testid="maestro-attachments">
+              {scanning && <ScanProgress scan={rs.scan} />}
+              {rs.scan?.status === "done" && (
+                <div className="relative">
+                  <BreakdownCard card={rs.scan.card} copy={rs.copy} onCopy={rs.setCopy} compact />
+                  <button type="button" aria-label="Remove the video" onClick={rs.clear} className="absolute right-2 top-2 rounded-full p-1 text-white/60 hover:text-white"><X className="h-4 w-4" /></button>
+                </div>
+              )}
+              {rs.scan?.status === "failed" && <p className="text-[12.5px] text-rose-300">{rs.scan.error} <button type="button" onClick={rs.clear} className="font-bold text-white underline">OK</button></p>}
+              {(rs.error || attachError) && <p className="text-[12.5px] text-rose-300" role="alert">{rs.error || attachError}</p>}
+              {refImages.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {refImages.map((im, k) => (
+                    <span key={im.path} className="inline-flex items-center gap-1.5 rounded-xl bg-white/[0.07] py-1 pl-1 pr-2 text-[11.5px] text-white/85">
+                      {im.url && <img src={im.url} alt="" className="h-7 w-7 rounded-lg object-cover" />}
+                      <button type="button" title="Tap to change" onClick={() => setRefImages((l) => l.map((x, j) => (j === k ? { ...x, role: REF_LIMITS.imageRoles[(REF_LIMITS.imageRoles.indexOf(x.role) + 1) % REF_LIMITS.imageRoles.length] } : x)))} className="font-bold text-lime-300">{{ style: "Style", character: "Character", place: "Place", product: "Product/Logo" }[im.role]}</button>
+                      <button type="button" aria-label="Remove" onClick={() => setRefImages((l) => l.filter((_, j) => j !== k))} className="text-white/55 hover:text-white"><X className="h-3 w-3" /></button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <div className="flex items-end gap-2">
             <label htmlFor="maestro-box" className="sr-only">Message Maestro</label>
-            <textarea id="maestro-box" ref={box} rows={2} value={text} maxLength={4000}
+            <input ref={attachInput} type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm,image/*" multiple className="hidden" onChange={(e) => { attach(e.target.files ?? []); e.target.value = ""; }} />
+            <button type="button" onClick={() => (signedIn ? attachInput.current?.click() : setSignIn(true))} aria-label="Attach a reference video or images" title="Attach a reference video or images" className="mb-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/70 hover:bg-white/[0.08] hover:text-white" data-testid="maestro-attach">
+              <Paperclip className="h-[18px] w-[18px]" />
+            </button>
+            <textarea id="maestro-box" ref={box} rows={2} value={text} maxLength={4000} onPaste={onPaste}
               onChange={(e) => setText(e.target.value)} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (suggestions.length && text.startsWith("/")) pick(suggestions[0]); else send(text); }
               }}
               placeholder={focused ? "Ask Maestro anything, or type / for a template" : typed || "Ask Maestro anything"}
               className="min-h-[52px] flex-1 resize-none bg-transparent px-1 py-1 text-[16px] leading-6 text-white placeholder:text-white/45 focus:outline-none" />
-            <button type="button" onClick={() => send(text)} disabled={!text.trim() || Boolean(sending)} aria-label="Send" className="mb-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lime-300 text-[#11150D] shadow-[0_0_20px_rgba(190,242,100,.35)] transition hover:bg-lime-200 disabled:opacity-40" data-testid="maestro-send">
+            <button type="button" onClick={() => send(text)} disabled={!text.trim() || Boolean(sending) || scanning} title={scanning ? "Waiting for the video scan" : undefined} aria-label="Send" className="mb-1 grid h-10 w-10 shrink-0 place-items-center rounded-full bg-lime-300 text-[#11150D] shadow-[0_0_20px_rgba(190,242,100,.35)] transition hover:bg-lime-200 disabled:opacity-40" data-testid="maestro-send">
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-5 w-5" strokeWidth={2.6} />}
             </button>
           </div>

@@ -14,6 +14,7 @@ import { CLAUDE_PRICES } from "../openaiBackup.js";
 import { PLAN_NAMES, PLAN_ORDER, accountLine, packFacts, planFacts, videoPrices, videosFor, zyvoKnowledge } from "./knowledge.js";
 import { PLAN_FIT, PLAN_LINES } from "../billingPolicy.js";
 import { planEquivalents } from "../planEquivalents.js";
+import { COPY_PARTS, REFERENCE, cardSummary, defaultCopy } from "../reference/breakdown.js";
 
 export const MAESTRO = Object.freeze({
   // messages a day per plan (owner 2026-11-26: 10 / 100 / 300 / 600)
@@ -75,6 +76,10 @@ export function systemPrompt(styles = STYLES) {
     "4. For any change (\"make the hook better\", \"change scene 2\", \"shorter\"), call change_plan with their words. Only what they asked changes.",
     "5. When they are happy (or say make it / generate), call offer_generate. The card shows the price and a Generate now button. THE USER presses it; you never start, charge or promise anything yourself. Never say a video is being made or is done unless the chat shows it.",
     "",
+    "REFERENCE VIDEOS",
+    "- If someone says \"make it like this viral video\", \"something like [a creator]\", or no template fits what they describe, ask: \"Got a video you want it to feel like? Paste a link or drop it here.\"",
+    "- When a message carries [Reference video ...], the user scanned one: its breakdown card is already shown. Say in 2 short lines what you will copy (from COPY) and what will be new (their story, never the reference's words, characters, names or logo). Then make the plan with make_plan and reference_id (ask the template's questions first if you still need them).",
+    "",
     "PLAN ADVICE (when someone asks which plan, the best plan, or what to buy)",
     "1. If you don't know yet, ask ONE short question first: what they make and how often (\"What will you make, and about how many videos a week?\"). Skip it if they already said.",
     "2. Recommend ONE plan with its reason. Starter: testing Zyvo and a few videos a month. Pro: one channel posting regularly. Generative: posting every day, or several channels (there is no bigger plan). Pick the SMALLEST plan whose monthly count in ZYVO FACTS covers what they said. If a cheaper plan fits, say so.",
@@ -108,6 +113,7 @@ export function toolDefs() {
           idea: { type: "string", description: "the user's idea in their words (and any details they gave)" },
           length_sec: { type: "integer", description: "one of the template's lengths, in seconds" },
           format: { type: "string", enum: ["9:16", "16:9"], description: "the shape, if the template has two" },
+          reference_id: { type: "string", description: "the id from [Reference video ...], when the user attached one" },
         },
       },
     },
@@ -179,7 +185,7 @@ function costOf(model, usage) {
   return +((input + Number(usage.output_tokens ?? 0) * p.output) / 1e6).toFixed(6);
 }
 
-export function makeMaestro({ store, claude, director, user, prices = async () => null, now = () => Date.now() }) {
+export function makeMaestro({ store, claude, director, user, prices = async () => null, references = null, now = () => Date.now() }) {
   const dayAgo = () => new Date(now() - 86_400_000).toISOString();
   const base = systemPrompt();
   const tools = toolDefs();
@@ -252,7 +258,10 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
         const style = styleById(String(a.style_id ?? ""));
         if (!style) throw new MaestroError("BAD_INPUT", "Unknown template id.");
         const variant = variantOf(style, String(a.variant_id ?? ""));
-        const r = await director.handle(userId, { action: "plan", styleId: style.id, variantId: variant?.id ?? null, idea: clean(a.idea, 600), lengthSec: Number(a.length_sec), format: a.format, extras: { where: "zyvo" } });
+        // the reference this chat attached (its copy choices), or one the model names from an earlier turn (default choices)
+        const ref = ctx.reference && (!a.reference_id || a.reference_id === ctx.reference.id) ? ctx.reference : UUID.test(String(a.reference_id ?? "")) ? { id: a.reference_id, copy: defaultCopy() } : null;
+        const extras = { where: "zyvo", ...(ref ? { reference: ref } : {}), ...(ctx.referenceImages?.length ? { reference_images: ctx.referenceImages } : {}) };
+        const r = await director.handle(userId, { action: "plan", styleId: style.id, variantId: variant?.id ?? null, idea: clean(a.idea, 600), lengthSec: Number(a.length_sec), format: a.format, extras });
         cards.push(planCard(r.draft));
         return { ok: true, plan: planForClaude(r.draft) };
       }
@@ -316,13 +325,27 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
       const model = modelFor(u.paid, u.owner);
       const sys = await systemFor(u);
       // the user's words are data; a picked template rides along as a tag
-      const content = tagged ? `[Template: ${tagged.name} (${tagged.id})]\n${text}` : text;
+      // a scanned reference video the user attached (theirs, finished) and reference images with roles
+      let reference = null, refCard = null;
+      if (references && UUID.test(String(b.reference?.id ?? ""))) {
+        const breakdown = await references.get(userId, b.reference.id).catch(() => null);
+        if (breakdown) {
+          const copy = defaultCopy();
+          for (const p of COPY_PARTS) if (typeof b.reference.copy?.[p.id] === "boolean") copy[p.id] = b.reference.copy[p.id];
+          reference = { id: b.reference.id, copy };
+          refCard = { type: "reference", scanId: b.reference.id, card: cardSummary(breakdown), copy };
+        }
+      }
+      const referenceImages = Array.isArray(b.referenceImages) ? b.referenceImages.slice(0, REFERENCE.maxImages).map((x) => ({ path: clean(x?.path, 300), role: REFERENCE.imageRoles.includes(x?.role) ? x.role : "style" })).filter((x) => x.path.startsWith(`${userId}/`)) : [];
+      const refLine = reference ? `[Reference video ${reference.id}: ${refCard.card.seconds} s, ${refCard.card.shots} shots (about ${refCard.card.avgShot} s each), ${refCard.card.pace}; hook: ${refCard.card.hook ?? "?"}; structure: ${refCard.card.structure ?? "?"}; look: ${refCard.card.look ?? "?"}; captions: ${refCard.card.captions}. COPY: ${COPY_PARTS.filter((p) => reference.copy[p.id]).map((p) => p.label).join(", ")}]\n` : "";
+      const imgLine = referenceImages.length ? `[Reference images: ${referenceImages.map((x, i) => `${i + 1} ${x.role}`).join(", ")}]\n` : "";
+      const content = `${tagged ? `[Template: ${tagged.name} (${tagged.id})]\n` : ""}${refLine}${imgLine}${text}`;
       const turn = [{ role: "user", content }];
       const messages = [...history.flatMap((m) => (Array.isArray(m.raw) && m.raw.length ? m.raw : [{ role: m.role, content: m.text || "…" }])), ...turn];
       const usageId = await store.logUsage({ user_id: userId, chat_id: chat.id, model, ok: false });
       const userRow = await store.insertMessage({ chat_id: chat.id, user_id: userId, role: "user", text, template_id: tagged?.id ?? null, raw: turn });
 
-      const cards = [];
+      const cards = refCard ? [refCard] : [];
       const added = [];
       const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
       let finalText = "";
@@ -344,7 +367,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
           if (round === MAESTRO.toolRounds) { finalText ||= "Here's where I got to."; break; }
           const results = [];
           for (const call of calls) {
-            const out = await runTool(userId, call, cards, { prices: sys.p, user: u });
+            const out = await runTool(userId, call, cards, { prices: sys.p, user: u, reference, referenceImages });
             results.push({ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(out), ...(out.ok ? {} : { is_error: true }) });
           }
           added.push({ role: "user", content: results });

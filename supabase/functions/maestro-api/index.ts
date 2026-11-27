@@ -74,7 +74,14 @@ async function claude(request: any) {
   return await anthropic.messages.create({ ...request, messages } as any);
 }
 
-const maestro = makeMaestro({ store, claude, director: makeDirectorFor(admin), user, prices });
+// a scanned reference video: only the user's own finished scan (reference_scans)
+const references = {
+  async get(userId: string, id: string) {
+    const { data } = await admin.from("reference_scans").select("breakdown").eq("id", id).eq("user_id", userId).eq("status", "done").maybeSingle();
+    return data?.breakdown ?? null;
+  },
+};
+const maestro = makeMaestro({ store, claude, director: makeDirectorFor(admin), user, prices, references });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });

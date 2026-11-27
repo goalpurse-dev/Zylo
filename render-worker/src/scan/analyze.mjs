@@ -7,6 +7,8 @@ import { REFERENCE, scrubCreatorMarks, shotStats, speechStats } from "../../../s
 export const SCAN_PRICES = Object.freeze({
   // ElevenLabs Scribe: list price per hour of audio (an estimate: the plan's own rate may be lower)
   scribeUsdPerHour: 0.4,
+  // OpenAI whisper-1 (the backup): per minute of audio
+  whisperUsdPerMin: 0.006,
   // Claude Sonnet 5.5 per million tokens
   vision: Object.freeze({ model: "claude-sonnet-5-5", input: 2, output: 10 }),
 });
@@ -25,6 +27,20 @@ export async function transcribe(mp3, { apiKey, fetchImpl = fetch } = {}) {
   const words = all.filter((w) => !w.type || w.type === "word").map((w) => ({ word: String(w.text ?? w.word ?? "").trim(), start: Number(w.start), end: Number(w.end) })).filter((w) => w.word);
   const events = all.filter((w) => w.type === "audio_event").map((w) => String(w.text ?? "").toLowerCase());
   return { words, events, language: body.language_code ?? null };
+}
+
+/** the backup when Scribe can't answer: OpenAI whisper-1 with word timestamps (the site already uses OpenAI audio) */
+export async function transcribeOpenAI(mp3, { apiKey, fetchImpl = fetch } = {}) {
+  const form = new FormData();
+  form.append("file", new Blob([await readFile(mp3)], { type: "audio/mpeg" }), "audio.mp3");
+  form.append("model", "whisper-1");
+  form.append("response_format", "verbose_json");
+  form.append("timestamp_granularities[]", "word");
+  const res = await fetchImpl("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: `Bearer ${apiKey}` }, body: form });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`whisper ${res.status}: ${JSON.stringify(body).slice(0, 200)}`);
+  const words = (body.words ?? []).map((w) => ({ word: String(w.word ?? "").trim(), start: Number(w.start), end: Number(w.end) })).filter((w) => w.word);
+  return { words, events: [], language: body.language ?? null };
 }
 
 const VISION_TOOL = {
@@ -74,17 +90,19 @@ export async function visionRead({ sheet, shots, words, seconds, apiKey, fetchIm
   }).join("\n");
   const req = {
     model: SCAN_PRICES.vision.model, max_tokens: 6000,
-    tools: [VISION_TOOL], tool_choice: { type: "tool", name: VISION_TOOL.name },
+    // structured output (Sonnet 5.5 can't be forced to call a tool): the answer IS the breakdown JSON
+    output_config: { effort: "low", format: { type: "json_schema", schema: VISION_TOOL.input_schema } },
     system: "You are a film director breaking down a short video so a team can match its rhythm and style with a completely new story. Describe neutrally. Never write any creator name, @handle, watermark, logo text or brand. Describe each tiled shot; skip shots without a tile.",
     messages: [{ role: "user", content: [
       { type: "image", source: { type: "base64", media_type: "image/jpeg", data: img } },
-      { type: "text", text: `The image is a contact sheet: the middle frame of each shot, ${sheet.cols} per row, left to right then top to bottom (tile 1 is top left). The video is ${seconds.toFixed(1)} s long with ${shots.length} shots.\n\nSHOTS (number, time, what is said):\n${shotList}\n\nFill in reference_breakdown. The hook is the first 2 seconds. Structure covers the whole video with times in seconds.` },
+      { type: "text", text: `The image is a contact sheet: the middle frame of each shot, ${sheet.cols} per row, left to right then top to bottom (tile 1 is top left). The video is ${seconds.toFixed(1)} s long with ${shots.length} shots.\n\nSHOTS (number, time, what is said):\n${shotList}\n\nAnswer with the breakdown JSON. The hook is the first 2 seconds. Structure covers the whole video with times in seconds.` },
     ] }],
   };
   const res = await fetchImpl("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" }, body: JSON.stringify(req) });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`vision ${res.status}: ${JSON.stringify(body).slice(0, 200)}`);
-  const input = body.content?.find((c) => c.type === "tool_use")?.input;
+  let input = null;
+  try { input = JSON.parse((body.content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("")); } catch { input = null; }
   if (!input) throw new Error("vision: no breakdown");
   const u = body.usage ?? {}, p = SCAN_PRICES.vision;
   const usd = ((u.input_tokens ?? 0) * p.input + (u.output_tokens ?? 0) * p.output + (u.cache_creation_input_tokens ?? 0) * p.input * 1.25 + (u.cache_read_input_tokens ?? 0) * p.input * 0.1) / 1e6;
@@ -128,12 +146,18 @@ export function buildBreakdown({ ff, transcript, vision, costs }) {
 }
 
 /** the paid half end to end: transcript (if there is sound) + vision -> breakdown */
-export async function analyze(ff, { elevenKey, anthropicKey, fetchImpl = fetch, onStep = () => {} } = {}) {
+export async function analyze(ff, { elevenKey, openaiKey, anthropicKey, fetchImpl = fetch, onStep = () => {}, log = console.warn } = {}) {
   const costs = [];
   let transcript = null;
   if (ff.mp3 && elevenKey) {
-    transcript = await transcribe(ff.mp3, { apiKey: elevenKey, fetchImpl });
-    costs.push({ part: "transcript", usd: Math.round((ff.info.seconds / 3600) * SCAN_PRICES.scribeUsdPerHour * 10000) / 10000, estimate: true });
+    try {
+      transcript = await transcribe(ff.mp3, { apiKey: elevenKey, fetchImpl });
+      costs.push({ part: "transcript", provider: "elevenlabs", usd: Math.round((ff.info.seconds / 3600) * SCAN_PRICES.scribeUsdPerHour * 10000) / 10000, estimate: true });
+    } catch (e) { log(`[reference-scan] Scribe failed, using the backup: ${String(e?.message ?? e).slice(0, 160)}`); }
+  }
+  if (ff.mp3 && !transcript && openaiKey) {
+    transcript = await transcribeOpenAI(ff.mp3, { apiKey: openaiKey, fetchImpl });
+    costs.push({ part: "transcript", provider: "openai", usd: Math.round((ff.info.seconds / 60) * SCAN_PRICES.whisperUsdPerMin * 10000) / 10000 });
   }
   await onStep("watching");
   const vision = await visionRead({ sheet: ff.sheet, shots: ff.shots, words: transcript?.words ?? [], seconds: ff.info.seconds, apiKey: anthropicKey, fetchImpl });
