@@ -238,6 +238,16 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       await F?.flush();
       const R = fs.existsSync(path.join(D, "render_result.json")) ? JSON.parse(fs.readFileSync(path.join(D, "render_result.json"), "utf8")) : null;
       book(dir, L, "threejs_ai_look", R?.aiUsd ?? 0);
+      // LEARN FROM ORDERS (owner 2026-11-27): a refused or weak order logs what was missing (port/gaps.mjs); never fatal
+      try {
+        const fb = (R?.repairs ?? []).filter((x) => x.step === "safe shot").length;
+        if (R && (R.refused || fb >= 3) && env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) {
+          const { gapsOf } = await import("../port/gaps.mjs"), g = gapsOf(D), runId = path.basename(dir), day = new Date().toISOString().slice(0, 10);
+          const body = JSON.stringify({ runId, day, verdict: R.refused ? "refused" : "weak", refusedWhy: R.refusedWhy ?? null, fallbacks: fb, gaps: g.gaps });
+          await fetch(`${env.SUPABASE_URL}/storage/v1/object/blocky-worlds-renders/threejs-gaps/${day}/${runId}.json`, { method: "POST", headers: { Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": "application/json", "x-upsert": "true" }, body });
+          log(`threejs: ${g.gaps.length} gap(s) logged for the weekly list`);
+        }
+      } catch (e) { log(`threejs: gaps not logged (${String(e?.message ?? e).slice(0, 120)})`); }
       if (!R) return stop(`the Three.js stills failed: ${b.err.slice(-300)}`);
       // REFUSED (a key shot or over 10% still failing after the repairs): no plan -> the runner fails the run -> the refund
       if (R.refused) return { ...(await stop(`Three.js gate: ${R.refusedWhy}`, { code: "QUALITY_GATE" })), report: { finished: { code: "QUALITY_GATE", reason: `Three.js gate: ${R.refusedWhy}` }, threejs: R } };

@@ -14,6 +14,24 @@ export const feedPrefix = (runId) => `threejs-live/${runId}`;
 // the steps in plain words (the page's own stage labels: _shared/blockyWorlds/studioStages.js STUDIO_STAGES)
 export const STEP_WORDS = { voice: "Recording the narrator", plan: "Timing every line", directing: "Directing every shot", previews: "Test-shooting every shot", checking: "Checking every frame", fixing: "Fixing the weak shots", rendering: "Rendering the video", finishing: "Finishing up", review: "Your shots are ready: continue, or change a shot", done: "Your video is ready" };
 
+/** a changed shot's reason in plain words (no codes like "me: head_cut"): from the first try's failure */
+export function plainChange(why, safe = false) {
+  const w = String(why ?? "").toLowerCase(), who = (w.match(/^(\w+):/) ?? [])[1], person = !who || ["me", "frame", "object", "crowd", "dark", "blown", "ai", "entity", "camera", "plan"].includes(who) ? "the person" : who === "me" ? "the narrator" : who.replace(/_/g, " ");
+  const after = safe ? "so this shows the same moment from further away" : null;
+  if (/head_cut|legs_only/.test(w)) return `Their head was cut off in the first try, ${after ?? "so this shot is wider"}.`;
+  if (/out_of_frame/.test(w)) return `${person === "the person" ? "Someone" : person[0].toUpperCase() + person.slice(1)} was out of the picture in the first try, ${after ?? "so this shot is framed again"}.`;
+  if (/blocked|chest_hidden/.test(w)) return `Something stood in front of them in the first try, ${after ?? "so this is from another side"}.`;
+  if (/small/.test(w)) return `They were too small in the first try, ${after ?? "so this one is closer"}.`;
+  if (/^dark/.test(w)) return `It was too dark to see in the first try, ${after ?? "so this is from a brighter side"}.`;
+  if (/^blown/.test(w)) return `A light was too bright in the first try, ${after ?? "so this is from another angle"}.`;
+  if (/fills .* of the picture|filled by/.test(w)) return `It was too close in the first try, ${after ?? "so this shows it from further away"}.`;
+  if (/not visible|too small to read/.test(w)) return `The thing the line names wasn't in the picture in the first try, ${after ?? "so this one shows it"}.`;
+  if (/ai look|action/.test(w)) return `The action didn't read clearly in the first try, ${after ?? "so it was shot again"}.`;
+  if (/crowd/.test(w)) return `Not everyone fitted in the first try, ${after ?? "so this shot is wider"}.`;
+  if (/creature|entity/.test(w)) return `The creature wasn't clearly in the first try, ${after ?? "so this is from another angle"}.`;
+  return safe ? "The planned shot didn't work, so this shows the same moment from further away." : "The first try didn't look right, so this shot was taken again.";
+}
+
 export function makeFeed({ runId, env = process.env, log = () => {} }) {
   const url = env.SUPABASE_URL, key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!runId || !url || !key) return null;
@@ -37,9 +55,13 @@ export function makeFeed({ runId, env = process.env, log = () => {} }) {
     /** the shot list once the shots are planned: [{ n, line, text }] (all "pending") */
     shots(list) { feed.shots = list.map((s) => ({ n: s.n, line: s.line, text: String(s.text ?? "").slice(0, 140), state: "pending", v: 0, thumb: null })); feed.count = { done: 0, total: list.length, pass: 0, fail: 0 }; return save(); },
     /** one shot checked: its still (png path), pass / fail, why; a repair round marks "repaired" (pass) or "safe" */
-    async shot(n, { png = null, ok, fails = [], repaired = false, safe = false } = {}) {
+    async shot(n, { png = null, ok, fails = [], repaired = false, safe = false, change = null } = {}) {
       const s = feed.shots.find((x) => x.n === n); if (!s) return;
+      const firstWhy = s.firstWhy ?? (ok ? null : String(fails[0] ?? ""));
+      if (!ok && s.firstWhy == null) s.firstWhy = String(fails[0] ?? "");
       s.v += 1; s.state = ok ? (safe ? "safe" : repaired ? "repaired" : "pass") : "fail"; s.why = ok ? null : String(fails[0] ?? "").slice(0, 140); s.at = new Date().toISOString();
+      // (owner 2026-11-27: no "SIMPLER" label) a changed shot says why in plain words, for a customer
+      if (ok && (repaired || safe)) s.change = change ?? plainChange(firstWhy, safe);
       const jpg = png && fs.existsSync(png) ? thumb(png) : null;
       if (jpg) { const name = `shot_${n}_v${s.v}.jpg`; writing = writing.then(() => up(name, jpg, "image/jpeg")).then(() => { s.thumb = `${P}/${name}`; }).catch((e) => log(`feed thumb skipped: ${e.message}`)); await writing; }
       feed.count.done = feed.shots.filter((x) => x.v > 0).length; feed.count.pass = feed.shots.filter((x) => ["pass", "repaired", "safe"].includes(x.state)).length; feed.count.fail = feed.shots.filter((x) => x.state === "fail").length;
