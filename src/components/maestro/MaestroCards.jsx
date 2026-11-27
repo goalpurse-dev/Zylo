@@ -12,7 +12,7 @@ import { cutawayServer } from "../viral-tools/cutaway-explainer/api/cutawayApi";
 import { useQuickGenerate, useQuickPrice } from "../create/useQuickGenerate";
 import { refreshRecent } from "../create/useRecent";
 import { trackCreate } from "../create/useCatalog";
-import { prepareTown, startTown } from "../../lib/townHandover";
+import { prepareTown, startTown, townLines } from "../../lib/townHandover";
 import { mergeLive, stepLine, townMinutes } from "../../lib/townLive";
 import { creditsFor, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
 import { mcpTemplatePath } from "../../data/studioKit";
@@ -57,7 +57,7 @@ export function PlanCard({ card, onAsk }) {
             <Sparkles className="h-4 w-4" />{how === "page" ? `Open ${style?.name ?? "the template"} with this plan` : `Generate · ${genCard.credits} credits`}
           </button>
         )}
-        {generate && <GenerateCard card={genCard} />}
+        {generate && <GenerateCard card={genCard} onAsk={onAsk} />}
         <div className="mt-3 flex flex-wrap gap-1.5">
           {["Make the hook better", "Make it shorter", "Change the ending"].map((t) => <button key={t} type="button" onClick={() => onAsk(t)} className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-[12.5px] font-semibold text-white/90 hover:border-lime-300/40">{t}</button>)}
           <Link to={directorPath(card.draftId)} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12.5px] font-semibold text-lime-200 hover:underline">Edit scenes<ExternalLink className="h-3 w-3" /></Link>
@@ -68,7 +68,7 @@ export function PlanCard({ card, onAsk }) {
 }
 
 /** GENERATE NOW: the price on the button; pressing it charges the balance and starts the template (here or its page) */
-export function GenerateCard({ card }) {
+export function GenerateCard({ card, onAsk }) {
   const navigate = useNavigate();
   const balance = useProfileCredits();
   const style = styleById(card.styleId);
@@ -91,6 +91,17 @@ export function GenerateCard({ card }) {
     getDraft(card.draftId).then((r) => cutawayServer.quote(String(r.draft.idea || r.draft.title).slice(0, 80), cutawayLen)).then((q) => { if (live && q?.credits) { setCredits(q.credits); setExact(true); } }).catch(() => {});
     return () => { live = false; };
   }, [card.how, card.draftId, cutawayLen]);
+
+  // In This Town: the engine's free check before payment (showCheck, owner only, nothing charged). checked:false or an
+  // error = no warning; a problem shows in plain words above Generate, with its tweak as a one-tap change for Maestro
+  const [check, setCheck] = useState(null);
+  useEffect(() => {
+    if (card.how !== "town" || MAESTRO_MOCK || readRun(card.draftId)) return undefined;
+    let live = true;
+    getDraft(card.draftId).then((r) => worldsCall("showCheck", { lines: townLines(r.draft) }))
+      .then((c) => { if (live && c?.checked !== false && c?.ok === false && c?.problems?.length) setCheck(c); }).catch(() => {});
+    return () => { live = false; };
+  }, [card.how, card.draftId]);
 
   const save = (next) => { setRun(next); writeRun(card.draftId, next); };
   // follow a started video until it's done (also after a reload)
@@ -170,6 +181,16 @@ export function GenerateCard({ card }) {
       {!run || run.status === "failed" ? (
         <>
           {run?.status === "failed" && <p className="mt-2.5 text-[13px] text-rose-200">{run.error}</p>}
+          {check && !run && (
+            <div className="mt-2.5 rounded-xl border border-amber-300/30 bg-amber-300/[0.07] p-2.5 text-[13px] text-amber-50" data-testid="town-check">
+              {check.problems.map((p, i) => <p key={i}>{p.plain}{p.tweak ? <> Try: <b>{p.tweak}</b></> : null}</p>)}
+              {onAsk && check.problems.some((p) => p.tweak) && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {check.problems.filter((p) => p.tweak).map((p, i) => <button key={i} type="button" onClick={() => onAsk(`Change the story so it can be shown: ${p.tweak}`)} className="rounded-full border border-amber-200/30 px-3 py-1 text-[12.5px] font-semibold text-amber-50 hover:border-amber-200/60">Use: {p.tweak}</button>)}
+                </div>
+              )}
+            </div>
+          )}
           {short ? (
             <div className="mt-3 text-[13.5px] text-white/90">
               This costs <b>{credits} credits</b>, you have <b>{balance}</b>. Nothing was charged.

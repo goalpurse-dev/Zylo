@@ -49,6 +49,10 @@ test("the chat wires it: the status answer's live feed, the grid only for In Thi
   assert.match(feedSrc, /disabled=\{!note\.trim\(\) \|\| Boolean\(busy\)\}/, "sending doesn't need a picked shot");
   assert.doesNotMatch(feedSrc, /"Simpler"|>Simpler</, "no 'SIMPLER' label");
   assert.match(feedSrc, /label: "Your review"/);
+  assert.ok(feedSrc.includes(`if (r?.ok !== false) { setNote("")`), "a refusal keeps the note to edit");
+  // the free check before payment: showCheck with the lines as written; checked:false never warns
+  assert.ok(card.includes(`worldsCall("showCheck", { lines: townLines(r.draft) })`));
+  assert.ok(card.includes(`c?.checked !== false && c?.ok === false`));
   const ch = mergeLive(null, { v: 1, shots: [{ n: 2, v: 2, state: "safe" }, { n: 3, v: 2, state: "repaired", change: "His head was cut off, so this shot is wider." }, { n: 4, v: 1, state: "pass" }] }, 0);
   assert.deepEqual(ch.shots.map((x) => x.change), ["The planned shot didn't come out right, so we used a simpler shot of the same moment.", "His head was cut off, so this shot is wider.", null]);
   const r = mergeLive(null, { v: 1, shots: [], review: { open: true, until: "2026-11-27T12:00:30Z", seconds: 60, notes: [{ n: 4, note: "closer", state: "queued" }] } }, 0);

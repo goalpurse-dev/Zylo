@@ -48,7 +48,8 @@ function ReviewBar({ review, picked, setPicked, onContinue, onChange }) {
         const r = await onChange(picked, note.trim());
         // the engine's own reply says what it is doing (or what it can't do); a plain line if it sends none
         setSent(r?.reply || (picked ? `Shot ${picked}: on it. It's shot again before the final video.` : "On it. The shots you described are shot again before the final video."));
-        setNote(""); setPicked(null);
+        // ok:false = the engine can't do that (voice, words, music, length): the reply says why, the note stays to edit
+        if (r?.ok !== false) { setNote(""); setPicked(null); }
       }
     } catch (e) { setSent(e?.message || "That didn't go through. It carries on by itself."); }
     finally { setBusy(null); }

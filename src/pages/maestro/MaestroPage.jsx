@@ -63,7 +63,7 @@ function Answer({ m, reveal, onAsk, onShown }) {
       <div className="min-w-0 flex-1 pt-1 text-[15.5px] leading-relaxed text-white/90">
         <Markdown text={done ? m.text : words.slice(0, shown).join("")} />
         {done && (m.cards ?? []).map((c, i) => c.type === "plan" ? <PlanCard key={i} card={c} onAsk={onAsk} />
-          : c.type === "generate" ? <GenerateCard key={i} card={c} />
+          : c.type === "generate" ? <GenerateCard key={i} card={c} onAsk={onAsk} />
           : c.type === "quick" ? <QuickCard key={i} card={c} cardKey={`${m.id}-${i}`} />
           : c.type === "reference" ? <div key={i} className="mt-3"><BreakdownCard card={c.card} copy={c.copy} /></div>
           : c.type === "plan_offer" ? <PlanOfferCard key={i} card={c} />
