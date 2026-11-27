@@ -131,7 +131,10 @@ It keeps nothing for lines after k, because none was made.
    - previewStart runs that text-only step on the whole draft first (~$0.02, no voice) and saves the fitted lines.
    - k, `preview.lines` and `preview.nextLine` come from the fitted lines, so the line shown on the lock is the one the paid video says.
    - The preview is exempt from the 60 s minimum (it is 10 s by design).
-   - This counts as "the full script, written once as text".
+   - **OPEN: THE OWNER DECIDES.**
+     - The fit writes NEW lines after second 10 before payment. It is text only, nothing is voiced or drawn, but it is "after second 10".
+     - If the owner says no, the fit moves to resume, and the line on the lock is the draft's original line k+1.
+     - The fit keeps every original line in order, so that line still comes in the paid video, though maybe not right after the preview's last line.
 2. **Voice on resume: the whole take is remade** (one voice, one request, one setting).
    - The preview's 10 s voice is thrown away (~$0.02).
    - Remaking the take costs ~$0.12 at 60 s and ~$0.23 at 120 s. It is paid after the plan is bought.
