@@ -22,12 +22,11 @@ COPY app/scripts/blockyWorlds/engine/package.json app/scripts/blockyWorlds/engin
 RUN npm ci --omit=dev --no-audit --no-fund
 
 # THE THREE.JS ENGINE (owner-only option, scripts/threejsEngine/): its packages (three 0.187.0, playwright 1.63.0, the
-# Anthropic SDK) and the Chromium build Playwright 1.63.0 pins, with its system libraries. Stills render in software
-# here (THREEJS_GPU=swiftshader); the final renders on a RunPod GPU pod.
-ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright THREEJS_GPU=swiftshader
+# Anthropic SDK). NO browser here: this worker draws nothing (owner 2026-11-27); every still and the final are drawn
+# on the video's RunPod GPU pod, which gets these packages in its base bundle (pod/client.mjs).
 WORKDIR /app/scripts/threejsEngine
 COPY app/scripts/threejsEngine/package.json app/scripts/threejsEngine/package-lock.json ./
-RUN npm ci --omit=dev --no-audit --no-fund && npx playwright install --with-deps chromium && chmod -R a+rX /ms-playwright
+RUN npm ci --omit=dev --no-audit --no-fund
 
 COPY app/ /app/
 # THE KIT (a creator's Blender story kit, used with permission; never in git): only the text the director reads (its

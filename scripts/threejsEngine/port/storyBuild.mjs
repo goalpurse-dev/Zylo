@@ -89,7 +89,9 @@ export function placeCheck(P, known) {
 }
 
 /** the still check: a job per kind of build (studio-like day place, the narrator for scale), through the framing gate */
-export function stillCheck({ dir, props = {}, monsters = {}, places = {}, log = () => {} }) {
+export async function stillCheck({ dir, props = {}, monsters = {}, places = {}, log = () => {} }) {
+  // (owner 2026-11-27: "Fly should do no drawing at all") on the worker the stills are drawn on the video's GPU pod
+  const POD = process.env.THREEJS_POD ? await (await import("../pod/client.mjs")).openPod(process.env.THREEJS_POD) : null;
   const res = {}, out = path.join(dir, "build_stills"); fs.mkdirSync(out, { recursive: true });
   const C2 = "/reference/blocky-worlds/threejs/cast2", PG = "/reference/blocky-worlds/threejs/v2places/playground.json";
   const shots = [], gate = [], recipes = {}, mons = {};
@@ -115,12 +117,20 @@ export function stillCheck({ dir, props = {}, monsters = {}, places = {}, log = 
     for (const cn of ["wide", "medium"]) { const c = pay.cameras[cn]; if (!c) continue; ps.push({ t0: j * 1.5, t1: j * 1.5 + 1.5, size: c.shot, light: "lit", cam: { loc: c.loc, tgt: c.tgt, lens: c.lens, move: "locked" }, actors: [me(pay.spots.hero.at)] }); pg.push({ t: j * 1.5 + 0.9, meta: { subjects: ["me"], size: c.shot, cam: cn, indoor: !!pay.indoor }, label: `${id} ${cn}` }); j++; }
     jobs.push({ name: `place_${id}`, set: { kind: "place", payload: `/reference/blocky-worlds/threejs/v2places/${id}.json`, time: "day" }, shots: ps, gate: pg });
   }
+  const dirs = [];
   for (const J of jobs) {
-    const d = path.join(out, J.name); fs.mkdirSync(d, { recursive: true });
+    const d = path.join(out, J.name); fs.mkdirSync(d, { recursive: true }); dirs.push([J, d]);
     const job = { width: 540, height: 960, fps: 30, duration: J.shots.length * 1.5, assets: { me: { glb: `${C2}/me.glb`, meta: `${C2}/me.json` } }, recipes, monsters: mons, set: J.set, shots: J.shots, words: [], captions: false };
     fs.writeFileSync(path.join(d, "job.json"), JSON.stringify(job)); fs.writeFileSync(path.join(d, "gate.json"), JSON.stringify(J.gate.map(({ t, meta }) => ({ t, meta }))));
-    const r = spawnSync("node", [path.join(HERE, "gateStills.mjs"), d], { encoding: "utf8", maxBuffer: 1 << 26 });
-    if (r.status) { for (const g of J.gate) res[g.label] = { ok: false, fails: [`render error: ${(r.stderr || r.stdout).slice(-160)}`] }; continue; }
+  }
+  let podErr = null;
+  if (POD && dirs.length) { try { const C = await import("../pod/client.mjs"); await C.stills(POD, dirs.map(([, d]) => d)); } catch (e) { podErr = String(e.message).slice(0, 160); } }
+  for (const [J, d] of dirs) {
+    if (!POD) {
+      const r = spawnSync("node", [path.join(HERE, "gateStills.mjs"), d], { encoding: "utf8", maxBuffer: 1 << 26 });
+      if (r.status) { for (const g of J.gate) res[g.label] = { ok: false, fails: [`render error: ${(r.stderr || r.stdout).slice(-160)}`] }; continue; }
+    }
+    if (podErr || !fs.existsSync(path.join(d, "gate_out.json"))) { for (const g of J.gate) res[g.label] = { ok: false, fails: [`render error: ${podErr ?? "no stills came back"}`] }; continue; }
     const G = JSON.parse(fs.readFileSync(path.join(d, "gate_out.json"), "utf8"));
     J.gate.forEach((g, i) => { res[g.label] = { ok: !G[i].fails.length, fails: G[i].fails, png: G[i].png }; });
   }

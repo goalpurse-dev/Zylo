@@ -127,6 +127,10 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
 say(`worker ${cfg.workerId} (version ${cfg.version}) up; polling every ${cfg.pollSec} s`);
+// THE THREE.JS RENDER PODS (owner-only): one of ours left running by a run that died between its steps (over 40 min old)
+// is terminated at start-up and after every run; never fatal
+const sweepPods = () => threejsSteps?.sweepPods?.({ maxMin: 40, log: say }).then((n) => n && say(`render pods swept: ${n}`)).catch((e) => say(`render pod sweep skipped: ${e?.message ?? e}`));
+sweepPods();
 let hello = 0, idleNote = 0;
 while (!stopping) {
   try {
@@ -176,9 +180,12 @@ while (!stopping) {
       const chosen = stepsForRun ? stepsForRun(run, { threejs: threejsSteps, existing }) : existing(run);
       // the engine flag on the owner's run (render.engine; the queue's `engine` column is never touched)
       if (chosen === threejsSteps) { say(`run ${run.id}: the Three.js engine (owner)`); await db.updateRun(run.id, { render: { ...(run.render ?? {}), engine: "threejs" } }).catch((e) => say(`engine flag not saved: ${e?.message ?? e}`)); }
-      const r = await runStudioRun(run, { db, steps: chosen, storage, makeLedger: ledger, workerId: cfg.workerId, workDir: cfg.workDir, control, keepWork: cfg.keepWork });
+      // (owner 2026-11-27) the runner's progress writes replace the whole render jsonb: on an owner's Three.js run every
+      // render write keeps engine: "threejs" (a customer's run gets the plain db, unchanged)
+      const runDb = chosen === threejsSteps ? { ...db, updateRun: (id, patch, guard) => db.updateRun(id, patch?.render ? { ...patch, render: { ...patch.render, engine: "threejs" } } : patch, guard) } : db;
+      const r = await runStudioRun(run, { db: runDb, steps: chosen, storage, makeLedger: ledger, workerId: cfg.workerId, workDir: cfg.workDir, control, keepWork: cfg.keepWork });
       say(`run ${run.id}: ${r.ok ? "done" : `failed ${r.code}`} ($${r.costUsd})`);
-    } finally { clearInterval(keep); current = null; hello = 0; }
+    } finally { clearInterval(keep); current = null; hello = 0; sweepPods(); }
     if (argv.includes("--once")) break;
   } catch (e) {
     say(`loop error (retrying in 30 s): ${e?.message ?? e}`);

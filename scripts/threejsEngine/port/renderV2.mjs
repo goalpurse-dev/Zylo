@@ -334,11 +334,18 @@ RECIPES._cover = { prims: [{ t: "box", at: [0, 0, 0.8], s: [2.4, 1.2, 1.6], c: "
 // ---------------------------------------------------------------- stills through the gate (one job per place / time / states)
 const RUN = path.join(ROOT, "scripts", "threejsEngine", "render", "run.mjs");
 const keyOf = (s) => JSON.stringify([s.place.id, s.time, s.states]);
-function renderStills(list, tag) {
+// THE RENDER POD (owner 2026-11-27: "Fly should do no drawing at all"): with THREEJS_POD set (the worker's pod for this
+// video), every still is drawn on the pod (pod/client.mjs); without it, here (the laptop)
+const PODC = process.env.THREEJS_POD ? await import("../pod/client.mjs") : null;
+const POD = PODC ? await PODC.openPod(process.env.THREEJS_POD) : null;   // the pod's state file (pod/client.mjs savePod)
+/** progress for the page: the worker turns these lines into the run's stage + percent */
+const progress = (stage, pct, detail = "") => console.log(`PROGRESS ${JSON.stringify({ stage, pct: Math.round(pct * 10) / 10, detail })}`);
+async function renderStills(list, tag, band = null) {
   const groups = new Map();
   list.forEach((x) => { const k = keyOf(x.s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
   const out = new Map();
   let gi = 0, renderS = 0;
+  const made = [];
   for (const [, G] of groups) {
     const s0 = G[0].s, dir = path.join(DIR, "stills", `${tag}_${gi++}`); fs.mkdirSync(dir, { recursive: true });
     const shots = G.map((x, k) => ({ ...x.s.shot, t0: k * 1.5, t1: k * 1.5 + 1.5, name: `r${x.i + 1}` }));
@@ -349,20 +356,35 @@ function renderStills(list, tag) {
     const job = { width: 540, height: 960, fps: 30, duration: shots.length * 1.5, assets, things, recipes, monsters: mons, set: { kind: "place", payload: s0.place.rel, time: s0.time, states: s0.states, texts }, shots: shots.map((sh) => ({ ...sh, actors: sh.actors.map((a) => ({ ...a, id: a.id })) })), words: [], captions: false };
     fs.writeFileSync(path.join(dir, "job.json"), JSON.stringify(job));
     fs.writeFileSync(path.join(dir, "gate.json"), JSON.stringify(G.map((x, k) => ({ t: k * 1.5 + 0.9, meta: x.s.meta }))));
-    const t0 = Date.now();
-    const r = spawnSync("node", [path.join(HERE, "gateStills.mjs"), dir], { encoding: "utf8", maxBuffer: 1 << 26 });
-    renderS += (Date.now() - t0) / 1000;
-    if (r.status) { for (const x of G) out.set(x.i, { ok: false, fails: [`render error: ${(r.stderr || r.stdout).slice(-200)}`] }); continue; }
-    const res = JSON.parse(fs.readFileSync(path.join(dir, "gate_out.json"), "utf8"));
-    G.forEach((x, k) => { const f = [...res[k].fails, ...(x.s.codeFails ?? [])]; out.set(x.i, { ok: !f.length, fails: f, png: res[k].png }); });
+    made.push({ G, dir });
   }
+  const t0 = Date.now();
+  if (POD) {
+    // all of this round's groups in ONE pod job (the pod keeps every file it already has)
+    try { await PODC.stills(POD, made.map((m) => m.dir), { onProgress: (d, n) => band && n && progress(band[0], band[1] + (band[2] - band[1]) * (d / n), `${d} of ${n} groups`) }); }
+    catch (e) { for (const { G } of made) for (const x of G) out.set(x.i, { ok: false, fails: [`render error: ${String(e.message).slice(0, 200)}`] }); return { out, renderS: (Date.now() - t0) / 1000 }; }
+  }
+  for (const [k0, { G, dir }] of made.entries()) {
+    if (!POD) {
+      const r = spawnSync("node", [path.join(HERE, "gateStills.mjs"), dir], { encoding: "utf8", maxBuffer: 1 << 26 });
+      if (band) progress(band[0], band[1] + (band[2] - band[1]) * ((k0 + 1) / made.length), `${k0 + 1} of ${made.length} groups`);
+      if (r.status) { for (const x of G) out.set(x.i, { ok: false, fails: [`render error: ${(r.stderr || r.stdout).slice(-200)}`] }); continue; }
+    }
+    const f = path.join(dir, "gate_out.json");
+    if (!fs.existsSync(f)) { const e = fs.existsSync(path.join(dir, "gate_error.txt")) ? fs.readFileSync(path.join(dir, "gate_error.txt"), "utf8").slice(-200) : "no stills came back"; for (const x of G) out.set(x.i, { ok: false, fails: [`render error: ${e}`] }); continue; }
+    const res = JSON.parse(fs.readFileSync(f, "utf8"));
+    G.forEach((x, k) => { const fl = [...res[k].fails, ...(x.s.codeFails ?? [])]; out.set(x.i, { ok: !fl.length, fails: fl, png: res[k].png }); });
+  }
+  renderS += (Date.now() - t0) / 1000;
   return { out, renderS };
 }
 
 const t0 = Date.now();
 const DUR = 1.5;
 let S = rows.map((r, i) => shotOf(r, DUR, { idx: i }));
-let { out: G, renderS } = renderStills(S.map((s, i) => ({ s, i })), "a");
+progress("previews", 42, "test-shooting every shot");
+let { out: G, renderS } = await renderStills(S.map((s, i) => ({ s, i })), "a", ["previews", 42, 52]);
+progress("checking", 52, "checking every frame");
 say(`stills: ${[...G.values()].filter((g) => g.ok).length}/${rows.length} pass the framing gate (${renderS.toFixed(0)} s)`);
 // ---------------------------------------------------------------- THE AI LOOK: only shots the code cannot decide (an action the words name)
 const AI = Number(arg("ai", 5)), AI_MAX = AI * 2;
@@ -399,7 +421,8 @@ const actPose = (r) => { const a = actsOf(r)[0]; return a ? (MV.moves[a] ? a : S
 const failing = () => [...G.entries()].filter(([, g]) => !g.ok).map(([i]) => i);
 const tryRows = async (list, tag) => {
   for (const i of list) S[i] = shotOf(rows[i], DUR, { idx: i });
-  const R2 = renderStills(list.map((i) => ({ s: S[i], i })), tag); renderS += R2.renderS;
+  progress("fixing", tag === "fix1" ? 55 : 59, tag === "fix1" ? "re-planning the weak shots" : "safe shots for the last weak ones");
+  const R2 = await renderStills(list.map((i) => ({ s: S[i], i })), tag, ["fixing", tag === "fix1" ? 55 : 59, tag === "fix1" ? 59 : 62]); renderS += R2.renderS;
   for (const [i, g] of R2.out) G.set(i, g);
   // a SAFE SHOT is the accepted fallback (owner 2026-11-26): the code gate checks it, the AI look does not judge it again
   for (const i of list) if (G.get(i).ok && !rows[i]._safe && actsOf(rows[i]).length && (rows[i].people ?? []).length) await aiLook(i);

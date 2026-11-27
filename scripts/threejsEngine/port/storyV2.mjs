@@ -216,7 +216,7 @@ if (!objects) {
       else if (o.kind === "place") placesB[o.id] = SB.buildPlacePayload(o.id, o.place, { ...PLACE_PARTS, ...Object.fromEntries(objects.filter((q) => q.recipe).map((q) => [q.id, q.recipe])) });
       else props[o.id] = { ...o.recipe, prims: o.recipe.prims.map((q) => ({ solid: false, ...q })) };
     }
-    const res = SB.stillCheck({ dir: OUT, props, monsters, places: placesB, log: say });
+    const res = await SB.stillCheck({ dir: OUT, props, monsters, places: placesB, log: say });
     const failed = [];
     for (const o of todo) {
       const mine = Object.entries(res).filter(([k]) => k.startsWith(`${o.id} `));
