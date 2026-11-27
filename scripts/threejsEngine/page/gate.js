@@ -96,18 +96,22 @@ export function gate(E, meta) {
   // EMPTY: 9 x 12 rays above the captions; indoors a miss (the void) or a square-on wall counts as empty
   if (meta.cam !== "screens") {
     let n = 0, empty = 0;
-    const ndc = new THREE.Vector2(), by = new Map();
+    const ndc = new THREE.Vector2(), by = new Map(), ph = new Map();
     const headOf = (o) => { for (let q = o; q; q = q.parent) { if (/head/i.test(q.name)) return true; } return false; };
     for (let i = 0; i < 9; i++) for (let j = 0; j < 12; j++) {
       ndc.set(((i + 0.5) / 9) * 2 - 1, 1 - ((j + 0.5) / 16) * 2);
       ray.setFromCamera(ndc, cam); ray.far = 400;
       const h = ray.intersectObjects(scene.children, true).find((x) => x.object.isMesh && shown(x.object) && !x.object.userData.noGate);
       n++;
+      { let pr = null; for (let q = h?.object; q; q = q.parent) if (q.userData?.prop) { pr = q.userData.prop; break; } if (pr) ph.set(pr, (ph.get(pr) ?? 0) + 1); }
       if ((!h && meta.indoor) || (h && /wall/.test(h.object.name) && h.face && Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).dot(ray.ray.direction)) > 0.8)) empty++;
       // what fills the frame: a person's body part (not the head of a close-up), or one object
       const up = h?.face ? Math.abs(h.face.normal.clone().transformDirection(h.object.matrixWorld).y) > 0.85 : false;   // floors, roads, roofs from above: ground
       if (h && !up) { let who = null; for (let q = h.object; q; q = q.parent) if (q.userData?.who) { who = q.userData.who; break; } const key = who ? (headOf(h.object) ? null : `${who}'s body`) : h.object.userData.prop || h.object.userData.obj || meta.size === "insert" ? null : h.object.name; if (key) by.set(key, (by.get(key) ?? 0) + 1); }
     }
+    // (owner 2026-11-27: "the frame is a yellow wall") a big story thing over half the picture: too close, its whole front or
+    // side must fit with the street around it
+    for (const rid of meta.bigProps ?? []) if ((ph.get(rid) ?? 0) / n > 0.5) fails.push(`frame: the ${rid} fills ${Math.round((100 * (ph.get(rid) ?? 0)) / n)}% of the picture (too close: its whole front or side must fit)`);
     if (empty / n > 0.36) fails.push(`frame: empty (${Math.round((100 * empty) / n)}% of the picture is empty wall or void)`);
     // (owner 2026-11-26) no frame filled by a leg or a wall (test 3's shots 19 and 45): one thing over half the picture
     for (const [k, c] of by) {
@@ -146,6 +150,10 @@ export function darkness(ctx, W, H, boxes) {
     for (let i = 0; i < w * h; i += step) { const k = i * 4; L.push((0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2]) / 255); }
     L.sort((a, b) => a - b); return { p90: L[Math.floor(0.9 * (L.length - 1))] ?? 0, mean: L.reduce((a, b) => a + b, 0) / Math.max(1, L.length) };
   };
+  // (owner 2026-11-27) a BLOWN-OUT area over a third of the picture fails (a glowing window filling the frame)
+  { const W0 = Math.floor(W), H0 = Math.floor(H), d = ctx.getImageData(0, 0, W0, H0).data, step = Math.max(1, Math.floor((W0 * H0) / 9000)); let hot = 0, all = 0;
+    for (let i = 0; i < W0 * H0; i += step) { const k = i * 4; all++; if ((0.299 * d[k] + 0.587 * d[k + 1] + 0.114 * d[k + 2]) / 255 > 0.96) hot++; }
+    if (hot / Math.max(1, all) > 0.33) return `blown: ${Math.round((100 * hot) / all)}% of the picture is blown out (over a third)`; }
   const B = boxes.filter((b) => (b[1] - b[0]) * (b[3] - b[2]) > 0.0004);
   if (B.length) { const worst = Math.min(...B.map((b) => lum(...b).p90)); return worst >= 0.30 ? null : `dark: subject p90 ${worst.toFixed(2)}`; }
   const f = lum(0, 1, 0, CAP);

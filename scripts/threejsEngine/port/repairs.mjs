@@ -73,7 +73,7 @@ export function repairRows(rows0, check, X) {
   let R = JSON.parse(JSON.stringify(rows0));
   const log = [], simplified = [];
   const S = (pid) => X.loadPlace(X.places[pid]);
-  const cams = (pid) => Object.entries(S(pid)?.cameras ?? {}).filter(([k]) => !(pid === X.plan.town && X.blocked.has(k)));
+  const cams = (pid) => Object.entries(S(pid)?.cameras ?? {}).filter(([k]) => !(pid === X.plan.town && X.blocked.has(k)) && !X.camBad?.(pid, k));
   const camBy = (pid, want, exclude = []) => { const L = cams(pid).filter(([k]) => !exclude.includes(k)); return (L.find(([, c]) => c.shot === want) ?? L.find(([, c]) => c.shot === "medium") ?? L[0] ?? [null])[0]; };
   const placeFor = (line) => X.sceneOf(line).place;
   // people onto the camera's tested spots; a spot named after a cast member (the Mayor's "mayor" behind the console) is theirs

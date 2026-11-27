@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { PROPS_EXTRA } from "./propsExtra.mjs";
 import { KINDS, kindOf, realHeight, tableText, isVehicle, cannotBe } from "./things.mjs";
 import { busRecipe } from "./vehicles.mjs";
-import { RECIPES as STAGES, BROKEN_CAMS } from "./staging.mjs";
+import { RECIPES as STAGES, BROKEN_CAMS, placeCamOk, timeOf } from "./staging.mjs";
 import { callJson } from "../../../supabase/functions/_shared/blockyWorlds/llm.js";
 import { buildCatalogue, catalogueLines } from "../v2src/catalogue.mjs";
 import { writerProblems } from "../v2src/writerV5.mjs";
@@ -214,6 +214,13 @@ if (!objects) {
   for (const o of objects) if (["object", "worn"].includes(o.kind) && (o.resolve === "build" || (o.resolve === "catalogue" && !SPROPS[o.catalogue_id])) && kindOf({ name: o.name }) === "bus") {   // (before or instead of a library copy: the built bus is the bus)
     Object.assign(o, { resolve: "build", recipe: busRecipe({ what: o.name }), recipeFixed: true, attach: "ground", fromLibrary: false, built: false }); say(`${o.id}: the built bus (${KINDS.bus.size.map((v) => v.toFixed(1)).join(" x ")} units, a real bus's size)`);
   }
+  // (proof run 2026-11-27) THE VEHICLE'S OWN PARTS ("bus windows", "the bus door", its headlights' glow aside) are the
+  // vehicle: the built bus has its windows, wheels and door; a separate thing would be a shot looking for nothing
+  { const V = objects.find((o) => ["object", "worn"].includes(o.kind) && isVehicle(kindOf({ name: o.name })));
+    if (V) { const head = String(V.name).toLowerCase().replace(/[^a-z ]/g, " ").trim().split(/\s+/).pop();
+      for (const o of objects) if (o !== V && ["object", "worn"].includes(o.kind) && new RegExp(`\\b${head}\\b`).test(String(o.name).toLowerCase()) && /\b(window|windows|door|doors|wheel|wheels|seat|seats|roof|steps|light|lights|brake|brakes|engine)\b/.test(String(o.name).toLowerCase())) {
+        V.words = [...new Set([...(V.words ?? []), ...(o.words ?? []).filter((w) => String(w).length > 2)])]; Object.assign(o, { resolve: "partof", partOf: V.id }); say(`${o.id} (${o.name}) is part of ${V.id}: shown with it`);
+      } } }
   // PARTS FIRST: a thing to build that a parts-library model covers becomes that model (its signs / lights kept)
   for (const o of objects) if (o.resolve === "build" && !o.fromLibrary && !o.recipeFixed && !["creature", "place", "person"].includes(o.kind)) {
     const tableH = realHeight(kindOf({ name: o.name }));
@@ -385,7 +392,7 @@ if (POST && TIED.length) {
 const FILLER = /^(it|its|it's|he|she|they|them|him|her|his|i|me|my|us|we|you|the one|this|that|one|inside|thing)$/i;
 for (const o of objects) { const before = o.words ?? []; o.words = before.filter((w) => !FILLER.test(String(w).trim())); if (o.words.length < before.length) say(`object words repaired: ${o.id} lost ${before.filter((w) => FILLER.test(String(w).trim())).join(", ")}`); }
 const viaOf = (o) => (o.resolve === "build" ? "object" : Object.values(PLACE_OBJ).some((v) => v.includes(o.catalogue_id)) ? "object" : catIds.big.has(o.catalogue_id) ? "object" : catIds.effect.has(o.catalogue_id) ? "effect" : catIds.rain.has(o.catalogue_id) ? "rain" : catIds.prop.has(o.catalogue_id) ? "object" : "none");
-const OBJS = objects.filter((o) => !o.build_failed && o.resolve !== "rewrite").map((o) => ({ ...o, ...(o.resolve === "build" && ["creature", "place"].includes(o.kind) ? { resolve: "catalogue", catalogue_id: o.id } : {}), rid: o.resolve === "build" && !["creature", "place"].includes(o.kind) ? o.id : (catIds.big.has(o.catalogue_id) ? "big" : o.catalogue_id), attach: catIds.big.has(o.catalogue_id) ? "place" : (o.attach === "place" && !Object.values(PLACE_OBJ).some((v) => v.includes(o.catalogue_id)) ? "ground" : o.attach), via: viaOf(o) }));
+const OBJS = objects.filter((o) => !o.build_failed && o.resolve !== "rewrite" && o.resolve !== "partof").map((o) => ({ ...o, ...(o.resolve === "build" && ["creature", "place"].includes(o.kind) ? { resolve: "catalogue", catalogue_id: o.id } : {}), rid: o.resolve === "build" && !["creature", "place"].includes(o.kind) ? o.id : (catIds.big.has(o.catalogue_id) ? "big" : o.catalogue_id), attach: catIds.big.has(o.catalogue_id) ? "place" : (o.attach === "place" && !Object.values(PLACE_OBJ).some((v) => v.includes(o.catalogue_id)) ? "ground" : o.attach), via: viaOf(o) }));
 if (objects.some((o) => o.build_failed)) say(`NOT SHOWN (logged): ${objects.filter((o) => o.build_failed).map((o) => o.id).join(", ")}: the built item failed its test still`);
 
 // ---------------------------------------------------------------- 2. THE LOCATION PLAN (checked against the words, one re-plan)
@@ -632,6 +639,9 @@ const usedPlaces = [plan.town, ...plan.side_sets.slice(0, 4)];
 const castOf = Object.fromEntries(plan.cast.map((c) => [c.id, c]));
 const townP = loadPlace(places[plan.town]);
 const blocked = new Set();
+// (owner 2026-11-27, "fallbacks vary 5-8 between runs") the place cameras that FAILED their test at a time this place is
+// used in the story are never offered (they failed whoever stood on their spots: the main source of the swing)
+const camBad = (pid, k) => [...new Set(plan.scenes.filter((s) => s.place === pid).map((s) => timeOf(s.time)))].some((t) => placeCamOk(pid, k, t, ROOT) === false);
 // (proof run 2026-11-27) town cameras that fail the framing gate every time they are used: never offered
 for (const k of BROKEN_CAMS[plan.town] ?? []) blocked.add(k);
 if (plan.big_thing) for (const st of Object.keys(BIG_THINGS[plan.big_thing].states)) for (const p of checkPlace(loadPlace(withBig(places[plan.town], plan.big_thing, st)))) { const m = p.match(/^camera (\w+):/); if (m) blocked.add(m[1]); }
@@ -644,7 +654,7 @@ const OPEN_CAM = (aerials.map(([k, c]) => [k, seesBig(c)]).sort((a, b) => b[1] -
 const placeMenu = (id) => {
   const S0 = loadPlace(places[id]);
   const hasCreature = plan.cast.some((x) => ["entity", "giant"].includes(x.kind));   // a story with no creature is offered no creature-reveal cameras
-  const S = { ...S0, cameras: Object.fromEntries(Object.entries(S0.cameras).filter(([k, cc]) => !(id === plan.town && blocked.has(k)) && !(BROKEN_CAMS[id] ?? []).includes(k) && (hasCreature || (!cc.reveal && !cc.creature)))) };
+  const S = { ...S0, cameras: Object.fromEntries(Object.entries(S0.cameras).filter(([k, cc]) => !(id === plan.town && blocked.has(k)) && !(BROKEN_CAMS[id] ?? []).includes(k) && (hasCreature || (!cc.reveal && !cc.creature)) && !camBad(id, k))) };
   const extra = id === plan.town && plan.big_thing ? { [`${plan.big_thing}_close`]: { shot: "insert", people: [] } } : {};
   return `PLACE ${id} (${S.name}):\n${Object.entries({ ...S.cameras, ...extra }).map(([k, c]) => `- camera ${k}: ${c.shot === "top" ? "AERIAL" : c.shot}; people spots: ${c.people.length ? c.people.map((p) => `${p} (${S.spots[p]?.tag ?? ""})`).join(", ") : "none"}${c.reveal === "low" ? "; THE REVEAL: low, looking up at the whole creature, the hero small in front (facing: entity); on an open street, away from the big thing" : c.reveal === "face" ? "; THE REVEAL: close on the creature's face / eyes (on the street, away from the big thing)" : c.creature ? `; entity spot ${c.creature} (${S.big && S.creature_spots[c.creature] && Math.hypot(S.creature_spots[c.creature].at[0] - S.big.at[0], S.creature_spots[c.creature].at[1] - S.big.at[1]) < 9 ? "AT THE BIG THING: the creature by / coming out of it" : "far"})` : ""}`).join("\n")}${(PLACE_OBJ[id] ?? []).length ? `\nPLACE OBJECTS here (row.objects at "place"): ${PLACE_OBJ[id].map((o) => `${o} (states ${(SPROPS[o]?.states ?? PLACE_OBJ_ST[o] ?? []).join(" / ")}; seen by cameras ${camsSeeing(id, o).join(", ")})`).join(", ")}` : ""}${id === plan.town && plan.big_thing ? `\nTHE BIG THING (row.objects at "place") is seen by cameras ${camsSeeing(id, "big").join(", ")}, ${plan.big_thing}_close` : ""}\n${id === plan.town ? townAerials.map((k) => `- AERIAL ${k} shows the spots: ${Object.entries(S.spots).filter(([, v]) => aerialSees(k, v.at)).map(([s]) => s).join(", ") || "none"}`).join("\n") + "\n" : ""}- camera hand_close: the hand of the first person (on any spot of this place) and what it holds\nAN ENTITY CAN ONLY BE IN A ROW ON ONE OF THESE CAMERAS: ${Object.entries(S.cameras).filter(([, c]) => c.creature).map(([k]) => k).join(", ") || "none on this place"}\nPROP STATES here: ${id === plan.town && plan.big_thing === "giant_door" ? "key = none / in / turned (seen on giant_door_close)" : ""}${id === "control_room" ? "red = covered / open (cover lifted) / pressed (seen on camera red; the hand on the button: camera press_side with a person on at_red, pose press)" : ""}`;
 };
@@ -744,7 +754,7 @@ function rowProblems(R) {
       if (sceneOf(r.line).place !== r.place) out.push(`${tag}: line ${r.line}'s scene is in ${sceneOf(r.line).place}, not ${r.place}`);
       return;
     }
-    if (!c || (r.place === plan.town && blocked.has(r.cam))) { out.push(`${tag}: ${r.place} has no camera ${r.cam}${c ? " (blocked by the big thing)" : ""}`); return; }
+    if (!c || (r.place === plan.town && blocked.has(r.cam)) || camBad(r.place, r.cam)) { out.push(`${tag}: ${r.place} has no camera ${r.cam}${c ? " (blocked by the big thing)" : ""}`); return; }
     if (sceneOf(r.line).place !== r.place) out.push(`${tag}: line ${r.line}'s scene is in ${sceneOf(r.line).place}, not ${r.place}`);
     if (r.people.length > 2) out.push(`${tag}: ${r.people.length} people (at most 2)`);
     for (const p of r.people) { if (!c.people.includes(p.spot)) out.push(`${tag}: camera ${r.cam} is tested with spots ${c.people.join(", ") || "none"}, not ${p.spot}`); if (!castOf[p.id] && p.id !== "me") out.push(`${tag}: ${p.id} is not in the cast`); }
@@ -807,9 +817,11 @@ if (!rows) {
 }
 // ---------------------------------------------------------------- 3b. REPAIRS IN CODE (port) + THE STAGE CHECKS (v2src/shots.mjs)
 const { repairRows, stageProblems, endingExempt } = await import("./repairs.mjs");
-const CTX = { script, plan, places, loadPlace, sceneOf, castOf, OBJS, C, MV, townAerials, OPEN_CAM, blocked, NEEDS, camsSeeing, PLACE_OBJ, catIds };
+const CTX = { script, plan, places, loadPlace, sceneOf, castOf, OBJS, C, MV, townAerials, OPEN_CAM, blocked, NEEDS, camsSeeing, PLACE_OBJ, catIds, camBad };
 // (owner 2026-11-26 round 6) THE OPENING is the town from above, whatever place line 1 happens in
 const openerExempt = (p, R) => /^row 1 \(line 1\): line 1's scene is in/.test(p) && /fly|aerial|top/.test(R[0]?.cam ?? "") && !(R[0]?.people ?? []).length;
+// the planner's staged moment "recipe/camera" -> { recipe, cam } also for saved rows (a resumed run read them unconverted)
+for (const x of rows ?? []) if (typeof x.stage === "string") { const [recipe, cam] = x.stage.split("/"); if (STAGE_MENU[recipe]) x.stage = { recipe, cam, ...(/\b(slow|slowly|quiet|crawl\w*|creep\w*)\b/.test(String(script.lines[x.line - 1]?.text ?? "").toLowerCase()) ? { pace: "slow" } : {}) }; else delete x.stage; }
 const all = (R) => [...rowProblems(R).filter((p) => !endingExempt(p, R) && !openerExempt(p, R)), ...stageProblems(R, CTX)];
 const before = all(rows);
 const rep = repairRows(rows, all, CTX);
@@ -869,6 +881,7 @@ rows = rep.rows;
   // actually moves along its path during the shot"): a staged row stays valid (the town, a tested camera); a town line
   // that names the story's vehicle moving, stopping or being waved at gets its recipe on one of its rows if none has one
   {
+    for (const r of rows) if (r.stage && (r.entity || r.giant || r.rain)) delete r.stage;   // a creature / animal / raining shot keeps its own camera
     for (const r of rows) { if (r.stage && (r.place !== plan.town || !STAGE_MENU[r.stage.recipe])) delete r.stage; else if (r.stage && !STAGE_MENU[r.stage.recipe].includes(r.stage.cam)) r.stage.cam = STAGE_MENU[r.stage.recipe][0]; }
     const vw = VEHICLE_O ? new RegExp(`\\b(${[String(VEHICLE_O.name).toLowerCase().split(/\s+/).pop(), ...(VEHICLE_O.words ?? [])].map((w) => String(w).toLowerCase().replace(/[^a-z ]/g, "").trim()).filter((w) => w.length > 2).join("|")})\\b`) : null;
     const DRIVE = /\b(comes?|came|coming|drives?|drove|driving|rolls?|rolled|rolling|pass(es|ed|ing)?|goes by|went by|arriv\w*|leav(es|ing)|left|pulls? (away|up|in)|passed)\b/;
@@ -901,6 +914,16 @@ rows = rep.rows;
       const other = rows.find((q) => q !== r && q.line === r.line && !q.stage);
       if (other) other.objects = [...(other.objects ?? []), ...rest.filter((o) => !(other.objects ?? []).some((x) => x.id === o.id))];
       r.objects = keep;
+    }
+    // THE ENDING (owner 2026-11-27): when the story's vehicle is its main thing and the last lines name it, its door or its
+    // stop, the last two shots are the vehicle stopped at the kid's house, its own door open and lit, the kid small before it
+    if (VEHICLE_O?.main && STAGE_MENU.vehicle_door_ending && rows.length > 4) {
+      const lastT = script.lines.slice(-2).map((l) => l.text.toLowerCase()).join(" ");
+      if (vw?.test(lastT) || /\b(door|open(s|ed)?|stop(s|ped)?|step(s|ped)? (in|on|out))\b/.test(lastT)) {
+        const cams = STAGE_MENU.vehicle_door_ending;
+        rows.slice(-2).forEach((r, j) => { r.place = plan.town; r.stage = { recipe: "vehicle_door_ending", cam: cams[j % cams.length], people: ["me"] }; r.objects = [{ id: VEHICLE_O.id, at: "ground" }]; delete r.crowd; });
+        say(`the ending: the last two shots are the ${VEHICLE_O.name} at the house, its door open (${cams.slice(0, 2).join(", ")})`);
+      }
     }
     for (const r of rows) { const ind = loadPlace(places[r.place])?.indoor; if (!ind) continue; const before = (r.objects ?? []).length; r.objects = (r.objects ?? []).filter((o) => { const O = OBJS.find((q) => q.id === o.id); return !O || !cannotBe(kindOf({ name: O.name }), "indoors"); }); if ((r.objects ?? []).length < before) say(`row line ${r.line} (${r.place}): a thing that cannot be indoors taken out`); }
     say(`staged moments: ${rows.filter((r) => r.stage).length} row(s) (${staged} staged in code): ${rows.map((r, i) => (r.stage ? `${i + 1}:${r.stage.recipe}/${r.stage.cam}` : null)).filter(Boolean).join(", ") || "none"}`);

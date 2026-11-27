@@ -46,7 +46,7 @@ export function placeBoxes(P, extra = [], idx = {}) {
     // a parts-library model (a dressed wall, a shelf): its measured size, scaled to its height (proof run: a dressed wall
     // stood in front of the bedroom's camera)
     if (q.t === "part" && q.at) { const s = idx[q.id]?.size; if (!s) continue; const k = (q.h ?? s[2]) / Math.max(0.01, s[2]), sw = Math.abs(((q.rz ?? 0) % 180)) === 90, w = (sw ? s[1] : s[0]) * k, d = (sw ? s[0] : s[1]) * k, h = s[2] * k; if (Math.max(w, d, h) >= 0.8) out.push({ n: q.id, box: [q.at[0] - w / 2, q.at[0] + w / 2, q.at[1] - d / 2, q.at[1] + d / 2, q.at[2], q.at[2] + h] }); continue; }
-    if (q.t !== "box" || !q.s || q.solid === false) continue;
+    if (q.t !== "box" || !q.s || (q.solid === false && q.tag !== "wall")) continue;   // a wall blocks the lens even where people may walk through it
     const sw = Math.abs(((q.rz ?? 0) % 180)) === 90, w = sw ? q.s[1] : q.s[0], d = sw ? q.s[0] : q.s[1];
     if (Math.max(w, d, q.s[2]) < 0.8) continue;   // trim, signs, lamps' heads
     out.push({ n: q.n ?? "prim", box: [q.at[0] - w / 2, q.at[0] + w / 2, q.at[1] - d / 2, q.at[1] + d / 2, q.at[2] - q.s[2] / 2, q.at[2] + q.s[2] / 2] });
@@ -83,4 +83,36 @@ export function clearCamera({ loc, tgt, move, dur, rate, boxes }) {
   }
   for (let z = 2; z <= 30; z += 2) { const L = [loc[0], loc[1], loc[2] + z]; if (!hit(L, "locked")) return { loc: L, move: "locked", moved: `inside ${first.n}: raised ${z} m` }; }
   return { loc, move, moved: null, stuck: `the camera is inside ${first.n}` };
+}
+/** where the segment a -> b enters and leaves a box (slab method) -> [tIn, tOut] in 0..1, or null */
+export function segBox(a, b, B) {
+  let t0 = 0, t1 = 1;
+  for (let k = 0; k < 3; k++) {
+    const d = b[k] - a[k], lo = B.box[2 * k], hi = B.box[2 * k + 1];
+    if (Math.abs(d) < 1e-9) { if (a[k] <= lo || a[k] >= hi) return null; continue; }
+    let u0 = (lo - a[k]) / d, u1 = (hi - a[k]) / d; if (u0 > u1) [u0, u1] = [u1, u0];
+    t0 = Math.max(t0, u0); t1 = Math.min(t1, u1); if (t0 >= t1) return null;
+  }
+  return [t0, t1];
+}
+/** THE CAMERA SEES ITS SUBJECT (owner 2026-11-27, the place-camera test: in ~20 rooms the "wide" camera stood behind the
+ *  room's own wall): a solid between the lens and the subject -> the camera moves forward along its line to just past it
+ *  (into the room / in front of the house). Subjects = the points the shot must see (people's heads, the thing). */
+export function seeThrough({ loc, tgt, boxes, subjects = [] }) {
+  const aims = subjects.length ? subjects : [tgt];
+  let L = [...loc], moved = null;
+  for (let pass = 0; pass < 4; pass++) {
+    let best = null;
+    for (const s of aims) for (const B of boxes) {
+      if (s[0] > B.box[0] && s[0] < B.box[1] && s[1] > B.box[2] && s[1] < B.box[3] && s[2] > B.box[4] && s[2] < B.box[5]) continue;   // the subject's own spot
+      const hitT = segBox(L, s, B); if (!hitT || hitT[0] > 0.85) continue;   // a blocker right at the subject is the gate's to judge
+      if (!best || hitT[1] > best.t) best = { t: hitT[1], s, B };
+    }
+    if (!best) break;
+    const d = [best.s[0] - L[0], best.s[1] - L[1], best.s[2] - L[2]], len = Math.hypot(...d) || 1, step = best.t * len + 0.6;
+    if (len - step < 4) break;   // passing it would put the lens on the subject (the gate judges that blocker instead)
+    L = [L[0] + (d[0] / len) * step, L[1] + (d[1] / len) * step, L[2] + (d[2] / len) * step];
+    moved = `${best.B.n} stood between the lens and the subject: moved in ${step.toFixed(1)}`;
+  }
+  return { loc: L, moved };
 }

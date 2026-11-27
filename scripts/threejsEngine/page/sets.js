@@ -136,7 +136,8 @@ function buildHouse(K, i, x, side, col, T, tall, opts) {
   if (opts.heroLamp) heroLamp(K, plampM);   // Stage A: the house's ball hidden, our own fitting (stage_v2 zv_porch_light)
   else K.sphere(`zw_hplamp${i}`, 0.3, [x + 1.7, fy - side * 0.3, Z(4.6)], plampM, [1, 1, 1], 8, t);
   const Msh = K.m("shutter" + (i % 3), ["#2e6f95", "#3e7b4f", "#8a3a4a"][i % 3], 0.6);
-  const glass = K.m(`hwin_n_${i}`, lit ? "#ffd9a0" : "#4f86c6", 0.3, 0, "#ffc070", lit ? 2.2 : 0);
+  // (owner 2026-11-27: "shots 10 and 22 are just a glowing window") half the old glow (2.2): lit, never blinding
+  const glass = K.m(`hwin_n_${i}`, lit ? "#e8c48c" : "#4f86c6", 0.3, 0, "#ffc070", lit ? 1.0 : 0);
   const lampPos = opts.heroLamp ? LAMP_AT : [x + 1.7, fy - side * 0.3, Z(4.6)];
   (K.houses ??= []).push({ i, x, side, glass, plampM, lit, on: { glass: 2.2, plamp: 2.0 },
     porch: { kind: "porch", pos: [lampPos[0], lampPos[1] - side * 1.5, lampPos[2] - 0.4] }, window: { kind: "window", pos: [x, fy - side * 3.2, Z(3.0)] } });
