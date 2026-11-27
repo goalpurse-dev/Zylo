@@ -13,6 +13,10 @@ import { allProps } from "../v2src/places/props.mjs";
 import { readMoves } from "../v2src/moves.mjs";
 import { lineNeeds } from "../v2src/sayShow.mjs";
 import { alignLines } from "../order/compile.mjs";
+import { sizeOf, isBig, fitDist, placeBoxes, propBox, turnedSize, clearCamera, partsIndex, insideAny } from "./framing.mjs";
+import { TOWNS } from "../v2src/places/towns.mjs";
+import { stageShot, STREETS, BROKEN_CAMS, testedCams } from "./staging.mjs";
+import { kindOf, cannotBe, KINDS, isVehicle } from "./things.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "..", "..", "..");
 const argv = process.argv.slice(2), has = (k) => argv.includes(`--${k}`), arg = (k, d = null) => (has(k) ? argv[argv.indexOf(`--${k}`) + 1] : d);
@@ -26,12 +30,34 @@ const RECIPES = { ...allProps(), ...PROPS_EXTRA, ...BUILT };
 const MV = readMoves();
 const { PORT_MOVES } = { PORT_MOVES: { press: ["stand", "lean_in", "press"], reach: ["stand", "reach", "reach_up"], flinch: ["stand", "flinch", "flinch"], peek: ["stand", "peek", "peek_side"], hide: ["crouch2", "hide_low", "hide_low"], look_up: ["stand", "look_up", "look_up"], hold_up: ["stand", "hold_up", "hold_up2"], catch: ["stand", "reach", "catch"] } };
 Object.assign(MV.moves, PORT_MOVES);
+// (owner 2026-11-27: "Mom waves at the bus shows Mom, her arm up") a wave has the arm UP the whole shot (the v2 move started
+// from standing: a still caught the arm on its way up and the AI look saw nobody waving)
+MV.moves.wave = ["wave", "wave2", "wave"];
 const V2P = path.join(ROOT, "reference", "blocky-worlds", "threejs", "v2places"), CAST = "/reference/blocky-worlds/threejs/cast2";
 const GATE = fs.existsSync(path.join(ROOT, "reference/blocky-worlds/threejs/cast2/_gate.json")) ? JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/cast2/_gate.json"), "utf8")) : {};
 const castOf = Object.fromEntries(plan.cast.map((c) => [c.id, c]));
 const OBJ = Object.fromEntries(objects.map((o) => [o.id, o]));
 const ridOf = (o) => (o.resolve === "build" ? o.id : o.catalogue_id === plan.big_thing ? "big" : o.catalogue_id);
 const sceneOf = (line) => plan.scenes.find((s) => s.lines.includes(line)) ?? plan.scenes[0];
+// (owner 2026-11-27) A THING ON THE GROUND in front of the camera: a small one a quarter of the way back from the aim (as
+// before); a BIG one (a vehicle, a house, a giant prop) at the distance its real size needs to fit the frame, along the
+// camera's line, turned three-quarter; with nobody in the shot the camera aims at its middle -> { pos, rot, size, aim }
+const PIDX = partsIndex(ROOT);
+const VEHICLE_W = /\b(bus|car|van|truck|taxi|ambulance|tractor|train|tram|lorry|coach|minibus|jeep)\b/;
+function storyVehicle() {
+  const o = objects.find((q) => q.main && ["object", "worn"].includes(q.kind) && (String(RECIPES[ridOf(q)]?.fromPart ?? "").startsWith("vehicles/") || VEHICLE_W.test(String(q.name ?? "").toLowerCase())))
+    ?? objects.find((q) => ["object", "worn"].includes(q.kind) && RECIPES[ridOf(q)] && (String(RECIPES[ridOf(q)]?.fromPart ?? "").startsWith("vehicles/") || VEHICLE_W.test(String(q.name ?? "").toLowerCase())));
+  if (!o || !RECIPES[ridOf(o)]) return null;
+  return { id: o.id, rid: ridOf(o), size: sizeOf(RECIPES[ridOf(o)], PIDX), kind: kindOf({ name: o.name, fromPart: RECIPES[ridOf(o)]?.fromPart }) };
+}
+function groundAt(rid, loc, tgt, lens, withPeople) {
+  const size = sizeOf(RECIPES[rid], PIDX);
+  if (!isBig(size)) { const q = [tgt[0] + (loc[0] - tgt[0]) * 0.25, tgt[1] + (loc[1] - tgt[1]) * 0.25, 0.02]; return { pos: q, rot: faceTo(q, loc), size, aim: null }; }
+  const dx = tgt[0] - loc[0], dy = tgt[1] - loc[1], L = Math.hypot(dx, dy) || 1, D0 = fitDist(size, lens);
+  const D = withPeople ? Math.max(D0, L + Math.min(size[0], size[1]) / 2 + 1.5) : D0;
+  const pos = [loc[0] + (dx / L) * D, loc[1] + (dy / L) * D, 0.02];
+  return { pos, rot: faceTo(pos, loc) + 40, size, aim: withPeople ? null : [pos[0], pos[1], size[2] * 0.45] };
+}
 const texts = Object.fromEntries((plan.texts ?? []).map((t) => [t.key, t.text]));
 const BIGW = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|box|present|ribbon)\b/ };
 const logC = [];
@@ -49,8 +75,16 @@ function placeOf(r) {
     const P = withReveals(JSON.parse(fs.readFileSync(path.join(V2P, `${id}.json`), "utf8")));
     // the story's dress for this place (storyV2: the missing things the words name, cliffs around a cliff town)
     if (DRESS[r.place]?.length) P.prims = [...(P.prims ?? []), ...DRESS[r.place]];
+    // (proof run 2026-11-27: the mailbox in front of our house hid people on the porch cameras) a place's own SMALL props
+    // never stand between one of its tested cameras and that camera's people spots (at head height): they are left out
+    { const segs = Object.values(P.cameras ?? {}).flatMap((c) => (c.people ?? []).map((sp) => [c.loc, [...(P.spots?.[sp]?.at ?? [0, 0, 0]).slice(0, 2), (P.spots?.[sp]?.at?.[2] ?? 0) + 2.6]]).filter(([, b]) => b[0] || b[1]));
+      const near = (q, [a, b]) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L2 = d[0] ** 2 + d[1] ** 2 + d[2] ** 2 || 1, t = Math.max(0.05, Math.min(0.95, ((q[0] - a[0]) * d[0] + (q[1] - a[1]) * d[1] + (q[2] - a[2]) * d[2]) / L2)); return Math.hypot(a[0] + d[0] * t - q[0], a[1] + d[1] * t - q[1], a[2] + d[2] * t - q[2]); };
+      const n0 = (P.prims ?? []).length;
+      P.prims = (P.prims ?? []).filter((q) => { if (!String(q.tag ?? "").startsWith("obj_") || !q.at) return true; const big = q.s ? Math.max(...q.s) : q.r ? q.r * 2 : q.h ?? 0; return big > 2.2 || !segs.some((sg) => near(q.at, sg) < 0.9); });
+      if (P.prims.length < n0) logC.push(`${id}: ${n0 - P.prims.length} small prop shape(s) left out (they stood in front of a tested camera's people)`); }
     const f = path.join(DIR, "places", `${id}.json`); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(P));
-    PL[id] = { id, P, rel: "/" + path.relative(ROOT, f).split(path.sep).join("/") };
+    // its solid boxes (the camera never sits inside one): the place's own boxes + its town's measured buildings
+    PL[id] = { id, P, rel: "/" + path.relative(ROOT, f).split(path.sep).join("/"), boxes: placeBoxes(P, TOWNS[P.base ?? P.id]?.base_obstacles ?? [], PIDX) };
   }
   return PL[id];
 }
@@ -66,7 +100,7 @@ function assetFor(id) {
   return alt ?? lib;
 }
 const faceTo = (a, p) => (Math.atan2(p[0] - a[0], -(p[1] - a[1])) * 180) / Math.PI;
-const CROWD = { run: ["walk", "run", "sprint"], panic_run: ["walk", "run", "sprint"], scatter: ["run", "sprint", "sprint"], point: ["point", "point", "point"], reach: ["reach", "reach_up", "reach"], wave: ["wave", "wave", "wave"], cover_head: ["flinch", "cover_head", "cover_head"], hands_head: ["flinch", "hands_head", "hands_head"], freeze_all: ["freeze", "freeze", "freeze"], all_look_up: ["look_up", "look_up", "look_up"], cheer: ["stand", "cheer", "cheer"], gather_ring: ["walk", "stand", "talk"] };
+const CROWD = { run: ["walk", "run", "sprint"], panic_run: ["walk", "run", "sprint"], scatter: ["run", "sprint", "sprint"], point: ["point", "point", "point"], reach: ["reach", "reach_up", "reach"], wave: ["wave", "cheer", "wave2"], cover_head: ["flinch", "cover_head", "cover_head"], hands_head: ["flinch", "hands_head", "hands_head"], freeze_all: ["freeze", "freeze", "freeze"], all_look_up: ["look_up", "look_up", "look_up"], cheer: ["stand", "cheer", "cheer"], gather_ring: ["walk", "stand", "talk"] };
 const CROWD_IDS = ["nb1", "nb2", "nb3", "nb4", "nb5", "nb6", "cm1", "cm2", "cm3", "cm4", "teacher", "shopkeeper", "police", "chef", "builder", "painter"];
 const ENT_H = { giant_critter: 15.5, long_one: 14.5, watcher: 11, many_arms: 11.5, rain_thing: 10.5, crawler: 6.5, hollow: 6.5, ghost: 5.5, robot: 7.5, slime: 3.5 };
 /** one row -> one engine shot (local times 0..dur) + the gate's meta */
@@ -95,20 +129,24 @@ if (CREATURE_O) {
 }
 function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   const place = placeOf(r), P = place.P, sc = sceneOf(r.line);
-  let cam = P.cameras[r.cam];
-  const people = r.people ?? [];
+  // A STAGED MOMENT (staging.mjs, owner 2026-11-27): the recipe gives the people's places and facings, the crowd, the
+  // vehicle's drive and the camera; the rest of the row (faces, weather, states) is as planned
+  const VEH = r.stage ? storyVehicle() : null;
+  const ST = r.stage ? stageShot(r, { town: P.base ?? P.id, vehicle: VEH, dur }) : null;
+  let cam = ST ? ST.cam : P.cameras[r.cam];
+  const people = ST ? (ST.cam.noPeople ? [] : ST.people.map((q) => { const own = (r.people ?? []).find((x) => x.id === q.id), keepPose = ["run", "hide", "walk"].includes(q.pose); return { ...own, ...q, face: own?.face ?? q.face, pose: !keepPose && own?.pose && own.pose !== "stand" ? own.pose : q.pose }; })) : (r.people ?? []);
   const spotAt = (s) => P.spots?.[s]?.at ?? P.creature_spots?.[s]?.at;
   if (!cam && r.cam === "hand_close" && people[0]) { const at = spotAt(people[0].spot) ?? [0, 0, 0], w = P.cameras.wide ?? Object.values(P.cameras)[0], d = [w.loc[0] - at[0], w.loc[1] - at[1]], L = Math.hypot(...d) || 1; cam = { loc: [at[0] + (d[0] / L) * 2.2 + 0.5, at[1] + (d[1] / L) * 2.2, 2.0], tgt: [at[0] + 0.4, at[1], 1.5], lens: 45, shot: "hand", people: [people[0].spot] }; }
   if (!cam) cam = P.cameras.medium ?? Object.values(P.cameras)[0];
   const actors = [], props = [], things = [];
   const big = P.big?.at, ent = r.entity ? castOf[r.entity.id] : null, entAt = cam.creature ? spotAt(cam.creature) : null;
   for (const p of people) {
-    const at = spotAt(p.spot); if (!at) continue;
+    const at = p.at ?? spotAt(p.spot); if (!at) continue;
     const other = people.find((q) => q !== p), f = p.facing;
-    const look = f === "camera" || !f ? cam.loc : f === "away" ? [2 * at[0] - cam.loc[0], 2 * at[1] - cam.loc[1], 0] : f === "big" && big ? big : (f === r.entity?.id || f === "entity") && entAt ? entAt : people.find((q) => q.id === f) ? spotAt(people.find((q) => q.id === f).spot) : spotAt(f) ?? (other ? spotAt(other.spot) : cam.loc);
+    const look = p.look ? p.look : f === "camera" || !f ? cam.loc : f === "away" ? [2 * at[0] - cam.loc[0], 2 * at[1] - cam.loc[1], 0] : f === "big" && big ? big : (f === r.entity?.id || f === "entity") && entAt ? entAt : people.find((q) => q.id === f) ? spotAt(people.find((q) => q.id === f).spot) : spotAt(f) ?? (other ? spotAt(other.spot) : cam.loc);
     // THREE-QUARTER TO THE CAMERA (v2): a body turned at most 55 degrees from the lens, unless the row says away
     let rot = faceTo(at, look);
-    if (f !== "away") { const toCam = faceTo(at, cam.loc); let d = ((rot - toCam + 540) % 360) - 180; d = Math.max(-55, Math.min(55, d === 0 && f === "camera" ? 22 : d)); rot = toCam + d; }
+    if (f !== "away" && !p.look) { const toCam = faceTo(at, cam.loc); let d = ((rot - toCam + 540) % 360) - 180; d = Math.max(-55, Math.min(55, d === 0 && f === "camera" ? 22 : d)); rot = toCam + d; }
     const poses = MV.moves[p.pose] ?? [p.pose ?? "stand", p.pose ?? "stand", p.pose ?? "stand"];
     let at2 = at, rot2 = rot;
     // POSES THAT READ IN A STILL (owner 2026-11-26): the press = the hand ON the object (stand at arm's length, face it);
@@ -125,14 +163,16 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       const d = [cam.loc[0] - at[0], cam.loc[1] - at[1]], L = Math.hypot(...d) || 1;
       props.push({ recipe: "_cover", pos: [at[0] + (d[0] / L) * 1.3, at[1] + (d[1] / L) * 1.3, at[2] ?? 0], rot: faceTo(at, cam.loc) });
     }
-    actors.push({ id: p.id, asset: assetFor(p.id), at: at2, rot: rot2, clips: [[0, "move", { poses: p.pose === "hide" || p.pose === "crouch_hide" ? ["crouch2", "hide_low", "hide_low"] : poses, dur, travel: ["run", "sprint_look_back"].includes(p.pose) ? 0.45 : 0.25 }]], faces: [[0, p.face ?? "neutral"]], gestures: [], lookAt: look });
+    actors.push({ id: p.id, asset: assetFor(p.id), at: at2, rot: rot2, clips: [[0, "move", { poses: p.pose === "hide" || p.pose === "crouch_hide" ? ["crouch2", "hide_low", "hide_low"] : poses, dur, travel: p.travel != null ? p.travel : ["run", "sprint_look_back"].includes(p.pose) ? 0.45 : 0.25 }]], faces: [[0, p.face ?? "neutral"]], gestures: [], lookAt: look });
     if (p.holds && RECIPES[p.holds]) props.push({ recipe: p.holds, who: p.id, at: "hand" });
     const grow = p.grow ?? null; if (grow) actors.at(-1).scale = [[0, grow[0]], [dur * 0.8, grow[1]]];
   }
   const need = [], missing = []; let mainAt = null;
+  if (ST) for (const pr of ST.props) { if (!RECIPES[pr.recipe]) { missing.push(pr.recipe); continue; } props.push({ ...pr }); if (!String(pr.recipe).startsWith("_")) { need.push(pr.recipe); mainAt = pr.path ? (pr.stop ? pr.path[1] : [(pr.path[0][0] + pr.path[1][0]) / 2, (pr.path[0][1] + pr.path[1][1]) / 2, 0]) : pr.pos ?? mainAt; } }
   for (const o of r.objects ?? []) {
     const O = OBJ[o.id]; if (!O) continue;
     const rid = ridOf(O);
+    if (ST && (ST.props.some((pr) => pr.recipe === rid) || !["hand", "head", "back", "face", "neck", "feet"].includes(o.at))) continue;
     if (o.at === "place") { if (rid !== "big") need.push(rid); continue; }
     if (!RECIPES[rid]) { missing.push(rid); continue; }   // never silently: the shot fails below
     // THE MAIN THING STANDS ON THE TOWN'S MIDDLE SPOT (owner 2026-11-26): one place, every shot, big in the frame
@@ -147,7 +187,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       const att = OBJ[o.id]?.attach;
       if (att === "post") { props.push({ recipe: "_post", pos: q }); props.push({ recipe: rid, pos: [q[0], q[1], 2.9], rot: faceTo(q, cam.loc), state: o.state }); }
       else if (att === "wall") props.push({ recipe: rid, pos: [q[0], q[1], 2.4], rot: faceTo(q, cam.loc), state: o.state });
-      else props.push({ recipe: rid, pos: q, rot: faceTo(q, cam.loc), state: o.state });
+      else { const g = groundAt(rid, cam.loc, cam.tgt, cam.lens, people.length > 0); props.push({ recipe: rid, pos: g.pos, rot: g.rot, state: o.state, size: g.size }); if (g.aim) cam = { ...cam, tgt: g.aim }; }
     }
     need.push(rid);
   }
@@ -198,11 +238,11 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     } else logC.push(`row line ${r.line}: no GLB for ${kind}`);
   }
   const crowdIds = [];
-  if (r.crowd) {
+  if (r.crowd || ST?.crowd) {
     // (owner 2026-11-27: "everybody" is 6 or more people doing it) the crowd stands in ROWS that fit the 9:16 frame
     // (the old single line was ~13 m wide: in a tall frame only ~3 were in the picture); a taken id or a spot next to
     // someone moves on to the next id / the next place, never drops a person
-    const n = Math.min(9, Math.max(2, r.crowd.n ?? 6)), c0 = [cam.tgt[0], cam.tgt[1], 0], d = [cam.loc[0] - c0[0], cam.loc[1] - c0[1]], L = Math.hypot(...d) || 1, fw = [d[0] / L, d[1] / L], sd = [-fw[1], fw[0]];
+    const n = ST?.crowd ? ST.crowd.at.length : Math.min(9, Math.max(2, r.crowd.n ?? 6)), c0 = [cam.tgt[0], cam.tgt[1], 0], d = [cam.loc[0] - c0[0], cam.loc[1] - c0[1]], L = Math.hypot(...d) || 1, fw = [d[0] / L, d[1] / L], sd = [-fw[1], fw[0]];
     const halfW = (D) => Math.max(1.2, D * (12 / (cam.lens ?? 35)) * (9 / 16) * 0.8);   // the frame's half width at depth D
     const free = CROWD_IDS.filter((id) => !actors.some((a) => a.id === id) && !people.some((p) => p.id === id));
     const spots = [];
@@ -210,11 +250,12 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       const back = 1.4 + row * 1.7, D = L + back, hw = halfW(D), per = Math.max(2, Math.floor((2 * hw) / 1.35) + 1);
       for (let j = 0; j < per; j++) { const off = per === 1 ? 0 : -hw + (2 * hw * j) / (per - 1) + (row % 2 ? 0.6 : 0); if (Math.abs(off) <= hw) spots.push([c0[0] + sd[0] * off - fw[0] * back, c0[1] + sd[1] * off - fw[1] * back, 0]); }
     }
+    if (ST?.crowd) spots.splice(0, spots.length, ...ST.crowd.at);
     for (const at of spots) {
       if (crowdIds.length >= n || !free.length) break;
       if (actors.some((a) => Math.hypot(a.at[0] - at[0], a.at[1] - at[1]) < 1.3)) continue;
       const id = free.shift(), k = crowdIds.length;
-      actors.push({ id, asset: assetFor(id), at, rot: faceTo(at, cam.loc) + (k % 2 ? 15 : -15), clips: [[0, "move", { poses: CROWD[r.crowd.action] ?? CROWD.point, dur, travel: 0.2 }]], faces: [[0, ["cheer", "wave"].includes(r.crowd.action) ? "big_smile" : "scared"]], gestures: [], seed: k });
+      actors.push({ id, asset: assetFor(id), at, rot: ST?.crowd ? faceTo(at, ST.crowd.look) + (k % 2 ? 8 : -8) : faceTo(at, cam.loc) + (k % 2 ? 15 : -15), clips: [[0, "move", { poses: CROWD[ST?.crowd?.action ?? r.crowd.action] ?? CROWD.point, dur, travel: ST?.crowd ? 0 : 0.2 }]], faces: [[0, ["cheer", "wave"].includes(ST?.crowd?.action ?? r.crowd?.action) ? "big_smile" : "scared"]], gestures: [], seed: k });
       crowdIds.push(id);
     }
   }
@@ -239,12 +280,12 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   const closeK = rows.slice(0, idx).filter((y) => y.cam === r.cam && (y.people ?? [])[0]?.id === people[0]?.id).length;
   const prevClose = idx > 0 && rows[idx - 1].cam === r.cam;
   const lookThing = mainAt ?? (props.find((q) => q.pos)?.pos ?? null);
-  if (cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale && prevClose && closeK % 3 === 2 && lookThing) {
+  if (!ST && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale && prevClose && closeK % 3 === 2 && lookThing) {
     const hM = RECIPES[props.find((q) => q.pos === lookThing)?.recipe]?.h ?? 3;
     const d = [cam.loc[0] - lookThing[0], cam.loc[1] - lookThing[1]], L = Math.hypot(...d) || 1;
     camLoc = [lookThing[0] + (d[0] / L) * Math.max(3.5, hM * 1.3), lookThing[1] + (d[1] / L) * Math.max(3.5, hM * 1.3), hM * 0.5]; camTgt = [lookThing[0], lookThing[1], hM * 0.6]; camLens = 35;
     actors.length = 0; viewNote = { size: "insert", what: "the thing he looks at" };
-  } else if (cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale) {
+  } else if (!ST && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale) {
     const A0 = actors[0], H = /^(me|me_girl|cm\d|nb4|sister|brother|baby)$/.test(A0.asset) ? 3.04 : 3.45;
     const d = [cam.loc[0] - A0.at[0], cam.loc[1] - A0.at[1]], L = Math.hypot(...d) || 1, D = 6.2 * H / 3.04;
     const side = closeK % 2 ? 1 : -1, ang = (side * (15 + ((closeK * 11) % 26)) * Math.PI) / 180;
@@ -268,7 +309,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   // NEW VIEWS, NOT FIXED CAMERAS (owner 2026-11-26): the camera computed from its subject (who, the shot size, the side,
   // the height); the place's tested camera only says the size and roughly where the lens is. Openers, reveals, object
   // inserts, the hand close, crowds and creature shots keep their tested cameras.
-  if (!dof && !cam.keys && !cam.reveal && !cam.creature && !r.crowd && actors.length && ["medium", "two", "wide", "low", "over_shoulder"].includes(cam.shot) && r.cam !== "hand_close") {
+  if (!ST && !dof && !cam.keys && !cam.reveal && !cam.creature && !r.crowd && actors.length && ["medium", "two", "wide", "low", "over_shoulder"].includes(cam.shot) && r.cam !== "hand_close") {
     const subj = actors.filter((a) => people.some((p) => p.id === a.id)).slice(0, 2);
     if (subj.length) {
       let cx = subj.reduce((s, a) => s + a.at[0], 0) / subj.length, cy = subj.reduce((s, a) => s + a.at[1], 0) / subj.length; const cz = subj[0].at[2] ?? 0;
@@ -289,7 +330,9 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   }
   // (owner 2026-11-26 round 6) NIGHT LIGHT: a soft light on the face of a night close-up, and on the main thing
   const nightish = ["night", "dusk", "storm"].includes(sc.time);
-  if (nightish && dof && actors[0]) { const A0 = actors[0], f = [camLoc[0] - A0.at[0], camLoc[1] - A0.at[1]], L = Math.hypot(...f) || 1; props.push({ recipe: "_facelight", pos: [A0.at[0] + (f[0] / L) * 2.2 + 0.6, A0.at[1] + (f[1] / L) * 2.2, (A0.at[2] ?? 0) + 3.0] }); }
+  if (nightish && (dof || (ST && people.length)) && actors[0]) {   // a staged person at night gets the same soft face light
+  const A0 = actors[0], f = [camLoc[0] - A0.at[0], camLoc[1] - A0.at[1]], L = Math.hypot(...f) || 1; props.push({ recipe: "_facelight", pos: [A0.at[0] + (f[0] / L) * 2.2 + 0.6, A0.at[1] + (f[1] / L) * 2.2, (A0.at[2] ?? 0) + 3.0] }); }
+  if (nightish && ST?.crowd?.at?.length) { const cx = ST.crowd.at.reduce((a, p) => [a[0] + p[0] / ST.crowd.at.length, a[1] + p[1] / ST.crowd.at.length], [0, 0]); props.push({ recipe: "_porchlight", pos: [cx[0] + (camLoc[0] - cx[0]) * 0.2, cx[1] + (camLoc[1] - cx[1]) * 0.2, 5.5] }); }
   if (nightish && mainAt) props.push({ recipe: "_mainlight", pos: [mainAt[0] + (camLoc[0] - mainAt[0]) * 0.15, mainAt[1] + (camLoc[1] - mainAt[1]) * 0.15, 5.5] });
   if (creatureView) { camLoc = creatureView.loc; camTgt = creatureView.tgt; camLens = creatureView.lens; dof = null; viewNote = { size: "creature_low" }; }
   // ACTIONS WHERE THE WORDS SAY (owner 2026-11-26 round 5): a line that puts him on the roofs is on the rooftop
@@ -316,17 +359,32 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     const rid = ridOf(O); if (!RECIPES[rid] || need.includes(rid) || (r.objects ?? []).some((x) => x.id === O.id)) continue;
     const named = (O.words ?? []).some((w) => new RegExp(`\\b${String(w).toLowerCase().replace(/[^a-z0-9 ]/g, "")}\\b`).test(lt.replace(/[^a-z0-9 ]/g, " ")));
     if (!named) continue;
+    if (P.indoor && cannotBe(kindOf({ name: O.name, fromPart: RECIPES[rid]?.fromPart }), "indoors")) continue;   // (the things table) a bus is never added to a room
     const who = actors.find((a) => people.some((p) => p.id === a.id));
     const body = (O.recipe?.attach ?? [O.attach]).find((a) => ["hand", "head", "neck", "back"].includes(a));
     if (who && body) props.push({ recipe: rid, who: who.id, at: body });
-    else { const q = [camTgt[0] + (camLoc[0] - camTgt[0]) * 0.25, camTgt[1] + (camLoc[1] - camTgt[1]) * 0.25, 0.02]; props.push({ recipe: rid, pos: q, rot: faceTo(q, camLoc) }); }
+    else { const g = groundAt(rid, camLoc, camTgt, camLens, actors.length > 0); props.push({ recipe: rid, pos: g.pos, rot: g.rot, size: g.size }); if (g.aim) camTgt = g.aim; }
     need.push(rid); autoAdded.push(O.id);
+  }
+  // (owner 2026-11-27, the things table) A THING WHERE IT CANNOT BE fails the shot: a vehicle indoors; a person standing
+  // in the road lane when the line gives no reason (crossing, the middle of the road)
+  {
+    for (const pr of props) { const O = objects.find((o) => RECIPES[pr.recipe] && ridOf(o) === pr.recipe); if (!O) continue; const why = P.indoor ? cannotBe(kindOf({ name: O.name, fromPart: RECIPES[pr.recipe]?.fromPart }), "indoors") : null; if (why) codeFails.push(why); }
+    const town = STREETS[P.base ?? P.id];
+    if (town && !/(cross|crossing|the road|middle of the street|in the street|ran into)/.test(lt0)) for (const a of actors) { const y = a.at?.[1]; if (y != null && a.at[0] < 148 && y > town.kerb.s + 0.6 && y < town.kerb.n - 0.6) codeFails.push(`${a.id} stands in the road lane (the line gives no reason)`); }
+  }
+  {
+    const sweep = (p) => { const sz = turnedSize(p.size ?? sizeOf(RECIPES[p.recipe], PIDX), p.rot); if (!p.path) return propBox(p.pos, sz, `the ${p.recipe}`); const [a, b] = p.path; return propBox([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], [sz[0] + Math.abs(b[0] - a[0]), sz[1] + Math.abs(b[1] - a[1]), sz[2]], `the ${p.recipe}'s path`); };
+    const boxes = [...(place.boxes ?? []), ...props.filter((p) => (p.pos || p.path) && !String(p.recipe).startsWith("_")).map(sweep)];
+    const cc = clearCamera({ loc: camLoc, tgt: camTgt, move, dur, rate: move === "push_in" ? pushRate : null, boxes });
+    if (cc.moved) { camLoc = cc.loc; move = cc.move; logC.push(`row line ${r.line}: camera ${cc.moved}`); }
+    if (cc.stuck) codeFails.push(cc.stuck);
   }
   return {
     place, time: sc.time, weather: wx, states: r.states ?? {},
     shot: { size: creatureView ? "wide" : cam.shot === "top" ? "wide" : cam.shot, light: ["night", "dusk", "storm"].includes(sc.time) ? "night" : "lit", cam: { loc: camLoc, tgt: camTgt, lens: camLens, move, ...(move === "push_in" ? { rate: pushRate } : {}), ...(move === "handheld" ? { shake: 0.05 } : {}), ...(cam.reveal === "low" ? { rate: 4 } : {}), ...(growing ? { rate: 45 } : {}), ...(cam.keys ? { keys: cam.keys, move: "locked" } : {}) }, actors, props, things, monsters, rain, weather: wx, ...(fxKind ? { effect: fxKind } : {}), ...(darkAt != null ? { darkAt } : {}), ...(tint ? { tint } : {}), words: lineText, visual: describe(r, place, cam), ...(dof ? { fx: { dof } } : {}) },
     codeFails, mainAt,
-    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)], hand: r.cam === "hand_close", size: creatureView ? "wide" : cam.shot, dark: darkAt != null, ...(r.crowd ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd.n ?? 6), action: r.crowd.action } } : {}) }, autoAdded,
+    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)], hand: r.cam === "hand_close", size: creatureView ? "wide" : cam.shot, dark: darkAt != null, ...((r.crowd || ST?.crowd) && cam.shot !== "top" && !cam.opener ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd?.n ?? ST?.crowd?.at?.length ?? 6), action: ST?.crowd?.action ?? r.crowd?.action } } : {}) }, autoAdded,
   };
 }
 /** the shot description from the row itself (it can only promise what the row shows) */
@@ -342,6 +400,10 @@ RECIPES._mainlight = { prims: [{ t: "light", at: [0, 0, 0], c: "#FFE2B0", w: 900
 RECIPES._post = { prims: [{ t: "cyl", at: [0, 0, 1.45], r: 0.12, h: 2.9, c: "#7A5A3A" }, { t: "cyl", at: [0, 0, 0.06], r: 0.35, h: 0.12, c: "#5A4A3A" }], states: [] };
 RECIPES._rim = { prims: [{ t: "light", at: [0, 0, 0], w: 2600, c: "#9FC4FF" }], states: [] };
 // the hide cover: low crates a kid crouches behind (they are props: the gate does not count them as blocking)
+// a porch light (staging: someone on the porch at night)
+RECIPES._porchlight = { prims: [{ t: "light", at: [0, 0, 0], c: "#FFE2B8", w: 1400 }], states: [] };
+// a vehicle's open door (staging: the door side of a stopped vehicle): the dark doorway + a warm light inside
+RECIPES._door_open = { prims: [{ t: "box", at: [0, 0, 1.9], s: [2.0, 0.12, 3.4], c: "#15151C" }, { t: "light", at: [0, -0.8, 2.6], c: "#FFD9A0", w: 220 }], states: [] };
 RECIPES._cover = { prims: [{ t: "box", at: [0, 0, 0.8], s: [2.4, 1.2, 1.6], c: "#9A7448" }, { t: "box", at: [0.9, 0.1, 1.95], s: [1.0, 1.0, 0.7], c: "#8A6A40" }], states: [] };
 
 // ---------------------------------------------------------------- stills through the gate (one job per place / time / states)
@@ -401,6 +463,7 @@ let S = rows.map((r, i) => shotOf(r, DUR, { idx: i }));
 console.log(`FEEDSHOTS ${JSON.stringify(rows.map((r, i) => ({ n: i + 1, line: r.line, text: script.lines[r.line - 1]?.text ?? "" })))}`);
 progress("previews", 42, "test-shooting every shot");
 let { out: G, renderS } = await renderStills(S.map((s, i) => ({ s, i })), "a", ["previews", 42, 52]);
+fs.writeFileSync(path.join(DIR, "stills_first.json"), JSON.stringify([...G.entries()].map(([i, g]) => ({ n: i + 1, ok: !!g.ok, fails: g.fails ?? [], png: g.png ?? null }))));   // the first round (stagingTest.mjs reads it)
 progress("checking", 52, "checking every frame");
 say(`stills: ${[...G.values()].filter((g) => g.ok).length}/${rows.length} pass the framing gate (${renderS.toFixed(0)} s)`);
 // ---------------------------------------------------------------- THE AI LOOK: only shots the code cannot decide (an action the words name)
@@ -445,10 +508,14 @@ const tryRows = async (list, tag) => {
   for (const i of list) if (G.get(i).ok && !rows[i]._safe && actsOf(rows[i]).length && (rows[i].people ?? []).length) await aiLook(i);
 };
 let bad = failing();
-if (bad.length) {
+if (bad.length && !has("no-repair")) {   // --no-repair: the staging test reads the first round only
   for (const i of bad) {
     const r = rows[i], P = placeOf(r).P, n = (r.people ?? []).length, entity = !!r.entity, was = G.get(i).fails.join("; ").slice(0, 140);
-    const alts = Object.entries(P.cameras).filter(([k, c]) => k !== r.cam && k !== rows[i - 1]?.cam && k !== rows[i + 1]?.cam && (c.people ?? []).length >= n && (!entity || c.creature) && !c.opener && (i < rows.length - 2 || ["wide", "low", "top"].includes(c.shot) || c.reveal));
+    // a STAGED row: the same moment on the recipe's next camera (the recipe's cameras are the tested framings)
+    if (r.stage) { const S0 = stageShot(r, { town: P.base ?? P.id, vehicle: storyVehicle(), dur: DUR }), tm = ["night", "dusk", "storm"].includes(sceneOf(r.line).time) ? "night" : "day", ok = testedCams(r.stage.recipe, tm, ROOT);
+      const names = Object.keys(S0?.cams ?? {}).filter((c) => c === r.stage.cam || !ok || ok.includes(c)), next = names[(names.indexOf(r.stage.cam) + 1) % Math.max(1, names.length)];
+      if (next && next !== r.stage.cam) { rows[i] = { ...r, stage: { ...r.stage, cam: next } }; repairs.push({ row: i + 1, line: r.line, step: "re-plan", was, now: `staged ${r.stage.recipe}: camera ${r.stage.cam} -> ${next}` }); continue; } }
+    const alts = Object.entries(P.cameras).filter(([k, c]) => !(BROKEN_CAMS[P.base ?? P.id] ?? []).includes(k) && k !== r.cam && k !== rows[i - 1]?.cam && k !== rows[i + 1]?.cam && (c.people ?? []).length >= n && (!entity || c.creature) && !c.opener && (i < rows.length - 2 || ["wide", "low", "top"].includes(c.shot) || c.reveal));
     const pick = alts.find(([, c]) => c.shot === P.cameras[r.cam]?.shot) ?? alts.find(([, c]) => c.shot === "medium") ?? alts[0];
     const pose = actPose(r);
     rows[i] = { ...r, _flip: !r._flip, ...(pick ? { cam: pick[0] } : {}), people: (r.people ?? []).map((p, j) => ({ ...p, spot: pick ? (pick[1].people ?? [])[j] ?? p.spot : p.spot, ...(j === 0 && pose ? { pose } : {}) })) };
@@ -456,19 +523,32 @@ if (bad.length) {
   }
   await tryRows(bad, "fix1");
   say(`repair (a): ${bad.length} shot(s) re-planned, ${bad.filter((i) => G.get(i).ok).length} pass now`);
-  bad = failing();
-  for (const i of bad) {
-    const r = rows[i], P = placeOf(r).P, was = G.get(i).fails.join("; ").slice(0, 140);
-    // the object the line names (its own close / insert camera), else the narrator's face reacting on a close camera
-    const named = (r.objects ?? []).map((o) => OBJ[o.id]).find((O) => O && ridOf(O) !== "big" && O.resolve !== "rewrite");
-    const seeCam = named ? Object.entries(P.cameras).find(([k, c]) => ["insert", "close"].includes(c.shot) && !(c.people ?? []).length && (k.includes(ridOf(named)) || k === ridOf(named))) : null;
+  // THE FALLBACK IS NOT A FACE (owner 2026-11-27, live run 31772b4e: ~15 of 36 shots became narrator close-ups): a shot
+  // that still fails becomes a WIDE of its place with the story's main thing in it (the story's vehicle: a staged drive
+  // on the street); a narrator close-up is the fallback at most twice per video; the wides that fail get a face only
+  // while that budget lasts. More than 4 fallbacks refuse the video (below): it never ships as a face slideshow.
+  const MAINR = MAINO ? ridOf(MAINO) : null, VEH0 = storyVehicle();
+  const wideOf = (i) => {
+    const r = rows[i], P = placeOf(r).P;
+    if (r.place === plan.town && VEH0 && MAINO && VEH0.id === MAINO.id) { const cams = ["front_three_quarter", "behind_leaving", "side_pavement"]; return { _safe: "wide", line: r.line, from_word: r.from_word, place: r.place, cam: r.cam, people: [], stage: { recipe: "vehicle_drive", cam: cams[i % 3], pace: "slow" }, objects: [{ id: MAINO.id, at: "ground" }], ...(r.states ? { states: r.states } : {}) }; }
+    const w = Object.entries(P.cameras).filter(([k, c]) => !(BROKEN_CAMS[P.base ?? P.id] ?? []).includes(k) && ["wide", "top", "low", "two"].includes(c.shot) && !c.opener && k !== rows[i - 1]?.cam && k !== rows[i + 1]?.cam);
+    const pick = w.find(([, c]) => c.shot === "wide") ?? w[0]; if (!pick) return null;
+    return { _safe: "wide", line: r.line, from_word: r.from_word, place: r.place, cam: pick[0], people: [], objects: MAINO && RECIPES[MAINR] && MAINR !== "big" ? [{ id: MAINO.id, at: "ground" }] : [], ...(r.states ? { states: r.states } : {}) };
+  };
+  const faceOf = (i) => {
+    const r = rows[i], P = placeOf(r).P;
     const face = /scar|afraid|dark|monster|scream|ran|run|hide/i.test(script.lines[r.line - 1].text) ? "scared" : /laugh|happy|smile|fun/i.test(script.lines[r.line - 1].text) ? "big_smile" : "worried";
-    const close = Object.entries(P.cameras).find(([, c]) => c.shot === "close" && (c.people ?? []).length) ?? Object.entries(P.cameras).find(([, c]) => c.shot === "medium" && (c.people ?? []).length);
-    if (seeCam) rows[i] = { _safe: true, line: r.line, from_word: r.from_word, place: r.place, cam: seeCam[0], people: [], objects: [{ id: named.id, at: "place" }], ...(r.states ? { states: r.states } : {}) };
-    else if (close) rows[i] = { _safe: true, line: r.line, from_word: r.from_word, place: r.place, cam: close[0], people: [{ id: "me", spot: close[1].people[0], pose: "head_tilt", face, facing: "camera" }] };
-    repairs.push({ row: i + 1, line: r.line, step: "safe shot", was, now: seeCam ? `close-up of ${named.name} (${seeCam[0]})` : `the narrator's face reacting (${rows[i].cam}, ${face})` });
-  }
-  if (bad.length) { await tryRows(bad, "safe"); say(`repair (b): ${bad.length} safe shot(s), ${bad.filter((i) => G.get(i).ok).length} pass`); }
+    const cams = Object.entries(P.cameras).filter(([k]) => !(BROKEN_CAMS[P.base ?? P.id] ?? []).includes(k));
+    const close = cams.find(([, c]) => c.shot === "close" && (c.people ?? []).length) ?? cams.find(([, c]) => c.shot === "medium" && (c.people ?? []).length);
+    return close ? { _safe: "face", line: r.line, from_word: r.from_word, place: r.place, cam: close[0], people: [{ id: "me", spot: close[1].people[0], pose: "head_tilt", face, facing: "camera" }] } : null;
+  };
+  bad = failing();
+  const asWide = [];
+  for (const i of bad) { const nr = wideOf(i); if (!nr) continue; const was = G.get(i).fails.join("; ").slice(0, 140); rows[i] = nr; asWide.push(i); repairs.push({ row: i + 1, line: nr.line, step: "safe shot", was, now: nr.stage ? `a wide of the ${MAINO?.name ?? "main thing"} on the street (${nr.stage.cam})` : `a wide of the place with ${MAINO?.name ?? "it"} (${nr.cam})` }); }
+  if (asWide.length) { await tryRows(asWide, "safe"); say(`repair (b): ${asWide.length} wide fallback(s), ${asWide.filter((i) => G.get(i).ok).length} pass`); }
+  let faces = 0; const asFace = [];
+  for (const i of failing()) { if (faces >= 2) break; const nr = faceOf(i); if (!nr) continue; const was = G.get(i).fails.join("; ").slice(0, 140); rows[i] = nr; asFace.push(i); faces++; repairs.push({ row: i + 1, line: nr.line, step: "safe shot", was, now: `the narrator's face reacting (${nr.cam}, ${nr.people[0].face}; ${faces} of 2 allowed)` }); }
+  if (asFace.length) { await tryRows(asFace, "safe"); say(`repair (c): ${asFace.length} face fallback(s) (at most 2), ${asFace.filter((i) => G.get(i).ok).length} pass`); }
 }
 // ---------------------------------------------------------------- THE REVIEW PAUSE (owner 2026-11-27, --review <s>)
 // after the stills, the run waits up to <s> seconds: "continue" goes on now, a note on a shot re-plans that shot (one
@@ -540,9 +620,11 @@ const mainLow = mainO && mainHave != null && mainHave + rows.filter((r, i) => S[
 // (owner 2026-11-27: "the main thing of the story must be in the video or the video must not ship")
 const mainRid = mainO && ["object", "worn"].includes(mainO.kind) ? ridOf(mainO) : null;
 const mainUndrawable = !!mainRid && mainRid !== "big" && !RECIPES[mainRid] && !rows.some((r) => (r.objects ?? []).some((o) => o.id === mainO.id && o.at === "place"));
-const refuse = keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow || mainUndrawable;
+// (owner 2026-11-27) more than 4 fallback shots: the video fails and refunds (it must not ship as a face slideshow)
+const fallbackN = rows.filter((r) => r._safe).length, tooManyFallbacks = fallbackN > 4;
+const refuse = keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow || mainUndrawable || tooManyFallbacks;
 const storyPass = !refuse;
-const result = { rows: rows.length, review: reviewOut, stillsPass: passN, freeChecksLeft: (checks.problems ?? []).length, storyPass, refused: refuse, refusedWhy: refuse ? (mainUndrawable ? `the main thing ${mainO.id} cannot be drawn` : mainLow ? `the main thing ${mainO.id} is in fewer than a third of the shots` : keyBad.length ? `key shot(s) ${keyBad.map((i) => i + 1).join(", ")} still fail` : `${stillBad.length} of ${rows.length} shots still fail (over 10%)`) : null, refund: refuse ? "automatic refund (production)" : null,
+const result = { rows: rows.length, review: reviewOut, stillsPass: passN, freeChecksLeft: (checks.problems ?? []).length, storyPass, refused: refuse, refusedWhy: refuse ? (tooManyFallbacks ? `${fallbackN} shots needed a fallback (at most 4)` : mainUndrawable ? `the main thing ${mainO.id} cannot be drawn` : mainLow ? `the main thing ${mainO.id} is in fewer than a third of the shots` : keyBad.length ? `key shot(s) ${keyBad.map((i) => i + 1).join(", ")} still fail` : `${stillBad.length} of ${rows.length} shots still fail (over 10%)`) : null, refund: refuse ? "automatic refund (production)" : null,
   repairs, keptFailing: stillBad.map((i) => `row ${i + 1} (line ${rows[i].line}, ${rows[i].cam}): ${G.get(i).fails.join("; ")}`), mainObject: mainO ? { id: mainO.id, shown: mainHave, wanted: mainNeed } : null,
   ai, aiLooks: aiN, aiUsd, renderStillsS: +renderS.toFixed(1), castSwaps: [...new Set(logC)], fails: stillBad.map((i) => `row ${i + 1} (line ${rows[i].line}, ${rows[i].cam}): ${G.get(i).fails.join("; ")}`), seconds: (Date.now() - t0) / 1000 };
 fs.writeFileSync(path.join(DIR, "render_result.json"), JSON.stringify(result, null, 1));

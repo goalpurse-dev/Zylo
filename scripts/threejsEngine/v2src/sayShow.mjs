@@ -24,7 +24,7 @@ export const ACTIONS = {
 const EVERYONE = /\b(everyone|everybody|the whole town|all the (people|kids|town))\b/;
 const SLEEP = /\b(sleep|asleep|slept|yawn\w*|tired|dream\w*)\b/;
 // words that name a side set (a scene with these words should happen there)
-export const PLACE_WORDS = { classroom: /\b(classroom|class|teacher|lesson)\b/, hallway: /\b(hallway|lockers?)\b/, school_front: /\bschool\b/, bedroom: /\b(bedroom|my bed)\b/, living_room: /\b(living room|sofa|couch)\b/,
+export const PLACE_WORDS = { classroom: /\b(classroom|lesson)\b/, hallway: /\b(hallway|lockers?)\b/, school_front: /\bschool\b/, bedroom: /\b(bedroom|my bed)\b/, living_room: /\b(living room|sofa|couch)\b/,
   kitchen: /\bkitchen\b/, grandma_room: /\bgrandma'?s\b/, shop_inside: /\b(shop|store)\b/, cafe: /\bcaf(e|é)\b/, mayor_office: /\b(mayor'?s office)\b/, control_room: /\b(control room|wall of (screens|cameras)|levers)\b/,
   hospital_room: /\bhospital\b/, police_front: /\bpolice station\b/, basement: /\bbasement\b/, attic: /\battic\b/, forest_edge: /\b(forest|woods)\b/, alley: /\balley\b/, rooftop: /\b(rooftop|on the roof)\b/,
   playground: /\b(playground|swings?)\b/, basketball: /\bbasketball\b/, townhall_front: /\btown hall\b/ };
@@ -54,7 +54,9 @@ export function lineNeeds(text, { prevText = "", cast = [], objects = [] } = {})
     if (!kinds.length && !MONSTER_NOUNS.test(t) && !ents.length) out.push({ what: "rain", value: "any", text: "it rains something: a row with row.rain" });
   }
   for (const [w, re] of WEATHER_WORDS) if (re.test(t)) out.push({ what: "weather", value: w, text: `the weather ${w} (row.weather)` });
-  for (const [a, A] of Object.entries(ACTIONS)) if (A.re.test(t) && (!A.needsWord || A.needsWord.test(t))) out.push({ what: "action", value: a, text: A.poses ? `the action "${a}": a person with pose ${A.poses.join("/")}${A.state ? ` or states.${A.state[0]} = ${A.state.slice(1).join("/")}` : ""}` : `the prop state ${A.state[0]} = ${A.state.slice(1).join("/")}` });
+  // (owner 2026-11-27, proof run: "So I stopped waving" asked for a wave) a negated or stopped action is not a need
+  const tAct = t.replace(/\b(stopped|stop|stops|quit|never|not|no longer|didn'?t|don'?t|doesn'?t|won'?t|wasn'?t|weren'?t)\s+(\w+\s+)?\w+/g, " ");
+  for (const [a, A] of Object.entries(ACTIONS)) if (A.re.test(tAct) && (!A.needsWord || A.needsWord.test(tAct))) out.push({ what: "action", value: a, text: A.poses ? `the action "${a}": a person with pose ${A.poses.join("/")}${A.state ? ` or states.${A.state[0]} = ${A.state.slice(1).join("/")}` : ""}` : `the prop state ${A.state[0]} = ${A.state.slice(1).join("/")}` });
   for (const [k, re] of Object.entries(ENTITY_WORDS)) if (re.test(t) && !rainy) out.push({ what: "entity", value: k, text: `the entity ${k} in a row (row.entity)` });
   for (const c of cast.filter((c) => c.kind === "entity")) if (new RegExp(`\\b${c.name.toLowerCase().replace(/^the /, "")}\\b`).test(t) && !rainy) out.push({ what: "entity", value: c.library, text: `${c.name} in a row (row.entity id ${c.id})` });
   const ANIMAL_W = { bird: /\b(birds?)\b/, dog: /\b(dogs?|puppy|pup)\b/, cat: /\b(cats?|kitten)\b/ };
@@ -124,10 +126,11 @@ export function sayShowProblems(script, rows, { cast = [], objects = [] } = {}) 
 // what the towns themselves contain (a line naming one of these fits the town too)
 export const TOWN_HAS = { old_town: ["townhall_front", "playground"], bright_city: ["shop_inside", "cafe"], suburb: ["playground"] };
 /** the location plan fits the words: a scene whose lines name a side set happens there */
-export function placeFitProblems(script, plan, sideSetIds, bigRe = null) {
+export function placeFitProblems(script, plan, sideSetIds, bigRe = null, clean = null) {
   const out = [];
   for (const sc of plan.scenes) for (const li of sc.lines) {
-    const t = (script.lines[li - 1]?.text ?? "").toLowerCase();
+    // clean = the caller's "where the line happens" text (story things' names and negated places taken out)
+    const t = clean ? clean(script.lines[li - 1]?.text ?? "") : (script.lines[li - 1]?.text ?? "").toLowerCase();
     if (bigRe && bigRe.test(t) && sc.place === plan.town) continue;     // a line naming the big thing happens in the town (where it stands)
     const named = Object.entries(PLACE_WORDS).filter(([set, re]) => sideSetIds.includes(set) && re.test(t)).map(([set]) => set);
     if (named.includes(sc.place) || named.some((set) => (TOWN_HAS[sc.place] ?? []).includes(set))) continue;     // a line naming several places fits any of them

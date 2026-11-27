@@ -71,6 +71,19 @@ export function keepsLines(orig, out) {
   return j === orig.length && out.at(-1).trim() === orig.at(-1).trim();
 }
 
+/** THE FINAL CHECK: black (mean luma < 22 of 255) or blown-out (> 235) frames, 3+ in a row (0.1 s) -> [{ kind, t0, t1 }] */
+export function badFrames(file, { black = 22, blown = 235, run = 3 } = {}) {
+  const r = spawnSync("ffmpeg", ["-hide_banner", "-i", file, "-vf", "signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-an", "-f", "null", "-"], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const out = [], txt = `${r.stdout ?? ""}${r.stderr ?? ""}`; let t = 0, cur = null;
+  for (const l of txt.split(/\r?\n/)) {
+    const m = l.match(/pts_time:([\d.]+)/); if (m) t = Number(m[1]);
+    const y = l.match(/YAVG=([\d.]+)/); if (!y) continue;
+    const v = Number(y[1]), kind = v < black ? "black" : v > blown ? "blown-out" : null;
+    if (kind && cur?.kind === kind) { cur.t1 = t; cur.n++; } else { if (cur && cur.n >= run) out.push(cur); cur = kind ? { kind, t0: t, t1: t, n: 1 } : null; }
+  }
+  if (cur && cur.n >= run) out.push(cur);
+  return out;
+}
 export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, env = process.env, node = process.execPath, finalOn = "pod", podClient = null, voiceImpl = null }) {
   const childEnv = (pod = null) => ({ PATH: env.PATH, SystemRoot: env.SystemRoot, HOME: env.HOME, TMPDIR: env.TMPDIR, ANTHROPIC_API_KEY: anthropicKey, RUNPOD_API_KEY: env.RUNPOD_API_KEY,
     THREEJS_GPU: env.THREEJS_GPU, PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH,
@@ -258,6 +271,11 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         }
         const f = path.join(D, "video.mp4");
         if (r.code !== 0 || !fs.existsSync(f)) throw Object.assign(new Error(`the Three.js final failed: ${r.err.slice(-300)}`), { code: "RENDER_FAILED" });
+        // (owner 2026-11-27, live run 31772b4e: 3 black stretches shipped) NO BLACK OR BLOWN-OUT FRAMES, EVER: the finished
+        // video is read frame by frame; a run of them fails the video (the runner refunds it)
+        const bad = badFrames(f);
+        if (bad.length) throw Object.assign(new Error(`the finished video has ${bad.length} black / blown-out stretch(es): ${bad.slice(0, 4).map((b) => `${b.kind} ${b.t0.toFixed(1)}-${b.t1.toFixed(1)} s`).join(", ")}`), { code: "RENDER_FAILED" });
+        log("threejs: final check: no black or blown-out frames");
         prog({ stage: "finishing", pct: 93, detail: "finishing up" });
         try { await FEEDS.get(dir)?.video(); } catch { /* never fatal */ }
         return { final: f, noMusic: null, frames: null, jobs: null, wallSec: null, gate: null, cuts: null, mix: null };

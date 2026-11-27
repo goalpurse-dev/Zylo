@@ -157,6 +157,12 @@ const E = (window.ENGINE = {
           const bb = new THREE.Box3().setFromObject(P.g), top = bb.max.y - P.g.position.y;
           if (P.g.position.y + top > chest) { P.g.position.y = Math.max(base + (head.y - base) * 0.3, chest - top); P.g.position.x += Math.sin(A.yaw) * 0.35; P.g.position.z += Math.cos(A.yaw) * 0.35; }
         }
+      } else if (pr.path) {
+        // (owner 2026-11-27) A THING THAT MOVES in its shot (a vehicle driving, slowing and stopping): from path[0] to
+        // path[1] over the shot; stop = it slows to a halt at path[1] (ease out), else a steady speed
+        const k = Math.min(1, Math.max(0, u / Math.max(0.01, s.t1 - s.t0))), e = pr.stop ? 1 - (1 - k) * (1 - k) : k, a = pr.path[0], b = pr.path[1];
+        P.g.position.copy(b2t([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * e]));
+        P.g.rotation.set(0, (pr.rot ?? 0) * Math.PI / 180, 0);
       } else if (pr.pos) { P.g.position.copy(b2t(pr.pos)); P.g.rotation.set(0, (pr.rot ?? 0) * Math.PI / 180, 0); }
     }
     for (const [k, R] of Object.entries(this.rains ?? {})) { R.visible = s.rain?.kind === k; if (R.group.visible) R.update(t, cs); }

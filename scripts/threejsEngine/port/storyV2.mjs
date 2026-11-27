@@ -17,6 +17,9 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { PROPS_EXTRA } from "./propsExtra.mjs";
+import { KINDS, kindOf, realHeight, tableText, isVehicle, cannotBe } from "./things.mjs";
+import { busRecipe } from "./vehicles.mjs";
+import { RECIPES as STAGES, BROKEN_CAMS } from "./staging.mjs";
 import { callJson } from "../../../supabase/functions/_shared/blockyWorlds/llm.js";
 import { buildCatalogue, catalogueLines } from "../v2src/catalogue.mjs";
 import { writerProblems } from "../v2src/writerV5.mjs";
@@ -198,15 +201,23 @@ if (!objects) {
   // a recipe; never silently left out
   {
     const placeObjs = new Set(Object.values(PLACE_OBJ).flat());
-    for (const o of objects) if (o.resolve === "catalogue" && ["object", "worn"].includes(o.kind) && o.catalogue_id && !SPROPS[o.catalogue_id] && !LIBP[o.catalogue_id] && !placeObjs.has(o.catalogue_id) && !catIds.big?.has(o.catalogue_id) && !catIds.effect?.has(o.catalogue_id) && !catIds.rain?.has(o.catalogue_id)) {
+    for (const o of objects) if (o.resolve === "catalogue" && ["object", "worn"].includes(o.kind) && o.catalogue_id && !SPROPS[o.catalogue_id] && !LIBP[o.catalogue_id] && !placeObjs.has(o.catalogue_id) && !Object.entries(catIds).some(([k, set]) => k !== "prop" && set.has(o.catalogue_id))) {
       say(`catalogue ${o.catalogue_id} for ${o.id} cannot be drawn here: built instead`);
       Object.assign(o, { resolve: "build", recipe: null, fromCatalogue: o.catalogue_id });
     }
   }
   for (const o of objects) if (o.resolve === "catalogue" && LIBM[o.catalogue_id]) Object.assign(o, { resolve: "build", monster: LIBM[o.catalogue_id], fromLibrary: true, id: o.catalogue_id });
+  // (proof run 2026-11-27) one object per id: a second "bus" (a library copy) is the same thing, not a second build
+  { const seen = new Set(), keep = []; for (const o of objects) { if (seen.has(o.id)) { say(`object ${o.id} listed twice: the first one kept`); continue; } seen.add(o.id); keep.push(o); } objects.splice(0, objects.length, ...keep); }
+  // THE THINGS TABLE (things.mjs, owner 2026-11-27): a bus is the built bus at a bus's real size (the parts library has
+  // none); every other kind the table knows gets its real height (a car bigger than a kid, a bus bigger than a car)
+  for (const o of objects) if (["object", "worn"].includes(o.kind) && (o.resolve === "build" || (o.resolve === "catalogue" && !SPROPS[o.catalogue_id])) && kindOf({ name: o.name }) === "bus") {   // (before or instead of a library copy: the built bus is the bus)
+    Object.assign(o, { resolve: "build", recipe: busRecipe({ what: o.name }), recipeFixed: true, attach: "ground", fromLibrary: false, built: false }); say(`${o.id}: the built bus (${KINDS.bus.size.map((v) => v.toFixed(1)).join(" x ")} units, a real bus's size)`);
+  }
   // PARTS FIRST: a thing to build that a parts-library model covers becomes that model (its signs / lights kept)
-  for (const o of objects) if (o.resolve === "build" && !o.fromLibrary && !["creature", "place", "person"].includes(o.kind)) {
-    const pr = SB.partRecipe(o.name, { attach: o.attach, h: o.recipe?.h, keep: o.recipe?.prims, states: o.recipe?.states ?? o.states ?? [] });
+  for (const o of objects) if (o.resolve === "build" && !o.fromLibrary && !o.recipeFixed && !["creature", "place", "person"].includes(o.kind)) {
+    const tableH = realHeight(kindOf({ name: o.name }));
+    const pr = SB.partRecipe(o.name, { attach: o.attach, h: tableH ?? o.recipe?.h, keep: o.recipe?.prims, states: o.recipe?.states ?? o.states ?? [] });
     if (pr) { o.recipeOwn = o.recipe; o.recipe = pr; o.fromPart = pr.fromPart; }
   }
   // a built place's props: any the props kit lacks come from the parts library
@@ -214,7 +225,7 @@ if (!objects) {
   for (const o of objects) if (o.kind === "place" && o.place?.props) for (const pr of o.place.props) if (!PROPS_KIT.split(", ").includes(pr.kind) && !objects.some((q) => q.id === pr.kind && q.recipe)) { const r = SB.partRecipe(pr.kind.replace(/_/g, " ")); if (r) PLACE_PARTS[pr.kind] = r; }
   say(`story objects: ${objects.map((o) => `${o.id}${o.main ? "*" : ""}=${o.resolve === "catalogue" ? o.catalogue_id : o.resolve}${o.fromLibrary ? "(library)" : ""}`).join(", ")} ($${r.costUsd})`);
   // THE BUILD LOOP: check -> still -> (fix once with the reasons -> still) -> (failed twice: rewrite the line)
-  const checkOf = (o) => (o.kind === "creature" ? SB.monsterCheck(o.monster) : o.kind === "place" ? SB.placeCheck(o.place, (k) => PROPS_KIT.split(", ").includes(k) || objects.some((q) => q.id === k && q.recipe) || !!(PLACE_PARTS[k] ??= SB.partRecipe(k.replace(/_/g, " ")))) : SB.recipeCheck(o.id, o.recipe));
+  const checkOf = (o) => (o.kind === "creature" ? SB.monsterCheck(o.monster) : o.kind === "place" ? SB.placeCheck(o.place, (k) => PROPS_KIT.split(", ").includes(k) || objects.some((q) => q.id === k && q.recipe) || !!(PLACE_PARTS[k] ??= SB.partRecipe(k.replace(/_/g, " ")))) : (o.recipeFixed || o.recipe?.fromKind ? [] : SB.recipeCheck(o.id, o.recipe)));
   const pending = () => objects.filter((o) => o.resolve === "build" && !o.built && !o.build_failed);
   for (let attempt = 1; attempt <= 2; attempt++) {
     const todo = pending(); if (!todo.length) break;
@@ -380,7 +391,7 @@ if (objects.some((o) => o.build_failed)) say(`NOT SHOWN (logged): ${objects.filt
 // ---------------------------------------------------------------- 2. THE LOCATION PLAN (checked against the words, one re-plan)
 const PLAN = `You make THE LOCATION PLAN of an "In This Town" video BEFORE any shot is planned. Pick from the catalogue only:
 - PLACES FOLLOW THE SCRIPT (owner 2026-11-26): split the script into scenes by WHERE things happen. Every scene whose words NAME OR IMPLY a place gets that place: "cliff streets" = the town on a cliff edge (the town dressed with cliffs); "Mom checks every drawer, Dad checks the coat hooks" = inside the home (living_room / kitchen / bedroom); "I climb the roofs and loop the chimneys" = rooftop. ONE town and UP TO FOUR side sets (a place built for this story counts as a side set).
-- A video of 50 s or more (30+ lines) uses AT LEAST 3 CLEARLY DIFFERENT places (the town is one) and NO place holds more than half the lines.
+- A place is WHERE THE LINE HAPPENS, never a word inside a thing's name ("the school bus" is on the street, not at a school) or a place the line says it is NOT at ("it never stops at the school"); a person is not a place ("my teacher" in my yard is the town). A story that happens on the street stays in the town (its street, porch, yard, bus stop, cul-de-sac, park give the variety); a line goes indoors only when its words put someone inside.
 - "The town fits" is NOT a reason to skip a place. When a place lacks what the words name (coat hooks, drawers, chimneys, cliffs), list it in dress: { place, things: [the missing things] }; the town gets dressed for the story too (a cliff town has cliffs around it).
 - THE STORY OBJECTS below must all be in the plan: their creatures in the cast (the given entity / animal), their place objects in the town that has them, their big thing as the big thing.
 - A place must fit the words: a line that names or implies a place (a school, a kitchen, the woods, a control room, the roofs, the drawers at home ...) happens in that side set.
@@ -394,14 +405,26 @@ const IMPLIED = [
   ["cliff_street", /\b(cliff (edge|streets?|path|road|side)|the (entire |whole )?cliff\b(?! post))/],
   ["rooftop", /\b(roofs?|rooftops?|chimneys?|on top of the houses)\b/],
   ["kitchen", /\b(kitchen|fridge|stove|oven|cooking|the sink)\b/],
-  ["bedroom", /\b(my bed|under the bed|bedroom|my room|pillows?)\b/],
-  ["living_room", /\b(drawers?|coat hooks?|hooks|cupboards?|closets?|wardrobe|sofa|couch|living room|at home|our house|my house)\b/],
+  ["bedroom", /\b(my bed|under the bed|bedroom|my (whole )?room|pillows?)\b/],
+  // (owner 2026-11-27, live run 31772b4e) "it stopped at my house" is OUTSIDE the house: only in / inside / into it is indoors
+  ["living_room", /\b(drawers?|coat hooks?|hooks|cupboards?|closets?|wardrobe|sofa|couch|living room|at home|(in|inside|into) (our|my) house)\b/],
   ["basement", /\bbasement\b/], ["attic", /\battic\b/], ["alley", /\balley\b/], ["forest_edge", /\b(woods|forest)\b/],
-  ["classroom", /\b(classroom|lesson|teacher)\b/], ["hallway", /\bhallway\b/], ["shop_inside", /\b(the shop|the store)\b/],
+  // (owner 2026-11-27) a person is not a place: "my teacher" standing in my yard is not a classroom
+  ["classroom", /\b(classroom|lesson)\b/], ["hallway", /\bhallway\b/], ["shop_inside", /\b(the shop|the store)\b/],
 ];
-const hintWord = (t) => { for (const [, re] of IMPLIED) { const m = String(t ?? "").toLowerCase().match(re); if (m) return m[0]; } return null; };
+// WHERE A LINE HAPPENS (owner 2026-11-27: "a place is chosen by where the line happens, not by a word inside an object's
+// name"): the words of the story's things ("school bus", "bus windows") and the places a line says it is NOT at ("not at
+// the school", "never in the woods") are taken out before the place words are read
+const whereText = (t) => {
+  let x = ` ${String(t ?? "").toLowerCase()} `;
+  const names = (typeof objects !== "undefined" && objects ? objects : []).filter((o) => o.kind !== "place").flatMap((o) => [o.name, ...(o.words ?? [])]).map((w) => String(w ?? "").toLowerCase().replace(/^(the|a|an) /, "").replace(/[^a-z0-9' ]/g, "").trim()).filter((w) => w.includes(" ")).sort((a, b) => b.length - a.length);
+  for (const n of names) x = x.split(n).join(" ");
+  x = x.replace(/\b(not|never|nowhere near|no)\b[^.,;!?]*/g, " ");
+  return x;
+};
+const hintWord = (t) => { for (const [, re] of IMPLIED) { const m = whereText(t).match(re); if (m) return m[0]; } return null; };
 function hintOf(t, p) {
-  const x = String(t ?? "").toLowerCase();
+  const x = whereText(t);
   for (const [id, re] of IMPLIED) if (re.test(x)) {
     // a place built for this story that is that kind of place wins ("a hallway of drawers and coat hooks")
     const built = (p?.side_sets ?? []).find((s) => C.side_sets.find((q) => q.id === s)?.built && re.test(String(C.side_sets.find((q) => q.id === s)?.name ?? "").toLowerCase()));
@@ -436,13 +459,27 @@ function placeRepair(fix, notes) {
   }
   fix.scenes = fix.scenes.filter((s) => s.lines.length).sort((a, b) => Math.min(...a.lines) - Math.min(...b.lines)).map((s, i) => ({ ...s, lines: [...s.lines].sort((a, b) => a - b), scene: i + 1 }));
   if (moved.length) notes.push(`implied places: ${moved.join(", ")}`);
+  // (owner 2026-11-27, live run 31772b4e: "the kid is in a classroom during lines about the street") A LINE GOES INDOORS
+  // ONLY WHEN ITS WORDS PUT SOMEONE THERE (or it continues a line that did): any other line of a side set goes back to
+  // the town. Places built for this story (their own words made them) stay.
+  {
+    const back = [];
+    for (const sc of fix.scenes) {
+      if (sc.place === fix.town || C.side_sets.find((q) => q.id === sc.place)?.built) continue;
+      for (const li of [...sc.lines]) { const t = whereText(script.lines[li - 1].text); if (want[li] === sc.place || PLACE_WORDS[sc.place]?.test(t)) continue; sc.lines = sc.lines.filter((x) => x !== li); back.push([li, sc]); }
+    }
+    for (const [li, src] of back) { const near = fix.scenes.find((s) => s.place === fix.town && (s.lines.includes(li - 1) || s.lines.includes(li + 1))); if (near) near.lines.push(li); else fix.scenes.push({ ...src, scene: fix.scenes.length + 1, lines: [li], place: fix.town }); }
+    if (back.length) { fix.scenes = fix.scenes.filter((s) => s.lines.length).sort((a, b) => Math.min(...a.lines) - Math.min(...b.lines)).map((s, i) => ({ ...s, lines: [...s.lines].sort((a, b) => a - b), scene: i + 1 })); notes.push(`back to the town (no words put them inside): lines ${back.map(([li]) => li).join(", ")}`); }
+  }
   for (const s of [...fix.side_sets]) if (!fix.scenes.some((sc) => sc.place === s)) fix.side_sets = fix.side_sets.filter((x) => x !== s);
   // NO PLACE OVER HALF THE LINES: a run of 3+ lines of the biggest place with no anchor word of it goes to the place of
   // the scene next to it (the story moves on there); repeated while it helps
   for (let guard = 0; guard < 8; guard++) {
     const share = {}; for (const sc of fix.scenes) share[sc.place] = (share[sc.place] ?? 0) + sc.lines.length;
     const [big, n] = Object.entries(share).sort((a, b) => b[1] - a[1])[0] ?? [];
-    if (!big || n <= N / 2 || Object.keys(share).length < 2) break;
+    // (owner 2026-11-27) a story that happens in the town stays in the town: lines are never moved indoors for variety
+    // (the variety is the town's own places: the street, the porch, the cul-de-sac, the bus stop, the park)
+    if (!big || n <= N / 2 || Object.keys(share).length < 2 || big === fix.town) break;
     const order = fix.scenes.flatMap((sc) => sc.lines.map((li) => [li, sc]));
     order.sort((a, b) => a[0] - b[0]);
     let best = null;
@@ -466,7 +503,7 @@ const TOWN_ANCHOR = /\b(post|square|town|neighbou?rs?|everyone|everybody|crowd|m
 const sideIds = C.side_sets.map((s) => s.id);
 function planProblems(p) {
   const BIGW0 = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|box|present|ribbon)\b/ };
-  const out = [...placeFitProblems(script, p, sideIds, p.big_thing ? BIGW0[p.big_thing] : null)];
+  const out = [...placeFitProblems(script, p, sideIds, p.big_thing ? BIGW0[p.big_thing] : null, whereText)];
   if (p.big_thing && BIGW0[p.big_thing] && !script.lines.some((l) => BIGW0[p.big_thing].test(l.text.toLowerCase()))) out.push(`the big thing ${p.big_thing} is never named in the script (drop it)`);
   const townLines = p.scenes.filter((s) => s.place === p.town).reduce((a, s) => a + s.lines.length, 0);
   if (townLines < script.lines.length * 0.2) out.push(`only ${townLines} of ${script.lines.length} lines in the town (at least a quarter stay in the town: put the outdoor lines there)`);
@@ -475,8 +512,13 @@ function planProblems(p) {
   // PLACES FOLLOW THE SCRIPT (owner 2026-11-26): implied places, at least 3 places, no place over half the lines
   for (const sc of p.scenes) for (const li of sc.lines) { const h = hintOf(script.lines[li - 1]?.text, p); if (h && h !== sc.place) out.push(`line ${li} happens in ${h} (its words: ${hintWord(script.lines[li - 1]?.text)}) but its scene is in ${sc.place}`); }
   const share = {}; for (const sc of p.scenes) share[sc.place] = (share[sc.place] ?? 0) + sc.lines.length;
-  if (script.lines.length >= 30 && Object.keys(share).length < 3) out.push(`only ${Object.keys(share).length} place(s): a 60 s video uses at least 3 clearly different places`);
-  for (const [k, v] of Object.entries(share)) if (v > script.lines.length / 2) out.push(`${k} holds ${v} of ${script.lines.length} lines (more than half)`);
+  // (owner 2026-11-27) a line indoors whose words put nobody there (the repair sends it back to the town)
+  for (const sc of p.scenes) if (sc.place !== p.town && !C.side_sets.find((q) => q.id === sc.place)?.built) for (const li of sc.lines) {
+    const txt = script.lines[li - 1]?.text ?? "", prevT = script.lines[li - 2]?.text ?? "";
+    if (hintOf(txt, p) !== sc.place && !PLACE_WORDS[sc.place]?.test(whereText(txt)) && hintOf(prevT, p) !== sc.place) out.push(`line ${li} is in ${sc.place} but its words put nobody there (it happens in the town)`);
+  }
+  // (owner 2026-11-27) places come from where the lines happen: the town may hold every line; a side set over half is flagged
+  for (const [k, v] of Object.entries(share)) if (k !== p.town && v > script.lines.length / 2) out.push(`${k} holds ${v} of ${script.lines.length} lines (more than half)`);
   for (const c of p.cast) if (c.kind === "person" && c.id !== "me" && !catIds.person.has(c.library)) out.push(`cast ${c.id}: library must be a PERSON id of the catalogue (not ${c.library})`);
   for (const s of p.side_sets) if ((TOWN_HAS[p.town] ?? []).includes(s)) out.push(`${s} is part of ${p.town} itself: its lines happen in the town (drop it from the side sets)`);
   for (const o of OBJS) {
@@ -562,6 +604,7 @@ if (!plan) {
     const thingsN = [...new Set([...things].map((t0) => { const m = t0.match(new RegExp(DRESS_W.source)); return m ? m[0].replace(/es$|s$/, "") : storyW.test(t0) ? null : t0; }).filter(Boolean))];
     for (const t of thingsN) {
       const R = SB.partRecipe(t === "hook" || t === "coat hook" ? "coat hooks" : t === "drawer" ? "chest of drawers" : t); if (!R) continue;
+      if (/(^|\/)(wall|floor|roof|ceiling)/.test(String(R.fromPart ?? ""))) continue;   // a place's own structure is never dressed in
       if (/cliff/.test(t) && pl === plan.town) {
         if (ring) continue; ring = true;
         // the cliffs AROUND the town: a ring far out, big
@@ -589,6 +632,8 @@ const usedPlaces = [plan.town, ...plan.side_sets.slice(0, 4)];
 const castOf = Object.fromEntries(plan.cast.map((c) => [c.id, c]));
 const townP = loadPlace(places[plan.town]);
 const blocked = new Set();
+// (proof run 2026-11-27) town cameras that fail the framing gate every time they are used: never offered
+for (const k of BROKEN_CAMS[plan.town] ?? []) blocked.add(k);
 if (plan.big_thing) for (const st of Object.keys(BIG_THINGS[plan.big_thing].states)) for (const p of checkPlace(loadPlace(withBig(places[plan.town], plan.big_thing, st)))) { const m = p.match(/^camera (\w+):/); if (m) blocked.add(m[1]); }
 // PORT: the moving openers have no people: the big thing in their view is part of the town, not a block
 for (const k of ["street_fly", "drone_fly"]) blocked.delete(k);
@@ -598,7 +643,8 @@ const seesBig = (c) => { if (!townP.big) return 1; const sp = span(c, townP.big.
 const OPEN_CAM = (aerials.map(([k, c]) => [k, seesBig(c)]).sort((a, b) => b[1] - a[1])[0] ?? [null])[0];
 const placeMenu = (id) => {
   const S0 = loadPlace(places[id]);
-  const S = id === plan.town ? { ...S0, cameras: Object.fromEntries(Object.entries(S0.cameras).filter(([k]) => !blocked.has(k))) } : S0;
+  const hasCreature = plan.cast.some((x) => ["entity", "giant"].includes(x.kind));   // a story with no creature is offered no creature-reveal cameras
+  const S = { ...S0, cameras: Object.fromEntries(Object.entries(S0.cameras).filter(([k, cc]) => !(id === plan.town && blocked.has(k)) && !(BROKEN_CAMS[id] ?? []).includes(k) && (hasCreature || (!cc.reveal && !cc.creature)))) };
   const extra = id === plan.town && plan.big_thing ? { [`${plan.big_thing}_close`]: { shot: "insert", people: [] } } : {};
   return `PLACE ${id} (${S.name}):\n${Object.entries({ ...S.cameras, ...extra }).map(([k, c]) => `- camera ${k}: ${c.shot === "top" ? "AERIAL" : c.shot}; people spots: ${c.people.length ? c.people.map((p) => `${p} (${S.spots[p]?.tag ?? ""})`).join(", ") : "none"}${c.reveal === "low" ? "; THE REVEAL: low, looking up at the whole creature, the hero small in front (facing: entity); on an open street, away from the big thing" : c.reveal === "face" ? "; THE REVEAL: close on the creature's face / eyes (on the street, away from the big thing)" : c.creature ? `; entity spot ${c.creature} (${S.big && S.creature_spots[c.creature] && Math.hypot(S.creature_spots[c.creature].at[0] - S.big.at[0], S.creature_spots[c.creature].at[1] - S.big.at[1]) < 9 ? "AT THE BIG THING: the creature by / coming out of it" : "far"})` : ""}`).join("\n")}${(PLACE_OBJ[id] ?? []).length ? `\nPLACE OBJECTS here (row.objects at "place"): ${PLACE_OBJ[id].map((o) => `${o} (states ${(SPROPS[o]?.states ?? PLACE_OBJ_ST[o] ?? []).join(" / ")}; seen by cameras ${camsSeeing(id, o).join(", ")})`).join(", ")}` : ""}${id === plan.town && plan.big_thing ? `\nTHE BIG THING (row.objects at "place") is seen by cameras ${camsSeeing(id, "big").join(", ")}, ${plan.big_thing}_close` : ""}\n${id === plan.town ? townAerials.map((k) => `- AERIAL ${k} shows the spots: ${Object.entries(S.spots).filter(([, v]) => aerialSees(k, v.at)).map(([s]) => s).join(", ") || "none"}`).join("\n") + "\n" : ""}- camera hand_close: the hand of the first person (on any spot of this place) and what it holds\nAN ENTITY CAN ONLY BE IN A ROW ON ONE OF THESE CAMERAS: ${Object.entries(S.cameras).filter(([, c]) => c.creature).map(([k]) => k).join(", ") || "none on this place"}\nPROP STATES here: ${id === plan.town && plan.big_thing === "giant_door" ? "key = none / in / turned (seen on giant_door_close)" : ""}${id === "control_room" ? "red = covered / open (cover lifted) / pressed (seen on camera red; the hand on the button: camera press_side with a person on at_red, pose press)" : ""}`;
 };
@@ -624,8 +670,20 @@ const POSE_ENUM = MOVES_OK.length ? MOVES_OK : POSES_OK;
 const GIANT_IDS = (C.giants ?? []).map((g) => g.id), SCARE_IDS = (C.scares ?? []).map((s) => s.id), CAMMOVE_IDS = C.cam_moves ?? [];
 const FACES_OK = ["neutral", "happy", "big_smile", "worried", "scared", "terrified", "sad", "angry", "smug", "thinking", "sleepy"];
 let rows = load("rows_planner.json");   // (port: the planner's own rows; rows.json = after the code repairs)
-const rowSchema = { type: "object", additionalProperties: false, required: ["rows"], properties: { rows: A_({ type: "object", additionalProperties: false, required: ["line", "place", "cam", "people"], properties: {
+// STAGING RECIPES (staging.mjs, owner 2026-11-27): the planner picks a tested recipe for the common moments; only the
+// cameras that passed the framing gate at this story's time are offered (staging_tested.json from stagingTest.mjs)
+const STAGE_TESTED = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/staging_tested.json"), "utf8")); } catch { return {}; } })();
+const storyTimes = [...new Set(plan.scenes.map((s) => (["night", "dusk", "storm"].includes(s.time) ? "night" : "day")))];
+const stageCams = (rid) => { const all = Object.keys(STAGES[rid].make({ street: { lane: { "+x": 2, "-x": -2 }, kerb: { n: 4, s: -4 }, pave: { n: 8, s: -8 }, lawn: { n: 12, s: -12 }, front: { n: 17, s: -17 }, houses: { our_house: [0, 17] }, window: { our_house: [0, 17, 8] }, porch: [0, 11, 0.25] }, vehicle: { rid: "v", size: [4, 20, 6], kind: "bus" }, dur: 2 })?.cams ?? {});
+  return all.filter((c) => storyTimes.every((t) => !STAGE_TESTED[t]?.[rid] || STAGE_TESTED[t][rid][c]?.pass)); };
+const VEHICLE_O = OBJS.find((o) => ["object", "worn"].includes(o.kind) && isVehicle(kindOf({ name: o.name })));
+const STAGE_MENU = Object.fromEntries(Object.keys(STAGES).filter((rid) => !STAGES[rid].needs.includes("vehicle") || VEHICLE_O).map((rid) => [rid, stageCams(rid)]).filter(([, c]) => c.length));
+const STAGE_PAIRS = Object.entries(STAGE_MENU).flatMap(([rid, c]) => c.map((cam) => `${rid}/${cam}`));
+if (!STAGE_PAIRS.length) STAGE_PAIRS.push("none");
+const STAGE_TEXT = Object.keys(STAGE_MENU).length ? `STAGED MOMENTS (TOWN STREETS ONLY; tested: people on the pavement facing what they look at, vehicles on the road lane, stops at the kerb, the camera from the thing's real size). For these moments use row.stage = "recipe/camera" (every other row: stage "none") (one of ITS cameras below, e.g. "${STAGE_PAIRS[0]}"), place = the town; row.people / row.crowd say who and their faces (the recipe puts them):\n${Object.entries(STAGE_MENU).map(([rid, c]) => `- ${rid}: ${STAGES[rid].what}; cameras: ${c.join(", ")}`).join("\n")}\nUSE A STAGED MOMENT WHENEVER THE LINE SAYS IT: a vehicle drives / rolls / passes / comes -> vehicle_drive; everybody waves at it -> wave_at_vehicle; it slows / stops at a house -> vehicle_stops_at_house; someone alone while the others do something -> alone_before_crowd; two talk -> two_talk; someone walks up -> walk_up; runs away -> run_away; hides -> hide; watches the street -> window_watch. A "slow" line moves at the slow speed by itself.\nTHE THINGS (real sizes and how they move; a bus is in the road lane, never indoors; people stand on the pavement, not in the road lane):\n${tableText()}` : "";
+const rowSchema = { type: "object", additionalProperties: false, required: ["rows"], properties: { rows: A_({ type: "object", additionalProperties: false, required: ["line", "place", "cam", "people", "stage"], properties: {
   line: I_, from_word: I_, place: { type: "string", enum: usedPlaces }, cam: S_, weather: { type: "string", enum: C.weathers.map((t) => t.id) },
+  stage: { type: "string", enum: ["none", ...STAGE_PAIRS] },
   people: A_({ type: "object", additionalProperties: false, required: ["id", "spot"], properties: { id: S_, spot: S_, pose: { type: "string", enum: POSE_ENUM }, face: { type: "string", enum: FACES_OK }, facing: S_, holds: S_, label: S_, grow: A_({ type: "number" }) } }),
   entity: { type: "object", additionalProperties: false, required: ["id"], properties: { id: S_, state: { type: "string", enum: ["stand", "walk", "reach", "peek", "loom", "eyes"] }, show: { type: "string", enum: ["full", "silhouette", "eyes"] } } },
   rain: { type: "object", additionalProperties: false, required: ["kind"], properties: { kind: S_, amount: { type: "number" }, pile: { type: "number" }, falling: { type: "boolean" } } },
@@ -680,6 +738,12 @@ function rowProblems(R) {
   if (!(R[1]?.line === 1 && R[1].people.some((p) => p.id === "me"))) out.push('row 2 must be line 1 again with "me" in it (the rule visible by 2.5 s)');
   R.forEach((r, i) => {
     const tag = `row ${i + 1} (line ${r.line})`, c = camOf(r);
+    if (r.stage) {
+      if (r.place !== plan.town || !STAGE_MENU[r.stage.recipe]) out.push(`${tag}: the staged moment ${r.stage.recipe} is for the town street only`);
+      else if (!STAGE_MENU[r.stage.recipe].includes(r.stage.cam)) out.push(`${tag}: ${r.stage.recipe} has no tested camera ${r.stage.cam} (use ${STAGE_MENU[r.stage.recipe].join(", ")})`);
+      if (sceneOf(r.line).place !== r.place) out.push(`${tag}: line ${r.line}'s scene is in ${sceneOf(r.line).place}, not ${r.place}`);
+      return;
+    }
     if (!c || (r.place === plan.town && blocked.has(r.cam))) { out.push(`${tag}: ${r.place} has no camera ${r.cam}${c ? " (blocked by the big thing)" : ""}`); return; }
     if (sceneOf(r.line).place !== r.place) out.push(`${tag}: line ${r.line}'s scene is in ${sceneOf(r.line).place}, not ${r.place}`);
     if (r.people.length > 2) out.push(`${tag}: ${r.people.length} people (at most 2)`);
@@ -729,10 +793,11 @@ if (!rows) {
     const user = [`THE SCRIPT:\n${script.lines.map((l, i) => `${i + 1}. ${l.speaker !== "narrator" ? `[${l.speaker}] ` : ""}${l.text}`).join("\n")}`,
       `PACE (rows per line, a cut about every 2 s; the words read at ${PACE.wps.toFixed(2)} a second):\n${PACE.per.map((x, i) => `line ${i + 1}: ${x.sec.toFixed(1)} s -> ${x.want} row(s)`).join("\n")}`,
       `EACH LINE'S NEEDS (EVERY ONE IS CHECKED IN CODE: a line that names a raining thing needs a row with row.rain even in an ending line; a missing need sends the rows back):\n${NEEDS.map((n, i) => (n.length ? `line ${i + 1}: ${n.map((x) => x.text).join("; ")}` : "")).filter(Boolean).join("\n") || "none"}`,
-      `THE LOCATION PLAN:\n${JSON.stringify(plan)}`, `THE CAST (ids): me = the narrator; ${plan.cast.map((c) => `${c.id} = ${c.name} (${c.kind} ${c.library})`).join("; ")}`,
+      STAGE_TEXT, `THE LOCATION PLAN:\n${JSON.stringify(plan)}`, `THE CAST (ids): me = the narrator; ${plan.cast.map((c) => `${c.id} = ${c.name} (${c.kind} ${c.library})`).join("; ")}`,
       usedPlaces.map(placeMenu).join("\n\n"), prev ? `YOUR LAST ROWS:\n${JSON.stringify(prev).slice(0, 14000)}` : "", probs.length ? `THE CHECKS FOUND:\n- ${probs.join("\n- ")}` : ""].filter(Boolean).join("\n\n");
     const r = await callJsonLogged({ apiKey: KEY, model: MODEL, system: ROWS, user, schema: rowSchema, effort: "medium", maxTokens: 14000, meter }, "shot rows");
     rows = r.data.rows;
+    for (const x of rows ?? []) if (typeof x.stage === "string") { const [recipe, cam] = x.stage.split("/"); if (STAGE_MENU[recipe]) x.stage = { recipe, cam, ...(/\b(slow|slowly|quiet|crawl\w*|creep\w*)\b/.test(String(script.lines[x.line - 1]?.text ?? "").toLowerCase()) ? { pace: "slow" } : {}) }; else delete x.stage; }
     probs = rowProblems(rows);
     say(`rows try ${k + 1}: ${rows.length} rows, ${probs.length} problem(s)${probs.length ? ":\n- " + probs.slice(0, 14).join("\n- ") : ""} ($${r.costUsd})`);
     if (!probs.length) break;
@@ -800,6 +865,46 @@ rows = rep.rows;
     }
   }
   const per = PACE.per.map((x, i) => `${rows.filter((r) => r.line === i + 1).length}/${x.want}`).join(" ");
+  // THE STAGED MOMENTS IN CODE (owner 2026-11-27: "when a line says something drives, walks, runs, arrives or leaves, it
+  // actually moves along its path during the shot"): a staged row stays valid (the town, a tested camera); a town line
+  // that names the story's vehicle moving, stopping or being waved at gets its recipe on one of its rows if none has one
+  {
+    for (const r of rows) { if (r.stage && (r.place !== plan.town || !STAGE_MENU[r.stage.recipe])) delete r.stage; else if (r.stage && !STAGE_MENU[r.stage.recipe].includes(r.stage.cam)) r.stage.cam = STAGE_MENU[r.stage.recipe][0]; }
+    const vw = VEHICLE_O ? new RegExp(`\\b(${[String(VEHICLE_O.name).toLowerCase().split(/\s+/).pop(), ...(VEHICLE_O.words ?? [])].map((w) => String(w).toLowerCase().replace(/[^a-z ]/g, "").trim()).filter((w) => w.length > 2).join("|")})\\b`) : null;
+    const DRIVE = /\b(comes?|came|coming|drives?|drove|driving|rolls?|rolled|rolling|pass(es|ed|ing)?|goes by|went by|arriv\w*|leav(es|ing)|left|pulls? (away|up|in)|passed)\b/;
+    const STOP = /\b(stop(s|ped|ping)?|slow(s|ed|ing)? down|halt\w*|park(s|ed)?|pulled up|brakes?)\b/, NOSTOP = /\b(never|not|doesn'?t|didn'?t|won'?t) (ever )?stop/;
+    const WAVE = /\bwav(e|es|ed|ing)\b/;
+    const named = (t) => plan.cast.filter((c) => c.kind === "person" && c.id !== "me" && new RegExp(`\\b${String(c.name).toLowerCase().replace(/^the /, "").replace(/[^a-z ]/g, "").trim()}\\b`).test(t)).map((c) => c.id);
+    let staged = 0, k = 0;
+    for (let li = 1; li <= script.lines.length && vw; li++) {
+      const t = script.lines[li - 1].text.toLowerCase(), mine = rows.map((r, i) => [r, i]).filter(([r]) => r.line === li);
+      if (!mine.length || mine.some(([r]) => r.stage) || !vw.test(t) || mine[0][0].place !== plan.town) continue;
+      const rec = STOP.test(t) && !NOSTOP.test(t) ? "vehicle_stops_at_house" : WAVE.test(t) ? "wave_at_vehicle" : DRIVE.test(t) ? "vehicle_drive" : null;
+      if (!rec || !STAGE_MENU[rec]) continue;
+      const pick = mine.find(([r, i]) => i > 1 && r.cam !== "hand_close") ?? (li > 1 ? mine[0] : null); if (!pick) continue;
+      const [r] = pick, cams = STAGE_MENU[rec];
+      r.stage = { recipe: rec, cam: cams[k++ % cams.length], ...(/\b(slow|slowly|quiet|crawl\w*|creep\w*)\b/.test(t) ? { pace: "slow" } : {}), ...(rec === "wave_at_vehicle" ? { people: named(t) } : {}) };
+      if (rec === "wave_at_vehicle") r.crowd = { n: Math.max(6, r.crowd?.n ?? 7), action: "wave" };
+      r.objects = [...(r.objects ?? []).filter((o) => o.id !== VEHICLE_O.id), { id: VEHICLE_O.id, at: "ground" }];
+      staged++;
+    }
+    for (let i = 0; i < rows.length && VEHICLE_O; i++) {
+      const r = rows[i]; if (r.stage || r.place !== plan.town || i === 0 || !(r.objects ?? []).some((o) => o.id === VEHICLE_O.id)) continue;
+      const who = (r.people ?? []).map((p) => p.id), rec = who.length ? "watch_vehicle" : "vehicle_drive";
+      if (!STAGE_MENU[rec]) continue;
+      r.stage = { recipe: rec, cam: STAGE_MENU[rec][k++ % STAGE_MENU[rec].length], people: who.slice(0, 1) }; staged++;
+    }
+    for (const r of rows) {
+      if (!r.stage) continue;
+      const HELD = ["hand", "head", "back", "face", "neck", "feet"], keep = (r.objects ?? []).filter((o) => o.id === VEHICLE_O?.id || HELD.includes(o.at)), rest = (r.objects ?? []).filter((o) => !keep.includes(o));
+      if (!rest.length) continue;
+      const other = rows.find((q) => q !== r && q.line === r.line && !q.stage);
+      if (other) other.objects = [...(other.objects ?? []), ...rest.filter((o) => !(other.objects ?? []).some((x) => x.id === o.id))];
+      r.objects = keep;
+    }
+    for (const r of rows) { const ind = loadPlace(places[r.place])?.indoor; if (!ind) continue; const before = (r.objects ?? []).length; r.objects = (r.objects ?? []).filter((o) => { const O = OBJS.find((q) => q.id === o.id); return !O || !cannotBe(kindOf({ name: O.name }), "indoors"); }); if ((r.objects ?? []).length < before) say(`row line ${r.line} (${r.place}): a thing that cannot be indoors taken out`); }
+    say(`staged moments: ${rows.filter((r) => r.stage).length} row(s) (${staged} staged in code): ${rows.map((r, i) => (r.stage ? `${i + 1}:${r.stage.recipe}/${r.stage.cam}` : null)).filter(Boolean).join(", ") || "none"}`);
+  }
   say(`pacing: ${added} cut(s) added on picture words (${tried} tried), ${rows.length} shots for ${PACE.per.reduce((a, x) => a + x.sec, 0).toFixed(0)} s; shots/wanted per line ${per}`);
 }
 if (POST && TIED.length) {
@@ -825,8 +930,10 @@ if (POST && TIED.length) {
   const M = objects.find((o) => o.main);
   if (M && ["object", "worn"].includes(M.kind)) {
     const has = (r) => (r.objects ?? []).some((o) => o.id === M.id), want = Math.ceil(rows.length / 3) + 2;
-    const places = new Set(rows.filter(has).map((r) => r.place));
-    const ok = (r, i) => !has(r) && i > 0 && (places.size ? places.has(r.place) : true) && !/close|drone|street_fly|clock|insert/.test(r.cam);
+    const mPlaces = new Set(rows.filter(has).map((r) => r.place));
+    // (owner 2026-11-27, the things table) never where it cannot be: a vehicle is not added to a room
+    const canBe = (r) => !(loadPlace(places[r.place])?.indoor && cannotBe(kindOf({ name: M.name }), "indoors"));
+    const ok = (r, i) => !has(r) && i > 0 && canBe(r) && (mPlaces.size ? mPlaces.has(r.place) : true) && !/close|drone|street_fly|clock|insert/.test(r.cam);
     const at = ["neck", "head", "hand", "back"].includes(M.attach) ? M.attach : "ground", who = at === "ground" ? null : rows.find((r) => (r.people ?? []).length)?.people?.[0]?.id ?? "me";
     let added = 0;
     for (const [i, r] of rows.entries()) {
