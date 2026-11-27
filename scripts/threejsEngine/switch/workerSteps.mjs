@@ -26,7 +26,9 @@ function tidy(keep) {
 }
 
 /** the owner ids that get Three.js (empty = nobody) */
-export const threejsOwners = (env = process.env) => String(env.BLOCKY_WORLDS_THREEJS_OWNER_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+// ("blender-owners" = the same ids as BLOCKY_WORLDS_BLENDER_OWNER_IDS, the owner's auth user id set at the Blender launch)
+const idsOf = (v) => String(v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+export const threejsOwners = (env = process.env) => (String(env.BLOCKY_WORLDS_THREEJS_OWNER_IDS ?? "").trim() === "blender-owners" ? idsOf(env.BLOCKY_WORLDS_BLENDER_OWNER_IDS) : idsOf(env.BLOCKY_WORLDS_THREEJS_OWNER_IDS));
 /** true only for a listed owner's run; never for anyone else, whatever the other switches say */
 export const usesThreejs = (run, env = process.env) => Boolean(run?.user_id) && threejsOwners(env).includes(run.user_id);
 /** the steps for this run: Three.js for a listed owner, else EXACTLY what `existing(run)` (the worker's pickSteps) gives */
