@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { PROPS_EXTRA } from "./propsExtra.mjs";
 import { KINDS, kindOf, realHeight, tableText, isVehicle, cannotBe } from "./things.mjs";
 import { busRecipe } from "./vehicles.mjs";
-import { RECIPES as STAGES, BROKEN_CAMS, placeCamOk, timeOf } from "./staging.mjs";
+import { RECIPES as STAGES, BROKEN_CAMS, placeCamOk, timeOf, withTestedSpots } from "./staging.mjs";
 import { callJson } from "../../../supabase/functions/_shared/blockyWorlds/llm.js";
 import { buildCatalogue, catalogueLines } from "../v2src/catalogue.mjs";
 import { writerProblems } from "../v2src/writerV5.mjs";
@@ -27,7 +27,8 @@ import { BIG_THINGS, withBig } from "../v2src/places/bigthings.mjs";
 import { allPlaces, loadPlace as loadPlace0, checkPlace } from "../v2src/placeKit.mjs";
 import { withReveals } from "./revealCams.mjs";
 // PORT: every place gets the entity reveal cameras (low looking up, close on the face) when it lacks them
-const loadPlace = (p) => withReveals(p?.__payload ? p.__payload : loadPlace0(p));
+const loadPlace0b = (p) => withReveals(p?.__payload ? p.__payload : loadPlace0(p));
+const loadPlace = (p) => { const P = loadPlace0b(p), pid = P?.id; let pl = null; try { pl = plan; } catch { /* the plan is not made yet */ } if (!pid || !pl?.scenes) return P; const times = [...new Set(pl.scenes.filter((s) => s.place === pid).map((s) => timeOf(s.time)))]; return times.length ? withTestedSpots(P, pid, times, ROOT) : P; };
 import { span } from "../v2src/stageCheck.mjs";
 import { lineNeeds, sayShowProblems, placeFitProblems, namesObject, PLACE_WORDS, TOWN_HAS, ACTIONS } from "../v2src/sayShow.mjs";
 import { PROPS as LIB_PROPS, allProps, recipeProblems, saveBuilt } from "../v2src/places/props.mjs";
@@ -201,7 +202,7 @@ if (!objects) {
   // a recipe; never silently left out
   {
     const placeObjs = new Set(Object.values(PLACE_OBJ).flat());
-    for (const o of objects) if (o.resolve === "catalogue" && ["object", "worn"].includes(o.kind) && o.catalogue_id && !SPROPS[o.catalogue_id] && !LIBP[o.catalogue_id] && !placeObjs.has(o.catalogue_id) && !Object.entries(catIds).some(([k, set]) => k !== "prop" && set.has(o.catalogue_id))) {
+    for (const o of objects) if (o.resolve === "catalogue" && ["object", "worn"].includes(o.kind) && o.catalogue_id && !SPROPS[o.catalogue_id] && !LIBP[o.catalogue_id] && !placeObjs.has(o.catalogue_id) && !Object.entries(catIds).some(([k, set]) => k !== "prop" && k !== "rain" && set.has(o.catalogue_id))) {
       say(`catalogue ${o.catalogue_id} for ${o.id} cannot be drawn here: built instead`);
       Object.assign(o, { resolve: "build", recipe: null, fromCatalogue: o.catalogue_id });
     }
@@ -641,7 +642,7 @@ const townP = loadPlace(places[plan.town]);
 const blocked = new Set();
 // (owner 2026-11-27, "fallbacks vary 5-8 between runs") the place cameras that FAILED their test at a time this place is
 // used in the story are never offered (they failed whoever stood on their spots: the main source of the swing)
-const camBad = (pid, k) => [...new Set(plan.scenes.filter((s) => s.place === pid).map((s) => timeOf(s.time)))].some((t) => placeCamOk(pid, k, t, ROOT) === false);
+const camBad = (pid, k) => (loadPlace(places[pid])?.cameras?.[k]?.noTestedSpot === true) || [...new Set(plan.scenes.filter((s) => s.place === pid).map((s) => timeOf(s.time)))].some((t) => placeCamOk(pid, k, t, ROOT) === false);
 // (proof run 2026-11-27) town cameras that fail the framing gate every time they are used: never offered
 for (const k of BROKEN_CAMS[plan.town] ?? []) blocked.add(k);
 if (plan.big_thing) for (const st of Object.keys(BIG_THINGS[plan.big_thing].states)) for (const p of checkPlace(loadPlace(withBig(places[plan.town], plan.big_thing, st)))) { const m = p.match(/^camera (\w+):/); if (m) blocked.add(m[1]); }

@@ -202,6 +202,18 @@ export function placeCamOk(place, cam, time, root) {
   if (!PLACECAMS) { try { PLACECAMS = JSON.parse(require_fs().readFileSync(`${root}/reference/blocky-worlds/threejs/place_cams_tested.json`, "utf8")); } catch { PLACECAMS = {}; } }
   const v = PLACECAMS[time]?.[place]?.[cam]; return v ? !!v.pass : null;
 }
+/** a place's cameras with only the people spots that passed their test (at any of the given times; untested = kept) */
+export function withTestedSpots(P, pid, times, root) {
+  if (!P?.cameras) return P;
+  placeCamOk(pid, "", "night", root);   // loads the file
+  const cams = {};
+  for (const [k, c] of Object.entries(P.cameras)) {
+    const sp = c.people ?? [];
+    const ok = sp.filter((s) => times.every((t) => PLACECAMS?.[t]?.[pid]?.[k]?.spots?.[s]?.pass !== false));
+    cams[k] = sp.length && ok.length < sp.length ? { ...c, people: ok, ...(ok.length ? {} : { noTestedSpot: true }) } : c;
+  }
+  return { ...P, cameras: cams };
+}
 export const timeOf = (t) => (["night", "dusk", "storm"].includes(t) ? "night" : "day");
 // the recipe cameras that passed the framing gate at a time ("night" / "day"), from stagingTest.mjs
 let TESTED = null;

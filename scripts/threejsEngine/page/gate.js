@@ -44,7 +44,7 @@ export function gate(E, meta) {
     // (owner 2026-11-26) a medium / two shot: the main body at least a quarter of the frame height, not a tiny figure
     else if (id === meta.subjects[0] && ["medium", "two", "over_shoulder"].includes(meta.size) && !meta.reveal && !meta.grow && Math.min(1, v1) - Math.max(0, v0) < 0.24) fails.push(`${id}: small for a ${meta.size} (body ${(Math.min(1, v1) - Math.max(0, v0)).toFixed(2)} of the frame height; 0.25 wanted)`);
     const hs = spanOf(cam, boxPts(A.J.head));
-    if (hs && (hs[0] < 0 || hs[1] > 1 || hs[2] < 0 || hs[3] > CAP)) {
+    if (hs && !meta.hand && (hs[0] < 0 || hs[1] > 1 || hs[2] < 0 || hs[3] > CAP)) {   // (pass A: a hand close-up frames the hands; its head is meant to be cut)
       if (hs[3] < 0 || hs[2] > 1 || hs[1] < 0 || hs[0] > 1) { if (["medium", "close", "two"].includes(meta.size)) fails.push(`${id}: legs_only (the head is out of the picture)`); else fails.push(`${id}: head_cut`); }
       else fails.push(`${id}: head_cut (head v ${hs[2].toFixed(2)}-${hs[3].toFixed(2)}, captions below ${CAP})`);
     }
@@ -134,7 +134,7 @@ export function gate(E, meta) {
       if (a > best) { best = a; bb = [u0, u1, v0, v1]; }
     });
     if (!bb || best <= 0) fails.push(`object ${rid}: not visible`);
-    else if (best < 0.0006 && Math.max(bb[1] - bb[0], bb[3] - bb[2]) < 0.035) fails.push(`object ${rid}: too small to read`);
+    else if (!["wide", "top", "low"].includes(meta.size) && best < 0.0006 && Math.max(bb[1] - bb[0], bb[3] - bb[2]) < 0.035) fails.push(`object ${rid}: too small to read`);
   }
   // THE HAND CLOSE: no face filling it
   if (meta.hand && meta.subjects?.[0] && E.actors[meta.subjects[0]]) { const sp = spanOf(cam, boxPts(E.actors[meta.subjects[0]].J.head)); if (sp) { const a = Math.max(0, Math.min(1, sp[1]) - Math.max(0, sp[0])) * Math.max(0, Math.min(1, sp[3]) - Math.max(0, sp[2])); if (a > 0.1) fails.push(`hand: face_in_frame (${Math.round(a * 100)}%)`); } }

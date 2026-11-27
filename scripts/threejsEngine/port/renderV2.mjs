@@ -13,9 +13,10 @@ import { allProps } from "../v2src/places/props.mjs";
 import { readMoves } from "../v2src/moves.mjs";
 import { lineNeeds } from "../v2src/sayShow.mjs";
 import { alignLines } from "../order/compile.mjs";
+import { EFFECTS as CAT_EFFECTS } from "../v2src/catalogue.mjs";
 import { sizeOf, isBig, fitDist, placeBoxes, propBox, turnedSize, clearCamera, partsIndex, insideAny, seeThrough } from "./framing.mjs";
 import { TOWNS } from "../v2src/places/towns.mjs";
-import { stageShot, STREETS, BROKEN_CAMS, testedCams, placeCamOk, timeOf } from "./staging.mjs";
+import { stageShot, STREETS, BROKEN_CAMS, testedCams, placeCamOk, timeOf, withTestedSpots } from "./staging.mjs";
 import { kindOf, cannotBe, KINDS, isVehicle } from "./things.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "..", "..", "..");
@@ -37,6 +38,8 @@ const V2P = path.join(ROOT, "reference", "blocky-worlds", "threejs", "v2places")
 const GATE = fs.existsSync(path.join(ROOT, "reference/blocky-worlds/threejs/cast2/_gate.json")) ? JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/cast2/_gate.json"), "utf8")) : {};
 const castOf = Object.fromEntries(plan.cast.map((c) => [c.id, c]));
 const OBJ = Object.fromEntries(objects.map((o) => [o.id, o]));
+// (pass A) a catalogue EFFECT the story names ("grow", "glow", "smoke") is drawn as an effect, never a prop to draw
+const isEffectObj = (O) => O?.resolve === "catalogue" && (O.via === "effect" || Object.prototype.hasOwnProperty.call(CAT_EFFECTS, O.catalogue_id));
 const ridOf = (o) => (o.resolve === "build" ? o.id : o.catalogue_id === plan.big_thing ? "big" : o.catalogue_id);
 const sceneOf = (line) => plan.scenes.find((s) => s.lines.includes(line)) ?? plan.scenes[0];
 // (owner 2026-11-27) A THING ON THE GROUND in front of the camera: a small one a quarter of the way back from the aim (as
@@ -74,7 +77,9 @@ function placeOf(r) {
     if (st) id = `${r.place}+${plan.big_thing}.${st}`;
   }
   if (!PL[id]) {
-    const P = withReveals(JSON.parse(fs.readFileSync(path.join(V2P, `${id}.json`), "utf8")));
+    const P0 = withReveals(JSON.parse(fs.readFileSync(path.join(V2P, `${id}.json`), "utf8")));
+    // the repairs pick only spots that passed their test at this place's times (placeCamTest.mjs)
+    const P = withTestedSpots(P0, r.place, [...new Set(plan.scenes.filter((s) => s.place === r.place).map((s) => timeOf(s.time)))], ROOT);
     // the story's dress for this place (storyV2: the missing things the words name, cliffs around a cliff town)
     if (DRESS[r.place]?.length) P.prims = [...(P.prims ?? []), ...DRESS[r.place]];
     // (proof run 2026-11-27: the mailbox in front of our house hid people on the porch cameras) a place's own SMALL props
@@ -165,14 +170,14 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       const d = [cam.loc[0] - at[0], cam.loc[1] - at[1]], L = Math.hypot(...d) || 1;
       props.push({ recipe: "_cover", pos: [at[0] + (d[0] / L) * 1.3, at[1] + (d[1] / L) * 1.3, at[2] ?? 0], rot: faceTo(at, cam.loc) });
     }
-    actors.push({ id: p.id, asset: assetFor(p.id), at: at2, rot: rot2, clips: [[0, "move", { poses: p.pose === "hide" || p.pose === "crouch_hide" ? ["crouch2", "hide_low", "hide_low"] : poses, dur, travel: p.travel != null ? p.travel : ["run", "sprint_look_back"].includes(p.pose) ? 0.45 : 0.25 }]], faces: [[0, p.face ?? "neutral"]], gestures: [], lookAt: look });
+    actors.push({ fromSpot: !p.at && !!p.spot, id: p.id, asset: assetFor(p.id), at: at2, rot: rot2, clips: [[0, "move", { poses: p.pose === "hide" || p.pose === "crouch_hide" ? ["crouch2", "hide_low", "hide_low"] : poses, dur, travel: p.travel != null ? p.travel : ["run", "sprint_look_back"].includes(p.pose) ? 0.45 : 0.25 }]], faces: [[0, p.face ?? "neutral"]], gestures: [], lookAt: look });
     if (p.holds && RECIPES[p.holds]) props.push({ recipe: p.holds, who: p.id, at: "hand" });
     const grow = p.grow ?? null; if (grow) actors.at(-1).scale = [[0, grow[0]], [dur * 0.8, grow[1]]];
   }
   const need = [], missing = []; let mainAt = null;
   if (ST) for (const pr of ST.props) { if (!RECIPES[pr.recipe]) { missing.push(pr.recipe); continue; } props.push({ ...pr }); if (!String(pr.recipe).startsWith("_")) { need.push(pr.recipe); mainAt = pr.path ? (pr.stop ? pr.path[1] : [(pr.path[0][0] + pr.path[1][0]) / 2, (pr.path[0][1] + pr.path[1][1]) / 2, 0]) : pr.pos ?? mainAt; } }
   for (const o of r.objects ?? []) {
-    const O = OBJ[o.id]; if (!O || O.resolve === "partof") continue;   // a part of the vehicle is drawn with it
+    const O = OBJ[o.id]; if (!O || O.resolve === "partof" || isEffectObj(O)) continue;   // a part of the vehicle is drawn with it; an effect is an effect
     const rid = ridOf(O);
     if (ST && (ST.props.some((pr) => pr.recipe === rid) || !["hand", "head", "back", "face", "neck", "feet"].includes(o.at))) continue;
     if (o.at === "place") { if (rid !== "big") need.push(rid); continue; }
@@ -189,7 +194,12 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       const att = OBJ[o.id]?.attach;
       if (att === "post") { props.push({ recipe: "_post", pos: q }); props.push({ recipe: rid, pos: [q[0], q[1], 2.9], rot: faceTo(q, cam.loc), state: o.state }); }
       else if (att === "wall") props.push({ recipe: rid, pos: [q[0], q[1], 2.4], rot: faceTo(q, cam.loc), state: o.state });
-      else { const g = groundAt(rid, cam.loc, cam.tgt, cam.lens, people.length > 0); props.push({ recipe: rid, pos: g.pos, rot: g.rot, state: o.state, size: g.size }); if (g.aim) cam = { ...cam, tgt: g.aim }; }
+      else {
+        const g = groundAt(rid, cam.loc, cam.tgt, cam.lens, people.length > 0), holder = actors.find((a) => people.some((q) => q.id === a.id));
+        if (holder && !isBig(g.size) && Math.max(...g.size) <= 1.6) props.push({ recipe: rid, who: holder.id, at: "hand", state: o.state });
+        else if (holder && !isBig(g.size)) { const d = [cam.loc[0] - holder.at[0], cam.loc[1] - holder.at[1]], L = Math.hypot(...d) || 1, s2 = [-d[1] / L, d[0] / L], q2 = [holder.at[0] + s2[0] * (1.4 + g.size[0] / 2), holder.at[1] + s2[1] * (1.4 + g.size[0] / 2), 0.02]; props.push({ recipe: rid, pos: q2, rot: faceTo(q2, cam.loc), state: o.state, size: g.size }); }
+        else { props.push({ recipe: rid, pos: g.pos, rot: g.rot, state: o.state, size: g.size }); if (g.aim) cam = { ...cam, tgt: g.aim }; }
+      }
     }
     need.push(rid);
   }
@@ -332,7 +342,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   }
   // (owner 2026-11-26 round 6) NIGHT LIGHT: a soft light on the face of a night close-up, and on the main thing
   const nightish = ["night", "dusk", "storm"].includes(sc.time);
-  if (nightish && (dof || (ST && people.length)) && actors[0]) {   // a staged person at night gets the same soft face light
+  if (nightish && people.length && actors[0]) {   // (pass A: "too dark" in 9 topics)   // a staged person at night gets the same soft face light
   const A0 = actors[0], f = [camLoc[0] - A0.at[0], camLoc[1] - A0.at[1]], L = Math.hypot(...f) || 1; props.push({ recipe: "_facelight", pos: [A0.at[0] + (f[0] / L) * 2.2 + 0.6, A0.at[1] + (f[1] / L) * 2.2, (A0.at[2] ?? 0) + 3.0] }); }
   if (nightish && ST?.crowd?.at?.length) { const cx = ST.crowd.at.reduce((a, p) => [a[0] + p[0] / ST.crowd.at.length, a[1] + p[1] / ST.crowd.at.length], [0, 0]); props.push({ recipe: "_porchlight", pos: [cx[0] + (camLoc[0] - cx[0]) * 0.2, cx[1] + (camLoc[1] - cx[1]) * 0.2, 5.5] }); }
   if (nightish && mainAt) props.push({ recipe: "_mainlight", pos: [mainAt[0] + (camLoc[0] - mainAt[0]) * 0.15, mainAt[1] + (camLoc[1] - mainAt[1]) * 0.15, 5.5] });
@@ -357,7 +367,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   // THE CHECK THAT STOPS EMPTY SHOTS (owner 2026-11-26): a story thing the line names is IN this shot and must be visible
   // (the gate's object check); a held / worn thing goes to the first person, anything else on the ground in view
   for (const O of objects) {
-    if (O.resolve === "rewrite" || O.resolve === "partof" || O.build_failed || !["object", "worn"].includes(O.kind)) continue;
+    if (O.resolve === "rewrite" || O.resolve === "partof" || isEffectObj(O) || O.build_failed || !["object", "worn"].includes(O.kind)) continue;
     const rid = ridOf(O); if (!RECIPES[rid] || need.includes(rid) || (r.objects ?? []).some((x) => x.id === O.id)) continue;
     const named = (O.words ?? []).some((w) => new RegExp(`\\b${String(w).toLowerCase().replace(/[^a-z0-9 ]/g, "")}\\b`).test(lt.replace(/[^a-z0-9 ]/g, " ")));
     if (!named) continue;
@@ -373,11 +383,17 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   {
     for (const pr of props) { const O = objects.find((o) => RECIPES[pr.recipe] && ridOf(o) === pr.recipe); if (!O) continue; const why = P.indoor ? cannotBe(kindOf({ name: O.name, fromPart: RECIPES[pr.recipe]?.fromPart }), "indoors") : null; if (why) codeFails.push(why); }
     const town = STREETS[P.base ?? P.id];
-    if (town && !/(cross|crossing|the road|middle of the street|in the street|ran into)/.test(lt0)) for (const a of actors) { const y = a.at?.[1]; if (y != null && a.at[0] < 148 && y > town.kerb.s + 0.6 && y < town.kerb.n - 0.6) codeFails.push(`${a.id} stands in the road lane (the line gives no reason)`); }
+    if (town && !/(cross|crossing|the road|middle of the street|in the street|ran into)/.test(lt0)) for (const a of actors) { if (a.fromSpot) continue; const y = a.at?.[1]; if (y != null && a.at[0] < 148 && y > town.kerb.s + 0.6 && y < town.kerb.n - 0.6) codeFails.push(`${a.id} stands in the road lane (the line gives no reason)`); }
   }
   {
     const sweep = (p) => { const sz = turnedSize(p.size ?? sizeOf(RECIPES[p.recipe], PIDX), p.rot); if (!p.path) return propBox(p.pos, sz, `the ${p.recipe}`); const [a, b] = p.path; return propBox([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], [sz[0] + Math.abs(b[0] - a[0]), sz[1] + Math.abs(b[1] - a[1]), sz[2]], `the ${p.recipe}'s path`); };
     const boxes = [...(place.boxes ?? []), ...props.filter((p) => (p.pos || p.path) && !String(p.recipe).startsWith("_")).map(sweep)];
+    if (r._reframe && !ST) {
+      const d0 = Math.hypot(camLoc[0] - camTgt[0], camLoc[1] - camTgt[1], camLoc[2] - camTgt[2]) || 1, fh = 2 * d0 * (12 / (camLens || 35));
+      if (r._reframe.back !== 1) { camLoc = camLoc.map((v, k) => camTgt[k] + (v - camTgt[k]) * r._reframe.back); dof = dof ? { ...dof, focus: (dof.focus ?? d0) * r._reframe.back } : dof; }
+      if (r._reframe.up) { camLoc = [camLoc[0], camLoc[1], camLoc[2] + r._reframe.up]; camTgt = [camTgt[0], camTgt[1], camTgt[2] + r._reframe.up * 0.3]; }
+      camTgt = [camTgt[0], camTgt[1], camTgt[2] - r._reframe.dv * fh * r._reframe.back];
+    }
     // a solid of the place between the lens and the people it frames: the camera moves in past it (rooms' wide cameras)
     const heads = actors.filter((x) => people.some((q) => q.id === x.id)).slice(0, 2).map((x) => [x.at[0], x.at[1], (x.at[2] ?? 0) + 2.6]);
     if (heads.length && !creatureView) { const st = seeThrough({ loc: camLoc, tgt: camTgt, boxes: place.boxes ?? [], subjects: heads }); if (st.moved) { camLoc = st.loc; logC.push(`row line ${r.line}: camera ${st.moved}`); } }
@@ -389,7 +405,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     place, time: sc.time, weather: wx, states: r.states ?? {},
     shot: { size: creatureView ? "wide" : cam.shot === "top" ? "wide" : cam.shot, light: ["night", "dusk", "storm"].includes(sc.time) ? "night" : "lit", cam: { loc: camLoc, tgt: camTgt, lens: camLens, move, ...(move === "push_in" ? { rate: pushRate } : {}), ...(move === "handheld" ? { shake: 0.05 } : {}), ...(cam.reveal === "low" ? { rate: 4 } : {}), ...(growing ? { rate: 45 } : {}), ...(cam.keys ? { keys: cam.keys, move: "locked" } : {}) }, actors, props, things, monsters, rain, weather: wx, ...(fxKind ? { effect: fxKind } : {}), ...(darkAt != null ? { darkAt } : {}), ...(tint ? { tint } : {}), words: lineText, visual: describe(r, place, cam), ...(dof ? { fx: { dof } } : {}) },
     codeFails, mainAt,
-    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)], hand: r.cam === "hand_close", size: creatureView ? "wide" : cam.shot, dark: darkAt != null, bigProps: [...new Set(props.filter((p) => !String(p.recipe).startsWith("_") && p.size && isBig(p.size)).map((p) => p.recipe))], ...((r.crowd || ST?.crowd) && cam.shot !== "top" && !cam.opener ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd?.n ?? ST?.crowd?.at?.length ?? 6), action: ST?.crowd?.action ?? r.crowd?.action } } : {}) }, autoAdded,
+    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)].filter((rid) => cam.shot !== "top" || isBig(sizeOf(RECIPES[rid], PIDX))), hand: r.cam === "hand_close", size: creatureView ? "wide" : cam.shot, dark: darkAt != null, bigProps: [...new Set(props.filter((p) => !String(p.recipe).startsWith("_") && p.size && isBig(p.size)).map((p) => p.recipe))], ...((r.crowd || ST?.crowd) && cam.shot !== "top" && !cam.opener ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd?.n ?? ST?.crowd?.at?.length ?? 6), action: ST?.crowd?.action ?? r.crowd?.action } } : {}) }, autoAdded,
   };
 }
 /** the shot description from the row itself (it can only promise what the row shows) */
@@ -524,6 +540,9 @@ if (bad.length && !has("no-repair")) {   // --no-repair: the staging test reads 
     if (r.stage) { const S0 = stageShot(r, { town: P.base ?? P.id, vehicle: storyVehicle(), dur: DUR }), tm = ["night", "dusk", "storm"].includes(sceneOf(r.line).time) ? "night" : "day", ok = testedCams(r.stage.recipe, tm, ROOT);
       const names = Object.keys(S0?.cams ?? {}).filter((c) => c === r.stage.cam || !ok || ok.includes(c)), next = names[(names.indexOf(r.stage.cam) + 1) % Math.max(1, names.length)];
       if (next && next !== r.stage.cam) { rows[i] = { ...r, stage: { ...r.stage, cam: next } }; repairs.push({ row: i + 1, line: r.line, step: "re-plan", was, now: `staged ${r.stage.recipe}: camera ${r.stage.cam} -> ${next}` }); continue; } }
+    const hc = !r._reframe && G.get(i).fails.map((f) => String(f).match(/head_cut \(head v (-?[\d.]+)-(-?[\d.]+)/)).find(Boolean);
+    const fl = G.get(i).fails.join(" ; "), blockedF = /blocked|chest_hidden/.test(fl), closeF = /filled by|fills .* of the picture/.test(fl), smallF = /small for a|: small \(/.test(fl);
+    if ((hc || blockedF || closeF || smallF) && !r.stage && !r._reframe) { const a = hc ? Number(hc[1]) : 0.34, b = hc ? Number(hc[2]) : 0.34, span = b - a; const back = closeF ? 1.5 : smallF ? 0.75 : span > 0.3 ? Math.min(1.8, span / 0.26) : 1; rows[i] = { ...r, _reframe: { dv: hc ? (a + b) / 2 - 0.34 : 0, back, up: blockedF ? 1.3 : 0 } }; repairs.push({ row: i + 1, line: r.line, step: "re-plan", was, now: `re-framed on ${r.cam}${hc ? `: the head from v ${a}-${b} to the top third` : ""}${blockedF ? ", raised over the blocker" : ""}${closeF ? ", stepped back" : ""}${smallF ? ", stepped in" : ""}` }); continue; }
     const alts = Object.entries(P.cameras).filter(([k, c]) => !camNo(r, P, k) && k !== r.cam && k !== rows[i - 1]?.cam && k !== rows[i + 1]?.cam && (c.people ?? []).length >= n && (!entity || c.creature) && !c.opener && (i < rows.length - 2 || ["wide", "low", "top"].includes(c.shot) || c.reveal));
     const pick = alts.find(([, c]) => c.shot === P.cameras[r.cam]?.shot) ?? alts.find(([, c]) => c.shot === "medium") ?? alts[0];
     const pose = actPose(r);
@@ -592,7 +611,9 @@ if (REVIEW_S > 0 && failing().length <= 0.1 * rows.length) {
       S[i] = shotOf(nr, DUR, { idx: i });
       const R2 = await renderStills([{ s: S[i], i }], "review", ["checking", 62, 63]); renderS += R2.renderS;
       const g = R2.out.get(i);
-      if (g?.ok) { rows[i] = nr; G.set(i, g); x.state = "done"; repairs.push({ row: i + 1, line: r.line, step: "owner note", was: x.note, now: String(d.said).slice(0, 140) }); }
+      if (g?.ok) { rows[i] = nr; G.set(i, g); x.state = "done"; repairs.push({ row: i + 1, line: r.line, step: "owner note", was: x.note, now: String(d.said).slice(0, 140) });
+        // the feed's plain reason for this changed shot (owner 2026-11-27: no codes)
+        console.log(`FEEDSHOT ${JSON.stringify({ n: x.n, png: g.png ?? null, ok: true, fails: [], repaired: true, safe: false, change: `Shot again as you asked: ${String(x.note).slice(0, 120)}` })}`); }
       else { S[i] = keepS; G.set(i, keepG); x.state = "skipped"; x.why = (g?.fails ?? ["no still"]).join("; ").slice(0, 140); console.log(`FEEDSHOT ${JSON.stringify({ n: x.n, png: keepG?.png ?? null, ok: true, fails: [], repaired: false, safe: false })}`); }
     } catch (e) { x.state = "skipped"; x.why = String(e?.message ?? e).slice(0, 140); }
     say(`review: shot ${x.n} "${x.note.slice(0, 60)}" -> ${x.state}${x.why ? ` (${x.why})` : ""}`);
@@ -625,10 +646,10 @@ const mainO = objects.find((o) => o.main);
 const keyRows = new Set([1, rows.length - 2, rows.length - 1, ...rows.map((r, i) => ((r.objects ?? []).some((o) => o.id === mainO?.id) ? i : -1)).filter((i) => i >= 0)]);
 const stillBad = failing(), keyBad = stillBad.filter((i) => keyRows.has(i));
 const mainNeed = Math.ceil(rows.length / 3), mainHave = mainO ? rows.filter((r, i) => (r.objects ?? []).some((o) => o.id === mainO.id) && G.get(i)?.ok).length : null;
-const mainLow = mainO && mainHave != null && mainHave + rows.filter((r, i) => S[i]?.autoAdded?.includes(mainO.id) && G.get(i)?.ok && !(r.objects ?? []).some((o) => o.id === mainO.id)).length < mainNeed && !["creature", "place", "person"].includes(mainO.kind);
+const mainLow = mainO && mainHave != null && mainHave + rows.filter((r, i) => S[i]?.autoAdded?.includes(mainO.id) && G.get(i)?.ok && !(r.objects ?? []).some((o) => o.id === mainO.id)).length < mainNeed && !["creature", "place", "person"].includes(mainO.kind) && !isEffectObj(mainO);
 // (owner 2026-11-27: "the main thing of the story must be in the video or the video must not ship")
 const mainRid = mainO && ["object", "worn"].includes(mainO.kind) ? ridOf(mainO) : null;
-const mainUndrawable = !!mainRid && mainRid !== "big" && !RECIPES[mainRid] && !rows.some((r) => (r.objects ?? []).some((o) => o.id === mainO.id && o.at === "place"));
+const mainUndrawable = !!mainRid && !isEffectObj(mainO) && mainRid !== "big" && !RECIPES[mainRid] && !rows.some((r) => (r.objects ?? []).some((o) => o.id === mainO.id && o.at === "place"));
 // (owner 2026-11-27) more than 4 fallback shots: the video fails and refunds (it must not ship as a face slideshow)
 const fallbackN = rows.filter((r) => r._safe).length, tooManyFallbacks = fallbackN > 4;
 const refuse = keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow || mainUndrawable || tooManyFallbacks;

@@ -24,10 +24,13 @@ for (const id of ids) {
   const first = lines.length + 1;
   for (const [cam, c] of Object.entries(P.cameras ?? {})) {
     if (c.opener || c.keys || c.shot === "top" || c.creature || c.reveal) continue;   // aerials / openers / creature reveals are tested with their own moments
-    const spots = (c.people ?? []).slice(0, 2);
-    lines.push({ text: `the ${id.replace(/_/g, " ")} ${cam.replace(/_/g, " ")} tonight`, speaker: "narrator" });
-    rows.push({ line: lines.length, from_word: 0, place: id, cam, people: spots.map((sp, k) => ({ id: k ? "mom" : "me", spot: sp, pose: k ? "talk" : "look_back", face: "worried", facing: "camera" })) });
-    label.push(`${id} / ${cam}`);
+    // (pass A: a camera is fine on one spot and blocked on another) EVERY spot of the camera on its own, + the pair
+    const spots = c.people ?? [], tests = spots.length ? [...spots.map((sp) => [sp]), ...(spots.length > 1 ? [spots.slice(0, 2)] : [])] : [[]];
+    for (const set of tests) {
+      lines.push({ text: `the ${id.replace(/_/g, " ")} ${cam.replace(/_/g, " ")} tonight`, speaker: "narrator" });
+      rows.push({ line: lines.length, from_word: 0, place: id, cam, people: set.map((sp, k) => ({ id: k ? "mom" : "me", spot: sp, pose: k ? "talk" : "look_back", face: "worried", facing: "camera" })) });
+      label.push(`${id} / ${cam} / ${set.join("+") || "-"}`);
+    }
   }
   if (lines.length >= first) scenes.push({ scene: scenes.length + 1, lines: Array.from({ length: lines.length - first + 1 }, (_, k) => first + k), place: id, time: TIME, weather: "clear" });
 }
@@ -44,7 +47,13 @@ console.log(`${rows.length} cameras in ${scenes.length} places at ${TIME}`);
 await new Promise((res) => { const p = spawn(process.execPath, [path.join(ROOT, "scripts/threejsEngine/port/renderV2.mjs"), "--dir", D, "--ai", "0", "--no-repair"], { cwd: ROOT, env }); p.stdout.on("data", (b) => { const l = String(b); if (/stills:/.test(l)) process.stdout.write(l.slice(0, 200)); }); p.stderr.on("data", (b) => process.stderr.write(String(b).slice(0, 300))); p.on("close", res); });
 const first = JSON.parse(fs.readFileSync(path.join(D, "stills_first.json"), "utf8"));
 const out = {};
-label.forEach((lab, i) => { const [pid, cam] = lab.split(" / "), x = first.find((y) => y.n === i + 1); (out[pid] ??= {})[cam] = { pass: !!x?.ok, fails: (x?.fails ?? ["no still"]).slice(0, 2) }; });
+label.forEach((lab, i) => {
+  const [pid, cam, set] = lab.split(" / "), x = first.find((y) => y.n === i + 1), c = ((out[pid] ??= {})[cam] ??= { pass: false, fails: [], spots: {} });
+  if (set.includes("+")) c.pair = !!x?.ok; else if (set !== "-") c.spots[set] = { pass: !!x?.ok, fails: (x?.fails ?? ["no still"]).slice(0, 2) };
+  if (set === "-") { c.pass = !!x?.ok; c.fails = (x?.fails ?? ["no still"]).slice(0, 2); }
+});
+// a camera passes when at least one of its spots passes (the planner is offered only the passing spots)
+for (const cams of Object.values(out)) for (const c of Object.values(cams)) if (Object.keys(c.spots).length) { c.pass = Object.values(c.spots).some((v) => v.pass); c.fails = Object.values(c.spots).filter((v) => !v.pass).flatMap((v) => v.fails).slice(0, 2); }
 const F = path.join(ROOT, "reference", "blocky-worlds", "threejs", "place_cams_tested.json");
 const all = fs.existsSync(F) ? JSON.parse(fs.readFileSync(F, "utf8")) : {}; all[TIME] = { ...(all[TIME] ?? {}), ...out, tested: new Date().toISOString() };
 fs.writeFileSync(F, JSON.stringify(all, null, 1));
