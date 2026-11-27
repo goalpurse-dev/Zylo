@@ -131,10 +131,7 @@ It keeps nothing for lines after k, because none was made.
    - previewStart runs that text-only step on the whole draft first (~$0.02, no voice) and saves the fitted lines.
    - k, `preview.lines` and `preview.nextLine` come from the fitted lines, so the line shown on the lock is the one the paid video says.
    - The preview is exempt from the 60 s minimum (it is 10 s by design).
-   - **OPEN: THE OWNER DECIDES.**
-     - The fit writes NEW lines after second 10 before payment. It is text only, nothing is voiced or drawn, but it is "after second 10".
-     - If the owner says no, the fit moves to resume, and the line on the lock is the draft's original line k+1.
-     - The fit keeps every original line in order, so that line still comes in the paid video, though maybe not right after the preview's last line.
+   - **OWNER: YES (2026-11-27).** The fit runs before payment, text only (nothing voiced or drawn), so the line on the lock is the real next line of the paid video.
 2. **Voice on resume: the whole take is remade** (one voice, one request, one setting).
    - The preview's 10 s voice is thrown away (~$0.02).
    - Remaking the take costs ~$0.12 at 60 s and ~$0.23 at 120 s. It is paid after the plan is bought.
@@ -143,11 +140,9 @@ It keeps nothing for lines after k, because none was made.
    - On resume, the shot rows and passed stills checks for lines 0..k are reused, re-timed to the new voice. Lines k+1..end are planned around them.
    - The whole-story checks (the ending rule, the main thing in a third of the shots) run on resume.
    - Kept: the timed lines, rows and checks for 0..k, and the 10 s video.
-   - **OPEN: THE OWNER DECIDES.** The engine chat proposes that the preview also plans places, cast and story objects for the WHOLE script (text only, ~$0.05).
-     - That breaks the owner's rule "nothing after second 10 is planned before payment".
-     - Until the owner says otherwise, the preview plans places, cast and objects for lines 0..k only, and the rest is planned on resume.
+   - **OWNER: NO (2026-11-27)** to planning places, cast and objects for the whole script before payment. The preview plans them for lines 0..k only; the rest is planned on resume (a re-shoot of the first lines after payment is fine, ~$0.02, free for the customer).
 4. **Cost: ~$0.08-0.12 per preview.**
-   - The parts: the text fit ~$0.02, rows for 0..k ~$0.02, the 10 s voice ~$0.02, the GPU pod ~$0.02-0.03 (it bills from start-up, ~3-4 min). The whole-script place plan would add ~$0.05, only if the owner allows it.
+   - The parts: the text fit ~$0.02, rows for 0..k ~$0.02, the 10 s voice ~$0.02, the GPU pod ~$0.02-0.03 (it bills from start-up, ~3-4 min).
    - Previews skip the AI look and the review pause (only 2-4 shots).
 5. **Run row fields:**
    - `kind: "preview"`, `credits: 0`, `preview: { seconds: 10, lines: [0..k] }`, plus a reference to the fitted lines.
