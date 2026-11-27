@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PORT = path.resolve(HERE, "..", "port");
@@ -58,7 +58,19 @@ const run = (node, args, env, log, onLine = null, onFeed = null) => new Promise(
   p.on("close", (code) => resolve({ code, err }));
 });
 
-export function makeThreejsSteps({ base, anthropicKey, cfg, env = process.env, node = process.execPath, finalOn = "pod", podClient = null }) {
+// THE ORDERED LENGTH (owner 2026-11-27: "the order was 1:00 and the video is 40 s; minimum is 60 s, always"): the script is
+// fitted BEFORE the voice: the production voice reads ~3.95 words a second after its 1.25x pace (live run e4c3ee6f:
+// 158 words = 40 s), so a 60 s order needs ~250 words. Lengths are 60-120 s.
+export const LENGTH = Object.freeze({ minSec: 60, maxSec: 120, wps: 3.95, marginSec: 3 });
+export const wordsOf2 = (lines) => lines.map((l) => String(l.text ?? l).trim()).join(" ").split(/\s+/).filter(Boolean).length;
+export const targetSec = (run) => Math.min(LENGTH.maxSec, Math.max(LENGTH.minSec, Number(run?.length_sec) || LENGTH.minSec));
+/** the extended lines keep EVERY original line, word for word, in order, and the last line last */
+export function keepsLines(orig, out) {
+  let j = 0; for (const l of out) if (j < orig.length && l.trim() === orig[j].trim()) j++;
+  return j === orig.length && out.at(-1).trim() === orig.at(-1).trim();
+}
+
+export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, env = process.env, node = process.execPath, finalOn = "pod", podClient = null, voiceImpl = null }) {
   const childEnv = (pod = null) => ({ PATH: env.PATH, SystemRoot: env.SystemRoot, HOME: env.HOME, TMPDIR: env.TMPDIR, ANTHROPIC_API_KEY: anthropicKey, RUNPOD_API_KEY: env.RUNPOD_API_KEY,
     THREEJS_GPU: env.THREEJS_GPU, PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH,
     // the RunPod client reads its keys from the environment in the worker image (runpod/client.mjs loadEnv)
@@ -83,16 +95,80 @@ export function makeThreejsSteps({ base, anthropicKey, cfg, env = process.env, n
     PODS.delete(dir);
     try { const pod = await p; const C = await client(); const usd = await C.terminate(pod, log); book(dir, L, "threejs_gpu", usd); return usd; } catch { return 0; }
   };
+  // THE SCRIPT FITTED TO THE LENGTH: one Sonnet call adds lines (every existing line kept word for word, in order, the
+  // last one last); checked in code; a reply that drops or changes a line is tried once more, then the run stops
+  async function fitScript(script, sec, L, log, { wps = LENGTH.wps } = {}) {
+    const need = Math.ceil((sec + LENGTH.marginSec) * wps), have = wordsOf2(script.lines);
+    if (have >= need) return false;
+    const orig = script.lines.map((l) => String(l.text ?? l).trim());
+    const { callJson } = await import(pathToFileURL(path.join(ROOT, "supabase/functions/_shared/blockyWorlds/llm.js")).href);
+    const system = `You lengthen the narration of an "In This Town" story short (a kid narrator, "I", short spoken sentences). Keep EVERY line of the script exactly as written, word for word, in the same order, and keep its LAST line as the last line. Add new lines between them (more of the story's middle: build-up, a clue, a reaction, a turn) until the whole script has at least ${need} words. Same voice, same story, no new characters unless the story needs one, nothing for the viewer to answer. Return JSON {"lines": [every line, old and new, in order]}.`;
+    for (let k = 0; k < 2; k++) {
+      L?.check?.("threejs length fit", 0.06);
+      const r = await callJson({ apiKey: anthropicKey, model: cfg.model ?? "claude-sonnet-5-5", system, user: `THE SCRIPT (${have} words; at least ${need} wanted):\n${orig.map((t, i) => `${i + 1}. ${t}`).join("\n")}`, schema: { type: "object", additionalProperties: false, required: ["lines"], properties: { lines: { type: "array", items: { type: "string" } } } }, effort: "low", maxTokens: 3000 });
+      L?.add?.("threejs_writer", Number(r.costUsd) || 0);
+      const out = (r.data?.lines ?? []).map((t) => String(t).trim()).filter(Boolean);
+      if (keepsLines(orig, out) && wordsOf2(out) >= need * 0.95) {
+        const byText = new Map(script.lines.map((l) => [String(l.text ?? l).trim(), l]));
+        script.lines.splice(0, script.lines.length, ...out.map((t) => (byText.has(t) ? byText.get(t) : { text: t, part: "own" })));
+        log(`threejs: the script fitted to ${sec} s: ${have} -> ${wordsOf2(out)} words (${out.length - orig.length} lines added, every original line kept)`);
+        return true;
+      }
+      log(`threejs: the length fit changed or dropped a line (try ${k + 1}): not used`);
+    }
+    throw Object.assign(new Error(`the script could not be fitted to ${sec} s without changing its lines`), { code: "SCRIPT_SHORT" });
+  }
+  // ONE VOICE, ONE SETTING (owner 2026-11-27: "the voice changes during the video"): the production voice makes ~400-char
+  // chunks, each its own ElevenLabs request, and a cut chunk falls back to eleven_multilingual_v2. Here: the whole
+  // script in ONE chunk on the narrator's model, a retake is the whole take again on the SAME model and settings,
+  // never a fallback model; then the same pace, tightening and end check as the production voice.
+  async function oneVoice({ script, dir, L, log = () => {} }) {
+    const imp = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
+    const [{ narratorFor }, { chunkedVoice, CHUNK }, { processTake }, { tightenTake }, { voiceEndProblem }] = await Promise.all([imp("scripts/blockyWorlds/engine/voice/eleven.mjs"), imp("scripts/blockyWorlds/studio/voiceChunks.mjs"), imp("scripts/blockyWorlds/studio/pace.mjs"), imp("scripts/blockyWorlds/studio/tighten.mjs"), imp("scripts/blockyWorlds/studio/voiceEnd.mjs")]);
+    const narrator = narratorFor(cfg.narrator), out = path.join(dir, "voice");
+    const C = { ...CHUNK, maxChars: 2900, fallbackModel: narrator.model, primaryTries: 3, fallbackTries: 0 };
+    const made = await chunkedVoice({ lines: script.lines, outDir: out, apiKey: elevenKey, narrator, C, check: (usd) => L.check("voice", usd), book: (usd) => L.add("voice", usd), log });
+    const v0 = await processTake({ outDir: out });
+    const t = tightenTake({ wav: v0.wav, words: v0.words, lines: script.lines, inPlace: true });
+    const v = t.error || !t.duration ? v0 : { ...v0, wav: t.wav, words: t.words, duration: t.duration, tightened: t.removed };
+    let endNote = null; try { endNote = voiceEndProblem({ wav: v.wav, words: v.words, duration: v.duration }); } catch (e) { endNote = `end check skipped: ${e?.message ?? e}`; }
+    const models = [...new Set(made.chunks.map((c) => c.model))];
+    log(`threejs: one voice: ${made.chunks.length} chunk(s), model ${models.join(", ")}, ${made.retakes} retake(s), ${Number(v.duration).toFixed(1)} s${endNote ? ` (end check: ${endNote})` : ""}`);
+    if (models.length > 1 || made.fallbacks) throw Object.assign(new Error(`the voice mixed models (${models.join(", ")})`), { code: "VOICE_MIXED" });
+    fs.writeFileSync(path.join(dir, "voice-record.json"), JSON.stringify({ narrator: { voice: narrator.voiceName, model: narrator.model }, chunks: made.chunks.map((c) => ({ lines: c.lines, chars: c.chars, model: c.model, tries: c.tries.length, cut: c.cut })), retakes: made.retakes, duration: v.duration }));
+    return { wav: v.wav, words: v.words, duration: v.duration, chars: script.lines.map((l) => String(l.text).trim()).join("\n").length, retakes: made.retakes, fallbacks: 0, chunks: made.chunks.length };
+  }
+  // a resumed run reuses the voice take (runner.mjs), so the lines that take reads are put back before the plan
+  function restoreFitted(script, dir, log = console.log) {
+    const f = path.join(dir, "script-fitted.json"); if (!fs.existsSync(f)) return;
+    const L2 = JSON.parse(fs.readFileSync(f, "utf8"));
+    if (Array.isArray(L2) && L2.length && JSON.stringify(L2) !== JSON.stringify(script.lines)) { script.lines.splice(0, script.lines.length, ...L2); log(`threejs: the fitted script (${L2.length} lines) restored`); }
+  }
   return {
-    ...base,   // plan, mix, outputs: the Studio steps, unchanged
-    /** the production voice (unchanged) + THE RENDER POD STARTED NOW, so it is warm when the stills begin */
+    ...base,   // mix, outputs: the Studio steps, unchanged
+    plan(a) { restoreFitted(a.script, a.dir); return base.plan(a); },
+    /** THE RENDER POD STARTED NOW (warm when the stills begin) + the script fitted to the ordered length + ONE voice */
     async voice(a) {
-      try { ensurePod(a.dir, a.L, a.log ?? console.log); } catch (e) { (a.log ?? console.log)(`threejs: the render pod was not started: ${e?.message ?? e}`); }
-      return base.voice(a);
+      const log = a.log ?? console.log;
+      try { ensurePod(a.dir, a.L, log); } catch (e) { log(`threejs: the render pod was not started: ${e?.message ?? e}`); }
+      const want = targetSec(a.run);
+      await fitScript(a.script, want, a.L, log);
+      let v = await (voiceImpl ?? oneVoice)(a);
+      // still short after the voice (it read faster): the lines are extended once more by what is missing, voiced again
+      if (Number(v.duration) < LENGTH.minSec - 0.5 || Number(v.duration) < want - 2) {
+        log(`threejs: the voice is ${Number(v.duration).toFixed(1)} s for a ${want} s order: more lines, a new take`);
+        await fitScript(a.script, want, a.L, log, { wps: wordsOf2(a.script.lines) / Math.max(1, Number(v.duration)) });
+        v = await (voiceImpl ?? oneVoice)(a);
+      }
+      if (Number(v.duration) < LENGTH.minSec - 0.5) throw Object.assign(new Error(`the voice is ${Number(v.duration).toFixed(1)} s: under the ${LENGTH.minSec} s minimum`), { code: "VOICE_SHORT" });
+      // the fitted lines are kept next to the take: a resumed run reuses the take, so it must get the same lines back
+      try { fs.writeFileSync(path.join(a.dir, "script-fitted.json"), JSON.stringify(a.script.lines)); } catch (e) { log(`threejs: the fitted lines were not saved: ${e?.message ?? e}`); }
+      return v;
     },
     /** the Three.js port: the v2 planner (one round, repairs in code) + stills through the framing gate + repairs */
     async direct({ script, dir, L, card = null, log = console.log, onProgress = null }) {
       const D = threejsDir(dir); tidy(D); fs.mkdirSync(path.join(D, "voice"), { recursive: true });
+      restoreFitted(script, dir, log);
       // THE LIVE FEED (owner 2026-11-27, docs/in-this-town-live-feed.md): written here only, never fatal
       const F = await import("../pod/feed.mjs").then((m) => m.makeFeed({ runId: path.basename(dir), env, log })).catch(() => null);
       FEEDS.set(dir, F);

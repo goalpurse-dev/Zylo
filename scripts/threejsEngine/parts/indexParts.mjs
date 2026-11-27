@@ -8,7 +8,8 @@ const P = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..",
 
 export const words = (s) => String(s).replace(/([a-z])([A-Z0-9])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !/^\d+$/.test(w));
 const STOP = new Set(["a", "an", "the", "of", "with", "and", "on", "in", "big", "small", "little", "old", "new", "its", "my", "his", "her", "kit", "low", "poly", "lp", "model", "mesh", "standard", "detail", "variant", "var"]);
-const SING = (w) => (w.length > 3 && w.endsWith("ies") ? w.slice(0, -3) + "y" : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w);
+// (a word ending in -us / -is / -ss is not a plural: bus, minibus, cactus, iris, glass)
+const SING = (w) => (w.length > 3 && w.endsWith("ies") ? w.slice(0, -3) + "y" : w.length > 3 && w.endsWith("s") && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w);
 
 // category from WHOLE name words (the scan's guess matched inside words: "pan" in "panel")
 const CATW = [
@@ -49,7 +50,7 @@ export function buildIndex() {
   return items;
 }
 
-const SYN = { lamp: ["light"], light: ["lamp"], sofa: ["couch"], couch: ["sofa"], rug: ["carpet"], carpet: ["rug"], stone: ["rock"], rock: ["stone", "boulder"], tv: ["television"], bin: ["trash"], trash: ["bin"], box: ["crate"], crate: ["box"], cup: ["mug"], mug: ["cup"], bag: ["sack"], sack: ["bag"], bucket: ["pail"], gift: ["present"], present: ["gift"], trashcan: ["trash", "bin"], lightpost: ["lamppost", "streetlight"], tv: ["television"] };
+const SYN = { lamp: ["light"], light: ["lamp"], sofa: ["couch"], couch: ["sofa"], rug: ["carpet"], carpet: ["rug"], stone: ["rock"], rock: ["stone", "boulder"], tv: ["television"], bin: ["trash"], trash: ["bin"], box: ["crate"], crate: ["box"], cup: ["mug"], mug: ["cup"], bag: ["sack"], sack: ["bag"], bucket: ["pail"], gift: ["present"], present: ["gift"], trashcan: ["trash", "bin"], lightpost: ["lamppost", "streetlight"], tv: ["television"], bus: ["minibus", "coach", "schoolbus"], car: ["sedan", "hatchback"] };
 let IDX = null;
 const PACK_RANK = (x) => (x.pack === "built" ? 0.1 : 0) + (/kenney/.test(x.pack) ? 0.2 : 0) - (x.tris > 15000 ? 0.4 : 0);   // downloaded models first (Kenney: the same toy look), our built gaps fill what is missing
 /** best part for a story thing ("a long red scarf") -> { part, score } or null; attach (neck/hand/...) must fit if given */

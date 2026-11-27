@@ -193,6 +193,16 @@ if (!objects) {
   objects = SB.dropNulls(r.data.objects);
   // the library: a catalogue_id that names a library item is that built thing
   for (const o of objects) if (o.resolve === "catalogue" && LIBP[o.catalogue_id]) Object.assign(o, { resolve: "build", recipe: LIBP[o.catalogue_id], fromLibrary: true, id: o.catalogue_id });
+  // (owner 2026-11-27, live run e4c3ee6f: "the story is about a bus and the video never shows one") a catalogue thing the
+  // Three.js engine cannot draw (the v2 catalogue's "bus" is a Blender prop) is BUILT: a parts-library model first, else
+  // a recipe; never silently left out
+  {
+    const placeObjs = new Set(Object.values(PLACE_OBJ).flat());
+    for (const o of objects) if (o.resolve === "catalogue" && ["object", "worn"].includes(o.kind) && o.catalogue_id && !SPROPS[o.catalogue_id] && !LIBP[o.catalogue_id] && !placeObjs.has(o.catalogue_id) && !catIds.big?.has(o.catalogue_id) && !catIds.effect?.has(o.catalogue_id) && !catIds.rain?.has(o.catalogue_id)) {
+      say(`catalogue ${o.catalogue_id} for ${o.id} cannot be drawn here: built instead`);
+      Object.assign(o, { resolve: "build", recipe: null, fromCatalogue: o.catalogue_id });
+    }
+  }
   for (const o of objects) if (o.resolve === "catalogue" && LIBM[o.catalogue_id]) Object.assign(o, { resolve: "build", monster: LIBM[o.catalogue_id], fromLibrary: true, id: o.catalogue_id });
   // PARTS FIRST: a thing to build that a parts-library model covers becomes that model (its signs / lights kept)
   for (const o of objects) if (o.resolve === "build" && !o.fromLibrary && !["creature", "place", "person"].includes(o.kind)) {
@@ -235,6 +245,10 @@ if (!objects) {
     const f = await callJsonLogged({ apiKey: KEY, model: MODEL, system: [OBJ, BUILD_RULES], user: fu, schema: fixSchema, effort: "low", maxTokens: 9000, meter }, "recipe fix");
     for (const x of SB.dropNulls(f.data.fixes ?? [])) { const o = objects.find((q) => q.id === x.id); if (!o) continue; if (x.recipe) o.recipe = x.recipe; if (x.monster) o.monster = x.monster; if (x.place) o.place = x.place; }
   }
+  // (owner 2026-11-27: "the main thing must be in the video, or the video must not ship") the MAIN thing is never rewritten
+  // away: if it could not be built (or the plan wanted it rewritten) the run stops here, before any still, and is refunded
+  { const M = objects.find((o) => o.main);
+    if (M && (M.build_failed || M.resolve === "rewrite")) { say(`FINAL REFUSED (automatic refund): the main thing ${M.id} (${M.name}) cannot be shown`); save("objects.json", objects); throw Object.assign(new Error(`MAIN_THING_MISSING: the main thing ${M.id} (${M.name}) cannot be shown`), { code: "MAIN_THING_MISSING" }); } }
   // failed twice: the line is rewritten to something we can show (never dropped silently)
   const dead = objects.filter((o) => o.build_failed);
   if (dead.length) {

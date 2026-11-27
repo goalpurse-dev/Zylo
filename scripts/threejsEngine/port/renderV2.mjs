@@ -129,12 +129,12 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     if (p.holds && RECIPES[p.holds]) props.push({ recipe: p.holds, who: p.id, at: "hand" });
     const grow = p.grow ?? null; if (grow) actors.at(-1).scale = [[0, grow[0]], [dur * 0.8, grow[1]]];
   }
-  const need = []; let mainAt = null;
+  const need = [], missing = []; let mainAt = null;
   for (const o of r.objects ?? []) {
     const O = OBJ[o.id]; if (!O) continue;
     const rid = ridOf(O);
     if (o.at === "place") { if (rid !== "big") need.push(rid); continue; }
-    if (!RECIPES[rid]) continue;
+    if (!RECIPES[rid]) { missing.push(rid); continue; }   // never silently: the shot fails below
     // THE MAIN THING STANDS ON THE TOWN'S MIDDLE SPOT (owner 2026-11-26): one place, every shot, big in the frame
     if (MAINO && o.id === MAINO.id && !["hand", "head", "back", "face", "feet", "neck"].includes(o.at) && P.big?.at && r.place === plan.town) {
       const at = plan.big_thing ? [P.big.at[0] + 5, P.big.at[1], 0] : [P.big.at[0], P.big.at[1], 0];
@@ -283,6 +283,8 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   if (creatureView) { camLoc = creatureView.loc; camTgt = creatureView.tgt; camLens = creatureView.lens; dof = null; viewNote = { size: "creature_low" }; }
   // ACTIONS WHERE THE WORDS SAY (owner 2026-11-26 round 5): a line that puts him on the roofs is on the rooftop
   const codeFails = [];
+  // (owner 2026-11-27, "no bus") a story thing of this row that cannot be drawn fails the shot (it was skipped silently)
+  for (const rid of missing) codeFails.push(`the story thing ${rid} cannot be drawn (no recipe)`);
   if (ROOF_LINE.test(lt0) && r.place !== "rooftop" && !/rooftop|roof/.test(String(P.name ?? "").toLowerCase())) codeFails.push(`the line says roofs but the shot is in ${r.place} (on the ground)`);
   // THINGS THAT CHANGE (owner 2026-11-26): an effect the row or the words name is visible; a light goes dark / changes
   // colour from its word; the control room's screens show eyes when the words say they watch
@@ -470,9 +472,12 @@ const keyRows = new Set([1, rows.length - 2, rows.length - 1, ...rows.map((r, i)
 const stillBad = failing(), keyBad = stillBad.filter((i) => keyRows.has(i));
 const mainNeed = Math.ceil(rows.length / 3), mainHave = mainO ? rows.filter((r, i) => (r.objects ?? []).some((o) => o.id === mainO.id) && G.get(i)?.ok).length : null;
 const mainLow = mainO && mainHave != null && mainHave + rows.filter((r, i) => S[i]?.autoAdded?.includes(mainO.id) && G.get(i)?.ok && !(r.objects ?? []).some((o) => o.id === mainO.id)).length < mainNeed && !["creature", "place", "person"].includes(mainO.kind);
-const refuse = keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow;
+// (owner 2026-11-27: "the main thing of the story must be in the video or the video must not ship")
+const mainRid = mainO && ["object", "worn"].includes(mainO.kind) ? ridOf(mainO) : null;
+const mainUndrawable = !!mainRid && mainRid !== "big" && !RECIPES[mainRid] && !rows.some((r) => (r.objects ?? []).some((o) => o.id === mainO.id && o.at === "place"));
+const refuse = keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow || mainUndrawable;
 const storyPass = !refuse;
-const result = { rows: rows.length, stillsPass: passN, freeChecksLeft: (checks.problems ?? []).length, storyPass, refused: refuse, refusedWhy: refuse ? (mainLow ? `the main thing ${mainO.id} is in fewer than a third of the shots` : keyBad.length ? `key shot(s) ${keyBad.map((i) => i + 1).join(", ")} still fail` : `${stillBad.length} of ${rows.length} shots still fail (over 10%)`) : null, refund: refuse ? "automatic refund (production)" : null,
+const result = { rows: rows.length, stillsPass: passN, freeChecksLeft: (checks.problems ?? []).length, storyPass, refused: refuse, refusedWhy: refuse ? (mainUndrawable ? `the main thing ${mainO.id} cannot be drawn` : mainLow ? `the main thing ${mainO.id} is in fewer than a third of the shots` : keyBad.length ? `key shot(s) ${keyBad.map((i) => i + 1).join(", ")} still fail` : `${stillBad.length} of ${rows.length} shots still fail (over 10%)`) : null, refund: refuse ? "automatic refund (production)" : null,
   repairs, keptFailing: stillBad.map((i) => `row ${i + 1} (line ${rows[i].line}, ${rows[i].cam}): ${G.get(i).fails.join("; ")}`), mainObject: mainO ? { id: mainO.id, shown: mainHave, wanted: mainNeed } : null,
   ai, aiLooks: aiN, aiUsd, renderStillsS: +renderS.toFixed(1), castSwaps: [...new Set(logC)], fails: stillBad.map((i) => `row ${i + 1} (line ${rows[i].line}, ${rows[i].cam}): ${G.get(i).fails.join("; ")}`), seconds: (Date.now() - t0) / 1000 };
 fs.writeFileSync(path.join(DIR, "render_result.json"), JSON.stringify(result, null, 1));
