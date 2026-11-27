@@ -15,7 +15,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cors, ok, err } from "../shared/cors.ts";
 import { alertAdmin } from "../_shared/adminAlert.ts";
 import { requireUser } from "../shared/auth.ts";
-import { MAESTRO, MaestroError, makeMaestro } from "../_shared/maestro/brain.js";
+import { MAESTRO, MaestroError, THINKING_BETA, makeMaestro } from "../_shared/maestro/brain.js";
 import { makeDirectorFor } from "../_shared/director/deno.ts";
 import { canWrite } from "../_shared/blockyWorlds/access.js";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
@@ -34,6 +34,7 @@ const store = {
   async listChats(userId: string, n: number) { return (await admin.from("maestro_chats").select("*").eq("user_id", userId).is("deleted_at", null).order("updated_at", { ascending: false }).limit(n)).data ?? []; },
   async listMessages(chatId: string) { return (await admin.from("maestro_messages").select("*").eq("chat_id", chatId).order("id", { ascending: true }).limit(MAESTRO.turnsPerChat + 2)).data ?? []; },
   async insertMessage(row: any) { return must(await admin.from("maestro_messages").insert(row).select("*").single()); },
+  async deleteMessage(id: number) { await admin.from("maestro_messages").delete().eq("id", id); },
   // only answers that worked count toward the day
   async countUsage(userId: string, since: string) { const { count } = await admin.from("maestro_usage").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("ok", true).gte("created_at", since); return count ?? 0; },
   async logUsage(row: any) { return must(await admin.from("maestro_usage").insert(row).select("id").single()).id; },
@@ -73,9 +74,11 @@ async function prices() {
 /** one Messages call. Sonnet gets the refusal fallback (its beta); for Haiku, blocks only that beta knows are left out */
 async function claude(request: any) {
   const sonnet = request.model === MAESTRO.models.paid;
-  if (sonnet) return await anthropic.beta.messages.create({ ...request, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" } as any);
+  // the thinking field's drop_block (old chats after a deploy) needs its beta header
+  const binding = request.thinking?.block_binding ? [THINKING_BETA] : [];
+  if (sonnet) return await anthropic.beta.messages.create({ ...request, betas: ["server-side-fallback-2026-07-01", ...binding], fallbacks: "default" } as any);
   const messages = request.messages.map((m: any) => (Array.isArray(m.content) ? { ...m, content: m.content.filter((b: any) => b.type !== "fallback") } : m));
-  return await anthropic.messages.create({ ...request, messages } as any);
+  return binding.length ? await anthropic.beta.messages.create({ ...request, messages, betas: binding } as any) : await anthropic.messages.create({ ...request, messages } as any);
 }
 
 // a scanned reference video: only the user's own finished scan (reference_scans)

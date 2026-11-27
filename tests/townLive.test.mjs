@@ -42,7 +42,15 @@ test("the chat wires it: the status answer's live feed, the grid only for In Thi
   assert.match(card, /card\.how === "town" \? <TownLiveFeed feed=\{feed\} line=\{stepLine\(lastStatus, feed\)\} pct=\{run\.pct\} minutes=\{townMinutes\(card\.seconds\)\}/);
   // the review pause: Continue and a change to one shot go to the In This Town API (contract: docs/in-this-town-live-feed.md)
   assert.match(card, /worldsCall\("reviewContinue", \{ runId: run\.runId \}\)/);
-  assert.match(card, /worldsCall\("reviewChange", \{ runId: run\.runId, shot: n, note \}\)/);
+  // a plain instruction needs no shot ("redo the simpler ones"); the engine's reply says what it does or can't do
+  assert.match(card, /worldsCall\("reviewChange", \{ runId: run\.runId, note, \.\.\.\(n \? \{ shot: n \} : \{\}\) \}\)/);
+  const feedSrc = readFileSync(new URL("../src/components/maestro/TownLiveFeed.jsx", import.meta.url), "utf8");
+  assert.match(feedSrc, /setSent\(r\?\.reply \|\|/, "the reply in plain words");
+  assert.match(feedSrc, /disabled=\{!note\.trim\(\) \|\| Boolean\(busy\)\}/, "sending doesn't need a picked shot");
+  assert.doesNotMatch(feedSrc, /"Simpler"|>Simpler</, "no 'SIMPLER' label");
+  assert.match(feedSrc, /label: "Your review"/);
+  const ch = mergeLive(null, { v: 1, shots: [{ n: 2, v: 2, state: "safe" }, { n: 3, v: 2, state: "repaired", change: "His head was cut off, so this shot is wider." }, { n: 4, v: 1, state: "pass" }] }, 0);
+  assert.deepEqual(ch.shots.map((x) => x.change), ["The planned shot didn't come out right, so we used a simpler shot of the same moment.", "His head was cut off, so this shot is wider.", null]);
   const r = mergeLive(null, { v: 1, shots: [], review: { open: true, until: "2026-11-27T12:00:30Z", seconds: 60, notes: [{ n: 4, note: "closer", state: "queued" }] } }, 0);
   assert.deepEqual(r.review, { open: true, until: Date.parse("2026-11-27T12:00:30Z"), seconds: 60, notes: [{ n: 4, note: "closer", state: "queued" }] });
   assert.equal(mergeLive(null, { v: 1, shots: [] }).review, null, "no pause unless the engine sends one");

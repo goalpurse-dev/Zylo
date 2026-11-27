@@ -43,4 +43,6 @@ export const sendToMaestro = (input) => call("send", input);
 export const listChats = () => call("chats");
 export const getChat = (chatId) => call("chat", { chatId });
 export const deleteChat = (chatId) => call("delete", { chatId });
+/** "Tidy up this chat": Maestro summarizes it so a long chat keeps working */
+export const compactChat = (chatId) => call("compact", { chatId });
 export const maestroStatus = () => call("status");

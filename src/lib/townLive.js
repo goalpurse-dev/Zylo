@@ -49,6 +49,8 @@ export function mergeLive(prev, live, now = Date.now()) {
       n, line: Number(s.line) || null, text: String(s.text ?? "").slice(0, 140),
       state: ["pending", "pass", "fail", "repaired", "safe"].includes(s.state) ? s.state : "pending",
       v, why: s.why ? String(s.why) : null,
+      // why a repaired / replaced shot was changed, in plain words (the engine's "change"; a plain default otherwise)
+      change: changeWords(s),
       thumbUrl: keepLink ? o.thumbUrl : (s.thumbUrl ?? null),
       linkAt: keepLink ? o.linkAt : now,
       // a repair that arrived in THIS answer: the tile shows it with a short flash
@@ -85,6 +87,14 @@ export function reviewOf(r) {
 /** seconds left in the pause (0 when it is over or has no end) */
 export const reviewLeft = (review, now = Date.now()) => (review?.open && review.until ? Math.max(0, Math.ceil((review.until - now) / 1000)) : 0);
 export const REVIEW_NOTE_MAX = 300;
+
+/** why a shot was changed, for a customer: the engine's own words, else a plain default (never "SIMPLER", never a code) */
+export function changeWords(s) {
+  if (s?.change) return String(s.change).slice(0, 200);
+  if (s?.state === "repaired") return "The first try had a problem, so we shot it again.";
+  if (s?.state === "safe") return "The planned shot didn't come out right, so we used a simpler shot of the same moment.";
+  return null;
+}
 
 export const stepWords = (stage) => TOWN_STEPS.find((s) => s.id === stage)?.words ?? "Making your video";
 

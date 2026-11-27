@@ -197,7 +197,7 @@ export function GenerateCard({ card }) {
         </div>
       ) : (
         card.how === "town" ? <TownLiveFeed feed={feed} line={stepLine(lastStatus, feed)} pct={run.pct} minutes={townMinutes(card.seconds)}
-          onContinue={() => (MAESTRO_MOCK ? Promise.resolve() : worldsCall("reviewContinue", { runId: run.runId }))} onChange={(n, note) => (MAESTRO_MOCK ? Promise.resolve() : worldsCall("reviewChange", { runId: run.runId, shot: n, note }))} /> : <div className="mt-3">
+          onContinue={() => (MAESTRO_MOCK ? Promise.resolve() : worldsCall("reviewContinue", { runId: run.runId }))} onChange={(n, note) => (MAESTRO_MOCK ? Promise.resolve({ reply: n ? `Shot ${n}: shooting it again closer.` : "Shooting shots 4 and 9 again (the simpler ones) as planned." }) : worldsCall("reviewChange", { runId: run.runId, note, ...(n ? { shot: n } : {}) }))} /> : <div className="mt-3">
           <p className="flex items-center gap-2 text-[13.5px] font-semibold text-amber-100"><Loader2 className="h-4 w-4 animate-spin" />Making your video… {card.how === "town" ? "usually 10-25 minutes" : "a few minutes"}. You can leave this page.</p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-lime-300 transition-all" style={{ width: `${Math.max(4, run.pct ?? 0)}%` }} /></div>
         </div>

@@ -41,6 +41,11 @@ export async function mockMaestro(action, b) {
   const s = load();
   const now = new Date().toISOString();
   if (action === "status") return { plan: "free", limit: 10, used: 0, left: 10, smart: false };
+  if (action === "compact") {
+    const row = { id: s.messages.length + 1, chat_id: b.chatId, role: "assistant", text: "I tidied up this chat so it keeps working. I kept your plan and choices.", cards: [{ type: "compacted", summary: "The user is making an In This Town video (funny, 60 s). The current plan is the one above.", at: now }], at: now };
+    s.messages.push(row); save(s);
+    return { messages: [row] };
+  }
   if (action === "chats") return { chats: s.chats.filter((c) => !c.deleted).sort((a, c) => c.updatedAt.localeCompare(a.updatedAt)) };
   if (action === "chat") {
     const chat = s.chats.find((c) => c.id === b.chatId && !c.deleted);
