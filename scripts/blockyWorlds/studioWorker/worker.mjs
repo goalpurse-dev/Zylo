@@ -41,6 +41,15 @@ if (argv.includes("--smoke")) {
   // THE BLENDER ENGINE (free checks): python3 + PIL, the kit, shotcheck / kitmap / contact, ffmpeg: a miss FAILS the build
   const { localChecks, report } = await import("./blenderCheck.mjs");
   if (!report(localChecks(), (m) => say(`blender ${m}`))) { say("smoke FAILED: the Blender engine cannot run in this image"); process.exit(1); }
+  // THE THREE.JS ENGINE (owner-only option): its steps import, and one still renders in this image's Chromium; a miss
+  // FAILS the build (nothing is deployed)
+  if (process.env.THREEJS_SMOKE !== "0") {
+    await import("../../threejsEngine/switch/workerSteps.mjs");
+    const { spawnSync } = await import("node:child_process");
+    const r = spawnSync(process.execPath, ["scripts/threejsEngine/switch/smoke.mjs"], { encoding: "utf8", timeout: 240000 });
+    if (r.status !== 0) { say(`smoke FAILED: the Three.js engine cannot render in this image: ${(r.stderr || r.stdout).slice(-400)}`); process.exit(1); }
+    say(`threejs ${r.stdout.trim().split("\n").pop()}`);
+  }
   process.exit(0);
 }
 if (argv.includes("--check-blender")) {
@@ -83,6 +92,15 @@ const steps = makeSteps({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenK
 // BLOCKY_WORLDS_RENDER_ENGINE=blender AND the run's user is in BLOCKY_WORLDS_BLENDER_OWNER_IDS; everyone else keeps Studio
 const { makeBlenderSteps, pickSteps } = await import("../blenderKit/workerSteps.mjs");
 const blenderSteps = makeBlenderSteps({ base: steps, anthropicKey: cfg.anthropicKey, cfg: STUDIO });
+// THE THREE.JS ENGINE (scripts/threejsEngine/switch/workerSteps.mjs): OWNER ONLY. A run uses it only when its user is in
+// BLOCKY_WORLDS_THREEJS_OWNER_IDS; every other run gets exactly pickSteps' choice below. A load error keeps it off.
+let threejsSteps = null, stepsForRun = null;
+try {
+  const T = await import("../../threejsEngine/switch/workerSteps.mjs");
+  threejsSteps = T.makeThreejsSteps({ base: steps, anthropicKey: cfg.anthropicKey, cfg: STUDIO });
+  stepsForRun = T.stepsForRun;
+  if (T.threejsOwners().length) say(`Three.js engine ON for ${T.threejsOwners().length} owner id(s) only`);
+} catch (e) { say(`Three.js engine not loaded (everyone keeps today's engine): ${e?.message ?? e}`); }
 if (String(process.env.BLOCKY_WORLDS_RENDER_ENGINE ?? "").trim().toLowerCase() === "blender") say(process.env.BLOCKY_WORLDS_BLENDER_ACCESS === "everyone" ? "Blender kit engine ON for all users" : `Blender kit engine ON for ${String(process.env.BLOCKY_WORLDS_BLENDER_OWNER_IDS ?? "").split(",").filter((s) => s.trim()).length} owner id(s); every other run stays on Studio`);
 fs.mkdirSync(cfg.workDir, { recursive: true });
 
@@ -154,7 +172,11 @@ while (!stopping) {
     // the hello keeps going during the run (the heartbeat on the run row is the runner's)
     const keep = setInterval(() => { db.workerSeen(cfg.workerId, { version: cfg.version, busyRun: run.id }).catch(() => {}); }, STUDIO.heartbeatSec * 1000);
     try {
-      const r = await runStudioRun(run, { db, steps: pickSteps(run, { studio: steps, blender: blenderSteps }), storage, makeLedger: ledger, workerId: cfg.workerId, workDir: cfg.workDir, control, keepWork: cfg.keepWork });
+      const existing = (x) => pickSteps(x, { studio: steps, blender: blenderSteps });
+      const chosen = stepsForRun ? stepsForRun(run, { threejs: threejsSteps, existing }) : existing(run);
+      // the engine flag on the owner's run (render.engine; the queue's `engine` column is never touched)
+      if (chosen === threejsSteps) { say(`run ${run.id}: the Three.js engine (owner)`); await db.updateRun(run.id, { render: { ...(run.render ?? {}), engine: "threejs" } }).catch((e) => say(`engine flag not saved: ${e?.message ?? e}`)); }
+      const r = await runStudioRun(run, { db, steps: chosen, storage, makeLedger: ledger, workerId: cfg.workerId, workDir: cfg.workDir, control, keepWork: cfg.keepWork });
       say(`run ${run.id}: ${r.ok ? "done" : `failed ${r.code}`} ($${r.costUsd})`);
     } finally { clearInterval(keep); current = null; hello = 0; }
     if (argv.includes("--once")) break;

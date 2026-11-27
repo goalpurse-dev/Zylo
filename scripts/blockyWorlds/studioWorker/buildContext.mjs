@@ -45,6 +45,9 @@ export function contextFiles() {
   add(path.join(ROOT, "supabase/functions/_shared/contentMachine/adminGuard.js"));
   // the Zyvo connector's finish (studioFinish.mjs): the caption font, tracked here (engine/assets is not in git)
   add(path.join(ROOT, "supabase/functions/_shared/fonts/LilitaOne-Regular.ttf"));
+  // THE THREE.JS ENGINE (owner-only option): its code, package files and the caption font (no node_modules, no outputs)
+  const TJ = path.join(ROOT, "scripts/threejsEngine");
+  for (const f of walk(TJ).filter((f) => /\.(mjs|js|json|py|html|css|ttf|woff2?)$/.test(f) && !/[\\/](node_modules|out|tts|recreate)[\\/]/.test(f))) add(f);
   // the node_modules / out / assets exclusion is for the engine's own folders only: blenderKit/assets/catalog.json (the
   // director's asset catalog) must reach the image
   return [...files].filter((f) => !/^scripts\/blockyWorlds\/engine\/(.*\/)?(node_modules|out|assets)\//.test(f) && !/(^|\/)node_modules\//.test(f)).sort();
@@ -111,6 +114,16 @@ export async function buildContext(out, { kit = process.env.BLOCKY_WORLDS_KIT_DI
   if (miss.length) return { ok: false, out, files: files.length, missing: miss };
   const kf = kitFiles(kit);
   for (const f of kf) cp(path.join(kit, f), path.join(out, "kit", f));
+  // THE THREE.JS ENGINE'S DATA (generated models + place files, not code; too big for git): copied from its data folder,
+  // each file listed with its sha256 in build/threejs-data.json
+  const DATA = process.env.THREEJS_DATA_DIR || path.join(ROOT, "reference/blocky-worlds/threejs");
+  const keep = (r) => /^parts\/(index|palette)\.json$/.test(r) || /^parts\/glb\/.+\.glb$/.test(r) || /^cast2\/[^/]+\.(glb|json)$/.test(r) || /^v2places\/[^/]+\.json$/.test(r) || /^library\/[^/]+\.json$/.test(r);
+  const dataFiles = walk(DATA).map((f) => path.relative(DATA, f).split(path.sep).join("/")).filter(keep).sort();
+  if (!dataFiles.length) return { ok: false, out, missing: [`the Three.js engine data at ${DATA}`] };
+  const { createHash } = await import("node:crypto");
+  const listed = [];
+  for (const r of dataFiles) { const src = path.join(DATA, r), b = fs.readFileSync(src); cp(src, path.join(out, "app", "reference/blocky-worlds/threejs", r)); listed.push({ file: r, bytes: b.length, sha256: createHash("sha256").update(b).digest("hex") }); }
+  fs.writeFileSync(path.join(out, "app", "build", "threejs-data.json"), JSON.stringify({ from: DATA, files: listed, at: new Date().toISOString() }, null, 1));
   put("scripts/blockyWorlds/studioWorker/Dockerfile", path.join(out, "Dockerfile"));
   put("scripts/blockyWorlds/studioWorker/fly.toml", path.join(out, "fly.toml"));
   if (notCommitted.length) return { ok: false, out, ref, missing: notCommitted };

@@ -1,0 +1,844 @@
+{
+ "title": "The Sorry Flowers",
+ "rule_text": "In this town, every time you say sorry, a flower grows on your head.",
+ "tell": "none",
+ "lines": [
+  {
+   "text": "In this town, saying sorry grows a flower on your head.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "One sorry, one flower. It pops up with a little poof.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Dad burned the toast and said sorry. A yellow flower popped up.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "My sister Lily bumped Mom. Sorry. A pink flower, poof!",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Grandpa has eleven flowers. He says sorry to everybody.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "The Mayor says sorry in speeches. His top hat is full of petals.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "But me? I never say sorry. I just pull up my orange hood.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Then one day, I broke Mom's blue cup.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Crash! Mom stood in the doorway with her arms crossed.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "She waited. I held the words in my mouth.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "My head felt itchy under the hood. Something was growing anyway.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Even without the word, a tiny green sprout poked out.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I ran to Grandpa. He smiled and tapped his flowers.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "He said the flowers were never about the word.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "They grow when you feel sorry and hide it.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "My sprout grew taller. The hood was getting pushed up.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I took a big breath and walked to Mom.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I pulled my hood down. A big orange flower bloomed.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Mom hugged me. Grandpa's eleven flowers all nodded.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Dad's yellow one waved. Then I whispered, sorry, Mom.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Poof! The sprout turned into a flower. Mom laughed and kept hugging.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "In this town, hiding your sorry grows a flower too. Do you hide yours?",
+   "speaker": "narrator"
+  }
+ ],
+ "both_stages": true,
+ "notes": "- Row 1 (the hook): the narrator or the line's character big, from the front (close or medium), not at night; the rule's thing next to them when it can be shown.\n- Indoors = stage B (the dining room); the street, the porch, the house fronts = stage A. Night rows on stage A: the curtains close by themselves.\n- Only what the menu has: when the topic names something we cannot show, show its effect on people (faces, poses, where they look) instead.",
+ "cast": {
+  "me": {
+   "name": "Me",
+   "spec": "me"
+  },
+  "mom": {
+   "name": "Mom",
+   "spec": "mom"
+  },
+  "dad": {
+   "name": "Dad",
+   "spec": "dad"
+  },
+  "sister": {
+   "name": "Lily",
+   "spec": "sister"
+  },
+  "grandpa": {
+   "name": "Grandpa",
+   "spec": "grandpa"
+  },
+  "mayor": {
+   "name": "Mayor",
+   "spec": "mayor"
+  },
+  "mimic": {
+   "name": "Mom",
+   "spec": "mimic_mom"
+  },
+  "creature": {
+   "name": "Shadow",
+   "spec": "shadow"
+  }
+ },
+ "aliases": {
+  "me": [
+   "I",
+   "me"
+  ],
+  "mom": [
+   "mom",
+   "mother"
+  ],
+  "dad": [
+   "dad",
+   "father"
+  ],
+  "sister": [
+   "sister",
+   "lily"
+  ],
+  "grandpa": [
+   "grandpa",
+   "grandad"
+  ],
+  "mayor": [
+   "mayor"
+  ],
+  "creature": [
+   "shadow",
+   "monster"
+  ],
+  "curtains": [
+   "curtain",
+   "curtains"
+  ],
+  "porch_light": [
+   "porch light"
+  ]
+ },
+ "alias_any": {
+  "mom": [
+   "mom",
+   "mimic"
+  ]
+ },
+ "props": {},
+ "spec_overrides": null,
+ "rule": null,
+ "rows": [
+  {
+   "line": 1,
+   "scene": 1,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "step",
+     "facing": "camera"
+    }
+   ]
+  },
+  {
+   "line": 2,
+   "scene": 1,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me",
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_left",
+     "pose": "stand",
+     "facing": {
+      "to": "mom"
+     }
+    },
+    {
+     "id": "mom",
+     "spot": "pave_right",
+     "pose": "stand",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ]
+  },
+  {
+   "line": 3,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "dad"
+    ],
+    "pull": 1.35
+   },
+   "people": [
+    {
+     "id": "dad",
+     "spot": "seat_left",
+     "pose": "sit"
+    }
+   ]
+  },
+  {
+   "line": 4,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "sister",
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "sister",
+     "spot": "seat_right",
+     "pose": "sit",
+     "facing": {
+      "to": "mom"
+     }
+    },
+    {
+     "id": "mom",
+     "spot": "seat_left",
+     "pose": "sit",
+     "facing": {
+      "to": "sister"
+     }
+    }
+   ]
+  },
+  {
+   "line": 5,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "grandpa"
+    ]
+   },
+   "people": [
+    {
+     "id": "grandpa",
+     "spot": "seat_back",
+     "pose": "talk",
+     "facing": {
+      "to": "seat_front"
+     }
+    }
+   ]
+  },
+  {
+   "line": 6,
+   "scene": 3,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mayor"
+    ]
+   },
+   "people": [
+    {
+     "id": "mayor",
+     "spot": "pave_mid",
+     "pose": "talk"
+    }
+   ]
+  },
+  {
+   "line": 7,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "sit"
+    }
+   ]
+  },
+  {
+   "line": 8,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me",
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "seat_left",
+     "pose": "sit",
+     "facing": {
+      "to": "seat_front"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "sit",
+     "holds": "blue cup",
+     "tap": 0
+    }
+   ]
+  },
+  {
+   "line": 8,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "detail",
+    "subject": [
+     "me"
+    ],
+    "part": "hand"
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "sit",
+     "holds": "blue cup"
+    }
+   ]
+  },
+  {
+   "line": 9,
+   "scene": 4,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "mom",
+     "me"
+    ],
+    "push": 0.1
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "pose": "stand",
+     "facing": {
+      "to": "seat_front"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "sit",
+     "facing": {
+      "to": "stand_kitchen"
+     }
+    }
+   ]
+  },
+  {
+   "line": 10,
+   "scene": 4,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "pose": "stand",
+     "facing": {
+      "to": "seat_front"
+     }
+    }
+   ]
+  },
+  {
+   "line": 10,
+   "scene": 4,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "face": "worried",
+     "facing": {
+      "to": "stand_kitchen"
+     }
+    }
+   ]
+  },
+  {
+   "line": 11,
+   "scene": 4,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me",
+     "mom"
+    ],
+    "push": 0.15
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "pose": "stand",
+     "facing": {
+      "to": "seat_front"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "sit",
+     "facing": {
+      "to": "stand_kitchen"
+     }
+    }
+   ]
+  },
+  {
+   "line": 12,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "face",
+    "subject": [
+     "me"
+    ],
+    "push": 0.15,
+    "pull": 1.35
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "face": "worried"
+    }
+   ]
+  },
+  {
+   "line": 13,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "me",
+     "grandpa"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "sit",
+     "facing": {
+      "to": "grandpa"
+     }
+    },
+    {
+     "id": "grandpa",
+     "spot": "seat_back",
+     "pose": "sit",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ]
+  },
+  {
+   "line": 14,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "grandpa"
+    ]
+   },
+   "people": [
+    {
+     "id": "grandpa",
+     "spot": "seat_back",
+     "pose": "talk",
+     "facing": {
+      "to": "seat_front"
+     }
+    }
+   ]
+  },
+  {
+   "line": 15,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "sit",
+     "facing": {
+      "to": "seat_back"
+     },
+     "holds": "",
+     "tap": 0
+    }
+   ]
+  },
+  {
+   "line": 16,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "face": "worried",
+     "pose": "sit"
+    }
+   ]
+  },
+  {
+   "line": 17,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me",
+     "mom"
+    ],
+    "pull": 1.35
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "pose": "stand",
+     "facing": {
+      "to": "seat_front"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "walk",
+     "facing": {
+      "to": "stand_kitchen"
+     }
+    }
+   ]
+  },
+  {
+   "line": 18,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ],
+    "push": 0.12,
+    "pull": 1.35
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "stand",
+     "facing": {
+      "to": "stand_kitchen"
+     },
+     "holds": ""
+    }
+   ]
+  },
+  {
+   "line": 19,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "mom",
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "pose": "hug",
+     "facing": {
+      "to": "seat_front"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "hug",
+     "facing": {
+      "to": "stand_kitchen"
+     }
+    }
+   ]
+  },
+  {
+   "line": 19,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "grandpa"
+    ]
+   },
+   "people": [
+    {
+     "id": "grandpa",
+     "spot": "seat_back",
+     "pose": "talk",
+     "facing": {
+      "to": "seat_front"
+     }
+    }
+   ]
+  },
+  {
+   "line": 20,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "dad"
+    ],
+    "pull": 1.35
+   },
+   "people": [
+    {
+     "id": "dad",
+     "spot": "seat_left",
+     "pose": "sit",
+     "facing": {
+      "to": "seat_front"
+     }
+    }
+   ]
+  },
+  {
+   "line": 20,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me",
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "pose": "stand",
+     "facing": {
+      "to": "seat_front"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "talk",
+     "facing": {
+      "to": "stand_kitchen"
+     }
+    }
+   ]
+  },
+  {
+   "line": 21,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "face": "big_smile",
+     "facing": {
+      "to": "stand_kitchen"
+     }
+    }
+   ]
+  },
+  {
+   "line": 21,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "pose": "hug",
+     "facing": {
+      "to": "seat_front"
+     }
+    }
+   ]
+  },
+  {
+   "line": 22,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_front",
+     "pose": "sit",
+     "facing": "camera"
+    }
+   ]
+  }
+ ]
+}

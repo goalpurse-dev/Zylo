@@ -13,7 +13,9 @@ export const SECRET_NAMES = Object.freeze(["SUPABASE_URL", "SUPABASE_SERVICE_ROL
 /** optional settings (not secret) */
 export const OPTION_NAMES = Object.freeze(["BLOCKY_WORLDS_STUDIO_ENDPOINT", "BLOCKY_WORLDS_WORK_DIR", "BLOCKY_WORLDS_WORKER_VERSION", "BLOCKY_WORLDS_POLL_SEC", "BLOCKY_WORLDS_KEEP_WORK",
   // the Blender kit engine (blenderKit/workerSteps.mjs): off unless BOTH are set; owner ids only
-  "BLOCKY_WORLDS_RENDER_ENGINE", "BLOCKY_WORLDS_BLENDER_OWNER_IDS", "BLOCKY_WORLDS_KIT_DIR"]);
+  "BLOCKY_WORLDS_RENDER_ENGINE", "BLOCKY_WORLDS_BLENDER_OWNER_IDS", "BLOCKY_WORLDS_KIT_DIR",
+  // the Three.js engine (scripts/threejsEngine/switch/workerSteps.mjs): owner ids only
+  "BLOCKY_WORLDS_THREEJS_OWNER_IDS"]);
 
 const has = (env, k) => String(env[k] ?? "").trim().length > 0;
 

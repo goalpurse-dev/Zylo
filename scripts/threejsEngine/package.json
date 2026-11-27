@@ -1,0 +1,12 @@
+{
+  "name": "zyvo-threejs-engine",
+  "private": true,
+  "type": "module",
+  "description": "In This Town Three.js engine (test, next to the Blender v2 engine; engine flag 'threejs')",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "playwright": "1.63.0",
+    "three": "0.187.0",
+    "zod": "^4.6.7"
+  }
+}
