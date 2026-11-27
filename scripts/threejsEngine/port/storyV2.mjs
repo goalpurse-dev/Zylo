@@ -26,7 +26,7 @@ import { withReveals } from "./revealCams.mjs";
 // PORT: every place gets the entity reveal cameras (low looking up, close on the face) when it lacks them
 const loadPlace = (p) => withReveals(p?.__payload ? p.__payload : loadPlace0(p));
 import { span } from "../v2src/stageCheck.mjs";
-import { lineNeeds, sayShowProblems, placeFitProblems, namesObject, PLACE_WORDS, TOWN_HAS } from "../v2src/sayShow.mjs";
+import { lineNeeds, sayShowProblems, placeFitProblems, namesObject, PLACE_WORDS, TOWN_HAS, ACTIONS } from "../v2src/sayShow.mjs";
 import { PROPS as LIB_PROPS, allProps, recipeProblems, saveBuilt } from "../v2src/places/props.mjs";
 import { readMoves } from "../v2src/moves.mjs";
 const MV = readMoves();
@@ -602,7 +602,7 @@ const placeMenu = (id) => {
   const extra = id === plan.town && plan.big_thing ? { [`${plan.big_thing}_close`]: { shot: "insert", people: [] } } : {};
   return `PLACE ${id} (${S.name}):\n${Object.entries({ ...S.cameras, ...extra }).map(([k, c]) => `- camera ${k}: ${c.shot === "top" ? "AERIAL" : c.shot}; people spots: ${c.people.length ? c.people.map((p) => `${p} (${S.spots[p]?.tag ?? ""})`).join(", ") : "none"}${c.reveal === "low" ? "; THE REVEAL: low, looking up at the whole creature, the hero small in front (facing: entity); on an open street, away from the big thing" : c.reveal === "face" ? "; THE REVEAL: close on the creature's face / eyes (on the street, away from the big thing)" : c.creature ? `; entity spot ${c.creature} (${S.big && S.creature_spots[c.creature] && Math.hypot(S.creature_spots[c.creature].at[0] - S.big.at[0], S.creature_spots[c.creature].at[1] - S.big.at[1]) < 9 ? "AT THE BIG THING: the creature by / coming out of it" : "far"})` : ""}`).join("\n")}${(PLACE_OBJ[id] ?? []).length ? `\nPLACE OBJECTS here (row.objects at "place"): ${PLACE_OBJ[id].map((o) => `${o} (states ${(SPROPS[o]?.states ?? PLACE_OBJ_ST[o] ?? []).join(" / ")}; seen by cameras ${camsSeeing(id, o).join(", ")})`).join(", ")}` : ""}${id === plan.town && plan.big_thing ? `\nTHE BIG THING (row.objects at "place") is seen by cameras ${camsSeeing(id, "big").join(", ")}, ${plan.big_thing}_close` : ""}\n${id === plan.town ? townAerials.map((k) => `- AERIAL ${k} shows the spots: ${Object.entries(S.spots).filter(([, v]) => aerialSees(k, v.at)).map(([s]) => s).join(", ") || "none"}`).join("\n") + "\n" : ""}- camera hand_close: the hand of the first person (on any spot of this place) and what it holds\nAN ENTITY CAN ONLY BE IN A ROW ON ONE OF THESE CAMERAS: ${Object.entries(S.cameras).filter(([, c]) => c.creature).map(([k]) => k).join(", ") || "none on this place"}\nPROP STATES here: ${id === plan.town && plan.big_thing === "giant_door" ? "key = none / in / turned (seen on giant_door_close)" : ""}${id === "control_room" ? "red = covered / open (cover lifted) / pressed (seen on camera red; the hand on the button: camera press_side with a person on at_red, pose press)" : ""}`;
 };
-const ROWS = `You plan the shot rows of an "In This Town" video. Each line gets 1-3 rows. Use ONLY the places of the location plan, ONLY their named cameras, and put people ONLY on that camera's own people spots (they are the tested framings).
+const ROWS = `You plan the shot rows of an "In This Town" video. Each line is a SCENE, not a shot: it gets the number of rows PACE lists for it (1-3), a cut about every 1.5-2.5 s. Split a line on the words that NAME A NEW PICTURE (a person, a thing, a place, an action): row.from_word = the 0-based index of that word in the line; the line's first row has from_word 0 (row 2 of line 1: from_word 3). Each part at least 5 words. Each row of a line is a different camera / shot size. Use ONLY the places of the location plan, ONLY their named cameras, and put people ONLY on that camera's own people spots (they are the tested framings).
 - THE OPENING: row 1 = line 1 on an AERIAL of the town that SHOWS WHERE ROW 2 HAPPENS (same time + weather as row 2: one place, one look; aerials and the spots they show are listed), no people, with the story's weather / raining things if the first lines name them. Row 2 = line 1 again (from_word 3): "me" with the rule visible.
 - SHOW WHAT IS SAID (checked in code): every line's NEEDS listed below must be in one of that line's rows: a raining object = row.rain {kind, amount, pile, falling} (a quick shot per object when a line lists several days: frogs, pillows ...); a weather = row.weather; an action = a person's pose from the line (run, reach / catch, press, crouch2 / cover_head to hide, point) or the prop state (row.states: key in / turned, red open / pressed) with its close camera; a creature = row.entity; "everyone" = row.crowd {n >= 6, action run / reach / point} (the town's people in action, never standing in a row).
 - GROW (port): when a line says someone grows or shrinks, give that person grow: [start size, end size] (1 = normal, up to 4; it happens during the shot) on a wide or low camera.
@@ -631,13 +631,22 @@ const rowSchema = { type: "object", additionalProperties: false, required: ["row
   rain: { type: "object", additionalProperties: false, required: ["kind"], properties: { kind: S_, amount: { type: "number" }, pile: { type: "number" }, falling: { type: "boolean" } } },
   states: { type: "object", additionalProperties: false, properties: { key: { type: "string", enum: ["none", "in", "turned"] }, red: { type: "string", enum: ["covered", "open", "pressed"] } } },
   objects: A_({ type: "object", additionalProperties: false, required: ["id", "at"], properties: { id: { type: "string", enum: OBJS.filter((o) => ["object", "worn"].includes(o.kind) && o.via === "object").map((o) => o.id).concat(["-"]) }, at: { type: "string", enum: ["head", "face", "hand", "back", "feet", "ground", "place"] }, who: S_, state: S_ } }),
-  crowd: { type: "object", additionalProperties: false, required: ["n", "action"], properties: { n: I_, action: { type: "string", enum: ["run", "reach", "point", "cover_head", "hands_head", ...(C.crowd_moves ?? [])] } } },
+  crowd: { type: "object", additionalProperties: false, required: ["n", "action"], properties: { n: I_, action: { type: "string", enum: [...new Set(["run", "reach", "point", "cover_head", "hands_head", "wave", "cheer", "all_look_up", ...(C.crowd_moves ?? [])])] } } },
   ...(GIANT_IDS.length ? { giant: { type: "object", additionalProperties: false, required: ["id", "state"], properties: { id: S_, state: { type: "string", enum: (C.giants[0] ?? {}).states ?? ["stand"] } } } } : {}),
   ...(SCARE_IDS.length ? { scare: { type: "object", additionalProperties: false, required: ["kind"], properties: { kind: { type: "string", enum: SCARE_IDS } } } } : {}),
   ...(CAMMOVE_IDS.length ? { move: { type: "string", enum: CAMMOVE_IDS } } : {}),
   effect: { type: "object", additionalProperties: false, required: ["kind"], properties: { kind: { type: "string", enum: C.effects.map((e) => e.id) } } } } }) } };
 const sceneOf = (line) => plan.scenes.find((s) => s.lines.includes(line)) ?? plan.scenes[0];
 const NEEDS = script.lines.map((l, i) => lineNeeds(l.text, { prevText: script.lines[i - 1]?.text ?? "", cast: plan.cast, objects: OBJS }));
+// PACING (owner 2026-11-27, live run e4c3ee6f: 13 shots in 40 s, one per line): a cut about every 1.5-2.5 s as in our
+// references; a line gets round(seconds / 2) shots, 1-3. The voice's own pace when its words are here, else 3.95 w/s.
+const PACE = (() => {
+  let wps = 3.95;
+  try { const W = JSON.parse(fs.readFileSync(path.join(OUT, "voice", "words.json"), "utf8")); const end = Number(W.at(-1)?.end); if (W.length > 20 && end > 5) wps = W.length / end; } catch {}
+  const per = script.lines.map((l) => { const n = l.text.split(/\s+/).filter(Boolean).length, sec = n / wps; return { n, sec, want: Math.min(3, Math.max(1, Math.round(sec / 2))) }; });
+  per[0].want = Math.max(per[0].want, 2);   // line 1: the town from above, then "me"
+  return { wps, per, minWords: Math.max(4, Math.ceil(1.3 * wps)) };
+})();
 const objOf = Object.fromEntries(OBJS.map((o) => [o.id, o]));
 // which cameras see a place's own object (its tagged shapes) or the big thing at a readable size (free, from the data)
 const objSpots = {};
@@ -718,6 +727,7 @@ if (!rows) {
   let prev = null, probs = [];
   for (let k = 0; k < ROUNDS; k++) {
     const user = [`THE SCRIPT:\n${script.lines.map((l, i) => `${i + 1}. ${l.speaker !== "narrator" ? `[${l.speaker}] ` : ""}${l.text}`).join("\n")}`,
+      `PACE (rows per line, a cut about every 2 s; the words read at ${PACE.wps.toFixed(2)} a second):\n${PACE.per.map((x, i) => `line ${i + 1}: ${x.sec.toFixed(1)} s -> ${x.want} row(s)`).join("\n")}`,
       `EACH LINE'S NEEDS (EVERY ONE IS CHECKED IN CODE: a line that names a raining thing needs a row with row.rain even in an ending line; a missing need sends the rows back):\n${NEEDS.map((n, i) => (n.length ? `line ${i + 1}: ${n.map((x) => x.text).join("; ")}` : "")).filter(Boolean).join("\n") || "none"}`,
       `THE LOCATION PLAN:\n${JSON.stringify(plan)}`, `THE CAST (ids): me = the narrator; ${plan.cast.map((c) => `${c.id} = ${c.name} (${c.kind} ${c.library})`).join("; ")}`,
       usedPlaces.map(placeMenu).join("\n\n"), prev ? `YOUR LAST ROWS:\n${JSON.stringify(prev).slice(0, 14000)}` : "", probs.length ? `THE CHECKS FOUND:\n- ${probs.join("\n- ")}` : ""].filter(Boolean).join("\n\n");
@@ -753,6 +763,44 @@ rows = rep.rows;
     for (const i of idxs) if (!keep.has(i)) drop.add(i);
   }
   if (drop.size) { rows = rows.filter((_, i) => !drop.has(i)); say(`at most 3 shots per line: ${drop.size} row(s) dropped`); }
+}
+{
+  const esc = (w) => String(w).toLowerCase().replace(/[^a-z0-9' ]/g, "").trim();
+  const picWords = new Set([...plan.cast.flatMap((c) => esc(c.name).split(" ")), ...OBJS.flatMap((o) => (o.words ?? []).flatMap((w) => esc(w).split(" "))), "me", "my", "everybody", "everyone", "mom", "dad", "door", "window", "street", "sky"].filter((w) => w.length > 2 || w === "me"));
+  const actionAt = (w) => Object.values(ACTIONS).some((A) => A.re.test(` ${w} `));
+  const STOPW = new Set(["the", "a", "an", "of", "to", "and", "at", "in", "on", "it", "was", "is"]);
+  const camsOf = (pid) => Object.entries(loadPlace(places[pid])?.cameras ?? {}).filter(([k]) => !(pid === plan.town && blocked.has(k)));
+  let added = 0, tried = 0;
+  for (let li = 1; li <= script.lines.length; li++) {
+    const P = PACE.per[li - 1], ws = script.lines[li - 1].text.split(/\s+/).filter(Boolean);
+    for (let guard = 0; guard < 3; guard++) {
+      const mine = rows.map((r, i) => [r, i]).filter(([r]) => r.line === li);
+      if (!mine.length || mine.length >= P.want) break;
+      const used = mine.map(([r]) => r.from_word ?? 0);
+      const ideal = (k) => Math.min(...Array.from({ length: P.want - 1 }, (_, j) => Math.abs(k - ((j + 1) * ws.length) / P.want)));
+      const cands = ws.map((_, k) => k).filter((k) => k >= PACE.minWords && ws.length - k >= PACE.minWords && used.every((u) => Math.abs(u - k) >= PACE.minWords));
+      const score = (k) => { const w = esc(ws[k]); return (picWords.has(w) ? 3 : 0) + (actionAt(w) ? 3 : 0) + (/[,.;:!?]$/.test(ws[k - 1]) ? 2 : 0) + (["and", "then", "but", "when", "so", "until"].includes(w) ? 1.5 : 0) - (STOPW.has(w) ? 0.5 : 0) - ideal(k) * 0.4; };
+      const k = cands.sort((a, b) => score(b) - score(a))[0];
+      if (k == null) break;
+      const [base, bi] = mine.filter(([r]) => (r.from_word ?? 0) < k).at(-1) ?? mine[0];
+      const next = rows[bi + 1], baseShot = loadPlace(places[base.place])?.cameras?.[base.cam]?.shot;
+      const opts = camsOf(base.place).filter(([c, C2]) => c !== base.cam && c !== next?.cam && C2.shot !== "top").sort((a, b) => (a[1].shot === baseShot) - (b[1].shot === baseShot));
+      const before0 = all(rows).length;
+      let ok = false;
+      for (const [cam, C2] of opts.slice(0, 6)) {
+        tried++;
+        const spots = C2.people ?? [];
+        if ((base.people ?? []).length && !spots.length && !(base.objects ?? []).length) continue;
+        const nr = { ...JSON.parse(JSON.stringify(base)), from_word: k, cam, people: (base.people ?? []).slice(0, spots.length).map((p, j) => ({ ...p, spot: spots[j] })) };
+        delete nr._safe;
+        const R2 = [...rows.slice(0, bi + 1), nr, ...rows.slice(bi + 1)];
+        if (all(R2).length <= before0) { rows = R2; added++; ok = true; break; }
+      }
+      if (!ok) break;
+    }
+  }
+  const per = PACE.per.map((x, i) => `${rows.filter((r) => r.line === i + 1).length}/${x.want}`).join(" ");
+  say(`pacing: ${added} cut(s) added on picture words (${tried} tried), ${rows.length} shots for ${PACE.per.reduce((a, x) => a + x.sec, 0).toFixed(0)} s; shots/wanted per line ${per}`);
 }
 if (POST && TIED.length) {
   const ids = new Set(TIED.map((t) => t.id)); let n = 0;

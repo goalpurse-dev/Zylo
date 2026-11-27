@@ -66,7 +66,7 @@ function assetFor(id) {
   return alt ?? lib;
 }
 const faceTo = (a, p) => (Math.atan2(p[0] - a[0], -(p[1] - a[1])) * 180) / Math.PI;
-const CROWD = { run: ["walk", "run", "sprint"], panic_run: ["walk", "run", "sprint"], scatter: ["run", "sprint", "sprint"], point: ["stand", "point", "point"], reach: ["stand", "reach", "reach_up"], cover_head: ["flinch", "cover_head", "cover_head"], hands_head: ["flinch", "hands_head", "hands_head"], freeze_all: ["stand", "freeze", "freeze"], all_look_up: ["stand", "look_up", "look_up"], cheer: ["stand", "cheer", "cheer"], gather_ring: ["walk", "stand", "talk"] };
+const CROWD = { run: ["walk", "run", "sprint"], panic_run: ["walk", "run", "sprint"], scatter: ["run", "sprint", "sprint"], point: ["point", "point", "point"], reach: ["reach", "reach_up", "reach"], wave: ["wave", "wave", "wave"], cover_head: ["flinch", "cover_head", "cover_head"], hands_head: ["flinch", "hands_head", "hands_head"], freeze_all: ["freeze", "freeze", "freeze"], all_look_up: ["look_up", "look_up", "look_up"], cheer: ["stand", "cheer", "cheer"], gather_ring: ["walk", "stand", "talk"] };
 const CROWD_IDS = ["nb1", "nb2", "nb3", "nb4", "nb5", "nb6", "cm1", "cm2", "cm3", "cm4", "teacher", "shopkeeper", "police", "chef", "builder", "painter"];
 const ENT_H = { giant_critter: 15.5, long_one: 14.5, watcher: 11, many_arms: 11.5, rain_thing: 10.5, crawler: 6.5, hollow: 6.5, ghost: 5.5, robot: 7.5, slime: 3.5 };
 /** one row -> one engine shot (local times 0..dur) + the gate's meta */
@@ -197,14 +197,25 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       creature = kind;
     } else logC.push(`row line ${r.line}: no GLB for ${kind}`);
   }
+  const crowdIds = [];
   if (r.crowd) {
-    const n = Math.min(8, Math.max(2, r.crowd.n ?? 6)), c0 = [cam.tgt[0], cam.tgt[1], 0], d = [cam.loc[0] - c0[0], cam.loc[1] - c0[1]], L = Math.hypot(...d) || 1, fw = [d[0] / L, d[1] / L], sd = [-fw[1], fw[0]];
-    for (let k = 0; k < n; k++) {
-      const off = (k - (n - 1) / 2) * 1.9, back = 1.5 + (k % 2) * 1.6, at = [c0[0] + sd[0] * off - fw[0] * back, c0[1] + sd[1] * off - fw[1] * back, 0];
-      if (actors.some((a) => Math.hypot(a.at[0] - at[0], a.at[1] - at[1]) < 1.4)) continue;
-      const id = CROWD_IDS[k % CROWD_IDS.length];
-      if (actors.some((a) => a.id === id)) continue;
-      actors.push({ id, asset: assetFor(id), at, rot: faceTo(at, cam.loc) + (k % 2 ? 20 : -20), clips: [[0, "move", { poses: CROWD[r.crowd.action] ?? CROWD.point, dur, travel: 0.4 }]], faces: [[0, r.crowd.action === "cheer" ? "big_smile" : "scared"]], gestures: [], seed: k });
+    // (owner 2026-11-27: "everybody" is 6 or more people doing it) the crowd stands in ROWS that fit the 9:16 frame
+    // (the old single line was ~13 m wide: in a tall frame only ~3 were in the picture); a taken id or a spot next to
+    // someone moves on to the next id / the next place, never drops a person
+    const n = Math.min(9, Math.max(2, r.crowd.n ?? 6)), c0 = [cam.tgt[0], cam.tgt[1], 0], d = [cam.loc[0] - c0[0], cam.loc[1] - c0[1]], L = Math.hypot(...d) || 1, fw = [d[0] / L, d[1] / L], sd = [-fw[1], fw[0]];
+    const halfW = (D) => Math.max(1.2, D * (12 / (cam.lens ?? 35)) * (9 / 16) * 0.8);   // the frame's half width at depth D
+    const free = CROWD_IDS.filter((id) => !actors.some((a) => a.id === id) && !people.some((p) => p.id === id));
+    const spots = [];
+    for (let row = 0; row < 6 && spots.length < n * 2; row++) {
+      const back = 1.4 + row * 1.7, D = L + back, hw = halfW(D), per = Math.max(2, Math.floor((2 * hw) / 1.35) + 1);
+      for (let j = 0; j < per; j++) { const off = per === 1 ? 0 : -hw + (2 * hw * j) / (per - 1) + (row % 2 ? 0.6 : 0); if (Math.abs(off) <= hw) spots.push([c0[0] + sd[0] * off - fw[0] * back, c0[1] + sd[1] * off - fw[1] * back, 0]); }
+    }
+    for (const at of spots) {
+      if (crowdIds.length >= n || !free.length) break;
+      if (actors.some((a) => Math.hypot(a.at[0] - at[0], a.at[1] - at[1]) < 1.3)) continue;
+      const id = free.shift(), k = crowdIds.length;
+      actors.push({ id, asset: assetFor(id), at, rot: faceTo(at, cam.loc) + (k % 2 ? 15 : -15), clips: [[0, "move", { poses: CROWD[r.crowd.action] ?? CROWD.point, dur, travel: 0.2 }]], faces: [[0, ["cheer", "wave"].includes(r.crowd.action) ? "big_smile" : "scared"]], gestures: [], seed: k });
+      crowdIds.push(id);
     }
   }
   const rain = r.rain && RECIPES[r.rain.kind] ? { kind: r.rain.kind, amount: r.rain.amount ?? 0.8, pile: r.rain.pile ?? 0.4, falling: r.rain.falling !== false } : null;
@@ -315,7 +326,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     place, time: sc.time, weather: wx, states: r.states ?? {},
     shot: { size: creatureView ? "wide" : cam.shot === "top" ? "wide" : cam.shot, light: ["night", "dusk", "storm"].includes(sc.time) ? "night" : "lit", cam: { loc: camLoc, tgt: camTgt, lens: camLens, move, ...(move === "push_in" ? { rate: pushRate } : {}), ...(move === "handheld" ? { shake: 0.05 } : {}), ...(cam.reveal === "low" ? { rate: 4 } : {}), ...(growing ? { rate: 45 } : {}), ...(cam.keys ? { keys: cam.keys, move: "locked" } : {}) }, actors, props, things, monsters, rain, weather: wx, ...(fxKind ? { effect: fxKind } : {}), ...(darkAt != null ? { darkAt } : {}), ...(tint ? { tint } : {}), words: lineText, visual: describe(r, place, cam), ...(dof ? { fx: { dof } } : {}) },
     codeFails, mainAt,
-    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)], hand: r.cam === "hand_close", size: creatureView ? "wide" : cam.shot, dark: darkAt != null }, autoAdded,
+    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)], hand: r.cam === "hand_close", size: creatureView ? "wide" : cam.shot, dark: darkAt != null, ...(r.crowd ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd.n ?? 6), action: r.crowd.action } } : {}) }, autoAdded,
   };
 }
 /** the shot description from the row itself (it can only promise what the row shows) */

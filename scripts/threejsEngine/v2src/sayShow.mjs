@@ -16,6 +16,10 @@ export const ACTIONS = {
   point: { re: /\b(point|pointed|points)\b/, poses: ["point"] },
   reach: { re: /\b(reach|reached|reaches)\b/, poses: ["reach", "reach_up"] },
   lift: { re: /\b(lift|lifted|flipped|opened the cover)\b/, state: ["red", "open", "pressed"] },
+  // (owner 2026-11-27, live run e4c3ee6f: "everybody waves at the old bus" showed three people with their arms down)
+  wave: { re: /\b(wave|waves|waved|waving)\b/, poses: ["wave"], crowd: "wave" },
+  cheer: { re: /\b(cheer|cheers|cheered|cheering|clap|claps|clapped|clapping)\b/, poses: ["wave"], crowd: "cheer" },
+  look_up: { re: /\b(look(s|ed)? up|stare[sd]? up)\b/, poses: ["look_up_slowly", "reach_up"], crowd: "all_look_up" },
 };
 const EVERYONE = /\b(everyone|everybody|the whole town|all the (people|kids|town))\b/;
 const SLEEP = /\b(sleep|asleep|slept|yawn\w*|tired|dream\w*)\b/;
@@ -56,7 +60,11 @@ export function lineNeeds(text, { prevText = "", cast = [], objects = [] } = {})
   const ANIMAL_W = { bird: /\b(birds?)\b/, dog: /\b(dogs?|puppy|pup)\b/, cat: /\b(cats?|kitten)\b/ };
   for (const c of cast.filter((c) => c.kind === "giant")) if (namesCreature(text, c.library, { cast }) || /giant/.test(t)) out.push({ what: "giant", value: c.library, text: `the giant ${c.name} in a row (row.giant id ${c.id})` });
   for (const c of cast.filter((c) => c.kind === "animal")) if ((ANIMAL_W[c.library]?.test(t) || new RegExp(`\\b${c.name.toLowerCase().replace(/^the /, "").replace(/[^a-z0-9 ']/g, "")}\\b`).test(t))) out.push({ what: "entity", value: c.library, text: `the animal ${c.name} in a row (row.entity id ${c.id})` });
-  if (EVERYONE.test(t)) out.push({ what: "crowd", value: 6, text: "everyone: row.crowd with n >= 6 and an action (run / reach / point), never standing" });
+  if (EVERYONE.test(t)) {
+    // the line's own action is the crowd's action ("everybody waves" = 6+ people waving, not 6 people reaching)
+    const act = Object.values(ACTIONS).find((A) => A.crowd && A.re.test(t))?.crowd ?? null;
+    out.push({ what: "crowd", value: 6, action: act, text: act ? `everyone ${act.replace(/_/g, " ")}: row.crowd { n >= 6, action "${act}" }` : "everyone: row.crowd with n >= 6 and an action (run / reach / point), never standing" });
+  }
   for (const o of objects) if (["object", "worn"].includes(o.kind) && namesObject(text, o) && o.via === "effect") out.push({ what: "effect", value: o.rid, text: `the effect ${o.rid} (${o.name}): row.effect.kind = ${o.rid}` });
   for (const o of objects) if (["object", "worn"].includes(o.kind) && namesObject(text, o) && o.via === "rain" && !out.some((n) => n.what === "rain")) out.push({ what: "rain", value: o.rid, text: `${o.name}: row.rain.kind = ${o.rid}` });
   for (const o of objects) if (["object", "worn"].includes(o.kind) && namesObject(text, o) && (o.via ?? "object") === "object") out.push({ what: "object", value: o.id, text: `the story object ${o.id} (${o.name}) in a row: row.objects [{ id: "${o.id}", at: ${o.attach === "place" ? '"place"' : `"${o.attach}"`}${["head", "face", "hand", "back", "feet"].includes(o.attach) ? ", who: <person id>" : ""}, state }]` });
@@ -71,7 +79,7 @@ function satisfied(need, rows, castOf) {
     if (need.what === "rain_entity") return Boolean(r.rain) && String(r.rain.kind).startsWith("entity:") && need.value.every((k) => r.rain.kind.includes(k));
     if (need.what === "weather") return r.weather === need.value;
     if (need.what === "entity") return ent(r) === need.value || (r.rain && String(r.rain.kind).includes(need.value));
-    if (need.what === "crowd") return (r.crowd?.n ?? 0) >= 6 && r.crowd?.action && r.crowd.action !== "stand";
+    if (need.what === "crowd") return (r.crowd?.n ?? 0) >= 6 && r.crowd?.action && r.crowd.action !== "stand" && (!need.action || r.crowd.action === need.action);
     if (need.what === "object") return (r.objects ?? []).some((o) => o.id === need.value);
     if (need.what === "effect") return r.effect?.kind === need.value;
     if (need.what === "giant") return Boolean(r.giant) && castOf[r.giant.id]?.library === need.value;

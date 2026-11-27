@@ -210,7 +210,8 @@ export function repairRows(rows0, check, X) {
         const [x] = mine.at(-1);
         if (/row\.rain/.test(p)) { const k = (p.match(/row\.rain\.kind = ([\w:,]+)/) ?? [])[1]; x.rain = { kind: k && !k.startsWith("entity") ? k : X.C.rain_things[0].id, amount: 0.8, pile: 0.5, falling: true }; fix(`rain ${x.rain.kind}`); continue; }
         if (/\(row\.weather\)/.test(p)) { x.weather = (p.match(/the weather (\w+)/) ?? [])[1]; fix(`weather ${x.weather}`); continue; }
-        if (/row\.crowd/.test(p)) { x.crowd = { n: 6, action: "point" }; fix("a crowd of 6 pointing"); continue; }
+        // (owner 2026-11-27) the crowd does what the line says ("everybody waves" = waving), on the row that already has a crowd
+        if (/row\.crowd/.test(p)) { const act = (p.match(/action "(\w+)"/) ?? [])[1] ?? "point", y = (mine.find(([q]) => q.crowd) ?? [x])[0]; y.crowd = { n: Math.max(6, y.crowd?.n ?? 0), action: act }; fix(`a crowd of ${y.crowd.n} (${act})`); continue; }
         if (/row\.entity|the entity|the animal/.test(p)) { const ent = X.plan.cast.find((c) => ["entity", "animal"].includes(c.kind) && p.includes(c.library)) ?? X.plan.cast.find((c) => ["entity", "animal"].includes(c.kind)); const c = entCam(x.place); if (ent && c) { x.cam = c; fitPeople(x); x.entity = { id: ent.id, state: "stand" }; fix(`entity ${ent.id} on ${c}`); } continue; }
         if (/the story object (\w+)/.test(p)) { const id = p.match(/the story object (\w+)/)[1], O = X.OBJS.find((o) => o.id === id); if (O) { (x.objects ??= []).push(O.attach === "place" ? { id, at: "place" } : x.people[0] && ["hand", "head", "back", "face"].includes(O.attach) ? { id, at: O.attach, who: x.people[0].id } : { id, at: "ground" }); fix(`object ${id}`); } continue; }
         // "I pressed it" in the control room: the hand on the button and the button going down in one shot (v2 satisfied())

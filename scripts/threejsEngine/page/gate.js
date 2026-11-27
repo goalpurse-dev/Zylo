@@ -62,6 +62,12 @@ export function gate(E, meta) {
   }
   // (owner 2026-11-26) a creature the line names must be built and seen (test 1's roof monster was never on screen)
   if (meta.entity && !meta.creature) fails.push("entity: the creature the line names is not in the shot");
+  // (owner 2026-11-27) "everybody waves": at least meta.crowd.need townspeople in the picture, each big enough to read
+  if (meta.crowd) {
+    let seen = 0;
+    for (const id of meta.crowd.ids ?? []) { const A = E.actors[id]; if (!A || !A.group.visible) continue; const sp = spanOf(cam, groupPts(A.group)); if (sp && sp[1] > 0.04 && sp[0] < 0.96 && sp[3] > 0.04 && sp[2] < 0.96 && sp[3] - sp[2] > 0.05) seen++; }
+    if (seen < meta.crowd.need) fails.push(`crowd: only ${seen} of the townspeople are in the picture (${meta.crowd.need} wanted, ${meta.crowd.action})`);
+  }
   // GROW IS MEASURABLE: the grown person clearly taller than the person beside them (1.4x) or than a door (4.2 units)
   if (meta.grow && E.actors[meta.grow.id]) {
     const A = E.actors[meta.grow.id], h = (A.meta.spec.height ?? 3.04) * (A.scaleNow ?? 1);
