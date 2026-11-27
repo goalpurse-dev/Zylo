@@ -2,7 +2,9 @@
 // where it can attach or stand), and the match used by recipes ("recipes use these first"): matchPart("a red scarf").
 import fs from "node:fs";
 import path from "node:path";
-const P = "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/parts";
+import { fileURLToPath } from "node:url";
+// (owner run 5dfdce00, 2026-11-27: a laptop path here failed the live planner) the parts folder next to this code
+const P = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "reference", "blocky-worlds", "threejs", "parts");
 
 export const words = (s) => String(s).replace(/([a-z])([A-Z0-9])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !/^\d+$/.test(w));
 const STOP = new Set(["a", "an", "the", "of", "with", "and", "on", "in", "big", "small", "little", "old", "new", "its", "my", "his", "her", "kit", "low", "poly", "lp", "model", "mesh", "standard", "detail", "variant", "var"]);

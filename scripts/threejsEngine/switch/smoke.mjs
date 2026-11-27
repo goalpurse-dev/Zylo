@@ -2,6 +2,12 @@
 // this machine's Chromium (THREEJS_GPU, swiftshader on the worker). A blank or failed still exits 1 = the build fails.
 //   node scripts/threejsEngine/switch/smoke.mjs
 import { openEngine } from "../render/run.mjs";
+import { matchPart } from "../parts/indexParts.mjs";
+
+// the planner's parts lookup reads the parts index of THIS image (owner run 5dfdce00 failed on a laptop path there)
+const chair = matchPart("a chair");
+if (!chair?.part?.id) { console.error("smoke FAILED: the parts index gave no part for 'a chair'"); process.exit(1); }
+console.log(`parts ok: "a chair" -> ${chair.part.id}`);
 
 const job = { width: 270, height: 480, fps: 30, duration: 1, assets: {}, things: {}, recipes: { _box: { prims: [{ t: "box", at: [0, 0, 0.6], s: [1.2, 1.2, 1.2], c: "#C0392B" }], states: [] } }, monsters: {},
   set: { kind: "studio", time: "day" }, words: [], captions: false,

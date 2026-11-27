@@ -49,7 +49,9 @@ export function contextFiles() {
   const TJ = path.join(ROOT, "scripts/threejsEngine");
   // (the v2 snapshot's own tools that need the rest of v2 and are not on the engine's path stay out)
   const V2_TOOLS = /[\\/]v2src[\\/](addMusic|castSheet|charSheet|clipTest|copyVoiceSample|placeStory|placeTest|placeVideo|previewVideo|stageTest|storyMake|storyStills|voiceSamples)\.mjs$/;
-  for (const f of walk(TJ).filter((f) => /\.(mjs|js|json|py|html|css|ttf|woff2?)$/.test(f) && !/[\\/](node_modules|out|tts|recreate)[\\/]/.test(f) && !V2_TOOLS.test(f))) add(f);
+  // the laptop-only tools (orders by hand, the parts converter, tests, studies): never run by the worker, so not in the image
+  const LAPTOP_TOOLS = /[\\/]threejsEngine[\\/]((tests|recreate|story|bible|checks|runpod|tools|export)[\\/]|order[\\/](runOrder|judgeShots|menuTest|planner)\.mjs$|port[\\/](orderV2|ideaPick|exportAll|exportV2Places|castGate|openerTest|placeSheets)\.mjs$|parts[\\/](runParts|scanPacks)\.mjs$)/;
+  for (const f of walk(TJ).filter((f) => /\.(mjs|js|json|py|html|css|ttf|woff2?)$/.test(f) && !/[\\/](node_modules|out|tts|recreate)[\\/]/.test(f) && !V2_TOOLS.test(f) && !LAPTOP_TOOLS.test(f))) add(f);
   // the node_modules / out / assets exclusion is for the engine's own folders only: blenderKit/assets/catalog.json (the
   // director's asset catalog) must reach the image
   return [...files].filter((f) => !/^scripts\/blockyWorlds\/engine\/(.*\/)?(node_modules|out|assets)\//.test(f) && !/(^|\/)node_modules\//.test(f)).sort();
@@ -114,6 +116,9 @@ export async function buildContext(out, { kit = process.env.BLOCKY_WORLDS_KIT_DI
   const set = new Set(files);
   const miss = missingImports(files, { has: (p) => set.has(p), read: (p) => fs.readFileSync(path.join(out, "app", p), "utf8") });
   if (miss.length) return { ok: false, out, files: files.length, missing: miss };
+  // (owner run 5dfdce00, 2026-11-27) no laptop path in the Three.js engine's code: the worker has no C:/Users (comment lines skipped)
+  const laptop = files.filter((f) => f.startsWith("scripts/threejsEngine/") && /\.(mjs|js)$/.test(f)).flatMap((f) => fs.readFileSync(path.join(out, "app", f), "utf8").split(/\r?\n/).map((l, i) => [l, i + 1]).filter(([l]) => !/^\s*(\/\/|\*)/.test(l) && /\b[A-Za-z]:[\\/]+Users[\\/]/.test(l)).map(([, i]) => `${f}:${i}`));
+  if (laptop.length) return { ok: false, out, files: files.length, missing: laptop.map((x) => `laptop path in ${x}`) };
   const kf = kitFiles(kit);
   for (const f of kf) cp(path.join(kit, f), path.join(out, "kit", f));
   // THE THREE.JS ENGINE'S DATA (generated models + place files, not code; too big for git): copied from its data folder,
