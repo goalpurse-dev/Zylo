@@ -82,7 +82,7 @@ export const MOODS = {
   overcast: { top: "#7D8592", horizon: "#B9BEC6", ambient: "#9AA0AA", sun: "#E6E9EE", sun_k: 0.6, el: 50, clouds: { n: 22, color: "#A9AFB8", glow: 0.15, size: 22, flat: 0.55 }, haze: { color: "#BFC4CC", density: 0.007 }, ground: "#5C7550", words: /\b(overcast|grey|gray|cloudy|gloomy)\b/ },
   fog: { top: "#9AA3AD", horizon: "#C9CED4", ambient: "#B0B6BE", sun: "#E8ECF0", sun_k: 0.5, el: 40, clouds: { n: 4, color: "#D6DADF", glow: 0.2, size: 18 }, haze: { color: "#C9CED4", density: 0.03, sky: 0.6 }, fog: { color: "#C3C9D0", near: 6, far: 38 }, ground: "#56684E", words: /\b(fog\w*|mist\w*)\b/ },
   eerie_green: { top: "#0E2418", horizon: "#5C8A5A", ambient: "#3E6A48", sun: "#B8F0B0", sun_k: 0.55, el: 30, clouds: { n: 12, color: "#2E4A34", glow: 0.25, size: 20, flat: 0.5 }, haze: { color: "#4E7A56", density: 0.01 }, ground: "#2E4A2A", words: /\b(eerie|toxic|green sky|strange glow)\b/ },
-  snow: { top: "#8FA8C8", horizon: "#E4ECF5", ambient: "#D0DCEA", sun: "#F4F8FF", sun_k: 0.8, el: 30, clouds: { n: 16, color: "#E8EEF5", glow: 0.3, size: 20, flat: 0.5 }, haze: { color: "#E8EEF5", density: 0.008 }, ground: "#EEF2F7", words: /\b(snow\w*|winter|ice|frozen)\b/ },
+  snow: { top: "#8FA8C8", horizon: "#E4ECF5", ambient: "#D0DCEA", sun: "#F4F8FF", sun_k: 0.8, el: 30, clouds: { n: 16, color: "#A9B8CC", glow: 0.15, size: 20, flat: 0.5 }, haze: { color: "#E8EEF5", density: 0.008 }, ground: "#EEF2F7", words: /\b(snow\w*|winter|ice|frozen)\b/ },
 };
 /** the mood a stage's name asks for (storm in the name -> storm), or null */
 export const moodOfName = (name) => Object.entries(MOODS).find(([, m]) => m.words.test(String(name ?? "").toLowerCase()))?.[0] ?? null;
