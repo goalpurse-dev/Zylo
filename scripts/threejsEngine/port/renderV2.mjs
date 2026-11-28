@@ -565,12 +565,19 @@ async function renderStills(list, tag, band = null) {
     const f = path.join(dir, "gate_out.json");
     if (!fs.existsSync(f)) { const e = fs.existsSync(path.join(dir, "gate_error.txt")) ? fs.readFileSync(path.join(dir, "gate_error.txt"), "utf8").slice(-200) : "no stills came back"; for (const x of G) out.set(x.i, { ok: false, fails: [`render error: ${e}`] }); continue; }
     const res = JSON.parse(fs.readFileSync(f, "utf8"));
-    G.forEach((x, k) => { const fl = [...res[k].fails, ...(x.s.codeFails ?? [])], fr = flatShare(res[k].png); if (fr > 0.55) fl.push(`flat: ${Math.round(fr * 100)}% of the picture is one flat colour`); out.set(x.i, { ok: !fl.length, fails: fl, png: res[k].png }); });
+    G.forEach((x, k) => { const fl = [...res[k].fails, ...(x.s.codeFails ?? [])], fr = flatShare(res[k].png), dk = darkShare(res[k].png); if (fr > 0.55) fl.push(`flat: ${Math.round(fr * 100)}% of the picture is one flat colour`); if (dk > 0.5) fl.push(`dark: ${Math.round(dk * 100)}% of the picture is too dark to read`); out.set(x.i, { ok: !fl.length, fails: fl, png: res[k].png }); });
   }
   renderS += (Date.now() - t0) / 1000;
   return { out, renderS };
 }
 
+/** the share of a still that is too dark to read (luma under 38 of 255) */
+function darkShare(png) {
+  if (!png || !fs.existsSync(png)) return 0;
+  const r = spawnSync("ffmpeg", ["-v", "error", "-i", png, "-vf", "scale=24:42,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 1 << 20 });
+  if (r.status !== 0 || !r.stdout?.length) return 0;
+  let n = 0; for (const v of r.stdout) if (v < 38) n++; return n / r.stdout.length;
+}
 /** the share of a still taken by its most common colour (a 24 x 42 sample, colours in steps of 16) */
 function flatShare(png) {
   if (!png || !fs.existsSync(png)) return 0;
@@ -861,7 +868,9 @@ if (REVIEW_S > 0 && failing().length <= 0.1 * rows.length) {
 // improve gives its 5 credits back (aiFix.refunded). A note / scene is checked against the customer's own words.
 async function directorReview() {
   const DM = await import("./director.mjs"), SH = await import(pathToFileURL(path.join(ROOT, "supabase/functions/_shared/blockyWorlds/director.js")).href);
-  const ctx = { rows, plan, objects, OBJ, ridOf, RECIPES, MV, CROWD, script, placeOf, camNo, BM };
+  const allPlaces = fs.readdirSync(V2P).filter((f) => f.endsWith(".json") && !f.startsWith("_") && !f.includes("+")).map((f) => f.slice(0, -5)).filter((id) => { try { const x = JSON.parse(fs.readFileSync(path.join(V2P, `${id}.json`), "utf8")); return Object.keys((x.__payload ?? x).cameras ?? {}).length > 0; } catch { return false; } });
+  const extraPeople = ["teacher", "cm1", "cm2", "cm3", "cm4", "nb1", "nb2", "nb3", "nb4", "nb5", "nb6", "police", "chef", "doctor", "shopkeeper", "builder", "painter", "mom", "dad", "grandma", "grandpa", "sister", "brother", "baby"].filter((id) => fs.existsSync(path.join(ROOT, CAST.slice(1), `${id}.glb`)));
+  const ctx = { rows, plan, objects, OBJ, ridOf, RECIPES, MV, CROWD, script, placeOf, camNo, BM, allPlaces, extraPeople };
   const stF = path.join(DIR, "review_state.json"), inF = path.join(DIR, "review_in.json"), KEY = has("yes") ? process.env.ANTHROPIC_API_KEY : null;
   const st = RST?.st ?? { fixes: { used: 0, max: SH.FIXES_MAX }, notes: [], seen: [], aiFix: null, usd: 0 };
   const nameOf = (id) => (id === "me" ? "the narrator" : plan.cast.find((c) => c.id === id)?.name ?? String(OBJ[id]?.name ?? id).toLowerCase());
@@ -937,6 +946,8 @@ async function directorReview() {
       else if (q.kind === "scene" && q.scene) { const r1 = DM.rowFromChoice(q.scene, rows[i], ctx); nr = r1.row; cant = r1.cant ?? []; words = q.words; change = `Your new scene: ${q.shows ?? q.words}`; }
       else if (KEY) { const pf = await SH.planFix({ apiKey: KEY, menu: DM.menuFor(i, ctx), line: lineOf(i), why: (G.get(i)?.fails ?? []).join("; ") || "the customer wants a change", stillB64: b64(G.get(i)?.png), note: x.note }); st.usd += pf.usd; const r1 = DM.rowFromChoice(pf.row, rows[i], ctx); nr = r1.row; cant = r1.cant ?? []; words = x.note; change = `Shot again as you asked: ${pf.shows}`; }
       if (!nr) { x.state = "skipped"; x.why = cant.join("; ") || "That change can't be made."; undo(); continue; }
+      const same = (a, b) => JSON.stringify({ p: a.place, c: a.cam, cm: a.camera, pp: (a.people ?? []).map((q) => [q.id, q.pose]), o: (a.objects ?? []).map((q) => q.id), e: a.entity?.id, cr: a.crowd }) === JSON.stringify({ p: b.place, c: b.cam, cm: b.camera, pp: (b.people ?? []).map((q) => [q.id, q.pose]), o: (b.objects ?? []).map((q) => q.id), e: b.entity?.id, cr: b.crowd });
+      if (q.kind !== "quick" && same(nr, rows[i])) { x.state = "skipped"; x.why = cant.length ? `I couldn't do that: ${cant.join("; ")}` : "I couldn't find a way to change this shot like that."; x.offer = x.offer ?? null; undo(); continue; }
       const { g, check } = await reshoot(i, nr, words);
       if (!g.png) { x.state = "skipped"; x.why = (g.fails ?? []).join("; ").slice(0, 140); undo(); continue; }
       accept(i, nr, g, check, change); x.state = "done"; if (check) x.check = check; if (cant.length) x.why = `Couldn't do: ${cant.join("; ")}`;

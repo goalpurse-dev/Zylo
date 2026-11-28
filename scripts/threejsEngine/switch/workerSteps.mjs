@@ -72,16 +72,16 @@ export function keepsLines(orig, out) {
 }
 
 /** THE FINAL CHECK: black (mean luma < 22 of 255) or blown-out (> 235) frames, 3+ in a row (0.1 s) -> [{ kind, t0, t1 }] */
-export function badFrames(file, { black = 22, blown = 235, run = 3 } = {}) {
+export function badFrames(file, { black = 22, blown = 235, run = 3, dark = 32, darkRun = 30 } = {}) {
   const r = spawnSync("ffmpeg", ["-hide_banner", "-i", file, "-vf", "signalstats,metadata=print:key=lavfi.signalstats.YAVG", "-an", "-f", "null", "-"], { encoding: "utf8", maxBuffer: 1 << 28 });
   const out = [], txt = `${r.stdout ?? ""}${r.stderr ?? ""}`; let t = 0, cur = null;
   for (const l of txt.split(/\r?\n/)) {
     const m = l.match(/pts_time:([\d.]+)/); if (m) t = Number(m[1]);
     const y = l.match(/YAVG=([\d.]+)/); if (!y) continue;
-    const v = Number(y[1]), kind = v < black ? "black" : v > blown ? "blown-out" : null;
-    if (kind && cur?.kind === kind) { cur.t1 = t; cur.n++; } else { if (cur && cur.n >= run) out.push(cur); cur = kind ? { kind, t0: t, t1: t, n: 1 } : null; }
+    const v = Number(y[1]), kind = v < black ? "black" : v > blown ? "blown-out" : v < dark ? "too dark" : null;
+    if (kind && cur?.kind === kind) { cur.t1 = t; cur.n++; } else { if (cur && cur.n >= (cur.kind === "too dark" ? darkRun : run)) out.push(cur); cur = kind ? { kind, t0: t, t1: t, n: 1 } : null; }
   }
-  if (cur && cur.n >= run) out.push(cur);
+  if (cur && cur.n >= (cur.kind === "too dark" ? darkRun : run)) out.push(cur);
   return out;
 }
 export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, env = process.env, node = process.execPath, finalOn = "pod", podClient = null, voiceImpl = null }) {

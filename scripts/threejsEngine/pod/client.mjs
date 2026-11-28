@@ -99,7 +99,7 @@ async function readLog(pod, log = null) {
 /** the RunPod account's balance in USD (null when it can't be read) */
 export async function podBalance() { try { const { E } = await lib(); const r = await gql(E, "query { myself { clientBalance } }", {}); const b = r?.data?.myself?.clientBalance; return typeof b === "number" ? b : null; } catch { return null; } }
 /** ONE pod for this video: at most `tries` pods (a software renderer or no health in waitSec = the next one) */
-export async function startPod({ log = console.log, tries = 3, waitSec = 600, label = "run" } = {}) {
+export async function startPod({ log = console.log, tries = 3, waitSec = 180, label = "run" } = {}) {   // (owner 2026-11-28) 3 minutes, then the next pod
   const { E } = await lib(), base = await baseBundle(log), problems = [];
   let gi = 0, lowBalance = false;
   for (let attempt = 1; attempt <= tries; attempt++) {

@@ -986,7 +986,12 @@ rows = rep.rows;
     // stop, the last two shots are the vehicle stopped at the kid's house, its own door open and lit, the kid small before it
     if (VEHICLE_O?.main && STAGE_MENU.vehicle_door_ending && rows.length > 4) {
       const lastT = script.lines.slice(-2).map((l) => l.text.toLowerCase()).join(" ");
-      if (vw?.test(lastT) || /\b(door|open(s|ed)?|stop(s|ped)?|step(s|ped)? (in|on|out))\b/.test(lastT)) {
+      const lastL = String(script.lines.at(-1)?.text ?? "").toLowerCase(), doorL = /\b(door|open(s|ed)?|stop(s|ped)?|step(s|ped)? (in|on|out)|got (in|on|off)|at (the|my|our) (house|door))\b/.test(lastL);
+      if (vw?.test(lastL) && !doorL && STAGE_MENU.vehicle_drive) {
+        // (owner 2026-11-28: "the bus waved back" ended on a door shot) the last shot: the vehicle is the subject, doing it
+        const r = rows.at(-1); r.place = plan.town; r.stage = { recipe: "vehicle_drive", cam: STAGE_MENU.vehicle_drive.includes("front_three_quarter") ? "front_three_quarter" : STAGE_MENU.vehicle_drive[0], pace: "slow" }; r.objects = [{ id: VEHICLE_O.id, at: "ground" }]; r.people = []; delete r.crowd;
+        say(`the ending: the last shot is the ${VEHICLE_O.name} doing what the last line says (vehicle_drive/${r.stage.cam})`);
+      } else if (vw?.test(lastT) || /\b(door|open(s|ed)?|stop(s|ped)?|step(s|ped)? (in|on|out))\b/.test(lastT)) {
         const cams = STAGE_MENU.vehicle_door_ending;
         rows.slice(-2).forEach((r, j) => { r.place = plan.town; r.stage = { recipe: "vehicle_door_ending", cam: cams[j % cams.length], people: ["me"] }; r.objects = [{ id: VEHICLE_O.id, at: "ground" }]; delete r.crowd; });
         say(`the ending: the last two shots are the ${VEHICLE_O.name} at the house, its door open (${cams.slice(0, 2).join(", ")})`);

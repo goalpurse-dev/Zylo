@@ -52,6 +52,8 @@ export function gate(E, meta) {
     const hc = g.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(A.J.head.matrixWorld);
     const h = firstHit(hc, o.distanceTo(hc) - 0.5);
     if (h && !ownedBy(h.object, id) && !h.object.userData.prop) fails.push(`${id}: blocked (${h.object.name.slice(0, 24)} between the lens and the head)`);
+    // (owner 2026-11-28) the subject's own raised arm / hand in front of their face
+    else if (h && ownedBy(h.object, id) && /arm|hand/i.test(h.object.name) && id === (meta.subjects ?? [])[0]) fails.push(`${id}: own arm covers the face (${h.object.name.slice(0, 20)})`);
     // the chest
     const tw = new THREE.Vector3(); A.J.torso.getWorldPosition(tw);
     const chest = tw.clone().add(new THREE.Vector3(0, 0.6 * (A.meta.spec.body?.torso_h ?? 1.8) * A.k * (A.scaleNow ?? 1), 0));

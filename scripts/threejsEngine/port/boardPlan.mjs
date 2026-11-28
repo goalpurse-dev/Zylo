@@ -17,6 +17,8 @@ import { fitDist } from "./framing.mjs";
 import { readMoves } from "../v2src/moves.mjs";
 import { allProps } from "../v2src/places/props.mjs";
 import { PROPS_EXTRA } from "./propsExtra.mjs";
+import { BROKEN_CAMS, placeCamOk, timeOf } from "./staging.mjs";
+import { withReveals } from "./revealCams.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const argv = process.argv.slice(2), arg = (k, d = null) => (argv.includes(`--${k}`) ? argv[argv.indexOf(`--${k}`) + 1] : d), has = (k) => argv.includes(`--${k}`);
@@ -134,7 +136,31 @@ function steer(loc0, tgt, place, keepNear) {
   if (B) return { loc: [Math.max(B.x0, Math.min(B.x1, loc0[0])), Math.max(B.y0, Math.min(B.y1, loc0[1])), Math.min(B.z1, loc0[2])], moved: "kept in the room" };
   return { loc: loc0, moved: "no clear angle" };
 }
-function camFor(s, pos, place, faceAt = null) {
+// (owner 2026-11-28) THE NEAREST TESTED PLACE CAMERA: the place's own cameras (tested ones, not broken, no opener /
+// map unless asked), the one closest in angle to where the shot wants to look from (in front of the subject's face) and
+// in size to the frame; then only moved: re-aimed at what the shot names, dollied along its own line until it all fits
+const PCAMS = {};
+const camsOf = (place, time) => { const k = `${place}|${time}`; if (PCAMS[k]) return PCAMS[k];
+  let P = null; try { const x = JSON.parse(fs.readFileSync(path.join(ROOT, "reference", "blocky-worlds", "threejs", "v2places", `${place}.json`), "utf8")); P = withReveals(x.__payload ?? x); } catch { return (PCAMS[k] = []); }
+  const base = P.base ?? P.id;
+  return (PCAMS[k] = Object.entries(P.cameras ?? {}).filter(([id, c]) => c.loc && c.tgt && !(BROKEN_CAMS[base] ?? []).includes(id) && !c.keys && placeCamOk(place, id, time, ROOT) !== false).map(([id, c]) => ({ id, ...c }))); };
+function camFor(s, pos, place, faceAt = null, time = "day") {
+  const T = camFor0(s, pos, place, faceAt); if (!T) return null;
+  const cams = camsOf(place, timeOf(time)).filter((c) => (s.camera === "top" ? c.shot === "top" || c.opener : c.shot !== "top" && !c.opener));
+  if (!cams.length) return { ...T, from: "computed (the place has no tested camera)" };
+  // where the shot wants to look from, and how far
+  const want = [T.loc[0] - T.tgt[0], T.loc[1] - T.tgt[1]], wantD = Math.hypot(...want) || 1, wantA = Math.atan2(want[0], want[1]);
+  const SIZE = { face: ["close", "medium", "insert", "hand"], medium: ["medium", "two", "close", "full", "low"], wide: ["wide", "low", "two", "full"] }[s.frame] ?? [];
+  const score = (c) => { const d = [c.loc[0] - T.tgt[0], c.loc[1] - T.tgt[1]], D = Math.hypot(...d), a = Math.atan2(d[0], d[1]); let da = Math.abs(((a - wantA + 3 * Math.PI) % (2 * Math.PI)) - Math.PI); return da * 2.2 + Math.abs(Math.log(Math.max(0.5, D) / wantD)) * 0.8 + (SIZE.includes(c.shot) ? 0 : 0.6) + (D > 60 ? 2 : 0); };
+  const best = cams.map((c) => [c, score(c)]).sort((x, y) => x[1] - y[1])[0][0];
+  // moved only: aimed at what the shot names (T.tgt), along the camera's own line from there, at the distance that fits
+  const d = [best.loc[0] - T.tgt[0], best.loc[1] - T.tgt[1], best.loc[2] - T.tgt[2]], L = Math.hypot(...d) || 1;
+  const lens = best.lens ?? T.lens, need = T.fitAt(lens);
+  const D = Math.max(need, Math.min(L, need * 1.25));   // never closer than what fits; never much further than needed
+  const loc = [T.tgt[0] + (d[0] / L) * D, T.tgt[1] + (d[1] / L) * D, T.tgt[2] + (d[2] / L) * D];
+  return { loc: loc.map((v) => +v.toFixed(2)), tgt: T.tgt, lens, shot: T.shot, people: [], from: `${best.id}${Math.abs(D - L) > 0.3 ? ` (dollied ${D > L ? "back" : "in"} ${Math.abs(D - L).toFixed(1)})` : ""}` };
+}
+function camFor0(s, pos, place, faceAt = null) {
   const indoor = MAPS[place]?.indoor, P = (id) => pos[id];
   const named = [s.subject, ...(s.who ?? []), ...(s.things ?? []).filter((t) => !t.gone).map((t) => t.id)].filter((id, i, a) => P(id) && a.indexOf(id) === i);
   if (!named.length) return null;
@@ -159,7 +185,8 @@ function camFor(s, pos, place, faceAt = null) {
   const tgt = [cx, cy, s.camera === "low" ? cz + 0.4 : s.camera === "top" ? cz - 1 : cz];
   const st = steer([cx + dir[0] * D, cy + dir[1] * D, z], tgt, place, named.map((id) => [P(id)[0], P(id)[1], (P(id)[2] ?? 0) + 1]));
   const loc = st.loc;
-  return { loc: loc.map((v) => +v.toFixed(2)), tgt: tgt.map((v) => +v.toFixed(2)), lens, shot: s.frame === "face" ? "medium" : s.frame, people: [], ...(st.moved ? { steered: st.moved } : {}) };
+  const fitAt = (ln) => { const f2 = (b) => fitDist([b[1] - b[0] + 0.6, b[3] - b[2] + 0.6, b[5] - b[4] + 0.4], ln); return Math.max(f2(F), named.length > 1 ? f2(all) : 0) * (s.camera === "wide" || s.frame === "wide" ? 1.15 : 1); };
+  return { loc: loc.map((v) => +v.toFixed(2)), tgt: tgt.map((v) => +v.toFixed(2)), lens, shot: s.frame === "face" ? "medium" : s.frame, people: [], fitAt, ...(st.moved ? { steered: st.moved } : {}) };
 }
 // ---------------------------------------------------------------- the run
 const lineIds = script.lines.map((_, i) => i + 1), ROWS_ONLY = has("rows-only"), board = ROWS_ONLY ? (J("board.json")?.lines ?? []) : [];
@@ -204,7 +231,7 @@ for (const B of board) {
     for (const id of [s.subject, ...(s.who ?? [])]) if (IDS.has(id) && !pos[id]) { const m = nearest(place, Object.values(pos)[0] ?? MAPS[place]?.marks?.center?.at)[0]; if (m) { pos[id] = posOfMark(place, m); (B.notes ??= []).push(`shot ${k + 1}: ${id} had no mark: put at ${m}`); if (people.some((q) => q.id === id)) L2.people[id] = { place, at: pos[id], pose: "stand" }; else L2.things[id] = { place, at: pos[id] }; } }
     const facOf = (id) => { const v = L2.people[id] ?? {}; return v.facing && pos[v.facing] ? pos[v.facing] : v.facing && posOfMark(place, `${v.facing}:front`) ? posOfMark(place, `${v.facing.replace(/:.*/, "")}#1:back`) ?? posOfMark(place, `${v.facing}:front`) : null; };
     const pieceAt = (id) => { const v = L2.people[id] ?? {}; const pc = (MAPS[place]?.pieces ?? []).find((p) => p.id === v.facing || p.alias === v.facing); return pc ? [pc.at[0], pc.at[1], 0] : null; };
-    const camera = camFor(s, pos, place, people.some((q) => q.id === s.subject) ? pieceAt(s.subject) ?? facOf(s.subject) : null); if (!camera) return;
+    const camera = camFor(s, pos, place, people.some((q) => q.id === s.subject) ? pieceAt(s.subject) ?? facOf(s.subject) : null, sc.time); if (!camera) return;
     const nm = (id) => people.find((q) => q.id === id)?.name ?? things.find((t) => t.id === id)?.name ?? creatures.find((c) => c.id === id)?.name ?? id;
     const actS = (s.act ?? []).find((a) => a.who === s.subject)?.pose, thS = (s.things ?? []).filter((t) => !t.gone && t.id !== s.subject).map((t) => nm(t.id)), others = (s.who ?? []).filter((w) => w !== s.subject).map(nm);
     const pic = `${nm(s.subject)}${actS && actS !== "stand" ? ` (${actS.replace(/_/g, " ")})` : ""}${thS.length ? ` with ${thS.join(", ")}` : ""}${others.length ? `; also in the picture: ${others.join(", ")}` : ""}`;

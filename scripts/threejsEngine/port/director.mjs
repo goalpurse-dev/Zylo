@@ -6,11 +6,14 @@ import { QUICK } from "../../../supabase/functions/_shared/blockyWorlds/director
 export const FACES = ["neutral", "happy", "big_smile", "worried", "scared", "terrified", "sad", "angry", "smug", "thinking"];
 const nameOf = (ctx, id) => (id === "me" ? "me (the narrator)" : ctx.plan.cast.find((c) => c.id === id)?.name ?? id);
 /** the places this shot may use: its own, the town, the plan's side sets */
-const placesOf = (ctx, r) => [...new Set([r.place, ctx.plan.town, ...(ctx.plan.side_sets ?? [])].filter(Boolean))];
+// (owner 2026-11-28: "put this scene in a classroom" did nothing: only the story's own places were offered) the story's
+// places first, then every other place the engine has
+const placesOf = (ctx, r) => [...new Set([r.place, ctx.plan.town, ...(ctx.plan.side_sets ?? []), ...(ctx.allPlaces ?? [])].filter(Boolean))];
 /** what the engine offers for this shot (cameras of its places, the cast, the story's things, the poses) */
 export function menuFor(i, ctx) {
   const r = ctx.rows[i], places = placesOf(ctx, r).map((id) => { let P = null; try { P = ctx.placeOf({ ...r, place: id }).P; } catch { return null; } return { id, name: P.name ?? id, cams: Object.entries(P.cameras ?? {}).filter(([k]) => !ctx.camNo({ ...r, place: id }, P, k)).map(([k, c]) => ({ id: k, shot: c.shot ?? "medium", people: (c.people ?? []).length, creature: !!c.creature })) }; }).filter((p) => p && p.cams.length);
-  const people = [{ id: "me", name: "me (the narrator)" }, ...ctx.plan.cast.filter((c) => c.kind === "person" && c.id !== "me").map((c) => ({ id: c.id, name: c.name ?? c.id }))];
+  const people = [{ id: "me", name: "me (the narrator)" }, ...ctx.plan.cast.filter((c) => c.kind === "person" && c.id !== "me").map((c) => ({ id: c.id, name: c.name ?? c.id })),
+    ...(ctx.extraPeople ?? []).filter((id) => !ctx.plan.cast.some((c) => c.id === id || c.library === id) && id !== "me").map((id) => ({ id, name: `${id.replace(/_/g, " ")} (from the catalogue)` }))];
   const creatures = ctx.plan.cast.filter((c) => ["entity", "giant"].includes(c.kind)).map((c) => ({ id: c.id, name: c.name ?? c.library }));
   const things = ctx.objects.filter((o) => ["object", "worn"].includes(o.kind) && !["rewrite", "partof"].includes(o.resolve) && ctx.RECIPES[ctx.ridOf(o)]).map((o) => ({ id: o.id, name: o.name }));
   return { places, people, creatures, things, poses: Object.keys(ctx.MV.moves).slice(0, 60), faces: FACES, crowdActions: Object.keys(ctx.CROWD),
