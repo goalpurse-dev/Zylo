@@ -14,7 +14,7 @@ const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ?
 const TOPICS = JSON.parse(fs.readFileSync(arg("topics"), "utf8")), PASS = arg("pass", "a"), CAP = Number(arg("cap", 3.9)), REUSE = arg("reuse-scripts", null);
 const OUT = path.join(ROOT, "reference", "blocky-worlds", "threejs", "orders", `t20_${PASS}`);
 fs.mkdirSync(path.join(OUT, "sheets"), { recursive: true });
-const env = { ...process.env, ...Object.fromEntries(fs.readFileSync("C:/Users/Public/Zylo/.env.local", "utf8").split(/\r?\n/).map((l) => l.match(/^\s*(ANTHROPIC_API_KEY)\s*=\s*(.*)\s*$/)).filter(Boolean).map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")])) };
+const env = { ...process.env, ...Object.fromEntries(fs.readFileSync(process.env.ZYVO_ENV_FILE ?? path.resolve(ROOT, "..", "Zylo", ".env.local"), "utf8").split(/\r?\n/).map((l) => l.match(/^\s*(ANTHROPIC_API_KEY)\s*=\s*(.*)\s*$/)).filter(Boolean).map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")])) };
 delete env.THREEJS_POD;
 const run = (args, logF) => new Promise((res) => { const p = spawn(process.execPath, args, { cwd: ROOT, env }); const w = fs.createWriteStream(logF, { flags: "a" }); p.stdout.pipe(w); p.stderr.pipe(w); p.on("close", (c) => { w.end(); res(c); }); });
 const J = (f, d = null) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
