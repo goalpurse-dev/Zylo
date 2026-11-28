@@ -124,7 +124,11 @@ export async function buildContext(out, { kit = process.env.BLOCKY_WORLDS_KIT_DI
   // THE THREE.JS ENGINE'S DATA (generated models + place files, not code; too big for git): copied from its data folder,
   // each file listed with its sha256 in build/threejs-data.json
   const DATA = process.env.THREEJS_DATA_DIR || path.join(ROOT, "reference/blocky-worlds/threejs");
-  const keep = (r) => /^parts\/(index|palette)\.json$/.test(r) || /^parts\/glb\/.+\.glb$/.test(r) || /^cast2\/[^/]+\.(glb|json)$/.test(r) || /^v2places\/[^/]+\.json$/.test(r) || /^library\/[^/]+\.json$/.test(r);
+  // (2026-11-28) + what the engine LEARNED and TESTED: the tested cameras (staging_tested, place_cams_tested) and learned/
+  // (things, staging, show patterns, place behaviour, rules, script shapes). Every reader falls back to nothing when a file is
+  // missing, so before this the worker silently ran without them (the laptop had them)
+  const keep = (r) => /^parts\/(index|palette)\.json$/.test(r) || /^parts\/glb\/.+\.glb$/.test(r) || /^cast2\/[^/]+\.(glb|json)$/.test(r) || /^v2places\/[^/]+\.json$/.test(r) || /^library\/[^/]+\.json$/.test(r)
+    || /^(staging_tested|place_cams_tested)\.json$/.test(r) || /^learned\/(things|staging|show_patterns|behave|rules|script_shapes)\.json$/.test(r);
   const dataFiles = walk(DATA).map((f) => path.relative(DATA, f).split(path.sep).join("/")).filter(keep).sort();
   if (!dataFiles.length) return { ok: false, out, missing: [`the Three.js engine data at ${DATA}`] };
   const { createHash } = await import("node:crypto");
