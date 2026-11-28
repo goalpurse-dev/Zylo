@@ -7,7 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { RECIPES, STREETS } from "./staging.mjs";
+process.env.THREEJS_STAGING_TEST = "1";   // the learned moments still being tested are included here
+const { RECIPES, STREETS } = await import("./staging.mjs");
 import { busRecipe } from "./vehicles.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");

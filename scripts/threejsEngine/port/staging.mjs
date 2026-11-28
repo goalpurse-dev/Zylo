@@ -193,6 +193,26 @@ export const RECIPES = {
     },
   },
 };
+// LEARNED MOMENTS (/reference skill, owner 2026-11-28): data recipes in reference/blocky-worlds/threejs/learned/staging.json
+// (who stands where on the street, the crowd, the vehicle, 3 cameras), turned into recipes by one generic maker. Only the
+// ones stagingTest passed (status "tested") are offered to the planner; "testing" ones only to stagingTest itself.
+const SIDE_Y = (street, side) => ({ lane: street.lane["+x"], kerb: street.kerb.n, pave: street.pave.n, lawn: street.lawn.n, far_pave: street.pave.s }[side] ?? street.pave.n);
+function dataRecipe(D) {
+  return { what: D.what, needs: D.needs ?? [], learned: true, make: ({ street, X = 4, dir = "+x", dur = 2, vehicle = null, people = [], n = 7, action = null }) => {
+    const at = (x, side, z = 0.25) => [X + (Number(x) || 0), SIDE_Y(street, side), z];
+    const ids = [...people]; let pi = 0;
+    const ppl = (D.people ?? []).map((p) => { const id = p.role === "hero" ? (ids.find((q) => q === "me") ?? ids[0] ?? "me") : (ids.filter((q) => q !== "me")[pi++] ?? ["mom", "nb1", "nb2"][pi - 1] ?? "nb1"); return { id, at: at(p.x, p.side), look: at(p.look_x, p.look_side, 2.4), pose: p.pose || "stand", face: p.face || "worried", cheat: true }; });
+    const cr = D.crowd ? (() => { const k = Math.min(12, Math.max(6, D.crowd.n || n)), x0 = Number(D.crowd.from_x) || -5, x1 = Math.max(x0 + (k - 1) * 1.45, Number(D.crowd.to_x) || 5); return { at: line(X + x0, X + x1, SIDE_Y(street, D.crowd.side), k), look: at(D.crowd.look_x, D.crowd.look_side, 2.4), action: D.crowd.action || action || "wave" }; })() : null;
+    const props = D.vehicle && vehicle ? [drive(street, X + (Number(D.vehicle.x) || 0), dir, dur, vehicle, { stop: D.vehicle.mode === "stop", side: "n" }).prop] : [];
+    const cams = Object.fromEntries((D.cams ?? []).slice(0, 3).map((c) => [c.name, { loc: at(c.x, c.side, Math.max(0.8, Number(c.z) || 3)), tgt: at(c.aim_x, c.aim_side, Math.max(0.3, Number(c.aim_z) || 2)), lens: Math.max(16, Math.min(55, Number(c.lens) || 28)), shot: c.shot || "wide", move: "locked" }]));
+    return { people: ppl, crowd: cr, props, cams };
+  } };
+}
+try {
+  const F = new URL("../../../reference/blocky-worlds/threejs/learned/staging.json", import.meta.url);
+  const L = JSON.parse(require_fs().readFileSync(F, "utf8"));
+  for (const [id, D] of Object.entries(L)) if (!RECIPES[id] && (D.status === "tested" || process.env.THREEJS_STAGING_TEST === "1")) RECIPES[id] = dataRecipe(D);
+} catch { /* no learned moments yet */ }
 export const RECIPE_IDS = Object.keys(RECIPES);
 // town cameras that fail the framing gate every time they are used (live run 31772b4e + the proof run): never used
 export const BROKEN_CAMS = { suburb: ["from_porch", "house_wide"], bedroom: ["wide"] };   // house_wide: the town's fence + mailbox block its porch spots (every proof run)

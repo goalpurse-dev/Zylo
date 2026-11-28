@@ -34,6 +34,8 @@ export const KINDS = {
   part_sign:      { where: ["ground", "wall", "pavement"], moves: ["none"], speed: {}, front: "model" },
   part_prop:      { where: ["ground", "hand", "table", "indoors", "pavement", "lawn"], moves: ["none"], speed: {}, front: "model" },
 };
+// LEARNED KINDS (/reference skill): real sizes, where they can be, how they move (learned/things.json), never overriding ours
+try { const fs0 = await import("node:fs"), L = JSON.parse(fs0.readFileSync(new URL("../../../reference/blocky-worlds/threejs/learned/things.json", import.meta.url), "utf8")); for (const [k, v] of Object.entries(L)) if (!KINDS[k] && v?.size) KINDS[k] = v; } catch { /* none yet */ }
 const NAME_KIND = [[/\b(bus|coach|school ?bus)\b/, "bus"], [/\b(minibus|van)\b/, "minibus"], [/\b(truck|lorry|tractor|ambulance|fire ?truck)\b/, "truck"], [/\b(car|taxi|jeep|sedan)\b/, "car"],
   [/\b(bike|bicycle|scooter)\b/, "bike"], [/\b(dog|puppy)\b/, "dog"], [/\b(cat|kitten)\b/, "cat"], [/\b(bird|crow|pigeon|owl)\b/, "bird"], [/\bball\b/, "ball"], [/\bdoor\b/, "door"], [/\b(baby|babies)\b/, "baby"]];
 const ADULTS = /^(mom|dad|grandma|grandpa|teacher|nb\d|police|doctor|shopkeeper|chef|builder|painter|mayor|reporter|mail_carrier)$/;
