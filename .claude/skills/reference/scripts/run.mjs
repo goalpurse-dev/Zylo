@@ -63,6 +63,8 @@ async function measure() {
 }
 function wrap(t, w, maxL) { const out = []; let cur = ""; for (const word of String(t).replace(/[%:\\']/g, " ").split(/\s+/)) { if ((cur + " " + word).trim().length > w) { out.push(cur.trim()); cur = word; } else cur += " " + word; } if (cur.trim()) out.push(cur.trim()); return out.slice(0, maxL).join("\n"); }
 
+// the kinds of line (the engine's show-patterns, port/showPatterns.mjs)
+const SP = await imp("scripts/threejsEngine/port/showPatterns.mjs"), KINDS_ENUM = SP.LINE_KINDS.map(([k]) => k);
 // ------------------------------------------------------------------------------------------- 2. LOOK (one AI call)
 async function look() {
   if (J(`${OUT}/look.json`)) return say("look: already done (one call per video)");
@@ -73,15 +75,16 @@ async function look() {
   const S = { type: "string" }, A = (items) => ({ type: "array", items });
   const schema = { type: "object", additionalProperties: false, required: ["shots", "places", "things", "moments", "kid_safe"], properties: {
     kid_safe: { type: "boolean" },
-    shots: A({ type: "object", additionalProperties: false, required: ["n", "size", "camera", "move", "place", "who", "what", "doing", "light", "effect"], properties: { n: { type: "integer" }, size: { type: "string", enum: ["aerial", "wide", "medium", "two", "close", "insert", "over_shoulder", "low", "pov"] }, camera: S, move: { type: "string", enum: ["locked", "push_in", "pull_out", "pan", "track", "orbit", "handheld", "tilt", "follow"] }, place: S, who: A(S), what: A(S), doing: S, light: S, effect: S } }),
+    shots: A({ type: "object", additionalProperties: false, required: ["n", "line_kind", "size", "camera", "move", "place", "who", "what", "doing", "light", "effect"], properties: { n: { type: "integer" }, line_kind: { type: "string", enum: [...KINDS_ENUM, "other"] }, size: { type: "string", enum: ["aerial", "wide", "medium", "two", "close", "insert", "over_shoulder", "low", "pov"] }, camera: S, move: { type: "string", enum: ["locked", "push_in", "pull_out", "pan", "track", "orbit", "handheld", "tilt", "follow"] }, place: S, who: A(S), what: A(S), doing: S, light: S, effect: S } }),
     places: A({ type: "object", additionalProperties: false, required: ["name", "kind", "looks"], properties: { name: S, kind: { type: "string", enum: ["town_street", "room", "outdoor", "transport", "other"] }, looks: S } }),
     things: A({ type: "object", additionalProperties: false, required: ["name", "category", "size", "moves", "looks"], properties: { name: S, category: { type: "string", enum: ["prop", "vehicle", "creature", "animal", "building", "effect"] }, size: { type: "string", enum: ["tiny", "hand", "person", "big", "huge"] }, moves: S, looks: S } }),
     moments: A({ type: "object", additionalProperties: false, required: ["name", "layout", "moves", "camera"], properties: { name: S, layout: S, moves: S, camera: S } }) } };
-  const sys = `You study ONE contact sheet of a short vertical story video (one frame per shot, the spoken line under each) for a blocky 3D kids' story engine that builds its OWN versions of categories. Describe CATEGORIES in plain generic words ("a tall thin pale monster", "a black steam train", "a mountain village street"), never a specific creator's character, design, logo, brand, name or on-screen text, and never retell the plot. kid_safe = false if it shows gore. For each shot: size, camera (where it stands, e.g. "low on the pavement"), move, the place, who and what is in frame, what they do, the light, any effect. Then: the places, the things and creatures (with a size next to a person and how they move), and the STAGING MOMENTS: how a moment is laid out (who stands where, what moves where, where the camera is), named generically ("a crowd lined up watching something pass").`;
-  const r = await client.messages.create({ model: "claude-sonnet-5-5", max_tokens: 6000, system: sys, output_config: { format: { type: "json_schema", schema } },
+  const sys = `(line_kind: what KIND of line the shot shows, from its spoken words and picture: ${KINDS_ENUM.join(", ")}, or other.) You study ONE contact sheet of a short vertical story video (one frame per shot, the spoken line under each) for a blocky 3D kids' story engine that builds its OWN versions of categories. Describe CATEGORIES in plain generic words ("a tall thin pale monster", "a black steam train", "a mountain village street"), never a specific creator's character, design, logo, brand, name or on-screen text, and never retell the plot. kid_safe = false if it shows gore. For each shot: size, camera (where it stands, e.g. "low on the pavement"), move, the place, who and what is in frame, what they do, the light, any effect. Then: the places, the things and creatures (with a size next to a person and how they move), and the STAGING MOMENTS: how a moment is laid out (who stands where, what moves where, where the camera is), named generically ("a crowd lined up watching something pass"). Keep every text field short (at most 10 words).`;
+  const r = await client.messages.create({ model: "claude-sonnet-5-5", max_tokens: 12000, system: sys, output_config: { format: { type: "json_schema", schema } },
     messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: img } }, { type: "text", text: `${M.numbers.shots} shots; ${M.numbers.sheetTiles} on the sheet (numbered). Describe them.` }] }] });
   const usd = costOf(r.usage); st.cost += usd; save();
-  const data = JSON.parse(r.content.find((b) => b.type === "text")?.text ?? "{}");
+  const raw = r.content.find((b) => b.type === "text")?.text ?? "{}";
+  let data; try { data = JSON.parse(raw); } catch (e) { fs.writeFileSync(`${OUT}/look_raw.txt`, raw); say(`look: the answer did not parse (${r.stop_reason}; $${usd.toFixed(3)}; raw kept in look_raw.txt)`); return; }
   fs.writeFileSync(`${OUT}/look.json`, JSON.stringify({ ...data, usage: r.usage, usd }, null, 1));
   say(`look: ${data.shots?.length ?? 0} shots, ${data.places?.length ?? 0} places, ${data.things?.length ?? 0} things, ${data.moments?.length ?? 0} moments, kid-safe ${data.kid_safe} ($${usd.toFixed(3)})`);
 }
@@ -133,6 +136,43 @@ async function compare() {
   say(`compare: places ${c("places", "have")} have / ${c("places", "close")} close / ${c("places", "missing")} missing; things ${c("things", "have")}/${c("things", "close")}/${c("things", "missing")}; moments ${c("moments", "have")}/${c("moments", "close")}/${c("moments", "missing")}`);
 }
 
+// ------------------------------------------------------------------------------------------- 3b. SHOW-PATTERNS (free, code)
+// (owner 2026-11-28) per shot: the kind of line, who / what / where is in the frame, what they do, the camera and its
+// move, the shot's length -> learned/show_patterns.json (one pattern per layout, counted over the videos); and the kinds
+// of things, creatures and places this video uses that we lack -> learned/wanted.json (counted over the videos)
+async function patterns() {
+  const L = J(`${OUT}/look.json`), M = J(`${OUT}/measure.json`), C = J(`${OUT}/compare.json`, { places: [], things: [], moments: [] }); if (!L || !M) return say("patterns: no look");
+  const { ANIMAL_WORDS } = await imp("scripts/threejsEngine/port/animals.mjs");
+  const ms = M.shots, pick = ms.length <= 36 ? ms : Array.from({ length: 36 }, (_, k) => ms[Math.round((k * (ms.length - 1)) / 35)]);
+  const PERSON = /\b(man|woman|men|women|dad|mom|mum|father|mother|kid|kids|boy|girl|person|neighbou?r|teacher|grandma|grandpa|baby|driver|police|chef|worker|farmer|baker|child|children|friend|narrator|hero|player|character)\b/i;
+  const CROWD = /\b(crowd|everyone|everybody|people|villagers|kids|children|students|neighbou?rs|townsfolk|group|family|families|all)\b/i, CREA = /\b(monster|creature|ghost|giant|figure|shadow|entity|beast)\b/i;
+  const isAnimal = (t) => String(t).toLowerCase().split(/[^a-z]+/).some((w) => ANIMAL_WORDS.has(w.replace(/s$/, "")) || ["dog", "cat", "bird", "dogs", "cats", "birds"].includes(w));
+  const placeKind = (name) => { const p = (L.places ?? []).find((x) => x.name === name) ?? (L.places ?? []).find((x) => String(name).toLowerCase().includes(String(x.name).toLowerCase().split(" ").pop())); return p?.kind ?? (/street|road|town|square|yard|lawn/i.test(name) ? "town_street" : /room|kitchen|inside|hall|office|shop|class/i.test(name) ? "room" : "other"); };
+  const list = [];
+  for (const s of L.shots ?? []) {
+    const m = ms.find((x) => x.n === s.n) ?? pick[s.n - 1]; if (!m) continue;
+    const who0 = (s.who ?? []).join(" ; "), what0 = (s.what ?? []).join(" ; "), people = (s.who ?? []).filter((w) => PERSON.test(w) && !CROWD.test(w));
+    const who = [];
+    if (CROWD.test(who0) || (s.who ?? []).length >= 3) who.push("crowd"); else if (people.length >= 2) who.push("two"); else if (people.length === 1 || (s.who ?? []).some((w) => PERSON.test(w))) who.push("hero");
+    if (isAnimal(`${who0} ${what0}`)) who.push("animal");
+    if (CREA.test(`${who0} ${what0}`)) who.push("creature");
+    const thing = (s.what ?? []).some((w) => !PERSON.test(w) && !isAnimal(w) && !CREA.test(w) && !/\b(house|houses|street|road|sky|tree|trees|grass|wall|floor|building|buildings)\b/i.test(w));
+    const kind = KINDS_ENUM.includes(s.line_kind) ? s.line_kind : SP.lineKind(`${m.line ?? ""} ${s.doing ?? ""}`);
+    list.push({ kind, size: s.size, move: s.move, camera: String(s.camera ?? "").slice(0, 60), who, thing, placeKind: placeKind(s.place), doing: String(s.doing ?? "").replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase()).slice(0, 60), seconds: m.len });
+  }
+  const all = SP.addPatterns(list, ID);
+  // WHAT WE LACK, over the videos
+  const WF = `${TJ}/learned/wanted.json`, W = J(WF, {});
+  for (const x of [...C.things.map((t) => ({ k: ["creature", "animal"].includes(t.category) ? t.category : "thing", name: t.name, st: t.status })), ...C.places.map((p) => ({ k: "place", name: p.name, st: p.status }))]) {
+    if (x.st === "have") continue; const key = `${x.k}:${toks(x.name).slice(-2).join(" ")}`; if (key.endsWith(":")) continue;
+    const e = (W[key] ??= { kind: x.k, name: x.name, videos: [] }); if (!e.videos.includes(ID)) e.videos.push(ID);
+  }
+  fs.mkdirSync(path.dirname(WF), { recursive: true }); fs.writeFileSync(WF, JSON.stringify(W, null, 1));
+  const kinds = {}; for (const p of list) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1;
+  fs.writeFileSync(`${OUT}/patterns.json`, JSON.stringify({ list, kinds }, null, 1));
+  say(`patterns: ${list.length} shots -> ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(", ")}; the library now has ${Object.values(all.kinds).reduce((a, K) => a + K.patterns.length, 0)} patterns in ${Object.keys(all.kinds).length} kinds`);
+}
+
 // ------------------------------------------------------------------------------------------- 4. BUILD (<= one AI call)
 async function build() {
   const C = J(`${OUT}/compare.json`), L = J(`${OUT}/look.json`); if (!C) return say("build: no compare");
@@ -151,15 +191,15 @@ async function build() {
     const { callJson } = await imp("supabase/functions/_shared/blockyWorlds/llm.js");
     const A = (items) => ({ type: "array", items }), S = { type: "string" }, N = { type: "number" };
     const SIDE = { type: "string", enum: ["lane", "kerb", "pave", "lawn"] };
-    const STAGE = { type: "object", additionalProperties: false, required: ["what", "needs", "people", "crowd", "vehicle", "cams"], properties: { what: S, needs: A({ type: "string", enum: ["vehicle", "crowd", "one person", "two people"] }),
+    const STAGE = { type: "object", additionalProperties: false, required: ["what", "needs", "people", "cams"], properties: { what: S, needs: A({ type: "string", enum: ["vehicle", "crowd", "one person", "two people"] }),
       people: A({ type: "object", additionalProperties: false, required: ["role", "x", "side", "look_x", "look_side", "pose", "face"], properties: { role: { type: "string", enum: ["hero", "other"] }, x: N, side: SIDE, look_x: N, look_side: SIDE, pose: S, face: S } }),
-      crowd: { anyOf: [{ type: "null" }, { type: "object", additionalProperties: false, required: ["from_x", "to_x", "side", "n", "action", "look_x", "look_side"], properties: { from_x: N, to_x: N, side: SIDE, n: { type: "integer" }, action: { type: "string", enum: ["wave", "point", "cheer", "run", "all_look_up", "freeze_all", "reach"] }, look_x: N, look_side: SIDE } }] },
-      vehicle: { anyOf: [{ type: "null" }, { type: "object", additionalProperties: false, required: ["mode", "x"], properties: { mode: { type: "string", enum: ["drive", "stop"] }, x: N } }] },
+      crowd: { type: "object", additionalProperties: false, required: ["from_x", "to_x", "side", "n", "action", "look_x", "look_side"], properties: { from_x: N, to_x: N, side: SIDE, n: { type: "integer" }, action: { type: "string", enum: ["wave", "point", "cheer", "run", "all_look_up", "freeze_all", "reach"] }, look_x: N, look_side: SIDE } },
+      vehicle: { type: "object", additionalProperties: false, required: ["mode", "x"], properties: { mode: { type: "string", enum: ["drive", "stop"] }, x: N } },
       cams: A({ type: "object", additionalProperties: false, required: ["name", "x", "side", "z", "aim_x", "aim_side", "aim_z", "lens", "shot"], properties: { name: S, x: N, side: { type: "string", enum: ["lane", "kerb", "pave", "lawn", "far_pave"] }, z: N, aim_x: N, aim_side: SIDE, aim_z: N, lens: N, shot: { type: "string", enum: ["wide", "medium", "two", "close"] } } }) } };
     const KIND = { type: "object", additionalProperties: false, required: ["h_m", "w_m", "l_m", "where", "moves", "speed_mps"], properties: { h_m: N, w_m: N, l_m: N, where: A(S), moves: A(S), speed_mps: N } };
-    const schema = { type: "object", additionalProperties: false, required: ["items"], properties: { items: A({ type: "object", additionalProperties: false, required: ["n", "id", "recipe", "monster", "place", "stage", "kind"], properties: { n: { type: "integer" }, id: S,
-      recipe: { anyOf: [{ type: "null" }, SB.RECIPE_SCHEMA] }, monster: { anyOf: [{ type: "null" }, SB.MONSTER_SCHEMA] }, place: { anyOf: [{ type: "null" }, SB.PLACE_SCHEMA] }, stage: { anyOf: [{ type: "null" }, STAGE] }, kind: { anyOf: [{ type: "null" }, KIND] } } }) } };
-    const sys = `You build OUR OWN versions of categories for a blocky toy-style 3D kids' story engine: never a copy of another creator's character, design, logo, name or text. Kid-safe: eerie, never gory. For each item give exactly the field its type needs (the rest null):
+    const schema = { type: "object", additionalProperties: false, required: ["items"], properties: { items: A({ type: "object", additionalProperties: false, required: ["n", "id"], properties: { n: { type: "integer" }, id: S,
+      recipe: SB.RECIPE_SCHEMA, monster: SB.MONSTER_SCHEMA, place: SB.PLACE_SCHEMA, stage: STAGE, kind: KIND } }) } };
+    const sys = `You build OUR OWN versions of categories for a blocky toy-style 3D kids' story engine: never a copy of another creator's character, design, logo, name or text. Kid-safe: eerie, never gory. For each item give exactly the field its type needs (leave the others out):
 - thing: recipe (boxes / cylinders / spheres in our flat toy style, units where a kid is 3.04 tall), and kind (its real size in metres, where it can be, how it moves, its speed).
 - creature: monster (our monster bases), and kind.
 - place: place (a room or an outdoor set: its props from our kit).
@@ -279,6 +319,7 @@ async function report() {
   const md = [`# /reference ${M.video}`, "",
     `**Measured** (free): ${n.duration} s, ${n.shots} shots, a cut every ${n.medianShot} s (median; first shot ${n.firstCut} s), ${n.wordsPerSec} words/s, ${n.silences} silences (${n.silenceSec} s, longest ${n.longestSilence} s).`,
     `**Seen** (one AI look): ${L.places?.length ?? 0} places, ${L.things?.length ?? 0} things and creatures, ${L.moments?.length ?? 0} staging moments; shot sizes ${Object.entries((L.shots ?? []).reduce((a, s) => ((a[s.size] = (a[s.size] ?? 0) + 1), a), {})).map(([k, v]) => `${k} ${v}`).join(", ")}.`,
+    `**Show-patterns**: ${Object.entries(J(`${OUT}/patterns.json`, { kinds: {} }).kinds).map(([k, v]) => `${k} ${v}`).join(", ") || "none"} (learned/show_patterns.json).`,
     `**Compared**: places ${cnt("places", "have")} have / ${cnt("places", "close")} close / ${cnt("places", "missing")} missing; things ${cnt("things", "have")} / ${cnt("things", "close")} / ${cnt("things", "missing")}; moments ${cnt("moments", "have")} / ${cnt("moments", "close")} / ${cnt("moments", "missing")}.`, "",
     `**Added** (owner-only library, tested with stills):`, ...(B.added.length ? B.added.map((a) => `- ${a.type}: ${a.id} (${a.what}), ${a.from}`) : ["- nothing"]), B.added.length ? `Sheet: ${OUT}/added_sheet.jpg` : "", "",
     `**Skipped**:`, ...(B.skipped.length ? B.skipped.map((s) => `- ${s.what}: ${s.why}`) : ["- nothing"]), "",
@@ -287,7 +328,7 @@ async function report() {
   fs.writeFileSync(`${OUT}/report.md`, md + "\n"); console.log("\n" + md);
 }
 
-const steps = { measure, look, compare, build, rulebook, report };
+const steps = { measure, look, compare, patterns, build, rulebook, report };
 for (const [k, f] of Object.entries(steps)) {
   if (STEP && STEP !== k) continue;
   if (!STEP && st.stages[k] === "done" && k !== "report") { say(`${k}: done before (kept)`); continue; }
