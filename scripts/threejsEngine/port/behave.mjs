@@ -100,10 +100,58 @@ export function behaveText(map, P = {}) {
   if (L) {
     if (L.paths?.length) out.push(`PATHS (learned): ${L.paths.map((p) => `${p.who ?? "someone"} ${p.how ?? "walk"} from ${p.from} to ${p.to}${p.note ? ` (${p.note})` : ""}`).join("; ")}`);
     if (L.routines?.length) out.push(`ROUTINES (learned): ${L.routines.map((r) => `${r.who} ${r.does} at ${r.at}`).join("; ")}`);
-    if (L.rules?.length) for (const r of L.rules) cants.add(r);
+    if (L.rules?.length) for (const r of L.rules) cants.add(r);   // a stage built from a video: its own rules
+    for (const [r, ids] of Object.entries(L.votes ?? {})) if (ids.length >= RULE_VOTES) cants.add(r);   // a shared place: 3 videos agree
   }
   if (cants.size) out.push(`CAN'T HERE (show the alternative instead, never guess):\n${[...cants].map((c) => `- ${c}`).join("\n")}`);
   return `HOW THINGS ACT HERE (use only these moves and marks):\n${out.join("\n")}`;
+}
+
+// (2026-11-28) a place's behaviour must hold for ANY story told there: never one video's characters, plot or events
+// ("Mom eats the giant burger on the sofa" is a story, not how a living room works; it would also carry another creator's plot)
+const STORY = /\b(mom|mum|dad|mother|father|grand\w*|boy|girl|man|men|woman|women|giant|monster|statue|creature|figure|dog|cat|pet|burger|food|neck|legs?|plane|passengers?|balloons?|sun|power|cavern|sparks?|wires?|weeds?|sea|percent|loyalty|rich|billionaire|trainer|advert|claw\w*|tall people|stretch\w*|swallow\w*|floods?|tilt\w*|blacks? out|necks?)\b/i;
+// a rule about an event or this story's emptiness, or a marks note (the map already says it): not how the place works
+const EVENT = /\b(until|when|once|after|then|while|unless)\b|\bnobody (else )?(is|around|here)\b|\bnothing (moves|ever)\b|\bstays? (empty|quiet)\b|\b(only the|on) marks\b|\b(parents|attendant|tears|grins?)\b/i;
+/** the moves that take someone from one mark to another (a path must be one) */
+const MOVING = new Set(["walk", "run", "sprint_look_back", "crawl", "back_away", "carry", "push", "pull", "climb", "jump", "fall", "peek_corner", "crouch_hide"]);
+/** a rule learned for a place we SHARE across stories counts only when this many reference videos agree (like the style bible) */
+export const RULE_VOTES = 3;
+const VILLAIN = new Set(["stretch_tall", "loom", "villain_reach", "grin_widening", "lean_in_villain", "appear_behind", "stalk_walk"]);
+/** a story's "who" -> a plain role (a kid, an adult, people), or null for a vehicle / creature / thing */
+export function roleOf(who) {
+  const w = String(who ?? "").toLowerCase();
+  if (/\b(car|van|bus|truck|taxi|vehicle|plane|limo\w*|traffic)\b/.test(w)) return null;
+  if (/\b(monster|giant|creature|statue|figure|ghost|shadow|thing)\b/.test(w)) return null;
+  if (/\b(dog|cat|bird|pet|animal)s?\b/.test(w)) return "a pet";
+  if (/\b(kids|children|boys|girls|crowd|people|townsfolk|everyone|neighbou?rs|workers|customers|family)\b/.test(w)) return "people";
+  if (/\b(kid|child|boy|girl|son|daughter|sister|brother|baby)\b/.test(w)) return "a kid";
+  return "an adult";
+}
+/** keep only the general behaviour: plain roles, real moves (no villain moves for people), paths that go somewhere, rules about the place */
+export function generalize(B, map) {
+  const dropped = [], pieceWords = new Set((map?.pieces ?? []).map((p) => p.kind));
+  const paths = [], routines = [], rules = [];
+  for (const p of B?.paths ?? []) {
+    const role = roleOf(p.who);
+    if (!role) { dropped.push(`path by ${p.who}: not a person`); continue; }
+    if (!MOVING.has(p.how)) { dropped.push(`path ${p.how}: not a way of moving`); continue; }
+    if (p.from === p.to) { dropped.push(`path ${p.from} -> ${p.to}: goes nowhere`); continue; }
+    if (VILLAIN.has(p.how)) { dropped.push(`path ${p.how}: a creature's move, not a person's`); continue; }
+    paths.push({ ...p, who: role });
+  }
+  for (const r of B?.routines ?? []) {
+    const role = roleOf(r.who);
+    if (!role || VILLAIN.has(r.does)) { dropped.push(`routine ${r.who} ${r.does}: story-only`); continue; }
+    if (["stand", "talk", "look_up", "watch"].includes(r.does)) { dropped.push(`routine ${r.does}: says nothing about the place`); continue; }
+    routines.push({ ...r, who: role });
+  }
+  for (const r of B?.rules ?? []) {
+    const t = String(r).trim();
+    if (!t || t.length > 110 || STORY.test(t) || EVENT.test(t)) { dropped.push(`rule "${t.slice(0, 50)}": story-only`); continue; }
+    rules.push(t);
+  }
+  const uniq = (a, key) => a.filter((x, i) => a.findIndex((y) => key(y) === key(x)) === i);
+  return { paths: uniq(paths, (x) => `${x.who}|${x.how}|${x.from}|${x.to}`), routines: uniq(routines, (x) => `${x.who}|${x.does}|${x.at}`), rules: uniq(rules, (x) => x.toLowerCase()), dropped, pieceWords: [...pieceWords] };
 }
 
 /** a learned stage's behaviour, checked in code: every move is a planner move and every mark exists in the map */
