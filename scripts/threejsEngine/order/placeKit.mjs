@@ -8,6 +8,8 @@ import path from "node:path";
 // ---------------------------------------------------------------- props: prims around the prop's floor centre (z up, front -y)
 const P = (t, at, o) => ({ t, at, solid: false, rough: 0.7, ...o });
 const box = (at, s, c, o = {}) => P("box", at, { s, c, ...o });
+/** a hex colour made darker (k < 1) or lighter (k > 1) */
+const shade = (hex, k) => (/^#[0-9a-f]{6}$/i.test(hex) ? `#${[1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, "0")).join("")}` : hex);
 const cyl = (at, r, h, c, o = {}) => P("cyl", at, { r, h, c, ...o });
 const sph = (at, r, c, o = {}) => P("sph", at, { r, c, ...o });
 const light = (at, c, w) => ({ t: "light", at, c, w, kind: "POINT" });
@@ -80,6 +82,15 @@ export function buildPlaceSpec(spec, basePayload = null, extra = {}) {
       box([0, -6, H + 0.1], [W + 0.6, 24, 0.2], wall, { tag: "wall" }), box([0, back - 0.2, 0.25], [W, 0.12, 0.5], "#F4EEE2"));
     for (let i = 0; i < (spec.windows ?? 1); i++) { const x = ((i + 1) / ((spec.windows ?? 1) + 1) - 0.5) * W; prims.push(box([x, back - 0.18, H * 0.55], [2.4, 0.1, 2.0], "#BFE3FF", { win: true, e: "#BFE3FF", es: 0.6 }), box([x, back - 0.22, H * 0.55], [2.6, 0.06, 0.12], "#F4EEE2"), box([x, back - 0.22, H * 0.55], [0.12, 0.06, 2.2], "#F4EEE2")); }
     if (spec.door) prims.push(box([W / 2 - 2.2, back - 0.2, 2.1], [2.0, 0.12, 4.2], "#7A4A2A"), sph([W / 2 - 1.5, back - 0.3, 2.1], 0.12, "#D4AF37"));
+    // (2026-11-28) set dressing: a built room is never a bare box (its shots failed as "empty wall"): two framed pictures
+    // on the back wall (clear of the window and the door) and a rug under the middle (unless the room lists its own rug)
+    if (spec.dress !== false) {
+      const canvases = ["#5E8F4A", "#6FA8DC", "#E8A15A", "#B07AA1"], at = (spec.door ? [-0.36, -0.2] : [-0.34, 0.34]).map((f) => f * W);
+      at.forEach((x, i) => prims.push(box([x, back - 0.2, H * 0.62], [2.4, 0.12, 1.9], "#6B4A2E", { tag: "decor" }), box([x, back - 0.27, H * 0.62], [2.05, 0.04, 1.55], canvases[(i + String(spec.what ?? "").length) % canvases.length], { tag: "decor" })));
+      // a panelled lower wall (two-tone, like most toy-style rooms) with a rail on top
+      prims.push(box([0, back - 0.12, 1.1], [W, 0.1, 2.2], shade(spec.wall ?? "#C9B79C", 0.82), { tag: "decor" }), box([0, back - 0.2, 2.22], [W, 0.14, 0.12], "#F4EEE2", { tag: "decor" }));
+      if (!(spec.props ?? []).some((p) => p.kind === "rug")) prims.push(box([0, -0.5, 0.02], [W * 0.42, 6.5, 0.04], "#B5654A", { tag: "decor" }));
+    }
     const L = LIGHTS[spec.light ?? "warm"] ?? LIGHTS.warm;
     prims.push(light([0, -2, H - 0.8], L.c, L.w), light([0, 3, H - 0.8], L.c, L.w * 0.6));
   } else if (spec.kind === "outdoor") {
