@@ -71,6 +71,27 @@ const STD_CAMS = {
   props: { loc: [0, -9, 4.5], tgt: [0, 3, 1.2], lens: 24, shot: "insert", people: [] },
 };
 const LIGHTS = { warm: { c: "#FFD8A0", w: 900 }, cold: { c: "#BFD8FF", w: 700 }, dim: { c: "#FFB070", w: 350 }, dark: { c: "#8090C0", w: 120 } };
+// (2026-11-28) AN OUTDOOR STAGE'S MOOD: its own sky (top / horizon), sun tint and strength, clouds, haze and ground, so
+// "a stormy sky" and "a red sky" are not the same white park. sky = what the frame's top must look like (the name check)
+export const MOODS = {
+  clear: { top: "#3D7BD9", horizon: "#BFD9F5", sun: "#FFF4E0", sun_k: 1, el: 52, clouds: { n: 5, color: "#FFFFFF", glow: 0.35, size: 15 }, haze: { color: "#DCE8F7", density: 0.004 }, ground: "#5E8F4A", words: /\b(sunny|clear|bright|summer|day)\b/ },
+  storm: { top: "#1E222B", horizon: "#4A505C", ambient: "#3A3F4A", sun: "#B8C2D6", sun_k: 0.45, el: 40, env: 0.8, clouds: { n: 26, color: "#2A2E36", glow: 0.05, size: 24, low: true, flat: 0.6 }, haze: { color: "#5A606C", density: 0.009 }, ground: "#3F5A3A", words: /\b(storm\w*|thunder|black cloud|dark cloud|rain\w*)\b/ },
+  red_sky: { top: "#5A0B0B", horizon: "#D8402A", ambient: "#8A2A1E", sun: "#FF8A5A", sun_k: 0.8, el: 14, clouds: { n: 14, color: "#7A1A14", glow: 0.3, size: 20, flat: 0.45 }, haze: { color: "#B8452E", density: 0.008 }, ground: "#5A3A2A", words: /\b(red sky|crimson sky|red clouds|fire sky|burning sky|sky (is|turns|goes) red)\b/ },
+  dusk_haze: { top: "#2E2A5A", horizon: "#F2A86A", ambient: "#8A6A70", sun: "#FFB070", sun_k: 0.7, el: 8, clouds: { n: 8, color: "#E79A7A", glow: 0.35, size: 16, flat: 0.4 }, haze: { color: "#E8B08A", density: 0.008 }, ground: "#6A7A3A", words: /\b(dusk|sunset|evening|haz\w*|twilight)\b/ },
+  golden: { top: "#4F7FD0", horizon: "#FFD39A", sun: "#FFC27A", sun_k: 1.1, el: 14, clouds: { n: 6, color: "#FFE2B8", glow: 0.4, size: 15 }, haze: { color: "#FFE0B0", density: 0.005 }, ground: "#7A9A3A", words: /\b(golden|warm light|late afternoon)\b/ },
+  overcast: { top: "#7D8592", horizon: "#B9BEC6", ambient: "#9AA0AA", sun: "#E6E9EE", sun_k: 0.6, el: 50, clouds: { n: 22, color: "#A9AFB8", glow: 0.15, size: 22, flat: 0.55 }, haze: { color: "#BFC4CC", density: 0.007 }, ground: "#5C7550", words: /\b(overcast|grey|gray|cloudy|gloomy)\b/ },
+  fog: { top: "#9AA3AD", horizon: "#C9CED4", ambient: "#B0B6BE", sun: "#E8ECF0", sun_k: 0.5, el: 40, clouds: { n: 4, color: "#D6DADF", glow: 0.2, size: 18 }, haze: { color: "#C9CED4", density: 0.03, sky: 0.6 }, fog: { color: "#C3C9D0", near: 6, far: 38 }, ground: "#56684E", words: /\b(fog\w*|mist\w*)\b/ },
+  eerie_green: { top: "#0E2418", horizon: "#5C8A5A", ambient: "#3E6A48", sun: "#B8F0B0", sun_k: 0.55, el: 30, clouds: { n: 12, color: "#2E4A34", glow: 0.25, size: 20, flat: 0.5 }, haze: { color: "#4E7A56", density: 0.01 }, ground: "#2E4A2A", words: /\b(eerie|toxic|green sky|strange glow)\b/ },
+  snow: { top: "#8FA8C8", horizon: "#E4ECF5", ambient: "#D0DCEA", sun: "#F4F8FF", sun_k: 0.8, el: 30, clouds: { n: 16, color: "#E8EEF5", glow: 0.3, size: 20, flat: 0.5 }, haze: { color: "#E8EEF5", density: 0.008 }, ground: "#EEF2F7", words: /\b(snow\w*|winter|ice|frozen)\b/ },
+};
+/** the mood a stage's name asks for (storm in the name -> storm), or null */
+export const moodOfName = (name) => Object.entries(MOODS).find(([, m]) => m.words.test(String(name ?? "").toLowerCase()))?.[0] ?? null;
+const lum = (h) => (/^#[0-9a-f]{6}$/i.test(h ?? "") ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0) : 0.5);
+/** an outdoor ground: its own colour, but never near-white unless the mood is snow (the "white park" stages) */
+function groundOf(spec) {
+  const m = MOODS[spec.mood], g = spec.ground ?? m?.ground ?? "#5E8F4A";
+  return lum(g) > 0.78 && spec.mood !== "snow" ? m?.ground ?? "#5E8F4A" : g;
+}
 /** spec: {id, what, kind: room | outdoor | dress, base (dress), size: small|medium|big, wall, floor, ground, light, windows, door, props: [{kind, slot, color, rot}]} */
 export function buildPlaceSpec(spec, basePayload = null, extra = {}) {
   const prims = [];
@@ -94,13 +115,14 @@ export function buildPlaceSpec(spec, basePayload = null, extra = {}) {
     const L = LIGHTS[spec.light ?? "warm"] ?? LIGHTS.warm;
     prims.push(light([0, -2, H - 0.8], L.c, L.w), light([0, 3, H - 0.8], L.c, L.w * 0.6));
   } else if (spec.kind === "outdoor") {
-    prims.push(box([0, 0, -0.1], [80, 80, 0.2], spec.ground ?? "#5E8F4A", { tag: "ground" }));
+    prims.push(box([0, 0, -0.1], [80, 80, 0.2], groundOf(spec), { tag: "ground" }));
     for (const [k, x, y] of [["pine", -11, 9], ["tree", -7, 14], ["pine", 9, 10], ["tree", 13, 15], ["pine", 0, 18], ["bush", -6, 6], ["bush", 7, 6], ["rock", 4, 9]]) prims.push(...placeProp(k, "centre", null, 0, 1).map((p) => ({ ...p, at: [p.at[0] - SLOTS.centre[0] + x, p.at[1] - SLOTS.centre[1] + y, p.at[2]] })));
   }
   for (const pr of spec.props ?? []) prims.push(...placeProp(pr.kind, pr.slot, pr.color, pr.rot ?? 0, pr.scale ?? 1, extra));
   const base = spec.kind === "dress" && basePayload ? basePayload : null;
   const pay = base ? { ...base, id: spec.id, name: spec.what, prims: [...base.prims, ...prims.filter((p) => p.tag?.startsWith("prop_"))] }
-    : { id: spec.id, name: spec.what, kind: "side", base: null, states: null, background: {}, big: null, ground: spec.kind === "outdoor" ? { c: spec.ground ?? "#5E8F4A" } : null, indoor: spec.kind === "room", light: null, times: ["day", "dusk", "night"],
+    : { id: spec.id, name: spec.what, kind: "side", base: null, states: null, background: {}, big: null, ground: spec.kind === "outdoor" ? { c: groundOf(spec) } : null, indoor: spec.kind === "room", light: null, times: ["day", "dusk", "night"],
+      ...(spec.kind === "outdoor" && MOODS[spec.mood] ? { look: { mood: spec.mood, ...(({ words, ...m }) => m)(MOODS[spec.mood]), ...(spec.sky_top ? { top: spec.sky_top } : {}), ...(spec.sky_horizon ? { horizon: spec.sky_horizon } : {}) } } : {}),
       spots: STD_SPOTS, creature_spots: { cr_back: { at: [0, 2.8, 0] } }, cameras: STD_CAMS, prims };
   if (base) { pay.creature_spots = { ...(base.creature_spots ?? {}), cr_back: { at: [0, 2.8, 0] } }; pay.cameras = { ...base.cameras, monster_wide: STD_CAMS.monster_wide, props: STD_CAMS.props }; }
   pay.built = { spec, at: new Date().toISOString() };

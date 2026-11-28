@@ -75,19 +75,33 @@ export function buildPlace(renderer, scene, P, set) {
     area(scene, [0, -2, 7.5], L.fill_w * 0.5, L.lamp, null, false, K);
     texts._window ??= L.win;
   } else {
-    const sky = L.sky.map((x) => x * L.sky_s);
-    scene.environment = envOf(renderer, sky); scene.environmentIntensity = 1.0 * CAL.env;
+    // (2026-11-28) A STAGE'S OWN SKY (placeKit MOODS -> P.look): storm, red sky, dusk haze, fog ... set the sky's top and
+    // horizon, the sun's tint and strength, the clouds and the haze; without a look, the time of day decides as before
+    const LK = P.look ?? null, hex3 = (h) => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
+    const sky = LK ? hex3(LK.horizon) : L.sky.map((x) => x * L.sky_s);
+    scene.environment = envOf(renderer, LK ? hex3(LK.ambient ?? LK.horizon) : sky); scene.environmentIntensity = 1.0 * CAL.env * (LK?.env ?? 1);
     scene.background = new THREE.Color(...sky);
     // THE LOOK (owner 2026-11-26: "daytime sets are flat grey"): a sky gradient (deep at the top, pale at the horizon)
-    { const top = new THREE.Color(...sky).multiplyScalar(night ? 0.55 : 0.78), hor = new THREE.Color(...sky).lerp(new THREE.Color(night ? 0x1a2448 : 0xf3f7ff), night ? 0.35 : 0.55); const D = skyDome(scene); D.paint(`#${top.getHexString()}`, `#${hor.getHexString()}`); }
-    const d = sunDir(90 - L.el, L.az), S = new THREE.DirectionalLight(new THREE.Color(...L.sun), L.sun_e * CAL.sun);
+    if (LK) { const D = skyDome(scene); D.paint(LK.top, LK.horizon); }
+    else { const top = new THREE.Color(...sky).multiplyScalar(night ? 0.55 : 0.78), hor = new THREE.Color(...sky).lerp(new THREE.Color(night ? 0x1a2448 : 0xf3f7ff), night ? 0.35 : 0.55); const D = skyDome(scene); D.paint(`#${top.getHexString()}`, `#${hor.getHexString()}`); }
+    // a fog mood: real scene fog (things fade with distance); set or cleared every time (the page reuses one scene)
+    scene.fog = LK?.fog ? new THREE.Fog(new THREE.Color(LK.fog.color ?? LK.horizon), LK.fog.near ?? 8, LK.fog.far ?? 60) : null;
+    const d = sunDir(90 - (LK?.el ?? L.el), L.az), S = new THREE.DirectionalLight(LK?.sun ? new THREE.Color(LK.sun) : new THREE.Color(...L.sun), L.sun_e * CAL.sun * (LK?.sun_k ?? 1));
     S.position.copy(b2t(d.map((x) => x * 120))); S.target.position.set(0, 0, 0); S.castShadow = true;
     S.shadow.mapSize.set(4096, 4096); Object.assign(S.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 400 });
     S.shadow.bias = -0.0003; S.shadow.normalBias = 0.03; S.shadow.radius = 4; S.shadow.blurSamples = 12;   // soft shadows
     scene.add(S, S.target);
     const g = new THREE.Mesh(new THREE.BoxGeometry(600, 0.2, 600), new THREE.MeshStandardMaterial({ color: new THREE.Color((P.ground ?? {}).c ?? "#8DBF63").offsetHSL(0, 0.12, -0.03), roughness: 0.9 }));
     g.position.copy(b2t([0, 0, -0.2])); g.receiveShadow = true; root.add(g);
-    if (!night) for (const [x, y, z, r] of [[-60, 150, 70, 14], [10, 170, 85, 18], [70, 140, 75, 12], [-20, 190, 95, 16]]) {
+    if (LK?.clouds) {
+      // the look's clouds: n puffs in a band (low = a heavy storm deck in the upper frame), their own colour and glow
+      const C = LK.clouds, rnd = (i) => { const s = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return s - Math.floor(s); };
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(C.color), roughness: 1, emissive: new THREE.Color(C.color), emissiveIntensity: C.glow ?? 0.2 });
+      for (let i = 0; i < (C.n ?? 8); i++) {
+        const x = -170 + rnd(i) * 340, y = 90 + rnd(i + 50) * 140, z = (C.low ? 34 : 70) + rnd(i + 90) * (C.low ? 22 : 35), r = (C.size ?? 16) * (0.7 + rnd(i + 130) * 0.7);
+        const c = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 8), mat); c.position.copy(b2t([x, y, z])); c.scale.set(2.4, C.flat ?? 0.5, 1.1); c.userData.noGate = true; root.add(c);
+      }
+    } else if (!night) for (const [x, y, z, r] of [[-60, 150, 70, 14], [10, 170, 85, 18], [70, 140, 75, 12], [-20, 190, 95, 16]]) {
       const c = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, emissive: 0xffffff, emissiveIntensity: 0.35 }));
       c.position.copy(b2t([x, y, z])); c.scale.set(2.2, 0.55, 1.0); root.add(c);
     }
@@ -156,6 +170,8 @@ export function buildPlace(renderer, scene, P, set) {
     root.add(mesh);
   }
   // night: a glow around the lights (the selective bloom: only emitters); day: a soft haze toward the horizon
-  const fx = () => (night ? { bloom: { strength: 0.95, radius: 0.55, min: 1.0 } } : indoor ? {} : { haze: { color: [0.86, 0.9, 0.97], density: 0.004, base: 0, falloff: 0.05, sky: 0.25 } });
+  const LKfx = !indoor ? P.look ?? null : null;
+  const fx = () => (LKfx?.haze ? { haze: { color: (() => { const c = new THREE.Color(LKfx.haze.color); return [c.r, c.g, c.b]; })(), density: LKfx.haze.density ?? 0.006, base: 0, falloff: 0.05, sky: LKfx.haze.sky ?? 0.3 }, ...(night ? { bloom: { strength: 0.95, radius: 0.55, min: 1.0 } } : {}) }
+    : night ? { bloom: { strength: 0.95, radius: 0.55, min: 1.0 } } : indoor ? {} : { haze: { color: [0.86, 0.9, 0.97], density: 0.004, base: 0, falloff: 0.05, sky: 0.25 } });
   return { fx, look: { toneMapping: "linear", exposure: 1.0, sat: 1.12, con: 1.06 }, charLight: CHAR_LIGHT[L.char] ?? CHAR_LIGHT.day, place: P.id, lights, update: null, indoor, spots: P.spots, cameras: P.cameras };
 }

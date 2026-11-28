@@ -8,7 +8,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { buildPlaceSpec } from "../order/placeKit.mjs";
+import { buildPlaceSpec, moodOfName, MOODS } from "../order/placeKit.mjs";
 import { MONSTER_BASES } from "../page/monsters.js";
 import { matchPart } from "../parts/indexParts.mjs";
 
@@ -45,7 +45,7 @@ export const RECIPE_SCHEMA = { type: "object", additionalProperties: false, requ
 export const MONSTER_SCHEMA = { type: "object", additionalProperties: false, required: ["base", "color", "size", "eyes", "mouth", "horns", "glow", "moves"], properties: {
   base: { type: "string", enum: Object.keys(MONSTER_BASES) }, color: S_, color2: S_, size: N_, eyes: { type: "object", additionalProperties: false, required: ["n", "color", "glow"], properties: { n: I_, color: S_, glow: N_, size: N_ } },
   mouth: { type: "string", enum: ["none", "grin", "teeth", "wide"] }, horns: I_, glow: N_, moves: { type: "string", enum: ["idle", "sway", "reach", "walk", "loom", "swirl"] } } };
-export const PLACE_SCHEMA = { type: "object", additionalProperties: false, required: ["what", "kind", "light", "props"], properties: { what: S_, kind: { type: "string", enum: ["room", "outdoor"] }, size: { type: "string", enum: ["small", "medium", "big"] }, wall: S_, floor: S_, ground: S_, light: { type: "string", enum: ["warm", "cold", "dim", "dark"] }, windows: I_, door: { type: "boolean" },
+export const PLACE_SCHEMA = { type: "object", additionalProperties: false, required: ["what", "kind", "light", "props"], properties: { what: S_, kind: { type: "string", enum: ["room", "outdoor"] }, size: { type: "string", enum: ["small", "medium", "big"] }, wall: S_, floor: S_, ground: S_, light: { type: "string", enum: ["warm", "cold", "dim", "dark"] }, mood: { type: "string", enum: ["clear", "storm", "red_sky", "dusk_haze", "golden", "overcast", "fog", "eerie_green", "snow"] }, windows: I_, door: { type: "boolean" },
   props: A_({ type: "object", additionalProperties: false, required: ["kind", "slot"], properties: { kind: S_, slot: { type: "string", enum: ["back_left", "back", "back_right", "left", "right", "centre", "front_left", "front_right", "far_left", "far_right", "far_back"] }, color: S_ } }) } };
 
 /** the recipe checks (v2's props.mjs rules + cones / tori / text signs, heights up to 12 units) */
@@ -134,8 +134,39 @@ export async function stillCheck({ dir, props = {}, monsters = {}, places = {}, 
     const G = JSON.parse(fs.readFileSync(path.join(d, "gate_out.json"), "utf8"));
     J.gate.forEach((g, i) => { res[g.label] = { ok: !G[i].fails.length, fails: G[i].fails, png: G[i].png }; });
   }
+  // (2026-11-28) A PLACE LOOKS LIKE ITS NAME: the name's mood matches the place's, and the wide still shows that sky and ground
+  for (const [id, pay] of Object.entries(places)) { const k = `${id} wide`; if (res[k]?.png) { const f = lookCheck(res[k].png, pay); if (f.length) res[k] = { ...res[k], ok: false, fails: [...(res[k].fails ?? []), ...f] }; } }
   log(`build stills: ${Object.values(res).filter((x) => x.ok).length}/${Object.keys(res).length} pass`);
   return res;
+}
+/** sRGB hex / [0-255] -> CIE Lab */
+function lab(c) {
+  const rgb = (typeof c === "string" ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)) : c).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const [x, y, z] = [[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]].map((r) => r.reduce((a, k, i) => a + k * rgb[i], 0));
+  const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116), [fx, fy, fz] = [f(x / 0.95047), f(y), f(z / 1.08883)];
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+const dE = (a, b) => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]));
+/** the free "looks like its name" check of a place's wide still (no AI): [] or the reasons it doesn't */
+export function lookCheck(png, pay) {
+  const out = [], name = String(pay?.name ?? pay?.built?.spec?.what ?? ""), want = moodOfName(name), have = pay?.look?.mood ?? null;
+  if (pay?.indoor) return out;
+  if (want && want !== have) out.push(`look: the name says "${want.replace("_", " ")}" but the place's sky is ${have ? `"${have.replace("_", " ")}"` : "the plain day sky"}`);
+  if (!pay?.look) return out;
+  const r = spawnSync("ffmpeg", ["-v", "error", "-i", png, "-vf", "scale=18:32:flags=area", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 20 });
+  if (r.status || !r.stdout?.length) return [...out, "look: the still could not be read"];
+  const px = (x, y) => [0, 1, 2].map((c) => r.stdout[(y * 18 + x) * 3 + c]);
+  const mean = (y0, y1) => { const s = [0, 0, 0]; let n = 0; for (let y = y0; y < y1; y++) for (let x = 0; x < 18; x++) { const p = px(x, y); s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; n++; } return s.map((v) => v / n); };
+  // the sky: the top quarter of the frame against the look's own sky (between its top and its horizon), through the haze
+  const sky = mean(0, 8), L = pay.look, mid = [1, 3, 5].map((i) => (parseInt(L.top.slice(i, i + 2), 16) + parseInt(L.horizon.slice(i, i + 2), 16)) / 2);
+  const dSky = Math.min(dE(sky, L.top), dE(sky, L.horizon), dE(sky, mid));
+  if (dSky > 28) out.push(`look: the sky doesn't read as ${L.mood.replace("_", " ")} (colour off by ${Math.round(dSky)}; 28 allowed)`);
+  // heavy-cloud moods: the sky must not be one flat colour (the clouds show)
+  if ((L.clouds?.n ?? 0) >= 12) { let v = 0; for (let y = 0; y < 8; y++) for (let x = 0; x < 18; x++) v += dE(px(x, y), sky); if (v / 144 < 2.5) out.push("look: the clouds don't show (the sky is one flat colour)"); }
+  // the ground: the bottom rows against the place's ground
+  const gr = mean(26, 32), dG = dE(gr, pay.ground?.c ?? L.ground);
+  if (dG > 40) out.push(`look: the ground doesn't read as its colour (off by ${Math.round(dG)}; 40 allowed)`);
+  return out;
 }
 /** the built thing -> the library (reused by later stories) */
 export function saveToLibrary(kind, id, data, story) {
