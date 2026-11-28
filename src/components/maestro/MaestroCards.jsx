@@ -12,8 +12,8 @@ import { cutawayServer } from "../viral-tools/cutaway-explainer/api/cutawayApi";
 import { useQuickGenerate, useQuickPrice } from "../create/useQuickGenerate";
 import { refreshRecent } from "../create/useRecent";
 import { trackCreate } from "../create/useCatalog";
-import { prepareTown, startTown } from "../../lib/townHandover";
-import { mergeLive, stepLine, townMinutes } from "../../lib/townLive";
+import { prepareTown, startTown, townLines } from "../../lib/townHandover";
+import { mergeLive, noteReview, readReviews, stepLine, townMinutes, writeReviews } from "../../lib/townLive";
 import { creditsFor, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
 import { mcpTemplatePath } from "../../data/studioKit";
 import TownLiveFeed from "./TownLiveFeed";
@@ -57,7 +57,7 @@ export function PlanCard({ card, onAsk }) {
             <Sparkles className="h-4 w-4" />{how === "page" ? `Open ${style?.name ?? "the template"} with this plan` : `Generate · ${genCard.credits} credits`}
           </button>
         )}
-        {generate && <GenerateCard card={genCard} />}
+        {generate && <GenerateCard card={genCard} onAsk={onAsk} />}
         <div className="mt-3 flex flex-wrap gap-1.5">
           {["Make the hook better", "Make it shorter", "Change the ending"].map((t) => <button key={t} type="button" onClick={() => onAsk(t)} className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-[12.5px] font-semibold text-white/90 hover:border-lime-300/40">{t}</button>)}
           <Link to={directorPath(card.draftId)} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12.5px] font-semibold text-lime-200 hover:underline">Edit scenes<ExternalLink className="h-3 w-3" /></Link>
@@ -68,7 +68,7 @@ export function PlanCard({ card, onAsk }) {
 }
 
 /** GENERATE NOW: the price on the button; pressing it charges the balance and starts the template (here or its page) */
-export function GenerateCard({ card }) {
+export function GenerateCard({ card, onAsk }) {
   const navigate = useNavigate();
   const balance = useProfileCredits();
   const style = styleById(card.styleId);
@@ -92,7 +92,23 @@ export function GenerateCard({ card }) {
     return () => { live = false; };
   }, [card.how, card.draftId, cutawayLen]);
 
+  // In This Town: the engine's free check before payment (showCheck, owner only, nothing charged). checked:false or an
+  // error = no warning; a problem shows in plain words above Generate, with its tweak as a one-tap change for Maestro
+  const [check, setCheck] = useState(null);
+  useEffect(() => {
+    if (card.how !== "town" || MAESTRO_MOCK || readRun(card.draftId)) return undefined;
+    let live = true;
+    getDraft(card.draftId).then((r) => worldsCall("showCheck", { lines: townLines(r.draft) }))
+      .then((c) => { if (live && c?.checked !== false && c?.ok === false && c?.problems?.length) setCheck(c); }).catch(() => {});
+    return () => { live = false; };
+  }, [card.how, card.draftId]);
+
   const save = (next) => { setRun(next); writeRun(card.draftId, next); };
+  // the director review's actions (docs/in-this-town-live-feed.md "The director review"): reviewContinue ("Make my
+  // video"), reviewChange { shot?, note? | quick? | sceneId? }, reviewScene { shot, scene }, reviewAiFix (charged on press)
+  const reviewCall = async (action, body = {}) => (import.meta.env.DEV && MAESTRO_MOCK
+    ? (await import("../../lib/maestroMock.js")).mockTownReview(action, body)
+    : worldsCall(action, { runId: run.runId, ...body }));
   // follow a started video until it's done (also after a reload)
   useEffect(() => {
     if (!run?.runId || ["done", "failed"].includes(run.status)) return undefined;
@@ -101,7 +117,11 @@ export function GenerateCard({ card }) {
         const v = import.meta.env.DEV && MAESTRO_MOCK && run.kind === "town" ? (await import("../../lib/maestroMock.js")).mockTownStatus(run.startedAt)
           : MAESTRO_MOCK ? { status: Date.now() - run.startedAt > 6000 ? "done" : "render", pct: Math.min(99, Math.round((Date.now() - run.startedAt) / 60)), finalUrl: "/in-this-town/stories/milo.mp4" }
           : run.kind === "town" ? await worldsCall("status", { runId: run.runId }) : await cutawayServer.status(run.runId);
-        if (run.kind === "town") { setFeed((prev) => mergeLive(prev, v?.live)); setLastStatus({ status: v?.status, stage: v?.stage, progress: v?.progress }); }
+        if (run.kind === "town") {
+          setFeed((prev) => mergeLive(prev, v?.live)); setLastStatus({ status: v?.status, stage: v?.stage, progress: v?.progress });
+          // the 24-hour reminder: note an open review (and forget it once it closes)
+          writeReviews(noteReview(readReviews(), run.runId, v?.live?.review?.open === true, { openedAt: v?.live?.review?.openedAt, path: window.location.pathname, title: card.title }));
+        }
         const done = v?.status === "done", failed = v?.status === "failed";
         save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, error: failed ? (v?.reason ?? "It didn't work. Your credits were given back.") : null });
         if (done) refreshRecent();
@@ -146,6 +166,8 @@ export function GenerateCard({ card }) {
         const t = town ?? (await prepareTown(worldsCall, draft, card.seconds));
         if (t.problems?.length) { save({ status: "failed", error: `${t.problems[0]} Nothing was charged.` }); return; }
         setTown(t);
+        // the press is the moment to ask for notifications (the review reminder after 24 hours); asked once by the browser
+        try { if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {}); } catch { /* none */ }
         const r = await startTown(worldsCall, t.draftId);
         save({ kind: "town", runId: r.id, status: "making", pct: 0, startedAt: Date.now() });
       } else {
@@ -170,6 +192,16 @@ export function GenerateCard({ card }) {
       {!run || run.status === "failed" ? (
         <>
           {run?.status === "failed" && <p className="mt-2.5 text-[13px] text-rose-200">{run.error}</p>}
+          {check && !run && (
+            <div className="mt-2.5 rounded-xl border border-amber-300/30 bg-amber-300/[0.07] p-2.5 text-[13px] text-amber-50" data-testid="town-check">
+              {check.problems.map((p, i) => <p key={i}>{p.plain}{p.tweak ? <> Try: <b>{p.tweak}</b></> : null}</p>)}
+              {onAsk && check.problems.some((p) => p.tweak) && (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {check.problems.filter((p) => p.tweak).map((p, i) => <button key={i} type="button" onClick={() => onAsk(`Change the story so it can be shown: ${p.tweak}`)} className="rounded-full border border-amber-200/30 px-3 py-1 text-[12.5px] font-semibold text-amber-50 hover:border-amber-200/60">Use: {p.tweak}</button>)}
+                </div>
+              )}
+            </div>
+          )}
           {short ? (
             <div className="mt-3 text-[13.5px] text-white/90">
               This costs <b>{credits} credits</b>, you have <b>{balance}</b>. Nothing was charged.
@@ -197,7 +229,7 @@ export function GenerateCard({ card }) {
         </div>
       ) : (
         card.how === "town" ? <TownLiveFeed feed={feed} line={stepLine(lastStatus, feed)} pct={run.pct} minutes={townMinutes(card.seconds)}
-          onContinue={() => (MAESTRO_MOCK ? Promise.resolve() : worldsCall("reviewContinue", { runId: run.runId }))} onChange={(n, note) => (MAESTRO_MOCK ? Promise.resolve() : worldsCall("reviewChange", { runId: run.runId, shot: n, note }))} /> : <div className="mt-3">
+          onReview={reviewCall} /> : <div className="mt-3">
           <p className="flex items-center gap-2 text-[13.5px] font-semibold text-amber-100"><Loader2 className="h-4 w-4 animate-spin" />Making your video… {card.how === "town" ? "usually 10-25 minutes" : "a few minutes"}. You can leave this page.</p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-lime-300 transition-all" style={{ width: `${Math.max(4, run.pct ?? 0)}%` }} /></div>
         </div>

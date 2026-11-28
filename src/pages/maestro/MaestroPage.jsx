@@ -11,7 +11,7 @@ import AuthModal from "../../components/AuthModal";
 import { useAuth } from "../../context/AuthContext";
 import { MAESTRO_AVATAR } from "../../components/maestro/avatar";
 import { MAESTRO_PATH, maestroChatPath, styleById } from "../../data/styles";
-import { MAESTRO_MOCK, deleteChat, getChat, listChats, maestroStatus, sendToMaestro } from "../../lib/maestro";
+import { MAESTRO_MOCK, compactChat, deleteChat, getChat, listChats, maestroStatus, sendToMaestro } from "../../lib/maestro";
 import { useTypewriter } from "../../components/create/motion";
 import { PageGlow } from "../../components/create/PageGlow";
 import { useVisibleStyles, trackCreate } from "../../components/create/useCatalog";
@@ -63,11 +63,12 @@ function Answer({ m, reveal, onAsk, onShown }) {
       <div className="min-w-0 flex-1 pt-1 text-[15.5px] leading-relaxed text-white/90">
         <Markdown text={done ? m.text : words.slice(0, shown).join("")} />
         {done && (m.cards ?? []).map((c, i) => c.type === "plan" ? <PlanCard key={i} card={c} onAsk={onAsk} />
-          : c.type === "generate" ? <GenerateCard key={i} card={c} />
+          : c.type === "generate" ? <GenerateCard key={i} card={c} onAsk={onAsk} />
           : c.type === "quick" ? <QuickCard key={i} card={c} cardKey={`${m.id}-${i}`} />
           : c.type === "reference" ? <div key={i} className="mt-3"><BreakdownCard card={c.card} copy={c.copy} /></div>
           : c.type === "plan_offer" ? <PlanOfferCard key={i} card={c} />
-          : c.type === "credits" ? <CreditsCard key={i} card={c} /> : null)}
+          : c.type === "credits" ? <CreditsCard key={i} card={c} />
+          : c.type === "compacted" ? <details key={i} className="mt-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[12.5px] text-white/70" data-testid="maestro-compacted"><summary className="cursor-pointer font-semibold text-white/80">What I kept</summary><p className="mt-1.5 whitespace-pre-wrap">{c.summary}</p></details> : null)}
       </div>
     </div>
   );
@@ -188,6 +189,16 @@ export default function MaestroPage() {
   }, [chat, chatId, navigate, sending, signedIn, tag, rs, refImages, script]);
 
   const pick = (s) => { setTag(s.id); setText((v) => v.replace(/^\/\S*\s*/, "")); requestAnimationFrame(() => box.current?.focus()); trackCreate("style_selected", { style: s.id, placement: "maestro" }); };
+  // "Tidy up this chat" (owner 2026-11-27): a long chat is summarized so it keeps working (also done by itself at 40)
+  const [tidying, setTidying] = useState(false);
+  const sinceTidy = (() => { const i = messages.map((m) => (m.cards ?? []).some((c) => c?.type === "compacted")).lastIndexOf(true); return messages.length - (i + 1); })();
+  const tidy = async () => {
+    if (!chat?.id || tidying) return;
+    setTidying(true); setError(null);
+    try { const r = await compactChat(chat.id); setMessages((l) => [...l, ...r.messages]); toBottom(); }
+    catch (e) { setError(e.message || "That didn't work. Try again."); }
+    finally { setTidying(false); }
+  };
   const remove = async (id) => { setChats((l) => l.filter((c) => c.id !== id)); await deleteChat(id).catch(() => {}); refreshMaestroChats(); if (id === (chat?.id ?? chatId)) navigate(MAESTRO_PATH); };
   const empty = !chatId && !messages.length && !sending;
 
@@ -285,6 +296,9 @@ export default function MaestroPage() {
             </span>
           </div>
         </div>
+        {chat?.id && sinceTidy >= 24 && !sending && (
+          <p className="mt-2 px-1 text-[12.5px] text-white/60">This chat is getting long. <button type="button" onClick={tidy} disabled={tidying} className="font-bold text-lime-200 hover:underline disabled:opacity-60" data-testid="maestro-tidy">{tidying ? "Tidying up…" : "Tidy up this chat"}</button> (Maestro keeps your plan and choices.)</p>
+        )}
         {error && <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}{/today's/.test(error) && <> <Link to="/pricing" className="font-bold text-lime-300">Upgrade</Link></>}</p>}
       </div>
     </div>

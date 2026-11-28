@@ -40,6 +40,18 @@ function fakes({ plan = "free", paid = false, script = [] } = {}) {
   return { m, t };
 }
 
+function fakesStore() {
+  const t = { chats: [], messages: [], usage: [] };
+  let n = 0;
+  return {
+    async getChat(u, id) { return t.chats.find((c) => c.id === id) ?? null; },
+    async createChat(r) { const c = { id: `00000000-0000-4000-8000-${String(++n).padStart(12, "0")}`, ...r }; t.chats.push(c); return c; },
+    async updateChat() {}, async listChats() { return []; }, async listMessages() { return t.messages; },
+    async insertMessage(r) { const m = { id: t.messages.length + 1, cards: [], ...r }; t.messages.push(m); return m; },
+    async countUsage() { return 0; }, async logUsage() { return 1; }, async markUsage() {},
+  };
+}
+
 test("plans: 10 / 100 / 300 / 600 messages a day; Haiku on Free, Sonnet on paid", () => {
   assert.deepEqual(["free", "starter", "pro", "generative"].map((p) => limitFor(p)), [10, 100, 300, 600]);
   assert.equal(limitFor("affiliate"), 100);
@@ -73,7 +85,8 @@ test("a chat: the template tag, a plan via the Director, a Generate card; the tu
   ] });
   const r1 = await m.handle(U, { action: "send", text: "every time you laugh you grow in size, crazy twist", templateId: "in-this-town" });
   assert.equal(t.calls[0].model, "claude-sonnet-5-5");
-  assert.equal(t.calls[0].messages.at(-1).content, "[Template: In This Town (in-this-town)]\nevery time you laugh you grow in size, crazy twist");
+  assert.match(t.calls[0].messages.at(-1).content, /^\[Template: In This Town \(in-this-town\)\]\nevery time you laugh you grow in size, crazy twist\n\[facts [a-z0-9]+\]$/);
+  assert.deepEqual(t.calls[0].thinking, { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } }, "an old chat survives a prompt change");
   assert.deepEqual(t.director[0], { userId: U, action: "plan", styleId: "in-this-town", variantId: "funny", idea: "every time you laugh you grow", lengthSec: 60, format: undefined, extras: { where: "zyvo" } });
   const reply = r1.messages[1];
   assert.equal(reply.text, "Here's your plan: 2 scenes. Want changes?");
@@ -124,10 +137,39 @@ test("refusals and long chats", async () => {
   const { m } = fakes({ script: [{ stop_reason: "refusal", content: [], usage: {} }] });
   const r = await m.handle(U, { action: "send", text: "something bad" });
   assert.match(r.messages[1].text, /can't help with that one/);
+  // a long chat is compacted (summarized by the cheap model), then goes on: never closed
   const f = fakes();
   const c = await f.m.handle(U, { action: "send", text: "hi" });
-  for (let i = 0; i < MAESTRO.turnsPerChat; i++) f.t.messages.push({ chat_id: c.chat.id, role: "user", text: "x", raw: [] });
-  await assert.rejects(f.m.handle(U, { action: "send", chatId: c.chat.id, text: "more" }), (e) => e.code === "CHAT_FULL");
+  for (let i = 0; i < MAESTRO.compactAt; i++) f.t.messages.push({ chat_id: c.chat.id, role: i % 2 ? "assistant" : "user", text: `turn ${i}`, cards: [], raw: [{ role: i % 2 ? "assistant" : "user", content: `turn ${i}` }] });
+  const r2 = await f.m.handle(U, { action: "send", chatId: c.chat.id, text: "more" });
+  const summaryCall = f.t.calls.find((q) => q.model === MAESTRO.compactModel && /You summarize a chat/.test(q.system?.[0]?.text ?? ""));
+  assert.ok(summaryCall, "the summary was asked for");
+  assert.equal(summaryCall.tools, undefined, "no tools in the summary call");
+  assert.equal(r2.messages[0].cards[0].type, "compacted");
+  const turn = f.t.calls.at(-1).messages;
+  assert.match(String(turn[0].content), /^\[The earlier part of this chat, summarized\]/, "the next turn starts from the summary");
+  assert.ok(turn.length <= 4, "and replays nothing older");
+});
+
+test("old chats after a deploy: facts changed -> a note; a message that got no answer is never replayed; a failure removes it", async () => {
+  const { replayRows, factsVersion, FACTS_CHANGED_NOTE } = await import("../supabase/functions/_shared/maestro/brain.js");
+  const rows = [{ role: "user", raw: [] }, { role: "assistant", raw: [] }, { role: "user", raw: [], text: "lost 1" }, { role: "user", raw: [], text: "lost 2" }];
+  assert.deepEqual(replayRows(rows).map((m) => m.role), ["user", "assistant"], "the two unanswered messages are left out");
+  assert.notEqual(factsVersion("a"), factsVersion("b"));
+  const f = fakes();
+  const c = await f.m.handle(U, { action: "send", text: "hi" });
+  // the first turn's facts tag, then the facts change: the next turn carries the note
+  f.t.messages[0].raw = [{ role: "user", content: "hi\n[facts old123]" }];
+  await f.m.handle(U, { action: "send", chatId: c.chat.id, text: "how much is In This Town?" });
+  assert.ok(String(f.t.calls.at(-1).messages.at(-1).content).startsWith(FACTS_CHANGED_NOTE));
+  // a failed turn: its message is deleted (the page puts the words back in the box)
+  const deleted = [];
+  const failing = (await import("../supabase/functions/_shared/maestro/brain.js")).makeMaestro({
+    store: { ...fakesStore(), async deleteMessage(id) { deleted.push(id); } },
+    claude: async () => { throw new Error("400 thinking block mismatch"); }, director: {}, user: async () => ({ plan: "pro", paid: true, owner: false }),
+  });
+  await assert.rejects(failing.handle(U, { action: "send", text: "hello" }), (e) => e.code === "BUSY");
+  assert.equal(deleted.length, 1, "the unanswered message is taken out");
 });
 
 test("Maestro down: the page says so plainly and reports it (the ops-health alert ships later, with ops-health)", async () => {

@@ -15,6 +15,7 @@ import AnnouncementBar from "../../components/launch/AnnouncementBar.jsx";
 import { OfferBar } from "../../components/offer/OfferBanners.jsx";
 import { useOffer } from "../../lib/useOffer";
 import PastDueNotice from "../../components/billing/PastDueNotice.jsx";
+import TownReviewReminder from "../../components/maestro/TownReviewReminder.jsx";
 import { trackLaunch } from "../../components/launch/launch";
 import { COOKIE_CONSENT_EVENT, hasCookieConsent } from "../../lib/cookieConsent";
 import { BLOCKY_STORIES_NAME, BLOCKY_STORIES_PATH } from "../../data/blockyStories";
@@ -255,6 +256,8 @@ useEffect(() => {
       <div ref={noticeRef} className="relative z-[70] w-full shrink-0">
         {/* Home: the +50 bonus offer's news bar replaces the usual announcement while it runs. */}
         {!hidePromo && (location.pathname === "/" && offer.live ? <OfferBar /> : <AnnouncementBar />)}
+        {/* a review left open 24 hours: "Your video is waiting for your review" (owner 2026-11-28) */}
+        <TownReviewReminder />
         <PastDueNotice />
       </div>
 
