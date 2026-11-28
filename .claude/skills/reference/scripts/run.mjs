@@ -102,22 +102,34 @@ async function compare() {
   const { matchPart } = await imp("scripts/threejsEngine/parts/indexParts.mjs");
   const { RECIPES } = await imp("scripts/threejsEngine/port/staging.mjs");
   const { KINDS, kindOf } = await imp("scripts/threejsEngine/port/things.mjs");
-  const head = (n) => toks(n).pop() ?? "";
+  // the plain last word (2026-11-28: toks() drops short words, so "gold key" had the head "gold" and "yellow bus" "yellow")
+  const head = (n) => String(n ?? "").toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/).filter((w) => w.length > 1).pop() ?? "";
   // the catalogue's own descriptions (a town's look, an entity's look) so "a quiet suburban street" finds Our Suburb
   const { buildCatalogue } = await imp("scripts/threejsEngine/v2src/catalogue.mjs"), CAT = await buildCatalogue();
   const out = { places: [], things: [], moments: [] };
   for (const p of L.places ?? []) {
     const all = [...CAT.towns.map((x) => ({ id: x.id, text: `${x.name} ${x.id.replace(/_/g, " ")} ${x.look ?? ""} street road pavement house lawn` })), ...CAT.side_sets.map((x) => ({ id: x.id, text: `${x.name} ${x.id.replace(/_/g, " ")} ${x.look ?? ""}` })), ...Object.entries(lib.places).map(([id, v]) => ({ id, text: `${v.what ?? ""} ${id.replace(/_/g, " ")}` }))];
     const best = all.map((x) => ({ ...x, s: overlap(`${p.name} ${p.looks}`, x.text, `${x.name ?? ""} ${x.id.replace(/_/g, " ")}`) })).sort((a, b) => b.s - a.s)[0];
-    out.places.push({ ...p, status: best && best.s >= 0.5 ? "have" : best && best.s >= 0.3 ? "close" : "missing", match: best?.id ?? null, score: +(best?.s ?? 0).toFixed(2) });
+    // (2026-11-28) a "have" must name the place's head word ("tropical island" is not the under-sea set)
+    const ph = head(p.name).replace(/s$/, ""), named = best && String(best.text).toLowerCase().split(/[^a-z]+/).some((w) => w.replace(/s$/, "") === ph);
+    out.places.push({ ...p, status: best && best.s >= 0.5 && named ? "have" : best && best.s >= 0.3 ? "close" : "missing", match: best?.id ?? null, score: +(best?.s ?? 0).toFixed(2) });
   }
   const beings = [...(CAT.entities ?? []), ...(CAT.animals ?? []), ...(CAT.giants ?? [])].map((x) => ({ id: x.id, text: `${x.id.replace(/_/g, " ")} ${x.look ?? x.name ?? ""}` }));
   for (const t of L.things ?? []) {
     const h = head(t.name), inCap = cap.things?.[h] ? h : null, inLib = Object.keys({ ...lib.props, ...lib.monsters }).find((k) => k.split("_").includes(h));
     // a person (a dad, a delivery man, a neighbour) is our cast: 36 people
-    if (/\b(man|woman|men|women|dad|mom|mum|father|mother|kid|boy|girl|person|people|neighbou?r|teacher|grandma|grandpa|baby|family|delivery|driver|police|chef)\b/i.test(t.name)) { out.things.push({ ...t, status: "have", match: "cast person", part: null, partScore: 0 }); continue; }
+    // (2026-11-28) only when the HEAD word is a person ("white delivery van" is a van, not a delivery man); a person with a
+    // body change (long-necked, giant, tiny, stretchy) is close, not have: our cast has no such body yet
+    const PERSON = /^(man|woman|men|women|dad|mom|mum|father|mother|kid|kids|boy|boys|girl|girls|person|people|neighbou?rs?|teacher|grandma|grandpa|baby|family|driver|police|chef|worker|workers|crowd|guy|adult|adults|trainer|billionaire|billionaires)$/i;
+    const CLOTHES = /^(suit|jacket|cap|hat|dress|hoodie|shirt|coat|uniform|apron|glasses|tie|helmet|sweater|cardigan|vest|overalls)$/i;
+    if (PERSON.test(h) || (CLOTHES.test(h) && /\b(man|woman|men|women|kid|boy|girl|adult|person|dad|mom|guy|worker|trainer)\b/i.test(t.name))) {
+      const body = /\b(long[- ]?neck(ed)?|neck|giant|tiny|shrunk|stretch\w*|tall[- ]?neck|two[- ]?headed|glowing|invisible|see[- ]?through|floating)\b/i.test(`${t.name} ${t.looks ?? ""}`);
+      out.things.push({ ...t, status: body ? "close" : "have", match: body ? "cast person (needs a body change)" : "cast person", part: null, partScore: 0 }); continue;
+    }
     const being = ["creature", "animal"].includes(t.category) ? beings.map((x) => ({ ...x, s: overlap(`${t.name} ${t.looks}`, x.text, x.id.replace(/_/g, " ")) })).sort((a, b) => b.s - a.s)[0] : null;
-    const part = ["prop", "vehicle", "building"].includes(t.category) ? matchPart(t.name) : null, kind = kindOf({ name: t.name });
+    const part = ["prop", "vehicle", "building"].includes(t.category) ? matchPart(t.name) : null, kind0 = kindOf({ name: t.name });
+    // (2026-11-28) a things-table kind counts only when it names the HEAD word ("gold key" is not the kind "gold", "yellow bus" not "yellow")
+    const sing = (w) => w.replace(/(ies)$/, "y").replace(/s$/, ""), kind = kind0 && String(kind0).split("_").some((w) => sing(w) === sing(h)) ? kind0 : null;
     const status = inCap || inLib || (KINDS[kind] && !kind.startsWith("part_")) || (being && being.s >= 0.4) ? "have" : (part && part.score >= 1.5) || (being && being.s >= 0.2) ? "close" : "missing";
     if (being && being.s >= 0.2 && !inCap && !inLib) { out.things.push({ ...t, status, match: being.id, part: null, partScore: 0 }); continue; }
     out.things.push({ ...t, status, match: inCap ?? inLib ?? (KINDS[kind] && !kind.startsWith("part_") ? kind : null) ?? part?.part.id ?? null, part: part?.part.id ?? null, partScore: part?.score ?? 0 });
@@ -175,7 +187,14 @@ async function build() {
   const slug = (s) => toks(s).slice(-3).join("_").slice(0, 32) || "item";
   // THINGS FROM OUR PARTS FIRST (free, our palette): a parts model that fits the category becomes the recipe
   for (const x of cand) if (x.type === "thing") { const pr = SB.partRecipe(x.name, { h: { tiny: 0.6, hand: 1.0, person: 3.0, big: 6.0, huge: 12.0 }[x.size] ?? 2.0 }); if (pr && (x.partScore ?? 0) >= 1.5) { x.recipe = pr; x.from = `part ${pr.fromPart}`; } }
-  const needAI = cand.filter((x) => !x.recipe);
+  const BH = await imp("scripts/threejsEngine/port/behave.mjs"), PM = await imp("scripts/threejsEngine/port/placeMap.mjs");
+  const PK_KINDS = (await imp("scripts/threejsEngine/order/placeKit.mjs")).PROP_KINDS.join(", ");
+  // BEHAVIOUR FOR PLACES WE HAVE (owner 2026-11-28: the engine knows how things act there, never guesses): the 2 places of
+  // ours this video uses most get its paths, routines and rules, from what its shots did there (in the same one call)
+  const placeShots = (p) => (L?.shots ?? []).filter((s) => { const h = String(p.name).toLowerCase().split(/[^a-z]+/).filter((w) => w.length > 3); return h.some((w) => String(s.place ?? "").toLowerCase().includes(w)); });
+  const know = C.places.filter((p) => p.status !== "missing" && p.match).map((p) => ({ type: "behaviour", ...p, shots: placeShots(p), map: (() => { try { return PM.placeMap(p.match); } catch { return null; } })() }))
+    .filter((p) => p.map && p.shots.length >= 2).sort((a, b) => b.shots.length - a.shots.length).slice(0, 2);
+  const needAI = [...cand.filter((x) => !x.recipe), ...know];
   let ai = null;
   if (needAI.length && !capped(0.12)) {
     // THE ONE PLANNING CALL: every missing item at once, in our own style (our shapes, our palette), generic names
@@ -188,22 +207,39 @@ async function build() {
       vehicle: { type: "object", additionalProperties: false, required: ["mode", "x"], properties: { mode: { type: "string", enum: ["drive", "stop"] }, x: N } },
       cams: A({ type: "object", additionalProperties: false, required: ["name", "x", "side", "z", "aim_x", "aim_side", "aim_z", "lens", "shot"], properties: { name: S, x: N, side: { type: "string", enum: ["lane", "kerb", "pave", "lawn", "far_pave"] }, z: N, aim_x: N, aim_side: SIDE, aim_z: N, lens: N, shot: { type: "string", enum: ["wide", "medium", "two", "close"] } } }) } };
     const KIND = { type: "object", additionalProperties: false, required: ["h_m", "w_m", "l_m", "where", "moves", "speed_mps"], properties: { h_m: N, w_m: N, l_m: N, where: A(S), moves: A(S), speed_mps: N } };
+    // HOW THINGS ACT IN A STAGE (owner 2026-11-28): paths, routines and the place's own rules, in the planner's move words
+    const VERB = { type: "string", enum: [...BH.VERBS] };
+    const BEHAVE = { type: "object", additionalProperties: false, required: ["paths", "routines", "rules"], properties: {
+      paths: A({ type: "object", additionalProperties: false, required: ["who", "how", "from", "to"], properties: { who: S, how: VERB, from: S, to: S, note: S } }),
+      routines: A({ type: "object", additionalProperties: false, required: ["who", "does", "at"], properties: { who: S, does: VERB, at: S } }),
+      rules: A(S) } };
     const schema = { type: "object", additionalProperties: false, required: ["items"], properties: { items: A({ type: "object", additionalProperties: false, required: ["n", "id"], properties: { n: { type: "integer" }, id: S,
-      recipe: SB.RECIPE_SCHEMA, monster: SB.MONSTER_SCHEMA, place: SB.PLACE_SCHEMA, stage: STAGE, kind: KIND } }) } };
+      recipe: SB.RECIPE_SCHEMA, monster: SB.MONSTER_SCHEMA, place: SB.PLACE_SCHEMA, stage: STAGE, kind: KIND, behave: BEHAVE } }) } };
     const sys = `You build OUR OWN versions of categories for a blocky toy-style 3D kids' story engine: never a copy of another creator's character, design, logo, name or text. Kid-safe: eerie, never gory. For each item give exactly the field its type needs (leave the others out):
 - thing: recipe (boxes / cylinders / spheres in our flat toy style, units where a kid is 3.04 tall), and kind (its real size in metres, where it can be, how it moves, its speed).
 - creature: monster (our monster bases), and kind.
-- place: place (a room or an outdoor set: its props from our kit).
+- place: a WHOLE STAGE, not one prop. place = a room or an outdoor set: up to 8 pieces from our kit (${PK_KINDS}), big pieces (houses, towers, machines) on the back / far slots only, pale walls with "dim" or "warm" light. AND behave = how things act there, as the video showed it: paths (who, how = one of our moves, from mark, to mark), routines (who does what, where, over and over), rules (what always / never happens there, what can't be done). Marks: center, doorway, hero, two_a, two_b, and <kind>#1:front / back / left / right for each piece (seats <table>#1:a-d, places on a sofa / bed / bench #1:1-3).
+- behaviour: a place WE ALREADY HAVE (its map is given): only behave, from what the video's shots did there, using that map's marks.
 - moment: stage = how the moment is laid out on OUR town street (x along the road in units, 0 = the middle of the moment; sides: lane = the road, kerb, pave = the pavement, lawn = the front lawns, far_pave = the far pavement) with 3 cameras (x, side, height z, where they aim, lens 18-50).
 id = a short generic snake_case name.`;
-    const user = needAI.map((x, k) => `${k + 1}. ${x.type}: ${x.name}${x.looks ? ` (looks: ${x.looks})` : ""}${x.layout ? ` (layout: ${x.layout}; moves: ${x.moves}; camera: ${x.camera})` : ""}${x.size ? ` (size: ${x.size}; moves: ${x.moves})` : ""}`).join("\n");
+    const seen = (x) => { const sh = x.shots ?? placeShots(x); return sh.length ? ` (the video's shots there: ${sh.slice(0, 8).map((s) => `${(s.who ?? []).join(" + ") || "nobody"} ${s.doing}`).join("; ").slice(0, 700)})` : ""; };
+    const user = needAI.map((x, k) => x.type === "behaviour"
+      ? `${k + 1}. behaviour: our place ${x.match} (the video's "${x.name}")${seen(x)}\n   ITS MAP:\n${x.map.text.split("HOW THINGS ACT HERE")[0].slice(0, 2200).replace(/^/gm, "   ")}`
+      : `${k + 1}. ${x.type}: ${x.name}${x.looks ? ` (looks: ${x.looks})` : ""}${x.layout ? ` (layout: ${x.layout}; moves: ${x.moves}; camera: ${x.camera})` : ""}${x.size ? ` (size: ${x.size}; moves: ${x.moves})` : ""}${x.type === "place" ? seen(x) : ""}`).join("\n");
     try {
       const r = await callJson({ apiKey: env.ANTHROPIC_API_KEY, model: "claude-sonnet-5-5", system: sys, user: `THE ITEMS (data):\n${user}`, schema, effort: "low", maxTokens: 9000 });
       st.cost += Number(r.costUsd) || 0; save(); ai = r.data;
       say(`build: one planning call for ${needAI.length} item(s) ($${(Number(r.costUsd) || 0).toFixed(3)})`);
     } catch (e) { say(`build: the planning call failed (${String(e.message).slice(0, 120)}): those items are skipped`); }
   } else if (needAI.length) say("build: the planning call is skipped (cap)");
-  for (const [k, x] of needAI.entries()) { const it = (ai?.items ?? []).find((y) => y.n === k + 1); if (it) Object.assign(x, { id: it.id, recipe: x.recipe ?? it.recipe, monster: it.monster, place: it.place, stage: it.stage, kindEntry: it.kind }); }
+  for (const [k, x] of needAI.entries()) { const it = (ai?.items ?? []).find((y) => y.n === k + 1); if (it) Object.assign(x, { id: it.id, recipe: x.recipe ?? it.recipe, monster: it.monster, place: it.place, stage: it.stage, kindEntry: it.kind, behave: it.behave }); }
+  // the behaviour of places we have: checked against the map in code (only our moves, only marks that exist), then saved
+  for (const x of know) {
+    if (!x.behave) { skipped.push({ what: `how things act in ${x.match}`, why: "no behaviour came back" }); continue; }
+    const r = saveBehave(BH, x.match, x.behave, x.map);
+    if (r.kept) added.push({ type: "behaviour", id: x.match, what: `how things act in ${x.match}`, from: `${r.kept} learned (${r.dropped} dropped: ${r.why.slice(0, 2).join("; ") || "none"})`, sheet: null });
+    else skipped.push({ what: `how things act in ${x.match}`, why: `nothing passed the check (${r.why.slice(0, 2).join("; ")})` });
+  }
   // TEST EACH ONE (stills on the laptop GPU through our checks), 2 tries (the second a code fix), then save or skip
   const pal = J(`${ENGINE}/reference/blocky-worlds/threejs/parts/palette.json`, null), PAL = (pal?.colours ?? pal ?? []).map((c) => c.hex ?? c).filter((c) => /^#/.test(c));
   const snap = (hex) => { if (!PAL.length || !/^#[0-9a-f]{6}$/i.test(hex ?? "")) return hex; const v = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const a = v(hex); return PAL.reduce((b, c) => { const d = v(c).reduce((s, q, i) => s + (q - a[i]) ** 2, 0); return d < b[1] ? [c, d] : b; }, [hex, Infinity])[0]; };
@@ -251,6 +287,10 @@ id = a short generic snake_case name.`;
           if (own?.prims?.length) { extra[k] = own; props.push({ ...pr, kind: k }); } else misses.push(k);
         }
         x.place.props = props.slice(0, 8);
+        // big pieces (houses, towers, machines, trees, anything over 4.5 tall) stand at the back, never between the camera and
+        // the people (the "teal family house" blocked the lens)
+        const FAR = ["far_back", "far_left", "far_right", "back_left", "back_right", "back"]; let fi = 0;
+        x.place.props = x.place.props.map((p) => ((extra[p.kind]?.h ?? 0) > 4.5 || /house|tower|building|shop|barn|machine|tree|pine|tent|statue|dome/.test(p.kind)) && !/^(far_|back)/.test(p.slot) ? { ...p, slot: FAR[fi++ % FAR.length] } : p);
         if (x.place.props.length < 3) { skipped.push({ what: x.name, why: `only ${x.place.props.length} of its pieces could be made (missing: ${misses.join(", ") || "none listed"})` }); continue; }
         const probs = SB.placeCheck(x.place, () => true);
         if (probs.length) { skipped.push({ what: x.name, why: `place check: ${probs.slice(0, 2).join("; ")}` }); continue; }
@@ -258,7 +298,11 @@ id = a short generic snake_case name.`;
         // try 2 (a code fix, no AI): the pieces move to the back wall behind the hero, so a medium shot isn't empty wall
         let g = { ok: false, fails: [] }, pay = null;
         for (let tr = 0; tr < 2 && !g.ok; tr++) {
-          if (tr === 1) { const back = ["back", "back_left", "back_right"]; x.place.props = x.place.props.map((p, i) => (i < 3 ? { ...p, slot: back[i] } : p)); }
+          if (tr === 1) {
+            // try 2 (code): blown out -> dim light and a darker wall; empty -> the pieces to the back wall behind the hero
+            if (g.fails.some((f) => /blown/.test(f))) { x.place.light = "dim"; if (x.place.wall) x.place.wall = darken(x.place.wall, 0.75); if (x.place.floor) x.place.floor = darken(x.place.floor, 0.8); }
+            else { const back = ["back", "back_left", "back_right"]; x.place.props = x.place.props.map((p, i) => (i < 3 ? { ...p, slot: back[i] } : p)); }
+          }
           pay = SB.buildPlacePayload(id, x.place, extra);   // (2026-11-28) the still check takes the built payload, not the spec
           const inIt = new Set((pay.prims ?? []).map((p) => p.tag).filter(Boolean));
           const absent = x.place.props.map((p) => p.kind).filter((k) => !inIt.has(`prop_${k}`));
@@ -267,7 +311,10 @@ id = a short generic snake_case name.`;
         }
         if (!g.ok) { try { fs.rmSync(`${ENGINE}/reference/blocky-worlds/threejs/v2places/${id}.json`, { force: true }); } catch { /* */ } skipped.push({ what: x.name, why: `failed its stills twice (${g.fails.slice(0, 2).join("; ").slice(0, 100)})` }); continue; }
         SB.saveToLibrary("places", id, { ...x.place, what: x.name, learnedFrom: ID, ...(misses.length ? { misses } : {}) }, `reference:${ID}`);
-        added.push({ type: "place", id, what: x.name, from: `place, ${x.place.props.length} pieces${misses.length ? ` (missed: ${misses.join(", ")})` : ""}`, sheet: firstPng(dir) });
+        // the whole stage: how things act there (checked against its own new map)
+        let bh = "";
+        if (x.behave) { let m = null; try { m = PM.placeMap(id); } catch { /* */ } const r = m ? saveBehave(BH, id, x.behave, m) : { kept: 0, dropped: 0, why: ["no map"] }; bh = `; ${r.kept} behaviour line(s)${r.dropped ? `, ${r.dropped} dropped` : ""}`; }
+        added.push({ type: "place", id, what: x.name, from: `stage, ${x.place.props.length} pieces${misses.length ? ` (missed: ${misses.join(", ")})` : ""}${bh}`, sheet: firstPng(dir) });
       } else if (x.type === "moment") {
         if (!x.stage) { skipped.push({ what: x.name, why: "no staging came back" }); continue; }
         const r = await testMoment(id, x);
@@ -281,6 +328,22 @@ id = a short generic snake_case name.`;
   if (pngs.length) { const T = `${OUT}/added_tiles`; fs.rmSync(T, { recursive: true, force: true }); fs.mkdirSync(T); pngs.forEach((f, i) => sh("ffmpeg", ["-v", "error", "-y", "-i", f, "-vf", "scale=216:384:force_original_aspect_ratio=decrease,pad=216:384:(ow-iw)/2:(oh-ih)/2", `${T}/${String(i + 1).padStart(3, "0")}.png`])); sh("ffmpeg", ["-v", "error", "-y", "-framerate", "1", "-i", `${T}/%03d.png`, "-vf", `tile=${Math.min(6, pngs.length)}x${Math.ceil(pngs.length / 6)}:padding=3`, "-frames:v", "1", `${OUT}/added_sheet.jpg`]); }
   fs.writeFileSync(`${OUT}/build.json`, JSON.stringify({ added, skipped, candidates: cand.map((x) => ({ type: x.type, name: x.name, status: x.status, need: x.need })) }, null, 1));
   say(`build: ${added.length} added, ${skipped.length} skipped`);
+}
+const darken = (hex, k) => (/^#[0-9a-f]{6}$/i.test(hex ?? "") ? `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("")}` : hex);
+/** a stage's learned behaviour -> learned/behave.json (each path / routine checked on its own: our moves, the map's marks) */
+function saveBehave(BH, placeId, B, map) {
+  const why = [], ok = { paths: [], routines: [], rules: [] };
+  for (const p of B?.paths ?? []) { const bad = BH.checkBehave({ paths: [p] }, map); if (bad.length) why.push(...bad); else ok.paths.push({ who: String(p.who).slice(0, 40), how: p.how, from: p.from, to: p.to, ...(p.note ? { note: String(p.note).slice(0, 100) } : {}) }); }
+  for (const r of B?.routines ?? []) { const bad = BH.checkBehave({ routines: [r] }, map); if (bad.length) why.push(...bad); else ok.routines.push({ who: String(r.who).slice(0, 40), does: r.does, at: r.at }); }
+  for (const r of B?.rules ?? []) { const t = String(r).trim().slice(0, 160); if (t && !/blood|gore|kill|die|dead/i.test(t)) ok.rules.push(t); }
+  const kept = ok.paths.length + ok.routines.length + Math.min(6, ok.rules.length);
+  if (!kept) return { kept: 0, dropped: why.length, why };
+  const F = `${TJ}/learned/behave.json`, all = J(F, {}), cur = all[placeId] ?? { paths: [], routines: [], rules: [], from: [] };
+  const uniq = (a, key) => a.filter((x, i) => a.findIndex((y) => key(y) === key(x)) === i);
+  all[placeId] = { paths: uniq([...cur.paths, ...ok.paths], (x) => `${x.how}|${x.from}|${x.to}`).slice(-12), routines: uniq([...cur.routines, ...ok.routines], (x) => `${x.does}|${x.at}`).slice(-10),
+    rules: uniq([...cur.rules, ...ok.rules.slice(0, 6)], (x) => x.toLowerCase()).slice(-10), from: [...new Set([...(cur.from ?? []), ID])] };
+  fs.mkdirSync(path.dirname(F), { recursive: true }); fs.writeFileSync(F, JSON.stringify(all, null, 1));
+  return { kept, dropped: why.length, why };
 }
 /** every still view of an item (stillCheck labels them "<id> alone", "<id> on a body", "<id> monster" ...) must pass */
 function viewsOf(res, id) { const v = Object.entries(res ?? {}).filter(([k]) => k === id || k.startsWith(`${id} `)).map(([, x]) => x); return v.length ? { ok: v.every((x) => x.ok), fails: v.flatMap((x) => x.fails ?? []) } : { ok: false, fails: ["no still came back"] }; }
