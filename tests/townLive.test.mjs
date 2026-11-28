@@ -130,3 +130,13 @@ test("the dev mock walks the director review: it waits, changes, a scene, AI fix
   assert.equal(at(41).status, "render");
   assert.equal(at(47).status, "done");
 });
+
+test("owner-only cause and warnings: the cause wins over reason, warnings deduped", async () => {
+  const { failWords, warningsOf, FAIL_DEFAULT } = await import("../src/lib/townLive.js");
+  assert.equal(failWords({ cause: "Our GPU render service (RunPod) is out of credit.", reason: "It didn't work." }), "Our GPU render service (RunPod) is out of credit.");
+  assert.equal(failWords({ reason: "It didn't work." }), "It didn't work.");
+  assert.equal(failWords({}), FAIL_DEFAULT);
+  assert.deepEqual(warningsOf({ warnings: [{ kind: "runpod_low", text: "RunPod is low: $2.10" }, { kind: "runpod_low", text: "RunPod is low: $2.10" }, { text: "" }, null] }), ["RunPod is low: $2.10"]);
+  assert.deepEqual(warningsOf({}), []);
+  assert.deepEqual(warningsOf({ warnings: "x" }), []);
+});
