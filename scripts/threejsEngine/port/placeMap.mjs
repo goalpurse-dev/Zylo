@@ -86,7 +86,7 @@ export function placeMap(id) {
   const inside = (m) => boxes.some((x) => x.solid && m.at[0] > x.b[0] + 0.15 && m.at[0] < x.b[1] - 0.15 && m.at[1] > x.b[2] + 0.15 && m.at[1] < x.b[3] - 0.15 && x.b[4] < (m.at[2] ?? 0) + 1.5 && x.b[5] > (m.at[2] ?? 0) + 0.3);
   const walls = boxes.filter((x) => x.wall), inRoom = (m) => !P.indoor || !walls.length || (m.at[0] > Math.min(...walls.map((x) => x.b[0])) && m.at[0] < Math.max(...walls.map((x) => x.b[1])) && m.at[1] < Math.max(...walls.map((x) => x.b[3])));
   for (const m of Object.values(marks)) if (inside(m) || !inRoom(m)) m.blocked = inside(m) ? "inside a piece" : "outside the walls";
-  return { id, name: P.name ?? def?.name ?? id, indoor: !!P.indoor, town, pieces, marks, camSide: "-y", text: mapText(id, P, pieces, marks) };
+  return { id, solids: boxes.filter((x) => x.solid || x.wall), name: P.name ?? def?.name ?? id, indoor: !!P.indoor, town, pieces, marks, camSide: "-y", text: mapText(id, P, pieces, marks) };
 }
 /** the top-down text map (back wall / buildings at the top, the camera side at the bottom) + the piece and mark lists */
 function mapText(id, P, pieces, marks) {

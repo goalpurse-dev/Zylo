@@ -182,7 +182,12 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
     /** the Three.js port: the v2 planner (one round, repairs in code) + stills through the framing gate + repairs */
     async direct({ script, dir, L, card = null, log = console.log, onProgress = null, reviewResume = false }) {
       // (the director review) a resumed review keeps its folder: the stills, the rows, the review's state
-      const D = threejsDir(dir); if (!reviewResume) tidy(D); fs.mkdirSync(path.join(D, "voice"), { recursive: true });
+      const D = threejsDir(dir); if (!reviewResume) tidy(D);
+      // (owner 2026-11-28, run 64409ce7: the paused review's engine folder was not in the pack and the resume found nothing)
+      const BK = path.join(dir, "threejs-review");
+      if (reviewResume && !fs.existsSync(path.join(D, "review_state.json")) && fs.existsSync(path.join(BK, "review_state.json"))) { fs.rmSync(D, { recursive: true, force: true }); fs.cpSync(BK, D, { recursive: true }); log("threejs: the review's folder restored from the run's pack"); }
+      if (reviewResume && !fs.existsSync(path.join(D, "review_state.json"))) throw Object.assign(new Error("the paused review's engine folder is missing"), { code: "REVIEW_LOST" });
+      fs.mkdirSync(path.join(D, "voice"), { recursive: true });
       restoreFitted(script, dir, log);
       // THE LIVE FEED (owner 2026-11-27, docs/in-this-town-live-feed.md): written here only, never fatal
       const F = await import("../pod/feed.mjs").then((m) => m.makeFeed({ runId: path.basename(dir), env, log })).catch(() => null);
@@ -250,6 +255,22 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         // (on the pod path the same run also writes the final's segment jobs: the stills + repairs are not done twice)
         b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", resume ? "0" : "5", "--yes", ...(director ? ["--director", ...(resume ? ["--resume"] : [])] : []), ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
         try { book(dir, L, "threejs_ai_look", JSON.parse(fs.readFileSync(path.join(D, "review_usd.json"), "utf8")).usd ?? 0); fs.rmSync(path.join(D, "review_usd.json"), { force: true }); } catch { /* none */ }
+        // A VISIT THAT BREAKS (owner 2026-11-28: "if a re-shoot fails, only that shot fails"): the folder goes back to the
+        // last pause, the actions of this visit are marked "couldn't be done" (a paid one is given back), the review waits again
+        if (resume && b.code !== 10 && b.code !== 0) {
+          log(`threejs: a review visit broke (exit ${b.code}): the review is put back as it was`);
+          const actions = (() => { try { return JSON.parse(fs.readFileSync(path.join(D, "review_in.json"), "utf8")).actions ?? []; } catch { return []; } })();
+          if (fs.existsSync(path.join(BK, "review_state.json"))) { fs.rmSync(D, { recursive: true, force: true }); fs.cpSync(BK, D, { recursive: true }); }
+          try { const SF = path.join(D, "review_state.json"), S0 = JSON.parse(fs.readFileSync(SF, "utf8")), seen = new Set(S0.st.seen ?? []); let back = 0;
+            for (const q of actions) { if (!q?.id || seen.has(q.id) || q.kind === "continue") continue; S0.st.seen.push(q.id); if (q.paid) back += 1; if (q.kind === "aifix") back += Number(q.charged) || 0;
+              if (q.n) S0.st.notes.push({ n: Number(q.n), note: String(q.note ?? q.words ?? q.quick ?? "the AI fix").slice(0, 300), state: "skipped", why: "Something broke on our side while re-shooting this shot. The old shot is kept; try again." }); }
+            S0.st.owed = (S0.st.owed ?? 0) + back; fs.writeFileSync(SF, JSON.stringify(S0));
+            const O = path.join(D, "review_owed.json"), o = fs.existsSync(O) ? JSON.parse(fs.readFileSync(O, "utf8")) : { total: 0 }; fs.writeFileSync(O, JSON.stringify({ ...o, total: (o.total ?? 0) + back }));
+            if (F?.feed?.review) { F.feed.review.notes = [...(F.feed.review.notes ?? []), ...S0.st.notes.slice(-actions.length).filter((x) => x.state === "skipped")]; F.feed.review.busy = null; F.feed.review.seen = S0.st.seen.length; for (const s of F.feed.shots ?? []) s.busy = false; await F.review({ ...F.feed.review, wait: true, open: true, shots: (F.feed.shots ?? []).map((s) => ({ n: s.n, flag: s.flag, quick: s.quick })) }); }
+          } catch (e) { log(`threejs: marking the broken visit failed: ${e?.message ?? e}`); }
+          b = { code: 10, err: "" };
+          break;
+        }
         if (b.code !== 10) break;
         await reviewCopy();
         if (!unseen()) break;   // the review waits: nothing new
@@ -263,6 +284,8 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       if (b?.code === 10) {
         // the menus for the API's reviewScene, the credits owed back since the last pause, then the pod stops
         try { await fetch(`${env.SUPABASE_URL}/storage/v1/object/blocky-worlds-renders/threejs-live/${path.basename(dir)}/review_menu.json`, { method: "POST", headers: { ...SK, "Content-Type": "application/json", "x-upsert": "true" }, body: fs.readFileSync(path.join(D, "review_menu.json")) }); } catch (e) { log(`threejs: review menu upload failed: ${e?.message ?? e}`); }
+        // the engine's folder is kept INSIDE the run's folder, so the pack the runner uploads has it (stills, rows, state)
+        try { fs.rmSync(BK, { recursive: true, force: true }); fs.cpSync(D, BK, { recursive: true, filter: (src) => !/[\\/]final([\\/]|$)/.test(path.relative(D, src)) }); } catch (e) { log(`threejs: backing up the review failed: ${e?.message ?? e}`); throw Object.assign(new Error("the review could not be saved"), { code: "REVIEW_SAVE" }); }
         await endPod(dir, L, log);
         log(`threejs: THE REVIEW WAITS for the customer (the pod is stopped)${owed ? `; ${owed} credit(s) to give back` : ""}`);
         return { plan: null, pause: true, owed, report: { finished: { reason: "review paused" } } };

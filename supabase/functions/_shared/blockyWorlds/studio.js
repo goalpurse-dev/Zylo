@@ -57,7 +57,7 @@ export function studioSweepDecision(run, now = Date.now(), cfg = STUDIO) {
   if (!run || run.engine !== "studio" || ["done", "failed"].includes(run.status)) return null;
   // (owner 2026-11-28) THE DIRECTOR REVIEW: a run paused for its customer's review (owner-only Three.js runs) holds no
   // worker and no pod; it waits (the review pass below reminds at 24 h and finishes it at 72 h)
-  if (run.review?.paused) return null;
+  if (run.review?.paused || run.review?.active) return null;
   if (!run.worker_id) {
     const waited = now - ms(run.created_at);
     return waited > cfg.maxWaitMin * 60000 ? { code: "QUEUE_TIMEOUT", message: `waited ${Math.round(waited / 60000)} min for a Studio worker` } : null;

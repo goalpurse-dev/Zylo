@@ -29,6 +29,15 @@ const BUILT = fs.existsSync(path.join(DIR, "built_props.json")) ? J("built_props
 const BM = fs.existsSync(path.join(DIR, "built_monsters.json")) ? J("built_monsters.json") : {};   // the story's own creatures (storyBuild.mjs)
 const RECIPES = { ...allProps(), ...PROPS_EXTRA, ...BUILT };
 const logC0 = [];
+{ const SIGNISH = /\b(sign|signs|poster|notice|board|placard|banner)\b/i;
+  for (const o of objects ?? []) { if (!SIGNISH.test(String(o.name)) || o.kind === "place") continue; const rid = o.resolve === "build" ? o.id : o.catalogue_id; if (!rid) continue;
+    const ln = script.lines.map((l) => String(l.text)).find((t) => (o.words ?? []).some((w) => t.toLowerCase().includes(String(w).toLowerCase())) && /(says|said|reads|read|:)/i.test(t)) ?? null;
+    const words = (ln ? (ln.match(/(?:says|said|reads|read)\s*:?\s*(.+)$/i)?.[1] ?? ln.split(":").slice(1).join(":")) : null)?.replace(/["'.]+$/g, "").trim().toUpperCase().slice(0, 40) || String(plan.texts?.[0]?.text ?? script.title ?? "").toUpperCase().slice(0, 40);
+    if (!words) continue;
+    const ws = words.split(/\s+/), L = []; let cur = ""; for (const w of ws) { if ((cur + " " + w).trim().length > 14 && cur) { L.push(cur.trim()); cur = w; } else cur += " " + w; } if (cur.trim()) L.push(cur.trim());
+    RECIPES[rid] = { what: `a sign: ${words}`, h: 2.6, attach: ["ground"], states: ["plain"], prims: [{ t: "box", at: [0, 0, 1.4], s: [3.4, 0.12, 2.2], c: "#F4F0E4", solid: false }, { t: "box", at: [0, 0.07, 1.4], s: [3.6, 0.06, 2.4], c: "#8A5A3A", solid: false }, { t: "cyl", at: [0, 0.1, 0.3], r: 0.08, h: 0.6, c: "#6B4423", solid: false },
+      ...L.slice(0, 3).map((tx, j, a) => ({ t: "text", at: [0, -0.08, 1.4 + ((a.length - 1) / 2 - j) * 0.62], body: tx, size: Math.min(0.5, (3.1 * 160) / (60 * tx.length + 80)), c: "#222222", bg: "#F4F0E4", solid: false }))] };
+    logC0.push(`${rid}: a sign with the words "${words}"`); } }
 // (2026-11-28) a catalogue thing with no recipe here (bread rolls -> "food", "money", "screen") is the parts library's model
 // of its name when there is one (it was "cannot be drawn" in every shot)
 { const { partRecipe } = await import("./storyBuild.mjs");
@@ -556,12 +565,20 @@ async function renderStills(list, tag, band = null) {
     const f = path.join(dir, "gate_out.json");
     if (!fs.existsSync(f)) { const e = fs.existsSync(path.join(dir, "gate_error.txt")) ? fs.readFileSync(path.join(dir, "gate_error.txt"), "utf8").slice(-200) : "no stills came back"; for (const x of G) out.set(x.i, { ok: false, fails: [`render error: ${e}`] }); continue; }
     const res = JSON.parse(fs.readFileSync(f, "utf8"));
-    G.forEach((x, k) => { const fl = [...res[k].fails, ...(x.s.codeFails ?? [])]; out.set(x.i, { ok: !fl.length, fails: fl, png: res[k].png }); });
+    G.forEach((x, k) => { const fl = [...res[k].fails, ...(x.s.codeFails ?? [])], fr = flatShare(res[k].png); if (fr > 0.55) fl.push(`flat: ${Math.round(fr * 100)}% of the picture is one flat colour`); out.set(x.i, { ok: !fl.length, fails: fl, png: res[k].png }); });
   }
   renderS += (Date.now() - t0) / 1000;
   return { out, renderS };
 }
 
+/** the share of a still taken by its most common colour (a 24 x 42 sample, colours in steps of 16) */
+function flatShare(png) {
+  if (!png || !fs.existsSync(png)) return 0;
+  const r = spawnSync("ffmpeg", ["-v", "error", "-i", png, "-vf", "scale=24:42", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 20 });
+  if (r.status !== 0 || !r.stdout?.length) return 0;
+  const c = new Map(), b = r.stdout; for (let i = 0; i + 2 < b.length; i += 3) { const k = ((b[i] >> 4) << 8) | ((b[i + 1] >> 4) << 4) | (b[i + 2] >> 4); c.set(k, (c.get(k) ?? 0) + 1); }
+  return Math.max(...c.values()) / (b.length / 3);
+}
 const t0 = Date.now();
 const DUR = 1.5;
 // (owner 2026-11-28, rules 1, 2, 7, 8 from the reference "monsters hunt anyone who makes a sound") THE ROWS AS THE WORDS SAY:
@@ -645,7 +662,7 @@ if (DIRECTED && client && !RST) {
   let seeUsd = 0, nf = 0;
   for (let i = 0; i < rows.length; i++) { const g = G.get(i), see = rows[i]._see; if (!g?.png || !see) continue;
     try { const r = await client.messages.create({ model: "claude-haiku-5-5", max_tokens: 300, output_config: { format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["shows", "why"], properties: { shows: { type: "boolean" }, why: { type: "string" } } } } },
-        messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: fs.readFileSync(g.png).toString("base64") } }, { type: "text", text: `One shot of a blocky toy-style video. The shot is about ${rows[i]._subject}. The line's picture should be: "${see}". Is this shot's part of that clearly in the picture (the subject big enough, not cut off, not hidden)? Answer JSON {"shows": true|false, "why": "<short>"}.` }] }] });
+        messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: fs.readFileSync(g.png).toString("base64") } }, { type: "text", text: `One shot of a blocky toy-style video. THIS SHOT must show: ${rows[i]._pic ?? rows[i]._subject}. (It is one shot of a line whose whole picture is: "${see}"; the other parts are in other shots.) Is what THIS SHOT must show clearly in the picture (big enough, not cut off, not hidden)? Answer JSON {"shows": true|false, "why": "<short>"}.` }] }] });
       seeUsd += r.usage.input_tokens * 0.1e-6 + r.usage.output_tokens * 0.5e-6; const v = JSON.parse(r.content.find((b) => b.type === "text").text);
       if (!v.shows) { G.set(i, { ...g, ok: false, fails: [...(g.fails ?? []), `see: ${String(v.why).slice(0, 100)}`] }); nf++; } } catch { /* the look is skipped */ } }
   aiUsd += seeUsd; say(`the see check: ${nf} still(s) don't show their line's picture ($${seeUsd.toFixed(3)})`);
@@ -659,7 +676,11 @@ if (!RST) for (const p of (checks.problems ?? []).filter((q) => ![...ANIMALS].so
 // shot of a line that names things but shows none of them (an empty wide) fails too. The gate then checks each thing
 // it holds is visible. Persons are not checked here (a voice can be off screen).
 const NAMED_TAG = "names ";
-const NAMEABLE = objects.filter((o) => !o.build_failed && !["rewrite", "partof"].includes(o.resolve) && ["object", "worn", "creature", "place"].includes(o.kind) && !isEffectObj(o));
+// (owner 2026-11-28: "The Midnight the words talk about isn't in this shot", "The nothing...", "The Our street...") only
+// REAL things count: never a time of day (the light shows it), a negative ("no driver", "nobody"), or the general setting
+const NOT_A_THING = (o) => /^(the )?(midnight|night|tonight|noon|morning|evening|dawn|dusk|sunset|sunrise|day|today|daytime|nighttime|darkness|dark|silence|quiet|time)$/i.test(String(o.name).trim()) || /^(midnight|night|noon|morning|evening|dawn|dusk|day|golden|storm|fog|snow|rain|wind|clear)$/.test(String(o.catalogue_id ?? "")) || /^(no|nothing|nobody|none|no one|not|never|empty)\b/i.test(String(o.name).trim())
+  || (o.kind === "place" && o.resolve !== "build") || /^(our |the |my )?(street|town|neighbou?rhood|city|world|place|road|everywhere|outside)$/i.test(String(o.name).trim());
+const NAMEABLE = objects.filter((o) => !o.build_failed && !["rewrite", "partof"].includes(o.resolve) && ["object", "worn", "creature", "place"].includes(o.kind) && !isEffectObj(o) && !NOT_A_THING(o));
 const wordsOfO = (o) => [...new Set([...(o.words ?? []), ...(o.animal ? [o.animal] : [])].map((w) => String(w).toLowerCase().replace(/[^a-z0-9' -]/g, "").trim()).filter((w) => w.length > 2 && !/^(the|and|you|his|her|its|our|one|all)$/.test(w)))];
 const namesO = (t, o) => { const ws = wordsOfO(o); return ws.length > 0 && new RegExp(`\\b(${ws.join("|")})(s|es)?\\b`).test(t); };
 const lineNamed = (li) => { const t = ` ${String(script.lines[li - 1]?.text ?? "").replace(/\b[A-Z][A-Z']+\b/g, " ").toLowerCase()} `; return NAMEABLE.filter((o) => namesO(t, o)); };
@@ -720,6 +741,8 @@ if (bad.length && !has("no-repair") && !RST) {   // --no-repair: the staging tes
     const hc = !r._reframe && G.get(i).fails.map((f) => String(f).match(/head_cut \(head v (-?[\d.]+)-(-?[\d.]+)/)).find(Boolean);
     const fl = G.get(i).fails.join(" ; "), blockedF = /blocked|chest_hidden/.test(fl), closeF = /filled by|fills .* of the picture/.test(fl), smallF = /small for a|: small \(/.test(fl);
     if ((hc || blockedF || closeF || smallF) && !r.stage && !r._reframe) { const a = hc ? Number(hc[1]) : 0.34, b = hc ? Number(hc[2]) : 0.34, span = b - a; const back = closeF ? 1.5 : smallF ? 0.75 : span > 0.3 ? Math.min(1.8, span / 0.26) : 1; rows[i] = { ...r, _reframe: { dv: hc ? (a + b) / 2 - 0.34 : 0, back, up: blockedF ? 1.3 : 0 } }; repairs.push({ row: i + 1, line: r.line, step: "re-plan", was, now: `re-framed on ${r.cam}${hc ? `: the head from v ${a}-${b} to the top third` : ""}${blockedF ? ", raised over the blocker" : ""}${closeF ? ", stepped back" : ""}${smallF ? ", stepped in" : ""}` }); continue; }
+    if (r.camera) { const c = r.camera, d = [c.loc[0] - c.tgt[0], c.loc[1] - c.tgt[1]], a = (r._turn ?? 0) === 0 ? 35 : -35, rad = (a * Math.PI) / 180, l = [c.tgt[0] + d[0] * Math.cos(rad) - d[1] * Math.sin(rad), c.tgt[1] + d[0] * Math.sin(rad) + d[1] * Math.cos(rad), c.loc[2]];
+      rows[i] = { ...r, camera: { ...c, loc: l.map((v) => +v.toFixed(2)) }, _turn: a }; repairs.push({ row: i + 1, line: r.line, step: "re-plan", was, now: `the same shot turned ${a} degrees` }); continue; }
     const alts = Object.entries(P.cameras).filter(([k, c]) => !camNo(r, P, k) && k !== r.cam && k !== rows[i - 1]?.cam && k !== rows[i + 1]?.cam && (c.people ?? []).length >= n && (!entity || c.creature) && !c.opener && (i < rows.length - 2 || ["wide", "low", "top"].includes(c.shot) || c.reveal));
     const pick = alts.find(([, c]) => c.shot === P.cameras[r.cam]?.shot) ?? alts.find(([, c]) => c.shot === "medium") ?? alts[0];
     const pose = actPose(r);
@@ -735,6 +758,14 @@ if (bad.length && !has("no-repair") && !RST) {   // --no-repair: the staging tes
   const MAINR = MAINO ? ridOf(MAINO) : null, VEH0 = storyVehicle();
   const wideOf = (i) => {
     const r = rows[i], P = placeOf(r).P;
+    if (r.camera) {
+      const open = rows.find((y) => y.place === r.place && y.camera && y.camera.shot === "wide") ?? r, c = open.camera;
+      const pts = [...(r.people ?? []).map((p) => p.at), ...(r.objects ?? []).map((o) => o.pos).filter(Boolean)].filter(Boolean);
+      if (!pts.length) return { ...r, _safe: "wide", camera: c };
+      const x0 = Math.min(...pts.map((p) => p[0])) - 1.2, x1 = Math.max(...pts.map((p) => p[0])) + 1.2, y0 = Math.min(...pts.map((p) => p[1])) - 1.2, y1 = Math.max(...pts.map((p) => p[1])) + 1.2, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const d = [c.loc[0] - c.tgt[0], c.loc[1] - c.tgt[1]], L = Math.hypot(...d) || 1, need = fitDist([x1 - x0, y1 - y0, 3.6], 22) + 1, D = Math.max(L, need);
+      return { ...r, _safe: "wide", camera: { ...c, lens: 22, shot: "wide", tgt: [cx, cy, 1.6], loc: [cx + (d[0] / L) * D, cy + (d[1] / L) * D, Math.max(c.loc[2], 3.2)] } };
+    }
     if (r.place === plan.town && VEH0 && MAINO && VEH0.id === MAINO.id) { const cams = ["front_three_quarter", "behind_leaving", "side_pavement"]; return { _safe: "wide", line: r.line, from_word: r.from_word, place: r.place, cam: r.cam, people: [], stage: { recipe: "vehicle_drive", cam: cams[i % 3], pace: "slow" }, objects: [{ id: MAINO.id, at: "ground" }], ...(r.states ? { states: r.states } : {}) }; }
     const want = lineNamed(r.line), wPlace = want.find((o) => o.kind === "place" && o.resolve === "build" && places_has(o.id));
     const place = wPlace ? wPlace.id : r.place, P2 = wPlace ? placeOf({ ...r, place }).P : P;
@@ -752,6 +783,7 @@ if (bad.length && !has("no-repair") && !RST) {   // --no-repair: the staging tes
   };
   const faceOf = (i) => {
     const r = rows[i], P = placeOf(r).P;
+    if (r.camera) return null;   // a directed shot never becomes a face
     const face = /scar|afraid|dark|monster|scream|ran|run|hide/i.test(script.lines[r.line - 1].text) ? "scared" : /laugh|happy|smile|fun/i.test(script.lines[r.line - 1].text) ? "big_smile" : "worried";
     const cams = Object.entries(P.cameras).filter(([k]) => !camNo(r, P, k));
     const close = cams.find(([, c]) => c.shot === "close" && (c.people ?? []).length) ?? cams.find(([, c]) => c.shot === "medium" && (c.people ?? []).length);

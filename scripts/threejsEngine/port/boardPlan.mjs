@@ -119,7 +119,22 @@ async function direct(lines, prevPlace, fix = null) {
 // ---------------------------------------------------------------- the camera: from the marks, everything named in frame
 const PERSON_H = (id) => (/^(me|sister|brother|baby|cm\d|nb4)$/.test(plan.cast.find((c) => c.id === id)?.library ?? id) ? 3.04 : 3.45);
 const sizeOfThing = (id) => { const t = things.find((x) => x.id === id), cre = creatures.find((c) => c.id === id); if (cre) return BM[cre.lib]?.size ?? 6; return t?.h ?? (t?.vehicle ? 3 : 1.2); };
-function camFor(s, pos, place) {
+// (owner 2026-11-28) THE CAMERA STEERS ROUND WALLS AND FURNITURE: a lens inside a solid, or a solid between the lens and
+// what it films, is tried again at the next angle (20, 40, 60, 90 degrees either side) and distance; inside the room
+const segHits = (a, b, x) => { let t0 = 0, t1 = 1; for (let k = 0; k < 3; k++) { const lo = x.b[k * 2] + 0.1, hi = x.b[k * 2 + 1] - 0.1, d = b[k] - a[k]; if (Math.abs(d) < 1e-9) { if (a[k] < lo || a[k] > hi) return false; continue; } let u = (lo - a[k]) / d, v = (hi - a[k]) / d; if (u > v) [u, v] = [v, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return false; } return t1 > 0.04 && t0 < 0.96; };
+const inBox = (p, x, pad = 0.45) => p[0] > x.b[0] - pad && p[0] < x.b[1] + pad && p[1] > x.b[2] - pad && p[1] < x.b[3] + pad && p[2] > x.b[4] - 0.2 && p[2] < x.b[5] + 0.3;
+function roomBounds(place) { const W = (MAPS[place]?.solids ?? []).filter((x) => x.wall && x.b[5] - x.b[4] > 3); if (!MAPS[place]?.indoor || !W.length) return null; const side = W.filter((x) => x.b[1] - x.b[0] < 1), back = W.filter((x) => x.b[3] - x.b[2] < 1);
+  return { x0: side.length ? Math.min(...side.map((x) => x.b[1])) + 0.6 : -7.4, x1: side.length ? Math.max(...side.map((x) => x.b[0])) - 0.6 : 7.4, y1: back.length ? Math.max(...back.map((x) => x.b[2])) - 0.6 : 5, y0: -17.5, z1: 7.2 }; }
+function steer(loc0, tgt, place, keepNear) {
+  const S = (MAPS[place]?.solids ?? []).filter((x) => !keepNear.some((p) => inBox(p, x, 0.3))), B = roomBounds(place);
+  const ok = (l) => (!B || (l[0] > B.x0 && l[0] < B.x1 && l[1] > B.y0 && l[1] < B.y1 && l[2] < B.z1)) && !S.some((x) => inBox(l, x)) && !S.some((x) => !x.wall && segHits(l, tgt, x)) && !S.filter((x) => x.wall).some((x) => segHits(l, tgt, x));
+  if (ok(loc0)) return { loc: loc0, moved: null };
+  const d = [loc0[0] - tgt[0], loc0[1] - tgt[1]], D = Math.hypot(...d) || 1, a0 = Math.atan2(d[0], -d[1]);
+  for (const k of [1, 0.85, 0.7, 1.2]) for (const deg of [20, -20, 40, -40, 60, -60, 90, -90, 120, -120]) { const a = a0 + (deg * Math.PI) / 180, l = [tgt[0] + Math.sin(a) * D * k, tgt[1] - Math.cos(a) * D * k, loc0[2]]; if (ok(l)) return { loc: l, moved: `${deg} deg, x${k}` }; }
+  if (B) return { loc: [Math.max(B.x0, Math.min(B.x1, loc0[0])), Math.max(B.y0, Math.min(B.y1, loc0[1])), Math.min(B.z1, loc0[2])], moved: "kept in the room" };
+  return { loc: loc0, moved: "no clear angle" };
+}
+function camFor(s, pos, place, faceAt = null) {
   const indoor = MAPS[place]?.indoor, P = (id) => pos[id];
   const named = [s.subject, ...(s.who ?? []), ...(s.things ?? []).filter((t) => !t.gone).map((t) => t.id)].filter((id, i, a) => P(id) && a.indexOf(id) === i);
   if (!named.length) return null;
@@ -135,14 +150,16 @@ function camFor(s, pos, place) {
   const C = named.length > 1 && D > fit(F) * 1.01 ? all : F;   // re-centred on what must fit
   const cx = (C[0] + C[1]) / 2, cy = (C[2] + C[3]) / 2, cz = (C[4] + C[5]) / 2;
   let yaw = { front: 0, left: -32, right: 32, "profile-left": -78, "profile-right": 78, low: 0, top: 0, wide: 0, two: 12, over: 0 }[s.camera] ?? 0;
-  let dir = [Math.sin((yaw * Math.PI) / 180), -Math.cos((yaw * Math.PI) / 180)];   // the camera side is -y
+  let base = Math.PI;   // the camera side is -y
+  if (isP && faceAt && P(s.subject)) { const p0 = P(s.subject), f = [faceAt[0] - p0[0], faceAt[1] - p0[1]]; if (Math.hypot(...f) > 0.3) base = Math.atan2(f[0], f[1]); }   // in front of the subject's face
+  let dir = [Math.sin(base + (yaw * Math.PI) / 180), Math.cos(base + (yaw * Math.PI) / 180)];
   if (s.camera === "over" && P(s.over_who)) { const o = P(s.over_who), d0 = [o[0] - cx, o[1] - cy], L0 = Math.hypot(...d0) || 1; dir = [d0[0] / L0, d0[1] / L0]; D = Math.max(D, L0 + 2.2); }
   if (s.camera === "wide" || s.frame === "wide") D *= 1.15;
   const z = s.camera === "low" ? 0.7 : s.camera === "top" ? cz + D * 0.9 : s.frame === "face" ? cz + 0.1 : cz + Math.min(2.2, D * 0.12);
-  let loc = [cx + dir[0] * D, cy + dir[1] * D, z];
-  if (indoor) loc = [Math.max(-7.4, Math.min(7.4, loc[0])), Math.max(-17.5, Math.min(5, loc[1])), Math.min(7.2, loc[2])];
   const tgt = [cx, cy, s.camera === "low" ? cz + 0.4 : s.camera === "top" ? cz - 1 : cz];
-  return { loc: loc.map((v) => +v.toFixed(2)), tgt: tgt.map((v) => +v.toFixed(2)), lens, shot: s.frame === "face" ? "medium" : s.frame, people: [] };
+  const st = steer([cx + dir[0] * D, cy + dir[1] * D, z], tgt, place, named.map((id) => [P(id)[0], P(id)[1], (P(id)[2] ?? 0) + 1]));
+  const loc = st.loc;
+  return { loc: loc.map((v) => +v.toFixed(2)), tgt: tgt.map((v) => +v.toFixed(2)), lens, shot: s.frame === "face" ? "medium" : s.frame, people: [], ...(st.moved ? { steered: st.moved } : {}) };
 }
 // ---------------------------------------------------------------- the run
 const lineIds = script.lines.map((_, i) => i + 1), ROWS_ONLY = has("rows-only"), board = ROWS_ONLY ? (J("board.json")?.lines ?? []) : [];
@@ -167,8 +184,15 @@ if (!ROWS_ONLY) fs.writeFileSync(path.join(DIR, "board.json"), JSON.stringify({ 
 // ---------------------------------------------------------------- the rows (explicit cameras, marks -> positions)
 const L2 = { people: {}, things: {} }, rows = [];
 const posOfMark = (place, name) => markOf(place, name)?.at ?? null;
+const placeNamed = (li, cur) => { const t = ` ${String(script.lines[li - 1]?.text ?? "").toLowerCase()} `;
+  for (const [id, M] of Object.entries(MAPS)) { if (id === cur) continue; const own = new Set((MAPS[cur]?.pieces ?? []).map((p) => p.kind)), words = [...id.split("_"), ...String(M.name).toLowerCase().split(/[^a-z]+/), ...M.pieces.map((p) => p.kind).filter((k) => !own.has(k) && ["bed", "sofa", "oven", "stove", "fridge", "desk", "counter", "barn", "shelf", "bookcase"].includes(k))].filter((w) => w.length > 2 && !["the", "room", "front", "town", "our", "side"].includes(w));
+    if (words.some((w) => new RegExp(`\\b(in|on|at|into|onto|to)( the| my| his| her| our)? ${w}s?\\b`).test(t) || new RegExp(`\\b${w}room\\b`).test(t))) return id; }
+  return null; };
 for (const B of board) {
-  const sc = sceneOf(B.line), place = sc.place;
+  const sc = sceneOf(B.line), named0 = placeNamed(B.line, sc.place), place = named0 ?? sc.place;
+  if (named0) { (B.notes ??= []).push(`the line names ${named0}: it happens there (was ${sc.place})`); const M = MAPS[place], open = Object.entries(M.marks).filter(([, m]) => !m.blocked && !m.vehicle).map(([k]) => k), seq = ["hero", "two_a", "two_b", ...open]; let k0 = 0;
+    for (const b of B.blocking ?? []) if (!M.marks[b.at] || M.marks[b.at].blocked) { const bed = M.pieces.find((p) => p.kind === "bed"); b.at = b.pose === "lie" && bed ? `${bed.id}:2` : b.pose === "sit" && M.pieces.find((p) => ["sofa", "bed"].includes(p.kind)) ? `${M.pieces.find((p) => ["sofa", "bed"].includes(p.kind)).id}:1` : seq[k0++] ?? "center"; }
+    for (const s of B.shots ?? []) { for (const m of s.move ?? []) if (!M.marks[m.to]) m.to = "center"; for (const t of s.things ?? []) if (t.at && !M.marks[t.at]) t.at = "center"; } }
   for (const b of B.blocking ?? []) { let mkn = b.at; if (people.some((q) => q.id === b.who) && MAPS[place]?.marks?.[mkn]?.vehicle) { const alt = Object.entries(MAPS[place].marks).filter(([, m]) => !m.vehicle && !m.blocked).sort((x, y) => Math.hypot(x[1].at[0] - MAPS[place].marks[mkn].at[0], x[1].at[1] - MAPS[place].marks[mkn].at[1]) - Math.hypot(y[1].at[0] - MAPS[place].marks[mkn].at[0], y[1].at[1] - MAPS[place].marks[mkn].at[1]))[0]; if (alt) { (B.notes ??= []).push(`${b.who} was on ${mkn} (the road): moved to ${alt[0]}`); mkn = alt[0]; } } const at = posOfMark(place, mkn); if (!at) continue; if (things.some((t) => t.id === b.who)) L2.things[b.who] = { place, at, held_by: null }; else L2.people[b.who] = { place, at, pose: b.pose, facing: b.facing }; }
   (B.shots ?? []).forEach((s, k) => {
     for (const m of s.move ?? []) { const at = posOfMark(place, m.to); if (!at) continue; if (L2.people[m.who]) L2.people[m.who] = { ...L2.people[m.who], place, at }; else L2.things[m.who] = { ...(L2.things[m.who] ?? {}), place, at, held_by: null }; }
@@ -178,16 +202,21 @@ for (const B of board) {
     for (const [id, v] of Object.entries(L2.things)) if (v.place === place && !v.gone) pos[id] = v.held_by && pos[v.held_by] ? [pos[v.held_by][0] + 0.5, pos[v.held_by][1] - 0.3, 1.6] : v.at;
     // a thing / creature the shot names but no one placed: on the nearest open mark to the subject (noted)
     for (const id of [s.subject, ...(s.who ?? [])]) if (IDS.has(id) && !pos[id]) { const m = nearest(place, Object.values(pos)[0] ?? MAPS[place]?.marks?.center?.at)[0]; if (m) { pos[id] = posOfMark(place, m); (B.notes ??= []).push(`shot ${k + 1}: ${id} had no mark: put at ${m}`); if (people.some((q) => q.id === id)) L2.people[id] = { place, at: pos[id], pose: "stand" }; else L2.things[id] = { place, at: pos[id] }; } }
-    const camera = camFor(s, pos, place); if (!camera) return;
+    const facOf = (id) => { const v = L2.people[id] ?? {}; return v.facing && pos[v.facing] ? pos[v.facing] : v.facing && posOfMark(place, `${v.facing}:front`) ? posOfMark(place, `${v.facing.replace(/:.*/, "")}#1:back`) ?? posOfMark(place, `${v.facing}:front`) : null; };
+    const pieceAt = (id) => { const v = L2.people[id] ?? {}; const pc = (MAPS[place]?.pieces ?? []).find((p) => p.id === v.facing || p.alias === v.facing); return pc ? [pc.at[0], pc.at[1], 0] : null; };
+    const camera = camFor(s, pos, place, people.some((q) => q.id === s.subject) ? pieceAt(s.subject) ?? facOf(s.subject) : null); if (!camera) return;
+    const nm = (id) => people.find((q) => q.id === id)?.name ?? things.find((t) => t.id === id)?.name ?? creatures.find((c) => c.id === id)?.name ?? id;
+    const actS = (s.act ?? []).find((a) => a.who === s.subject)?.pose, thS = (s.things ?? []).filter((t) => !t.gone && t.id !== s.subject).map((t) => nm(t.id)), others = (s.who ?? []).filter((w) => w !== s.subject).map(nm);
+    const pic = `${nm(s.subject)}${actS && actS !== "stand" ? ` (${actS.replace(/_/g, " ")})` : ""}${thS.length ? ` with ${thS.join(", ")}` : ""}${others.length ? `; also in the picture: ${others.join(", ")}` : ""}`;
     const inPic = new Set([s.subject, ...(s.who ?? [])]);
     const ppl = people.filter((p) => inPic.has(p.id) && pos[p.id]).map((p) => { const v = L2.people[p.id] ?? {}, act = (s.act ?? []).find((a) => a.who === p.id)?.pose, face = (s.face ?? []).find((f) => f.who === p.id)?.face ?? "neutral";
       const fac = v.facing && pos[v.facing] ? pos[v.facing] : v.facing && posOfMark(place, `${v.facing}:front`) ? posOfMark(place, `${v.facing}:front`) : null;
-      return { id: p.id, at: pos[p.id], pose: act && MOVES.includes(act) ? act : v.pose === "sit" ? "sit" : v.pose === "lie" ? "sleep" : "stand", face, ...(fac ? { look: fac } : { facing: "camera" }) }; });
+      return { id: p.id, at: pos[p.id], pose: act && MOVES.includes(act) ? act : v.pose === "sit" ? "sit" : v.pose === "lie" ? "sleep" : "stand", face, ...(fac ? { look: fac, cheat: true } : { facing: "camera" }) }; });   // cheat: three-quarter to the lens
     const objs = [...new Set([...(s.things ?? []).filter((t) => !t.gone).map((t) => t.id), ...[s.subject, ...(s.who ?? [])].filter((id) => things.some((t) => t.id === id))])].filter((id) => !L2.things[id]?.gone && things.find((t) => t.id === id && t.drawable && !t.big)).map((id) => {
       const v = L2.things[id] ?? {}; return v.held_by && ppl.some((p) => p.id === v.held_by) ? { id, at: "hand", who: v.held_by } : pos[id] ? { id, pos: pos[id] } : null; }).filter(Boolean);
     const cre = creatures.find((c) => inPic.has(c.id) && pos[c.id]);
     rows.push({ line: B.line, from_word: s.on ?? 0, place, cam: Object.keys(MAPS[place] ? JSON.parse(fs.readFileSync(path.join(ROOT, "reference", "blocky-worlds", "threejs", "v2places", `${place}.json`), "utf8")).cameras ?? {} : {})[0] ?? "wide",
-      camera, people: ppl, objects: objs, ...(cre ? { entity: { id: cre.id, state: (s.act ?? []).find((a) => a.who === cre.id)?.pose ?? "stand", at: pos[cre.id] } } : {}), _see: B.see, _how: B.how, _subject: s.subject, _shot: k + 1 });
+      camera, people: ppl, objects: objs, ...(cre ? { entity: { id: cre.id, state: (s.act ?? []).find((a) => a.who === cre.id)?.pose ?? "stand", at: pos[cre.id] } } : {}), _see: B.see, _pic: pic, _how: B.how, _subject: s.subject, _shot: k + 1, ...(named0 ? { _movedPlace: sc.place } : {}) });
   });
 }
 if (rows.length) { if (fs.existsSync(path.join(DIR, "rows.json")) && !fs.existsSync(path.join(DIR, "rows_old.json"))) fs.copyFileSync(path.join(DIR, "rows.json"), path.join(DIR, "rows_old.json")); fs.writeFileSync(path.join(DIR, "rows.json"), JSON.stringify(rows, null, 1)); }

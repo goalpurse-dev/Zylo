@@ -112,7 +112,9 @@ async function shutdown(signal) {
   say(`${signal}: no new runs${current ? `; run ${current.id} is failed and refunded (WORKER_RESTART)` : ""}`);
   if (current) {
     control.stop = { code: "WORKER_RESTART", message: `the worker was stopped (${signal}) while making it` };
-    await makeStudioRuns({ db, log: say }).failRun(current, "WORKER_RESTART", control.stop.message, { worker: cfg.workerId }).catch((e) => say(`fail write: ${e?.message ?? e} (the sweeper refunds it)`));
+    // (owner 2026-11-28) a review visit is never failed by a restart: the review goes back to waiting (its last pack)
+    if (current.render?.engine === "threejs" && current.render?.review) await db.updateRun(current.id, { status: "plan", worker_id: null, studio_stage: "review", render: { engine: "threejs", review: { ...current.render.review, paused: true, resume: false, active: false, at: new Date().toISOString(), broke: `worker restart (${signal})` } } }).catch((e) => say(`review re-pause failed: ${e?.message ?? e}`));
+    else await makeStudioRuns({ db, log: say }).failRun(current, "WORKER_RESTART", control.stop.message, { worker: cfg.workerId }).catch((e) => say(`fail write: ${e?.message ?? e} (the sweeper refunds it)`));
   }
   if (currentStudio) {
     // a voice / finish in progress: its lane is stopped, the job failed and refunded now (never left for the sweep)
@@ -182,7 +184,8 @@ while (!stopping) {
       if (chosen === threejsSteps) { say(`run ${run.id}: the Three.js engine (owner)`); await db.updateRun(run.id, { render: { ...(run.render ?? {}), engine: "threejs" } }).catch((e) => say(`engine flag not saved: ${e?.message ?? e}`)); }
       // (owner 2026-11-27) the runner's progress writes replace the whole render jsonb: on an owner's Three.js run every
       // render write keeps engine: "threejs" (a customer's run gets the plain db, unchanged)
-      const runDb = chosen === threejsSteps ? { ...db, updateRun: (id, patch, guard) => db.updateRun(id, patch?.render ? { ...patch, render: { ...patch.render, engine: "threejs" } } : patch, guard) } : db;
+      const reviewKeep = run.render?.review ? { ...run.render.review, paused: false, resume: false, active: true } : null;   // (the director review) the sweeper sees a review visit as a review
+      const runDb = chosen === threejsSteps ? { ...db, updateRun: (id, patch, guard) => db.updateRun(id, patch?.render ? { ...patch, render: { ...patch.render, engine: "threejs", ...(reviewKeep && !patch.render.review ? { review: reviewKeep } : {}) } } : patch, guard) } : db;
       const r = await runStudioRun(run, { db: runDb, steps: chosen, storage, makeLedger: ledger, workerId: cfg.workerId, workDir: cfg.workDir, control, keepWork: cfg.keepWork });
       say(`run ${run.id}: ${r.ok ? "done" : `failed ${r.code}`} ($${r.costUsd})`);
     } finally { clearInterval(keep); current = null; hello = 0; sweepPods(); }

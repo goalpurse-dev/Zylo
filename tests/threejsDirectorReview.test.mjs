@@ -60,3 +60,16 @@ test("plain flags: words for the grid, the suggested fix, its quick fix", () => 
   assert.match(plainFlag(["object shoes: not visible"], { nameOf: () => "shoes" }).why, /shoes can't be seen/);
   assert.equal(QUICK.length, 8);
 });
+test("a review visit that breaks puts the review back (never failed, never refunded)", async () => {
+  const steps = { voice: async () => ({}), plan: async () => ({}), mix: async () => null, direct: async () => { throw new Error("the Three.js stills failed: ENOENT script.json"); } };
+  const a = deps({ voice: async ({ dir }) => { fs.mkdirSync(path.join(dir, "voice"), { recursive: true }); const wav = path.join(dir, "voice", "voice.wav"); fs.writeFileSync(wav, "RIFF"); return { wav, words: [{ w: "in", start: 0, end: 0.2 }], duration: 60 }; }, plan: async () => ({ tl0: 0 }), mix: async () => null, direct: async () => ({ pause: true, owed: 0 }) });
+  await runStudioRun(RUN(), a.d, { hardMin: 120, minLimitMin: 30, progressStaleMin: 25, runCapUsd: 4, agentCapUsd: 3, heartbeatSec: 30, maxUploadBytes: 1e9 });
+  const b = deps(steps, { files: a.uploads }); let failed = false; b.d.db.failRun = async () => { failed = true; };
+  const r = await runStudioRun(RUN({ render: { engine: "threejs", review: { paused: true, resume: true, since: new Date().toISOString() } } }), b.d, { hardMin: 120, minLimitMin: 30, progressStaleMin: 25, runCapUsd: 4, agentCapUsd: 3, heartbeatSec: 30, maxUploadBytes: 1e9 });
+  assert.equal(r.ok, true); assert.equal(r.paused, true); assert.equal(r.broke, true);
+  const last = b.writes.at(-1); assert.equal(last.status, "plan"); assert.equal(last.worker_id, null); assert.equal(last.render.review.paused, true);
+  assert.ok(!b.writes.some((w) => w.status === "failed"));
+});
+test("the sweeper never fails a review visit in progress", () => {
+  assert.equal(studioSweepDecision({ engine: "studio", status: "plan", worker_id: "w1", claimed_at: "2026-01-01T00:00:00Z", heartbeat_at: "2026-01-01T00:00:00Z", review: { active: true } }), null);
+});

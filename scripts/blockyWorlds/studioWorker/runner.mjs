@@ -264,6 +264,14 @@ export async function runStudioRun(run, deps, cfg = STUDIO) {
     log(`DONE in ${Math.round((now() - t0) / 1000)} s, $${L0.total()} (${JSON.stringify(took)})`);
     return { ok: true, files, costUsd: L0.total(), stages: st.stages, took };
   } catch (e) {
+    // (owner 2026-11-28) A PAUSED REVIEW IS NEVER FAILED: a visit that broke (or a restart during it) puts the run back
+    // as it was paused (its last pack is still in storage); only the 72-hour rule ends a review
+    if (run.render?.engine === "threejs" && run.render?.review && e?.code !== "REVIEW_LOST") {
+      const was = run.render.review;
+      await st.writing.catch(() => {});
+      const back = await db.updateRun(run.id, { status: "plan", worker_id: null, studio_stage: "review", pct: 62, heartbeat_at: iso(), render: { engine: "threejs", review: { ...was, paused: true, resume: false, active: false, at: iso(), broke: String(e?.message ?? e).slice(0, 200) } } }, { notTerminal: true }).catch(() => null);
+      if (back) { st.delivered = true; log(`REVIEW KEPT: the visit broke (${String(e?.message ?? e).slice(0, 160)}); the review waits again`); return { ok: true, paused: true, broke: true, costUsd: L0.total(), stages: st.stages, took }; }
+    }
     const code = failCode(e), message = String(e?.message ?? e).slice(0, 2000);
     await book().catch((x) => log(`cost booking failed: ${x?.message ?? x}`));
     await st.writing.catch(() => {});

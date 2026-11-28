@@ -100,7 +100,12 @@ export async function sweepReviews(admin: any, now = Date.now()) {
       if (sent) { await admin.from("blocky_worlds_runs").update({ render: { ...run.render, review: { ...rv, reminded: new Date(now).toISOString() } } }).eq("id", run.id).eq("status", "plan").is("worker_id", null); reminded++; }
     }
   }
-  return { reminded, finished };
+  // a review VISIT whose worker went quiet (a crash, a lost machine): the review goes back to waiting, never failed
+  let kept = 0;
+  const { data: act } = await admin.from("blocky_worlds_runs").select("id,render,heartbeat_at,status").eq("engine", "studio").not("status", "in", "(done,failed)").eq("render->review->>active", "true").is("deleted_at", null).limit(20);
+  for (const run of act ?? []) { const beat = Date.parse(run.heartbeat_at ?? ""); if (beat && now - beat < 10 * 60_000) continue;
+    const { error: e3 } = await admin.from("blocky_worlds_runs").update({ status: "plan", worker_id: null, studio_stage: "review", render: { ...run.render, review: { ...run.render.review, paused: true, resume: false, active: false, at: new Date(now).toISOString(), broke: "the worker went quiet" } } }).eq("id", run.id); if (!e3) kept++; }
+  return { reminded, finished, kept };
 }
 /** the sweeper's Studio pass (pg_cron every minute): dead workers / stuck runs -> failed + refunded; ready emails */
 export async function sweepStudio(admin: any) {
