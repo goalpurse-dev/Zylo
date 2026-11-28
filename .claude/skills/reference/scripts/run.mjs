@@ -207,7 +207,9 @@ id = a short generic snake_case name.`;
   // TEST EACH ONE (stills on the laptop GPU through our checks), 2 tries (the second a code fix), then save or skip
   const pal = J(`${ENGINE}/reference/blocky-worlds/threejs/parts/palette.json`, null), PAL = (pal?.colours ?? pal ?? []).map((c) => c.hex ?? c).filter((c) => /^#/.test(c));
   const snap = (hex) => { if (!PAL.length || !/^#[0-9a-f]{6}$/i.test(hex ?? "")) return hex; const v = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const a = v(hex); return PAL.reduce((b, c) => { const d = v(c).reduce((s, q, i) => s + (q - a[i]) ** 2, 0); return d < b[1] ? [c, d] : b; }, [hex, Infinity])[0]; };
-  for (const x of cand) {
+  // build order (owner 2026-11-23): things and creatures first (a place may use a piece made for this video), then places, then moments
+  const ORDER = { thing: 0, creature: 0, place: 1, moment: 2 };
+  for (const x of [...cand].sort((a, b) => ORDER[a.type] - ORDER[b.type])) {
     if (capped()) { skipped.push({ what: x.name, why: "the cap ($0.30 / 20 min) was reached" }); continue; }
     const id = x.id ?? slug(x.name), dir = `${OUT}/build_${id}`; fs.mkdirSync(dir, { recursive: true });
     try {
@@ -236,13 +238,36 @@ id = a short generic snake_case name.`;
       } else if (x.type === "place") {
         if (!x.place) { skipped.push({ what: x.name, why: "no place recipe came back" }); continue; }
         if (!x.place.kind || !['room', 'outdoor'].includes(x.place.kind)) x.place.kind = /under|sea|water|sky|space/i.test(x.name) ? 'outdoor' : 'room';
+        // BUILD THE PLACE (owner 2026-11-23): a built place shows the furniture and set pieces it lists, never an empty
+        // shell that silently dropped them. Each listed piece comes from the props kit, a parts model, or a thing built for
+        // this same video; a piece we can't make is dropped and logged as a miss, never swapped for something unrelated.
+        const PK = await imp("scripts/threejsEngine/order/placeKit.mjs");
+        const madeHere = Object.fromEntries(cand.filter((y) => y.type === "thing" && y.recipe && added.some((a) => a.id === (y.id ?? slug(y.name)))).map((y) => [y.id ?? slug(y.name), y.recipe]));
+        const extra = {}, misses = [], props = [];
+        for (const pr of x.place.props ?? []) {
+          const k = String(pr.kind ?? "").trim().toLowerCase().replace(/\s+/g, "_");
+          if (PK.PROPS[k]) { props.push({ ...pr, kind: k }); continue; }
+          const own = madeHere[k] ?? SB.library("props")[k] ?? SB.partRecipe(k.replace(/_/g, " "));
+          if (own?.prims?.length) { extra[k] = own; props.push({ ...pr, kind: k }); } else misses.push(k);
+        }
+        x.place.props = props.slice(0, 8);
+        if (x.place.props.length < 3) { skipped.push({ what: x.name, why: `only ${x.place.props.length} of its pieces could be made (missing: ${misses.join(", ") || "none listed"})` }); continue; }
         const probs = SB.placeCheck(x.place, () => true);
         if (probs.length) { skipped.push({ what: x.name, why: `place check: ${probs.slice(0, 2).join("; ")}` }); continue; }
-        const extra = {}; for (const pr of x.place.props ?? []) { const r = SB.partRecipe(String(pr.kind).replace(/_/g, " ")); if (r) extra[pr.kind] = r; }   // (2026-11-28) the still check takes the built payload, not the spec
-        const res = await SB.stillCheck({ dir, places: { [id]: SB.buildPlacePayload(id, x.place, extra) } }); const g = viewsOf(res, id);
-        if (!g.ok) { skipped.push({ what: x.name, why: `failed its still (${g.fails.slice(0, 2).join("; ").slice(0, 100)})` }); continue; }
-        SB.saveToLibrary("places", id, { ...x.place, what: x.name, learnedFrom: ID }, `reference:${ID}`);
-        added.push({ type: "place", id, what: x.name, from: "place recipe", sheet: firstPng(dir) });
+        // the test passes only if every listed piece is IN the built place (code: its shapes are there) and the stills pass;
+        // try 2 (a code fix, no AI): the pieces move to the back wall behind the hero, so a medium shot isn't empty wall
+        let g = { ok: false, fails: [] }, pay = null;
+        for (let tr = 0; tr < 2 && !g.ok; tr++) {
+          if (tr === 1) { const back = ["back", "back_left", "back_right"]; x.place.props = x.place.props.map((p, i) => (i < 3 ? { ...p, slot: back[i] } : p)); }
+          pay = SB.buildPlacePayload(id, x.place, extra);   // (2026-11-28) the still check takes the built payload, not the spec
+          const inIt = new Set((pay.prims ?? []).map((p) => p.tag).filter(Boolean));
+          const absent = x.place.props.map((p) => p.kind).filter((k) => !inIt.has(`prop_${k}`));
+          if (absent.length) { g = { ok: false, fails: [`not in the built place: ${absent.join(", ")}`] }; continue; }
+          g = viewsOf(await SB.stillCheck({ dir: `${dir}/try${tr + 1}`, places: { [id]: pay } }), id);
+        }
+        if (!g.ok) { try { fs.rmSync(`${ENGINE}/reference/blocky-worlds/threejs/v2places/${id}.json`, { force: true }); } catch { /* */ } skipped.push({ what: x.name, why: `failed its stills twice (${g.fails.slice(0, 2).join("; ").slice(0, 100)})` }); continue; }
+        SB.saveToLibrary("places", id, { ...x.place, what: x.name, learnedFrom: ID, ...(misses.length ? { misses } : {}) }, `reference:${ID}`);
+        added.push({ type: "place", id, what: x.name, from: `place, ${x.place.props.length} pieces${misses.length ? ` (missed: ${misses.join(", ")})` : ""}`, sheet: firstPng(dir) });
       } else if (x.type === "moment") {
         if (!x.stage) { skipped.push({ what: x.name, why: "no staging came back" }); continue; }
         const r = await testMoment(id, x);
