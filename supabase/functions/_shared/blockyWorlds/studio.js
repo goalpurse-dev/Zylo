@@ -55,6 +55,9 @@ const ms = (t) => (t == null ? null : typeof t === "number" ? t : Date.parse(t))
  */
 export function studioSweepDecision(run, now = Date.now(), cfg = STUDIO) {
   if (!run || run.engine !== "studio" || ["done", "failed"].includes(run.status)) return null;
+  // (owner 2026-11-28) THE DIRECTOR REVIEW: a run paused for its customer's review (owner-only Three.js runs) holds no
+  // worker and no pod; it waits (the review pass below reminds at 24 h and finishes it at 72 h)
+  if (run.review?.paused) return null;
   if (!run.worker_id) {
     const waited = now - ms(run.created_at);
     return waited > cfg.maxWaitMin * 60000 ? { code: "QUEUE_TIMEOUT", message: `waited ${Math.round(waited / 60000)} min for a Studio worker` } : null;
@@ -125,6 +128,24 @@ export function notifyDue(run, now = Date.now()) {
 const esc = (s = "") => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const READY_WHY = "You got this email because you made a In This Town video on Zyvo.";
 /** -> { subject, render(footer) -> { html, text } } (the footer comes from emailRules.js emailFooter via userEmail.ts) */
+/** (the director review) the 24-hour reminder: the shots are ready and wait for the customer's OK */
+export const reviewReminderKind = (runId) => `blocky_worlds_review_${runId}`;
+export function reviewReminderEmail({ title }) {
+  const t = String(title ?? "").replace(CTRL, " ").trim().slice(0, 90) || "Your story";
+  const url = `${APP_URL}${APP_PATH}`;
+  return {
+    subject: `Your shots are waiting for you: ${t}`,
+    url,
+    render: (footer) => ({
+      html: `<div style="max-width:520px;margin:0 auto;padding:24px 16px;font:400 15px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#111;">
+  <p style="margin:0 0 12px 0;font-size:20px;font-weight:800;">Your shots are waiting for you</p>
+  <p style="margin:0 0 16px 0;">The shots of &ldquo;${esc(t)}&rdquo; are ready for your look. Change any shot, then press Make my video. If you don't come back within 2 days, we'll fix the marked shots ourselves and make the video.</p>
+  <p style="margin:0 0 8px 0;"><a href="${esc(url)}" style="display:inline-block;background:#BEF264;color:#11150D;font-weight:800;text-decoration:none;padding:12px 18px;border-radius:12px;">Look at my shots</a></p>
+</div>${footer?.html ?? ""}`,
+      text: `Your shots are waiting for you\n\nThe shots of "${t}" are ready for your look. Change any shot, then press Make my video. If you don't come back within 2 days, we'll fix the marked shots ourselves and make the video.\nOpen them: ${url}\n\n${footer?.text ?? ""}`,
+    }),
+  };
+}
 export function readyEmail({ title }) {
   const t = String(title ?? "").replace(CTRL, " ").trim().slice(0, 90) || "Your story";
   const url = `${APP_URL}${APP_PATH}`;

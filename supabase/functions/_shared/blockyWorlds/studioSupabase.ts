@@ -7,7 +7,7 @@
 //   BLOCKY_WORLDS_ENGINE=studio        new videos are made by the Studio worker (studio.js engineFrom)
 //   BLOCKY_WORLDS_READY_EMAIL=on       the ready email (default off)
 import { makeStudioRuns } from "./studioRuns.js";
-import { readyEmail, readyEmailKind, readyEmailOn, READY_WHY, studioQueue, workerAlive } from "./studio.js";
+import { readyEmail, readyEmailKind, readyEmailOn, READY_WHY, reviewReminderEmail, reviewReminderKind, studioQueue, workerAlive } from "./studio.js";
 import { claimEmail, FINAL_REASONS, sendClaimedEmail } from "../userEmail.ts";
 import { checkEmailAddress, REPLY_TO, WELCOME_SENDER } from "../emailRules.js";
 import { alertOnce } from "../adminAlert.ts";
@@ -19,7 +19,7 @@ const now = () => new Date().toISOString();
 export function studioDb(admin: any) {
   return {
     async liveStudioRuns(limit: number) {
-      const { data, error } = await admin.from("blocky_worlds_runs").select("id,user_id,title,status,engine,created_at,claimed_at,heartbeat_at,stage_at,progress:render->progress,worker_id,credits_charged,refunded_at,length_sec")
+      const { data, error } = await admin.from("blocky_worlds_runs").select("id,user_id,title,status,engine,created_at,claimed_at,heartbeat_at,stage_at,progress:render->progress,review:render->review,worker_id,credits_charged,refunded_at,length_sec")
         .eq("engine", "studio").not("status", "in", TERMINAL).is("deleted_at", null).order("created_at").limit(limit);
       if (error) throw new Error(`studio runs: ${error.message}`);
       return data ?? [];
@@ -70,8 +70,41 @@ export async function sendReadyEmail(admin: any, run: any): Promise<boolean> {
   });
 }
 
+/** (owner 2026-11-28) THE DIRECTOR REVIEW left alone: a reminder email after 24 h; after 72 h the engine's own suggested
+ *  fixes on the flagged shots and the video ("autofix" + "continue" in its review_in.json, the run back in line) */
+export async function sweepReviews(admin: any, now = Date.now()) {
+  const { data, error } = await admin.from("blocky_worlds_runs").select("id,user_id,title,status,render,worker_id").eq("engine", "studio").eq("status", "plan").eq("studio_stage", "review").is("worker_id", null).is("deleted_at", null).limit(50);
+  if (error) throw error;
+  let reminded = 0, finished = 0;
+  for (const run of data ?? []) {
+    const rv = run.render?.review; if (!rv?.paused || rv.resume) continue;
+    const since = Date.parse(rv.at ?? rv.since ?? ""); if (!since) continue;
+    if (now - since > 72 * 3600_000 && !rv.auto) {
+      const p = `threejs-live/${run.id}/review_in.json`;
+      let cur: any = { actions: [] }; try { const { data: f } = await admin.storage.from("blocky-worlds-renders").download(p); if (f) cur = JSON.parse(await f.text()); } catch { /* none */ }
+      cur.actions = [...(cur.actions ?? []), { id: `auto-${now}`, kind: "autofix" }, { id: `auto-go-${now}`, kind: "continue" }];
+      await admin.storage.from("blocky-worlds-renders").upload(p, new Blob([JSON.stringify(cur)], { type: "application/json" }), { upsert: true, contentType: "application/json" });
+      const { error: e2 } = await admin.from("blocky_worlds_runs").update({ status: "queued", render: { ...run.render, review: { ...rv, resume: true, auto: new Date(now).toISOString() } }, updated_at: new Date(now).toISOString() }).eq("id", run.id).eq("status", "plan").is("worker_id", null);
+      if (!e2) finished++;
+    } else if (now - since > 24 * 3600_000 && !rv.reminded) {
+      let sent = false;
+      try {
+        const { data: u } = await admin.auth.admin.getUserById(run.user_id);
+        const address = checkEmailAddress(u?.user?.email ?? "");
+        if (address.ok) {
+          const claim = await claimEmail(admin, address.email, reviewReminderKind(run.id), "account");
+          if (claim.ok) { const mail = reviewReminderEmail({ title: run.title }); sent = !!(await sendClaimedEmail(admin, { claimId: claim.id, to: address.email, userId: run.user_id, from: WELCOME_SENDER, replyTo: REPLY_TO.founder, subject: mail.subject, why: READY_WHY, render: mail.render, tags: [{ name: "kind", value: "blocky_worlds_review_reminder" }] })); }
+          else sent = FINAL_REASONS.has(claim.reason);
+        } else sent = true;
+      } catch (e) { console.error("[blocky-worlds-studio] review reminder", (e as any)?.message ?? e); }
+      if (sent) { await admin.from("blocky_worlds_runs").update({ render: { ...run.render, review: { ...rv, reminded: new Date(now).toISOString() } } }).eq("id", run.id).eq("status", "plan").is("worker_id", null); reminded++; }
+    }
+  }
+  return { reminded, finished };
+}
 /** the sweeper's Studio pass (pg_cron every minute): dead workers / stuck runs -> failed + refunded; ready emails */
 export async function sweepStudio(admin: any) {
+  try { const rv = await sweepReviews(admin); if (rv.reminded || rv.finished) console.log("[blocky-worlds-studio] reviews", rv); } catch (e) { console.error("[blocky-worlds-studio] review pass", (e as any)?.message ?? e); }
   const runs = makeStudioRuns({ db: studioDb(admin), log: (...a: unknown[]) => console.log("[blocky-worlds-studio]", ...a) });
   const swept = await runs.sweep();
   const mail = readyEmailOn((k: string) => env(k)) ? await runs.notifyReady((run: any) => sendReadyEmail(admin, run)) : { sent: 0, off: true };

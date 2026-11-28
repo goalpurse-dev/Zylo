@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process";
 export const FEED_BUCKET = "blocky-worlds-renders";
 export const feedPrefix = (runId) => `threejs-live/${runId}`;
 // the steps in plain words (the page's own stage labels: _shared/blockyWorlds/studioStages.js STUDIO_STAGES)
-export const STEP_WORDS = { voice: "Recording the narrator", plan: "Timing every line", directing: "Directing every shot", previews: "Test-shooting every shot", checking: "Checking every frame", fixing: "Fixing the weak shots", rendering: "Rendering the video", finishing: "Finishing up", review: "Your shots are ready: continue, or change a shot", done: "Your video is ready" };
+export const STEP_WORDS = { voice: "Recording the narrator", plan: "Timing every line", directing: "Directing every shot", previews: "Test-shooting every shot", checking: "Checking every frame", fixing: "Fixing the weak shots", rendering: "Rendering the video", finishing: "Finishing up", review: "Your shots are ready: continue, or change a shot", director: "Your shots are ready: change any shot, then press Make my video", done: "Your video is ready" };
 
 /** a changed shot's reason in plain words (no codes like "me: head_cut"): from the first try's failure */
 export function plainChange(why, safe = false) {
@@ -44,16 +44,24 @@ export function makeFeed({ runId, env = process.env, log = () => {} }) {
   let writing = Promise.resolve();
   const save = () => { feed.updatedAt = new Date().toISOString(); const body = Buffer.from(JSON.stringify(feed)); writing = writing.then(() => up("feed.json", body, "application/json")).catch((e) => log(`feed skipped: ${e.message}`)); return writing; };
   /** a small JPEG (180 x 320) of a still, or null */
-  const thumb = (png) => {
+  const thumb = (png, w = 180, h = 320, q = 6) => {
     const T = fs.mkdtempSync(path.join(os.tmpdir(), "zyvo-feed-")), out = path.join(T, "t.jpg");
-    try { const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-i", png, "-vf", "scale=180:320", "-q:v", "6", out]); return r.status === 0 ? fs.readFileSync(out) : null; } finally { fs.rmSync(T, { recursive: true, force: true }); }
+    try { const r = spawnSync("ffmpeg", ["-v", "error", "-y", "-i", png, "-vf", `scale=${w}:${h}`, "-q:v", String(q), out]); return r.status === 0 ? fs.readFileSync(out) : null; } finally { fs.rmSync(T, { recursive: true, force: true }); }
   };
   return {
     feed,
     /** the step (stage + plain words + what is happening) */
     step(stage, detail = "") { feed.step = { stage, words: STEP_WORDS[stage] ?? stage, detail: String(detail).slice(0, 120) }; return save(); },
     /** the shot list once the shots are planned: [{ n, line, text }] (all "pending") */
-    shots(list) { feed.shots = list.map((s) => ({ n: s.n, line: s.line, text: String(s.text ?? "").slice(0, 140), state: "pending", v: 0, thumb: null })); feed.count = { done: 0, total: list.length, pass: 0, fail: 0 }; return save(); },
+    shots(list) {
+      // (a resumed review keeps each shot's stills; the words come again) said = the words spoken over THIS shot
+      const old = new Map(feed.shots.map((x) => [x.n, x]));
+      feed.shots = list.map((s) => ({ ...(old.get(s.n) ?? { state: "pending", v: 0, thumb: null }), n: s.n, line: s.line, text: String(s.text ?? "").slice(0, 140), said: String(s.said ?? s.text ?? "").slice(0, 200) }));
+      if (!old.size) feed.count = { done: 0, total: list.length, pass: 0, fail: 0 }; else feed.count.total = list.length;
+      return save();
+    },
+    /** (the director review, a resumed run) the feed as the paused run left it */
+    async load() { try { const r = await fetch(`${url}/storage/v1/object/${FEED_BUCKET}/${P}/feed.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${key}`, apikey: key, "cache-control": "no-cache" } }); if (r.ok) Object.assign(feed, await r.json()); } catch { /* a fresh feed */ } return feed; },
     /** one shot checked: its still (png path), pass / fail, why; a repair round marks "repaired" (pass) or "safe" */
     async shot(n, { png = null, ok, fails = [], repaired = false, safe = false, change = null } = {}) {
       const s = feed.shots.find((x) => x.n === n); if (!s) return;
@@ -64,6 +72,10 @@ export function makeFeed({ runId, env = process.env, log = () => {} }) {
       if (ok && (repaired || safe)) s.change = change ?? plainChange(firstWhy, safe);
       const jpg = png && fs.existsSync(png) ? thumb(png) : null;
       if (jpg) { const name = `shot_${n}_v${s.v}.jpg`; writing = writing.then(() => up(name, jpg, "image/jpeg")).then(() => { s.thumb = `${P}/${name}`; }).catch((e) => log(`feed thumb skipped: ${e.message}`)); await writing; }
+      // (the director review) a larger still (405 x 720) for the opened shot, and for the AI's look at it
+      const big = png && fs.existsSync(png) ? thumb(png, 405, 720, 4) : null;
+      if (big) { const name = `shot_${n}_v${s.v}_big.jpg`; writing = writing.then(() => up(name, big, "image/jpeg")).then(() => { s.still = `${P}/${name}`; }).catch((e) => log(`feed still skipped: ${e.message}`)); await writing; }
+      s.busy = false;
       feed.count.done = feed.shots.filter((x) => x.v > 0).length; feed.count.pass = feed.shots.filter((x) => ["pass", "repaired", "safe"].includes(x.state)).length; feed.count.fail = feed.shots.filter((x) => x.state === "fail").length;
       feed.step.detail = `${feed.count.done} of ${feed.count.total} shots`;
       return save();
@@ -72,6 +84,19 @@ export function makeFeed({ runId, env = process.env, log = () => {} }) {
     video() { feed.video = { ready: true, at: new Date().toISOString() }; feed.step = { stage: "done", words: STEP_WORDS.done, detail: "" }; return save(); },
     /** THE REVIEW PAUSE (owner 2026-11-27): { open, until, seconds, notes: [{ n, note, state }] }; open:false once it goes on */
     review(r) {
+      if (r.wait) {
+        // THE DIRECTOR REVIEW (owner 2026-11-28; docs/in-this-town-live-feed.md "The director review"): it waits for the
+        // customer; every shot can be changed; the shots being re-shot are marked (busy)
+        const st = (x) => (["queued", "starting", "done", "skipped"].includes(x) ? x : "queued");
+        feed.review = { open: !!r.open, wait: true, seen: Number(r.seen) || 0, flagged: Number(r.flagged) || 0, fixes: r.fixes ?? null, help: String(r.help ?? "").slice(0, 200), quick: (r.quick ?? []).slice(0, 12), aiFix: r.aiFix ?? null, busy: r.busy ?? null,
+          notes: (r.notes ?? []).slice(-40).map((x) => ({ n: Number(x.n) || 0, note: String(x.note ?? "").slice(0, 300), state: st(x.state), ...(x.why ? { why: String(x.why).slice(0, 200) } : {}), ...(x.offer ? { offer: String(x.offer).slice(0, 200) } : {}), ...(x.check ? { check: { ok: !!x.check.ok, why: x.check.why ? String(x.check.why).slice(0, 200) : null } } : {}) })),
+          since: feed.review?.since ?? new Date().toISOString() };
+        const busy = new Set(r.busy?.shots ?? []);
+        for (const x of r.shots ?? []) { const s = feed.shots.find((y) => y.n === x.n); if (s) { s.flag = x.flag ?? null; s.quick = x.quick ?? null; s.busy = busy.has(x.n); } }
+        for (const s of feed.shots) if (busy.has(s.n)) s.busy = true;
+        feed.step = { stage: r.open ? "review" : "rendering", words: r.open ? STEP_WORDS.director : STEP_WORDS.rendering, detail: busy.size ? `re-shooting shot${busy.size > 1 ? "s" : ""} ${[...busy].join(", ")}` : r.open ? `${feed.review.flagged} shot${feed.review.flagged === 1 ? "" : "s"} need a look` : "" };
+        return save();
+      }
       feed.review = { open: !!r.open, until: String(r.until ?? ""), seconds: Number(r.seconds) || 60, notes: (r.notes ?? []).slice(0, 8).map((x) => ({ n: Number(x.n) || 0, note: String(x.note ?? "").slice(0, 300), state: ["queued", "done", "skipped"].includes(x.state) ? x.state : "queued" })) };
       if (r.open) feed.step = { stage: "review", words: STEP_WORDS.review, detail: feed.review.notes.some((x) => x.state === "queued") ? "re-shooting your change" : `continues by itself in ${feed.review.seconds} s` };
       return save();

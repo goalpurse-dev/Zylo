@@ -207,7 +207,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     if (o.at === "place") { if (rid !== "big") need.push(rid); continue; }
     if (!RECIPES[rid]) { missing.push(rid); continue; }   // never silently: the shot fails below
     // THE MAIN THING STANDS ON THE TOWN'S MIDDLE SPOT (owner 2026-11-26): one place, every shot, big in the frame
-    if (MAINO && o.id === MAINO.id && !["hand", "head", "back", "face", "feet", "neck"].includes(o.at) && P.big?.at && r.place === plan.town) {
+    if (MAINO && o.id === MAINO.id && !r._insert && !["hand", "head", "back", "face", "feet", "neck"].includes(o.at) && P.big?.at && r.place === plan.town) {   // (an insert puts it where its own camera looks)
       const at = plan.big_thing ? [P.big.at[0] + 5, P.big.at[1], 0] : [P.big.at[0], P.big.at[1], 0];
       props.push({ recipe: rid, pos: at, rot: faceTo(at, cam.loc), state: o.state }); mainAt = at; need.push(rid); continue;
     }
@@ -327,12 +327,17 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   const closeK = rows.slice(0, idx).filter((y) => y.cam === r.cam && (y.people ?? [])[0]?.id === people[0]?.id).length;
   const prevClose = idx > 0 && rows[idx - 1].cam === r.cam;
   const lookThing = mainAt ?? (props.find((q) => q.pos)?.pos ?? null);
+  let insertView = false;
   if (r._text) { const q = [cam.tgt[0] + (cam.loc[0] - cam.tgt[0]) * 0.25, cam.tgt[1] + (cam.loc[1] - cam.tgt[1]) * 0.25, 0.02]; props.push({ recipe: r._text, pos: q, rot: faceTo(q, cam.loc) }); actors.length = 0; }
   const insQ = r._text ? props.find((q) => q.recipe === r._text) : r._insert ? props.find((q) => q.pos && q.recipe === ridOf(OBJ[r._insert] ?? {})) : null;
   if (insQ) {
     // (rule 1) the thing fills the shot at its own height: the camera ~3x its height away (a shoe: 1 unit), lit at night
-    const hM = RECIPES[insQ.recipe]?.h ?? 1, d = [cam.loc[0] - insQ.pos[0], cam.loc[1] - insQ.pos[1]], L = Math.hypot(...d) || 1, D = Math.max(0.9, hM * 3.2);
-    camLoc = [insQ.pos[0] + (d[0] / L) * D, insQ.pos[1] + (d[1] / L) * D, hM * 0.85 + 0.15]; camTgt = [insQ.pos[0], insQ.pos[1], hM * 0.45]; camLens = 35;
+    // (2026-11-28, the blank inserts) the thing stands ON the surface under it (a pavement, a floor, a table: the place's own
+    // flat boxes), and the lens stays at least 0.7 above that surface (the solids keep the lens 0.6 away)
+    const surf = (x, y) => Math.max(0, ...(P.prims ?? []).filter((q) => q.t === "box" && q.s && q.at && q.at[2] + q.s[2] / 2 < 1.6 && Math.abs(x - q.at[0]) < (Math.abs(((q.rz ?? 0) % 180)) === 90 ? q.s[1] : q.s[0]) / 2 && Math.abs(y - q.at[1]) < (Math.abs(((q.rz ?? 0) % 180)) === 90 ? q.s[0] : q.s[1]) / 2).map((q) => q.at[2] + q.s[2] / 2));
+    const top = surf(insQ.pos[0], insQ.pos[1]); insQ.pos = [insQ.pos[0], insQ.pos[1], top + 0.02];
+    const hM = RECIPES[insQ.recipe]?.h ?? 1, d = [cam.loc[0] - insQ.pos[0], cam.loc[1] - insQ.pos[1]], L = Math.hypot(...d) || 1, lensI = hM < 0.7 ? 55 : hM < 1.4 ? 45 : 35, D = Math.max(1.4, hM * 3.0 * (lensI / 35));   // a tiny thing: a longer lens, so it fills the frame from where the lens may stand
+    camLoc = [insQ.pos[0] + (d[0] / L) * D, insQ.pos[1] + (d[1] / L) * D, top + Math.max(0.75, hM * 0.85 + 0.15)]; camTgt = [insQ.pos[0], insQ.pos[1], top + hM * 0.45]; camLens = lensI; insertView = true;
     if (["night", "dusk", "storm"].includes(sc.time)) props.push({ recipe: "_mainlight", pos: [insQ.pos[0] + (d[0] / L) * D * 0.6, insQ.pos[1] + (d[1] / L) * D * 0.6, hM + 1.2] });
     actors.length = 0; viewNote = { size: "insert", what: OBJ[r._insert]?.name };
   } else if (!ST && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale && prevClose && closeK % 3 === 2 && lookThing) {
@@ -474,7 +479,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     // a solid of the place between the lens and the people it frames: the camera moves in past it (rooms' wide cameras)
     const heads = actors.filter((x) => people.some((q) => q.id === x.id)).slice(0, 2).map((x) => [x.at[0], x.at[1], (x.at[2] ?? 0) + 2.6]);
     if (heads.length && !creatureView) { const st = seeThrough({ loc: camLoc, tgt: camTgt, boxes: place.boxes ?? [], subjects: heads }); if (st.moved) { camLoc = st.loc; logC.push(`row line ${r.line}: camera ${st.moved}`); } }
-    const cc = clearCamera({ loc: camLoc, tgt: camTgt, move, dur, rate: move === "push_in" ? pushRate : null, boxes });
+    const cc = clearCamera({ loc: camLoc, tgt: camTgt, move, dur, rate: move === "push_in" ? pushRate : null, boxes: insertView ? boxes.filter((b) => b.box[5] - 0.6 >= 1.6) : boxes });   // an insert sits low over its surface: only the tall solids push the lens
     if (cc.moved) { camLoc = cc.loc; move = cc.move; logC.push(`row line ${r.line}: camera ${cc.moved}`); }
     if (cc.stuck) codeFails.push(cc.stuck);
   }
@@ -599,7 +604,8 @@ const DUR = 1.5;
   say(`the rows as the words say: ${nA} named thing(s) added to their line's shot, ${nH} thing(s) put in hands, ${nI} insert(s) on a small thing, ${nT} text card(s), ${nW} "everyone" wide(s)${logC0.length ? `; ${logC0.join("; ")}` : ""}`);
 }
 let S = rows.map((r, i) => shotOf(r, DUR, { idx: i }));
-console.log(`FEEDSHOTS ${JSON.stringify(rows.map((r, i) => ({ n: i + 1, line: r.line, text: script.lines[r.line - 1]?.text ?? "" })))}`);
+const saidOf = (i) => { const r = rows[i], ws = String(script.lines[r.line - 1]?.text ?? "").split(/\s+/).filter(Boolean), nx = rows.slice(i + 1).find((y) => y.line === r.line); const a = Math.max(0, Math.min(ws.length - 1, r.from_word ?? 0)), b = nx ? Math.max(a + 1, Math.min(ws.length, nx.from_word ?? ws.length)) : ws.length; return ws.slice(a, b).join(" "); };
+console.log(`FEEDSHOTS ${JSON.stringify(rows.map((r, i) => ({ n: i + 1, line: r.line, text: script.lines[r.line - 1]?.text ?? "", said: saidOf(i) })))}`);
 progress("previews", 42, "test-shooting every shot");
 // THE DIRECTOR REVIEW (owner 2026-11-28): --director pauses after the stills (review_state.json, exit 10, the pod can
 // stop); --resume picks the review up again: the customer's fixes (review_in.json), then "Make my video" -> the final
@@ -824,7 +830,7 @@ async function directorReview() {
   const emit = (open, busy = null) => {
     const fl = flagged();
     if (!st.aiFix || st.aiFix.state === "ready") st.aiFix = { credits: SH.AI_FIX_CREDITS * fl.length, shots: fl.map((i) => i + 1), state: "ready", fixing: [], fixed: [], failed: [], refunded: 0 };
-    console.log(`REVIEW ${JSON.stringify({ open, wait: true, flagged: fl.length, fixes: st.fixes, help: SH.HELP, quick: SH.QUICK, aiFix: fl.length || st.aiFix.state !== "ready" ? st.aiFix : null, busy,
+    console.log(`REVIEW ${JSON.stringify({ open, wait: true, seen: st.seen.length, flagged: fl.length, fixes: st.fixes, help: SH.HELP, quick: SH.QUICK, aiFix: fl.length || st.aiFix.state !== "ready" ? st.aiFix : null, busy,
       notes: st.notes.map(({ n, note, state, why, check }) => ({ n, note, state, ...(why ? { why } : {}), ...(check ? { check } : {}) })), shots: rows.map((r, i) => ({ n: i + 1, flag: flagOf(i), quick: DM.quickFor(r).map((q) => q.id) })) })}`);
   };
   // the menus the API's reviewScene chooses from (one per shot; the engine checks the choice when it applies it)
@@ -846,14 +852,21 @@ async function directorReview() {
   };
   let a = null; try { a = JSON.parse(fs.readFileSync(inF, "utf8")); } catch { /* nothing yet */ }
   let go = false;
+  { const todo = (a?.actions ?? []).filter((q) => q?.id && !st.seen.includes(q.id) && q.kind !== "continue"), sh = [...new Set(todo.flatMap((q) => (q.kind === "aifix" ? st.aiFix?.shots ?? [] : q.kind === "autofix" ? flagged().map((k) => k + 1) : [Number(q.n)])).filter(Boolean))];
+    if (todo.length) emit(true, { what: "shooting", shots: sh }); }
   for (const q of a?.actions ?? []) {
     if (!q?.id || st.seen.includes(q.id)) continue; st.seen.push(q.id);
     if (q.kind === "continue") { go = true; continue; }
+    if (q.kind === "autofix") {
+      for (const k of flagged()) { const f = SH.plainFlag(G.get(k)?.fails ?? [], { nameOf }), r1 = f ? DM.applyQuick(k, f.quick, ctx) : null; if (!r1?.row) continue;
+        emit(true, { what: "shooting", shots: [k + 1] }); const { g } = await reshoot(k, r1.row, null); if (g.png && g.ok) accept(k, r1.row, g, null, `Changed by itself after 3 days: ${r1.label}.`); }
+      save(); continue;
+    }
     const i = Number(q.n) - 1;
     if (q.kind === "aifix") {
       if (!KEY) { st.aiFix = { ...st.aiFix, state: "done", failed: st.aiFix.shots, refunded: SH.AI_FIX_CREDITS * st.aiFix.shots.length }; continue; }
       st.aiFix.state = "running";
-      for (const n of st.aiFix.shots) {
+      for (const n of st.aiFix.shots.slice(0, Number(process.env.DIRECTOR_AIFIX_MAX) || Infinity)) {   // (the env cap: tests only)
         const k = n - 1; st.aiFix.fixing = [n]; emit(true, { what: "shooting", shots: [n] });
         let fixed = false, lastTry = null;
         for (let t = 0; t < SH.AI_FIX_TRIES && !fixed; t++) {
@@ -872,20 +885,22 @@ async function directorReview() {
     }
     if (!rows[i]) continue;
     const x = { n: i + 1, note: String(q.note ?? q.words ?? QUICK_LABEL(q.quick) ?? "").slice(0, 300), state: "starting" }; st.notes.push(x);
-    if (st.fixes.used >= st.fixes.max) { x.state = "skipped"; x.why = `You've used all ${st.fixes.max} fixes for this video.`; continue; }
+    if (st.fixes.used >= st.fixes.max && !q.paid) { x.state = "skipped"; x.why = `You've used the ${st.fixes.max} fixes included with this video.`; continue; }
+    const undo = () => { st.fixes.used--; if (q.paid) st.owed = (st.owed ?? 0) + 1; };   // not made: not counted, a paid one is given back
     st.fixes.used++; emit(true, { what: "shooting", shots: [i + 1] });
     try {
       let nr = null, change = null, words = null, cant = [];
-      if (q.kind === "quick") { const r1 = DM.applyQuick(i, q.quick, ctx); if (!r1.row) { x.state = "skipped"; x.why = r1.cant; x.offer = r1.offer; st.fixes.used--; continue; } nr = r1.row; change = `Changed as you asked: ${r1.label}.`; }
+      if (q.kind === "quick") { const r1 = DM.applyQuick(i, q.quick, ctx); if (!r1.row) { x.state = "skipped"; x.why = r1.cant; x.offer = r1.offer; undo(); continue; } nr = r1.row; change = `Changed as you asked: ${r1.label}.`; }
       else if (q.kind === "scene" && q.scene) { const r1 = DM.rowFromChoice(q.scene, rows[i], ctx); nr = r1.row; cant = r1.cant ?? []; words = q.words; change = `Your new scene: ${q.shows ?? q.words}`; }
       else if (KEY) { const pf = await SH.planFix({ apiKey: KEY, menu: DM.menuFor(i, ctx), line: lineOf(i), why: (G.get(i)?.fails ?? []).join("; ") || "the customer wants a change", stillB64: b64(G.get(i)?.png), note: x.note }); st.usd += pf.usd; const r1 = DM.rowFromChoice(pf.row, rows[i], ctx); nr = r1.row; cant = r1.cant ?? []; words = x.note; change = `Shot again as you asked: ${pf.shows}`; }
-      if (!nr) { x.state = "skipped"; x.why = cant.join("; ") || "That change can't be made."; st.fixes.used--; continue; }
+      if (!nr) { x.state = "skipped"; x.why = cant.join("; ") || "That change can't be made."; undo(); continue; }
       const { g, check } = await reshoot(i, nr, words);
-      if (!g.png) { x.state = "skipped"; x.why = (g.fails ?? []).join("; ").slice(0, 140); st.fixes.used--; continue; }
+      if (!g.png) { x.state = "skipped"; x.why = (g.fails ?? []).join("; ").slice(0, 140); undo(); continue; }
       accept(i, nr, g, check, change); x.state = "done"; if (check) x.check = check; if (cant.length) x.why = `Couldn't do: ${cant.join("; ")}`;
-    } catch (e) { x.state = "skipped"; x.why = String(e?.message ?? e).slice(0, 140); st.fixes.used--; }
+    } catch (e) { x.state = "skipped"; x.why = String(e?.message ?? e).slice(0, 140); undo(); }
     save();
   }
+  fs.writeFileSync(path.join(DIR, "review_owed.json"), JSON.stringify({ aiFix: st.aiFix?.refunded ?? 0, fixes: st.owed ?? 0, total: (st.aiFix?.refunded ?? 0) + (st.owed ?? 0) }));
   if (go) { say(`director: "Make my video" (${st.fixes.used} fix(es), AI fix ${st.aiFix?.state ?? "-"}, $${st.usd.toFixed(3)})`); aiUsd += st.usd; st.usd = 0; save(); emit(false); return; }
   save(); emit(true); progress("checking", 62, "waiting for you");
   say(`director: the review waits (${flagged().length} flagged, fixes ${st.fixes.used}/${st.fixes.max}); exit 10 (the pod can stop)`);

@@ -39,6 +39,8 @@ export function restDb({ url, key, fetchFn = fetch, now = () => Date.now() }) {
       const rows = await call("POST", "/rest/v1/rpc/blocky_worlds_claim_studio_run", { p_worker: workerId });
       return Array.isArray(rows) ? rows[0] ?? null : rows && typeof rows === "object" && rows.id ? rows : null;
     },
+    /** (the director review) credits given back to a user: deduct_credits with a negative amount */
+    async credit(userId, n) { if (!(n > 0)) return; await call("POST", "/rest/v1/rpc/deduct_credits", { uid: id(userId), amount: -Math.round(n) }); },
     async getRun(runId) { return (await call("GET", `${RUNS}?id=eq.${id(runId)}&select=*`))?.[0] ?? null; },
     async updateRun(runId, patch, guard = {}) {
       let q = `${RUNS}?id=eq.${id(runId)}`;

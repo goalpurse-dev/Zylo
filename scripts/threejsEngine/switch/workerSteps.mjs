@@ -180,11 +180,13 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       return v;
     },
     /** the Three.js port: the v2 planner (one round, repairs in code) + stills through the framing gate + repairs */
-    async direct({ script, dir, L, card = null, log = console.log, onProgress = null }) {
-      const D = threejsDir(dir); tidy(D); fs.mkdirSync(path.join(D, "voice"), { recursive: true });
+    async direct({ script, dir, L, card = null, log = console.log, onProgress = null, reviewResume = false }) {
+      // (the director review) a resumed review keeps its folder: the stills, the rows, the review's state
+      const D = threejsDir(dir); if (!reviewResume) tidy(D); fs.mkdirSync(path.join(D, "voice"), { recursive: true });
       restoreFitted(script, dir, log);
       // THE LIVE FEED (owner 2026-11-27, docs/in-this-town-live-feed.md): written here only, never fatal
       const F = await import("../pod/feed.mjs").then((m) => m.makeFeed({ runId: path.basename(dir), env, log })).catch(() => null);
+      if (reviewResume) await F?.load();
       FEEDS.set(dir, F);
       const prog = (p) => { try { onProgress?.(p); } catch { /* never fatal */ } try { if (p?.stage && p.stage !== "previews" && p.stage !== "fixing") F?.step(p.stage, p.detail ?? ""); else if (p?.stage) F?.step(p.stage, F.feed.step.detail || p.detail || ""); } catch { /* */ } };
       // THE REVIEW PAUSE (owner 2026-11-27): while the renderer waits, the owner's answers (blocky-worlds-api reviewContinue /
@@ -197,7 +199,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         if (kind === "FEEDSHOTS") F?.shots(x);
         else if (kind === "REVIEW") {
           F?.review(x);
-          if (x.open && !reviewPoll) { reviewPoll = "starting"; fs.rmSync(path.join(D, "review_in.json"), { force: true }); fetch(reviewUrl, { method: "DELETE", headers: SK }).catch(() => {}).finally(() => { reviewPoll = setInterval(reviewCopy, 2000); }); }   // a stale answer from an earlier try never counts
+          if (x.open && !x.wait && !reviewPoll) { reviewPoll = "starting"; fs.rmSync(path.join(D, "review_in.json"), { force: true }); fetch(reviewUrl, { method: "DELETE", headers: SK }).catch(() => {}).finally(() => { reviewPoll = setInterval(reviewCopy, 2000); }); }   // a stale answer from an earlier try never counts
           if (!x.open && reviewPoll) { if (typeof reviewPoll !== "string") clearInterval(reviewPoll); reviewPoll = null; }
         } else F?.shot(x.n, x);
       } catch { /* */ } };
@@ -226,16 +228,45 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         } catch (e) { log(`threejs: cast preload skipped (${String(e?.message ?? e).slice(0, 120)})`); }
       }
       const cap = Math.min(cfg.runCapUsd ?? 1, Number(card?.cap_usd) > 0 ? Number(card.cap_usd) : Infinity);
-      L.check?.("threejs planner", 0.35, { agent: true });   // the worst case of one planner round, before it is sent
-      const a = await run(node, [path.join(PORT, "storyV2.mjs"), "--name", "run", "--out", D, "--lines-file", path.join(D, "lines_in.json"), "--cap", String(Math.min(0.35, cap)), "--yes"], childEnv(pod), log, prog);
-      const calls = fs.existsSync(path.join(D, "calls.json")) ? JSON.parse(fs.readFileSync(path.join(D, "calls.json"), "utf8")) : [];
-      book(dir, L, "threejs_planner", calls.reduce((s, c) => s + (Number(c.usd) || 0), 0));
-      if (a.code !== 0) return stop(`the Three.js planner failed: ${a.err.slice(-300)}`);
-      L.check?.("threejs ai look", 0.2);   // the AI look + up to 8 owner notes in the review pause
-      // (on the pod path the same run also writes the final's segment jobs: the stills + repairs are not done twice)
-      const b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", "5", "--yes", ...(F && env.SUPABASE_URL ? ["--review", String(REVIEW_SECONDS)] : []), ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
+      if (!reviewResume) {
+        L.check?.("threejs planner", 0.35, { agent: true });   // the worst case of one planner round, before it is sent
+        const a = await run(node, [path.join(PORT, "storyV2.mjs"), "--name", "run", "--out", D, "--lines-file", path.join(D, "lines_in.json"), "--cap", String(Math.min(0.35, cap)), "--yes"], childEnv(pod), log, prog);
+        const calls = fs.existsSync(path.join(D, "calls.json")) ? JSON.parse(fs.readFileSync(path.join(D, "calls.json"), "utf8")) : [];
+        book(dir, L, "threejs_planner", calls.reduce((s, c) => s + (Number(c.usd) || 0), 0));
+        if (a.code !== 0) return stop(`the Three.js planner failed: ${a.err.slice(-300)}`);
+      }
+      L.check?.("threejs ai look", reviewResume ? 0.6 : 0.2);   // the AI look; a resumed review: up to 15 AI-fixed shots at $0.036
+      // THE DIRECTOR REVIEW (owner 2026-11-28; docs/in-this-town-live-feed.md "The director review"): with the live feed the
+      // renderer pauses after the stills (exit 10): the review waits for the customer, the pod stops. A resumed review
+      // applies the customer's actions (threejs-live/<runId>/review_in.json) and pauses again, or makes the video on
+      // "Make my video". Actions sent while it worked are taken in the same visit (no new pod start).
+      const director = !!F && !!env.SUPABASE_URL;
+      const seenOf = () => { try { return JSON.parse(fs.readFileSync(path.join(D, "review_state.json"), "utf8")).st?.seen ?? []; } catch { return []; } };
+      const unseen = () => { try { const a = JSON.parse(fs.readFileSync(path.join(D, "review_in.json"), "utf8")); const seen = new Set(seenOf()); return (a.actions ?? []).some((q) => q?.id && !seen.has(q.id)); } catch { return false; } };
+      let b = null;
+      for (let k = 0; k < 8; k++) {
+        const resume = reviewResume || k > 0;
+        if (resume) await reviewCopy();
+        // (on the pod path the same run also writes the final's segment jobs: the stills + repairs are not done twice)
+        b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", resume ? "0" : "5", "--yes", ...(director ? ["--director", ...(resume ? ["--resume"] : [])] : []), ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
+        try { book(dir, L, "threejs_ai_look", JSON.parse(fs.readFileSync(path.join(D, "review_usd.json"), "utf8")).usd ?? 0); fs.rmSync(path.join(D, "review_usd.json"), { force: true }); } catch { /* none */ }
+        if (b.code !== 10) break;
+        await reviewCopy();
+        if (!unseen()) break;   // the review waits: nothing new
+        log("threejs: the review got new actions while it worked: taking them now");
+      }
       if (reviewPoll && typeof reviewPoll !== "string") clearInterval(reviewPoll); reviewPoll = null;
       await F?.flush();
+      // the credits owed back since the last visit (AI-fix shots it couldn't improve, paid fixes not made): the runner gives them
+      let owed = 0;
+      try { const o = JSON.parse(fs.readFileSync(path.join(D, "review_owed.json"), "utf8")).total ?? 0, F2 = path.join(D, "review_refunded.json"), done = fs.existsSync(F2) ? JSON.parse(fs.readFileSync(F2, "utf8")).total ?? 0 : 0; owed = Math.max(0, o - done); fs.writeFileSync(F2, JSON.stringify({ total: o })); } catch { /* none owed */ }
+      if (b?.code === 10) {
+        // the menus for the API's reviewScene, the credits owed back since the last pause, then the pod stops
+        try { await fetch(`${env.SUPABASE_URL}/storage/v1/object/blocky-worlds-renders/threejs-live/${path.basename(dir)}/review_menu.json`, { method: "POST", headers: { ...SK, "Content-Type": "application/json", "x-upsert": "true" }, body: fs.readFileSync(path.join(D, "review_menu.json")) }); } catch (e) { log(`threejs: review menu upload failed: ${e?.message ?? e}`); }
+        await endPod(dir, L, log);
+        log(`threejs: THE REVIEW WAITS for the customer (the pod is stopped)${owed ? `; ${owed} credit(s) to give back` : ""}`);
+        return { plan: null, pause: true, owed, report: { finished: { reason: "review paused" } } };
+      }
       const R = fs.existsSync(path.join(D, "render_result.json")) ? JSON.parse(fs.readFileSync(path.join(D, "render_result.json"), "utf8")) : null;
       book(dir, L, "threejs_ai_look", R?.aiUsd ?? 0);
       // LEARN FROM ORDERS (owner 2026-11-27): a refused or weak order logs what was missing (port/gaps.mjs); never fatal
@@ -252,7 +283,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       // REFUSED (a key shot or over 10% still failing after the repairs): no plan -> the runner fails the run -> the refund
       if (R.refused) return { ...(await stop(`Three.js gate: ${R.refusedWhy}`, { code: "QUALITY_GATE" })), report: { finished: { code: "QUALITY_GATE", reason: `Three.js gate: ${R.refusedWhy}` }, threejs: R } };
       prog({ stage: "fixing", pct: 62, detail: `${R.stillsPass ?? "?"} of ${R.rows} shots pass` });
-      return { plan: { shots: Array.from({ length: R.rows }, (_, i) => ({ id: i + 1 })), bible: { homes: { threejs: true } } }, report: { threejs: R, repairs: R.repairs, pod: pod ? { id: pod.id, gpu: pod.gpu, readyS: pod.readyS } : null }, threejs: { dir: D } };
+      return { plan: { shots: Array.from({ length: R.rows }, (_, i) => ({ id: i + 1 })), bible: { homes: { threejs: true } } }, owed, report: { threejs: R, repairs: R.repairs, pod: pod ? { id: pod.id, gpu: pod.gpu, readyS: pod.readyS } : null }, threejs: { dir: D } };
     },
     /** the final: on the same GPU pod (one more pod if that one died), the mp4 back here; the pod always terminated */
     async final({ dir, L, log = console.log }) {

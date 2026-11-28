@@ -16,6 +16,7 @@
 // whitelist validator (studio/validate.mjs) are fixed in code and nothing in a script can change them.
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { sanitizeScript, STUDIO, STUDIO_STATUS, studioPct, stageForStep, studioLimitMin } from "../../../supabase/functions/_shared/blockyWorlds/studio.js";
 import { makeStudioRuns } from "../../../supabase/functions/_shared/blockyWorlds/studioRuns.js";
 import { paths } from "../../../supabase/functions/_shared/blockyWorlds/render.js";
@@ -24,6 +25,17 @@ import { buildsForRun } from "./assets.mjs";
 import { packResume, readVoiceResult, resumePath, saveVoiceResult, unpackResume } from "./resume.mjs";
 
 /** a stop the runner means (its code is the run's error_code) */
+/** (the director review) the paused run's folder in its own storage folder */
+export const reviewPackPath = (run) => paths(run).final.replace(/final\.mp4$/, "review-pack.tgz");
+export function packReview(dir) {
+  const r = spawnSync("tar", ["-czf", "-", "--exclude=./threejs/final", "-C", dir, "."], { maxBuffer: 1 << 30 });
+  if (r.status !== 0) throw new Error(`packing the review failed: ${String(r.stderr).slice(-200)}`);
+  return r.stdout;
+}
+export function unpackReview(buf, dir) {
+  const t = path.join(dir, "..", `review-${path.basename(dir)}.tgz`); fs.writeFileSync(t, buf);
+  try { const r = spawnSync("tar", ["-xzf", path.join("..", path.basename(t)), "-C", "."], { cwd: dir }); /* relative names: GNU tar reads "C:" as a host */ if (r.status !== 0) throw new Error(`unpacking the review failed: ${String(r.stderr).slice(-200)}`); } finally { fs.rmSync(t, { force: true }); }
+}
 export class StudioStop extends Error {
   constructor(code, message) { super(message); this.name = "StudioStop"; this.code = code; }
 }
@@ -154,25 +166,32 @@ export async function runStudioRun(run, deps, cfg = STUDIO) {
     if (!script.lines.length) throw new StudioStop("BAD_JOB", "the run has no script lines");
     const card = run.card ?? {};
     stopNow();
-    if (resumeOf && storage?.download) {
+    // THE DIRECTOR REVIEW (owner 2026-11-28, owner-only Three.js runs): a run paused for the customer's review (the API put
+    // it back in line with render.review.resume) continues from its packed folder: no voice, no plan, the review's re-shoots
+    const reviewResume = run.render?.engine === "threejs" && !!run.render?.review?.resume;
+    if (reviewResume) {
+      const buf = await storage.download(reviewPackPath(run));
+      if (!buf?.length) throw new StudioStop("BAD_JOB", "the paused review's files are gone");
+      unpackReview(buf, dir); log(`review: the paused run's folder restored (${Math.round(buf.length / 1024)} KB)`);
+    }
+    if (resumeOf && storage?.download && !reviewResume) {
       try {
         const buf = await storage.download(resumePath({ ...run, id: resumeOf }));
         if (buf?.length) { const files = (deps.unpackResume ?? unpackResume)(buf, dir); resumed = true; log(`resume: ${files.length} saved parts of run ${String(resumeOf).slice(0, 8)} restored`); }
         else log(`resume: run ${String(resumeOf).slice(0, 8)} has no saved parts: a fresh start`);
       } catch (e) { log(`resume skipped (a fresh start): ${e?.message ?? e}`); }
     }
-    await gate("before the voice");
-    await toStage("voice");
+    if (!reviewResume) { await gate("before the voice"); await toStage("voice"); }
     // a restored take is reused (no second paid voice)
-    const kept = resumed ? readVoiceResult(dir) : null;
+    const kept = resumed || reviewResume ? readVoiceResult(dir) : null;
     if (kept) log("resume: the voice take is reused");
     const voice = kept ?? await timed("voice", () => steps.voice({ script, dir, L, run, log }));
     if (!kept) saveVoiceResult(dir, voice);
     await book();
     stopNow();
-    await toStage("plan");
-    const base = await timed("plan", () => steps.plan({ script, card, words: voice.words, lengthSec: run.length_sec, dir }));
-    const mix = await timed("mix", () => steps.mix({ tl0: base.tl0, script, voiceWav: voice.wav, dir }));
+    if (!reviewResume) await toStage("plan");
+    const base = reviewResume ? { tl0: null } : await timed("plan", () => steps.plan({ script, card, words: voice.words, lengthSec: run.length_sec, dir }));
+    const mix = reviewResume ? null : await timed("mix", () => steps.mix({ tl0: base.tl0, script, voiceWav: voice.wav, dir }));
     stopNow();
     await gate("before the director");
     await toStage("directing");
@@ -180,8 +199,22 @@ export async function runStudioRun(run, deps, cfg = STUDIO) {
     // the director's brief lists them as delimited data + each approved build's code (agent.mjs libraryBrief)
     const builds = await (deps.buildsForRun ?? buildsForRun)(run, script).catch((e) => { log(`builds skipped: ${e?.message ?? e}`); return { builds: [], assets: {} }; });
     if (builds.builds.length) log(`builds: ${builds.builds.map((b) => `${b.name} (${b.kind})`).join(", ")}; library hits: ${Object.keys(builds.assets).length}`);
-    const directed = await timed("direct", () => steps.direct({ tl0: base.tl0, script, dir, L, card, builds: builds.builds, resume: resumed, onProgress: progress, log: (m) => { if (/stopping/.test(String(m))) st.lastStop = String(m); log(m); } }));
+    const directed = await timed("direct", () => steps.direct({ tl0: base.tl0, script, dir, L, card, builds: builds.builds, resume: resumed, reviewResume, onProgress: progress, log: (m) => { if (/stopping/.test(String(m))) st.lastStop = String(m); log(m); } }));
     await book();
+    // THE REVIEW PAUSES (owner 2026-11-28): the folder is packed to the run's storage folder, the credits owed back
+    // (AI-fix shots it couldn't improve, paid fixes not made) are given back, and the run leaves the worker (no pod, no
+    // worker held) marked review.paused: the sweeper leaves it alone; the API puts it back in line when the customer acts
+    if (directed?.pause) {
+      if (directed.owed > 0) { try { await db.credit(run.user_id, directed.owed); log(`review: ${directed.owed} credit(s) given back`); } catch (e) { log(`review refund failed (${e?.message ?? e}): ${directed.owed} credit(s) owed`); } }
+      const buf = packReview(dir); await storage.upload(reviewPackPath(run), buf, "application/gzip");
+      await st.writing;
+      const was = run.render?.review ?? {};
+      const ok = await db.updateRun(run.id, { status: "plan", worker_id: null, studio_stage: "review", pct: 62, stage_at: iso(), heartbeat_at: iso(), render: { engine: "threejs", review: { paused: true, resume: false, since: was.since ?? iso(), at: iso(), reminded: was.reminded ?? null, auto: was.auto ?? null } } }, { notTerminal: true, worker: workerId });
+      if (!ok) throw new StudioStop("STOPPED", "the run was ended elsewhere before the review could pause");
+      st.delivered = true; log(`REVIEW PAUSED (${Math.round(buf.length / 1024)} KB packed): waiting for the customer`);
+      return { ok: true, paused: true, costUsd: L0.total(), stages: st.stages, took };
+    }
+    if (directed?.owed > 0) { try { await db.credit(run.user_id, directed.owed); log(`review: ${directed.owed} credit(s) given back`); } catch (e) { log(`review refund failed (${e?.message ?? e}): ${directed.owed} credit(s) owed`); } }
     if (!directed?.plan?.shots?.length || !directed?.plan?.bible?.homes) {
       stopNow(); // the director stops quietly when a check refused its next call: the reason is here
       const why = st.lastStop ?? directed?.report?.finished?.reason ?? "no cut was written";
