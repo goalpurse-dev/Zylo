@@ -17,9 +17,9 @@ import { matchPart } from "../parts/indexParts.mjs";
 // two-colour part takes the colour the story names ("a RED scarf").
 const COLOUR_WORDS = { red: "#C0392B", blue: "#4F86C6", green: "#4CAF50", yellow: "#FFD23A", black: "#333333", white: "#FFFFFF", purple: "#5A4A7A", orange: "#E67E22", pink: "#FF5FA2", brown: "#8A5A3A", grey: "#8A9099", gray: "#8A9099", gold: "#E8B830", golden: "#E8B830" };
 export const WORLD_SCALE = 1.9;
-export function partRecipe(what, { attach = null, h = null, keep = [], states = [] } = {}) {
+export function partRecipe(what, { attach = null, h = null, keep = [], states = [], category = null } = {}) {
   const ATT = ["neck", "head", "hand", "wall", "post"].includes(attach) ? attach : null;
-  const m = matchPart(what, { attach: ATT }) ?? (ATT ? null : null);
+  const m = matchPart(what, { attach: ATT, category });
   if (!m) return null;
   // parts are in real metres; our blocky town is ~1.9x real size (dad 3.5 units = a 1.8 m man, the kit table 1.4 = 0.75 m)
   const P = m.part, ph = P.size[2] * WORLD_SCALE, want = h && h > 0.02 ? h : ph;

@@ -61,7 +61,7 @@ const SKIPPED = [
 const LEFT_OUT = [
   ["3D Road pack", "road tiles (the town builder lays roads)"], ["kenney_city-kit-roads", "road tiles"],
   ["kenney_blocky-characters_2.0", "characters (Blender cast)"], ["kenney_mini-characters_2.0", "characters (Blender cast)"],
-  ["kenney_cube-pets_1.0", "characters (Blender cast)"], ["chicken", "character (Blender cast)"], ["forest-monster", "character (Blender cast)"],
+  ["kenney_cube-pets_1.0", "animals: brought in by convertPets.py (category animal), not by this scan"], ["chicken", "character (Blender cast)"], ["forest-monster", "character (Blender cast)"],
 ];
 
 const EXT = [".glb", ".gltf", ".fbx", ".obj"];

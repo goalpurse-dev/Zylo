@@ -1,0 +1,660 @@
+{
+ "pack": "kenney_cube_pets",
+ "licence": {
+  "file": "kenney_cube-pets_1.0/License.txt",
+  "says": "CC0, personal and commercial use"
+ },
+ "factor": null,
+ "items": [
+  {
+   "id": "kenney_cube_pets/animal_beaver",
+   "name": "animal beaver",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-beaver.glb",
+   "size": [
+    0.333,
+    0.489,
+    0.4
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "beaver"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_beaver.glb",
+   "thumb": null,
+   "what": "a beaver (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_bee",
+   "name": "animal bee",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-bee.glb",
+   "size": [
+    0.079,
+    0.077,
+    0.12
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "bee"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_bee.glb",
+   "thumb": null,
+   "what": "a bee (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_bunny",
+   "name": "animal bunny",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-bunny.glb",
+   "size": [
+    0.218,
+    0.232,
+    0.35
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "bunny",
+    "rabbit",
+    "hare"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_bunny.glb",
+   "thumb": null,
+   "what": "a bunny (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_cat",
+   "name": "animal cat",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-cat.glb",
+   "size": [
+    0.219,
+    0.317,
+    0.3
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "cat",
+    "kitten"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_cat.glb",
+   "thumb": null,
+   "what": "a cat (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_caterpillar",
+   "name": "animal caterpillar",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-caterpillar.glb",
+   "size": [
+    0.083,
+    0.076,
+    0.1
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "caterpillar"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_caterpillar.glb",
+   "thumb": null,
+   "what": "a caterpillar (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_chick",
+   "name": "animal chick",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-chick.glb",
+   "size": [
+    0.551,
+    0.339,
+    0.4
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "chicken",
+    "hen",
+    "rooster",
+    "chick"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_chick.glb",
+   "thumb": null,
+   "what": "a chick (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_cow",
+   "name": "animal cow",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-cow.glb",
+   "size": [
+    1.432,
+    1.358,
+    1.5
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "cow",
+    "bull",
+    "calf"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_cow.glb",
+   "thumb": null,
+   "what": "a cow (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_crab",
+   "name": "animal crab",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-crab.glb",
+   "size": [
+    0.326,
+    0.188,
+    0.2
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "crab"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_crab.glb",
+   "thumb": null,
+   "what": "a crab (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_deer",
+   "name": "animal deer",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-deer.glb",
+   "size": [
+    1.082,
+    1.096,
+    1.4
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "deer"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_deer.glb",
+   "thumb": null,
+   "what": "a deer (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_dog",
+   "name": "animal dog",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-dog.glb",
+   "size": [
+    0.477,
+    0.568,
+    0.6
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "dog",
+    "puppy"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_dog.glb",
+   "thumb": null,
+   "what": "a dog (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_elephant",
+   "name": "animal elephant",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-elephant.glb",
+   "size": [
+    3.936,
+    3.511,
+    3.0
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "elephant"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_elephant.glb",
+   "thumb": null,
+   "what": "a elephant (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_fish",
+   "name": "animal fish",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-fish.glb",
+   "size": [
+    0.347,
+    0.232,
+    0.3
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "fish"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_fish.glb",
+   "thumb": null,
+   "what": "a fish (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_fox",
+   "name": "animal fox",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-fox.glb",
+   "size": [
+    0.371,
+    0.684,
+    0.5
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "fox"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_fox.glb",
+   "thumb": null,
+   "what": "a fox (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_giraffe",
+   "name": "animal giraffe",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-giraffe.glb",
+   "size": [
+    4.357,
+    3.966,
+    4.8
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "giraffe"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_giraffe.glb",
+   "thumb": null,
+   "what": "a giraffe (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_hog",
+   "name": "animal hog",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-hog.glb",
+   "size": [
+    0.802,
+    0.891,
+    0.9
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "hog",
+    "boar",
+    "pig"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_hog.glb",
+   "thumb": null,
+   "what": "a hog (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_koala",
+   "name": "animal koala",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-koala.glb",
+   "size": [
+    0.93,
+    0.665,
+    0.7
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "koala"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_koala.glb",
+   "thumb": null,
+   "what": "a koala (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_lion",
+   "name": "animal lion",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-lion.glb",
+   "size": [
+    1.134,
+    1.306,
+    1.2
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "lion"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_lion.glb",
+   "thumb": null,
+   "what": "a lion (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_monkey",
+   "name": "animal monkey",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-monkey.glb",
+   "size": [
+    0.985,
+    0.885,
+    0.8
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "monkey"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_monkey.glb",
+   "thumb": null,
+   "what": "a monkey (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_panda",
+   "name": "animal panda",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-panda.glb",
+   "size": [
+    1.074,
+    1.151,
+    1.2
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "panda",
+    "bear"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_panda.glb",
+   "thumb": null,
+   "what": "a panda (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_parrot",
+   "name": "animal parrot",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-parrot.glb",
+   "size": [
+    0.522,
+    0.453,
+    0.4
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "parrot",
+    "bird"
+   ],
+   "attach": [
+    "ground",
+    "hand"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_parrot.glb",
+   "thumb": null,
+   "what": "a parrot (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_penguin",
+   "name": "animal penguin",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-penguin.glb",
+   "size": [
+    1.099,
+    0.677,
+    0.8
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "penguin"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_penguin.glb",
+   "thumb": null,
+   "what": "a penguin (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_pig",
+   "name": "animal pig",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-pig.glb",
+   "size": [
+    0.71,
+    0.829,
+    0.9
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "pig",
+    "piglet"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_pig.glb",
+   "thumb": null,
+   "what": "a pig (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_polar",
+   "name": "animal polar",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-polar.glb",
+   "size": [
+    1.332,
+    1.593,
+    1.6
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "polar",
+    "bear"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_polar.glb",
+   "thumb": null,
+   "what": "a polar (animal)"
+  },
+  {
+   "id": "kenney_cube_pets/animal_tiger",
+   "name": "animal tiger",
+   "pack": "kenney_cube_pets",
+   "category": "animal",
+   "src": "C:/Users/Public/Zylo/reference/blocky-worlds/assets-incoming/_unpacked/kenney_cube-pets_1.0/Models/GLB format/animal-tiger.glb",
+   "size": [
+    0.868,
+    1.222,
+    1.1
+   ],
+   "scale": null,
+   "scaleFrom": "real height (convertPets.py)",
+   "tags": [
+    "tiger"
+   ],
+   "attach": [
+    "ground"
+   ],
+   "colours": null,
+   "glow": false,
+   "tris": null,
+   "glb": "glb/kenney_cube_pets/animal_tiger.glb",
+   "thumb": null,
+   "what": "a tiger (animal)"
+  }
+ ]
+}

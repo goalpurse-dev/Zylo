@@ -20,7 +20,8 @@ const CATW = [
   ["building", "wall roof door window floor stair stairs step column pillar arch tower chimney building house shop store skyscraper fence gate bridge balcony awning porch foundation corner beam"],
   ["sign", "sign board poster billboard banner flag plaque letter"],
 ].map(([c, w]) => [c, new Set(w.split(" "))]);
-const recat = (x) => { if (x.pack === "built") return x.category; const ws = words(x.name).map(SING); for (const [c, set] of CATW) if (ws.some((w) => set.has(w))) return c; return x.category === "food" ? "prop" : x.category; };
+const recat = (x) => { if (x.pack === "built" || x.category === "animal") return x.category;   // (2026-11-28) the animals pack: a fish / turkey animal is not food
+  const ws = words(x.name).map(SING); for (const [c, set] of CATW) if (ws.some((w) => set.has(w))) return c; return x.category === "food" ? "prop" : x.category; };
 // came in, but not used by recipes (the reason is kept on each part)
 const OFF = { polyhaven_street: "photo scan: leaf cards and photo colours do not survive the toy palette (dark, broken)", polyhaven_nature: "photo scan: leaf cards and photo colours do not survive the toy palette (dark, broken)" };
 function attachOf(x) {
@@ -61,6 +62,8 @@ export function matchPart(what, { attach = null, category = null, min = 1 } = {}
   const q = words(text).map(SING).filter((w) => !STOP.has(w));
   if (!q.length) return null;
   const head = q[q.length - 1];   // "a long red scarf" -> scarf is the thing; the others describe it
+  // (2026-11-28) an animal word means the animal ("the old dog" is not a hot dog)
+  if (!category && IDX.some((x) => x.category === "animal" && x.words.includes(head))) category = "animal";
   let best = null;
   for (const x of IDX) {
     if (x.off) continue;

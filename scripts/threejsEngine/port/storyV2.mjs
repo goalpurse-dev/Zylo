@@ -19,6 +19,9 @@ import { fileURLToPath } from "node:url";
 import { PROPS_EXTRA } from "./propsExtra.mjs";
 import { KINDS, kindOf, realHeight, tableText, isVehicle, cannotBe } from "./things.mjs";
 import { busRecipe } from "./vehicles.mjs";
+import { animalRecipe, animalOf } from "./animals.mjs";
+import { patternText } from "./showPatterns.mjs";
+import { PLACE_TYPES, placeTypeOf, PLACE_TYPE_RECIPES } from "./placeTypes.mjs";
 import { RECIPES as STAGES, BROKEN_CAMS, placeCamOk, timeOf, withTestedSpots } from "./staging.mjs";
 import { callJson } from "../../../supabase/functions/_shared/blockyWorlds/llm.js";
 import { buildCatalogue, catalogueLines } from "../v2src/catalogue.mjs";
@@ -193,7 +196,8 @@ if (!objects) {
     recipe: SB.RECIPE_SCHEMA, monster: SB.MONSTER_SCHEMA, place: SB.PLACE_SCHEMA } }) } };
   const user = [`THE SCRIPT:\n${script.lines.map((l, i) => `${i + 1}. ${l.text}`).join("\n")}`, `THE CATALOGUE:\n${MENU}${libLines.length ? "\n" + libLines.join("\n") : ""}`, `THE PROPS KIT (for a built place): ${PROPS_KIT}`,
     `A RECIPE EXAMPLE (the flower):\n${JSON.stringify({ what: LIB_PROPS.flower.what, h: 1.0, attach: ["head", "hand"], states: LIB_PROPS.flower.states, prims: LIB_PROPS.flower.prims.slice(0, 4).map(({ solid, ...q }) => q) })}`].join("\n\n");
-  const r = await callJsonLogged({ apiKey: KEY, model: MODEL, system: [OBJ, BUILD_RULES], user, schema, effort: "medium", maxTokens: 14000, meter }, "story objects + recipes");
+  // (free test, 2026-11-28) --objects-from <file>: a saved objects list in place of the call ($0)
+  const r = arg("objects-from") ? { data: { objects: JSON.parse(fs.readFileSync(arg("objects-from"), "utf8")) }, costUsd: 0 } : await callJsonLogged({ apiKey: KEY, model: MODEL, system: [OBJ, BUILD_RULES], user, schema, effort: "medium", maxTokens: 14000, meter }, "story objects + recipes");
   objects = SB.dropNulls(r.data.objects);
   // the library: a catalogue_id that names a library item is that built thing
   for (const o of objects) if (o.resolve === "catalogue" && LIBP[o.catalogue_id]) Object.assign(o, { resolve: "build", recipe: LIBP[o.catalogue_id], fromLibrary: true, id: o.catalogue_id });
@@ -210,6 +214,43 @@ if (!objects) {
   for (const o of objects) if (o.resolve === "catalogue" && LIBM[o.catalogue_id]) Object.assign(o, { resolve: "build", monster: LIBM[o.catalogue_id], fromLibrary: true, id: o.catalogue_id });
   // (proof run 2026-11-27) one object per id: a second "bus" (a library copy) is the same thing, not a second build
   { const seen = new Set(), keep = []; for (const o of objects) { if (seen.has(o.id)) { say(`object ${o.id} listed twice: the first one kept`); continue; } seen.add(o.id); keep.push(o); } objects.splice(0, objects.length, ...keep); }
+  // NO STAND-INS (owner 2026-11-28, "The Bow Tie Chickens": the pig, cow and goats were furry monsters, the barn a gift
+  // box, no chicken in any shot). (1) AN ANIMAL IS THAT ANIMAL: the parts library's animal model (Cube Pets) at its real
+  // size, else our own build from kit shapes (animals.mjs); a story thing like any other (it is in the rows' objects, the
+  // gate sees it). The cast's own dog / cat / bird stay as they are.
+  for (const o of objects) {
+    if (!["creature", "object"].includes(o.kind) || o.resolve === "partof" || o.resolve === "rewrite") continue;
+    if (o.resolve === "catalogue" && catIds.animal.has(o.catalogue_id)) continue;
+    const A = animalRecipe(o.name, SB.partRecipe); if (!A) continue;
+    const was = o.kind === "creature" ? (o.monster ? `monster ${o.monster.base}` : `creature ${o.catalogue_id ?? ""}`) : o.resolve;
+    delete o.monster;
+    Object.assign(o, { kind: "object", resolve: "build", recipe: A.recipe, recipeFixed: !!A.recipe, attach: "ground", fromLibrary: false, built: false, animal: A.animal, ...(A.recipe?.fromPart ? { fromPart: A.recipe.fromPart } : {}) });
+    if (!o.words?.length) o.words = [A.animal];
+    say(`${o.id} (${o.name}) is a ${A.animal}: ${A.from}${A.recipe ? "" : " (its shots fail)"} (was ${was})`);
+  }
+  // (2) A NAMED PLACE IS ITS OWN PLACE: a story place resolved to a catalogue place of another kind (the pig pen -> the
+  // suburb) is built (the library's copy first, else the type's own spec); a place the lines name that has no story
+  // object (the bakery) gets one
+  for (const o of objects) if (o.kind === "place") {
+    const T = placeTypeOf(o.name); if (!T) continue;
+    if (o.resolve === "catalogue" && T.accept.includes(o.catalogue_id)) continue;
+    if (o.resolve === "build" && o.place) { o.placeType = T.id; continue; }
+    if (!T.spec && T.accept.length) { Object.assign(o, { resolve: "catalogue", catalogue_id: T.accept[0], placeType: T.id }); say(`${o.id} (${o.name}) is a ${T.id}: catalogue ${T.accept[0]}`); continue; }
+    const lib = T.spec ? null : LIBPL[o.id] ?? LIBPL[T.id];   // the type's tested spec first (a library pen was a fence, crates and a rock)
+    const was = o.resolve === "catalogue" ? o.catalogue_id : o.resolve;
+    Object.assign(o, { resolve: "build", place: lib ?? T.spec, fromLibrary: !!lib, built: false, placeType: T.id });
+    say(`${o.id} (${o.name}) is a ${T.id}, built as its own place (${lib ? "the library's" : "the type's tested spec"}; was ${was})`);
+  }
+  for (const T of PLACE_TYPES) {
+    if (objects.some((o) => o.kind === "place" && (o.placeType === T.id || placeTypeOf(o.name)?.id === T.id))) continue;
+    if (objects.some((o) => o.id === T.id || (o.kind !== "place" && T.re.test(` ${String(o.name).toLowerCase()} `)))) continue;   // the barn is a thing of this story (beside the barn), not a room
+    const hit = script.lines.map((l) => (` ${l.text.toLowerCase()} `.match(T.re) ?? [])[0]).filter(Boolean);
+    if (!hit.length) continue;
+    if (!T.spec) continue;   // a catalogue kind: the place hints already send its lines there
+    const lib = LIBPL[T.id];
+    objects.push({ id: T.id, kind: "place", name: T.spec.what, words: [...new Set(hit.map((w) => w.trim()))], resolve: "build", place: lib ?? T.spec, fromLibrary: !!lib, built: false, placeType: T.id, addedBy: "code" });
+    say(`the lines name a ${T.id} (${[...new Set(hit)].join(", ")}): built as its own place`);
+  }
   // THE THINGS TABLE (things.mjs, owner 2026-11-27): a bus is the built bus at a bus's real size (the parts library has
   // none); every other kind the table knows gets its real height (a car bigger than a kid, a bus bigger than a car)
   for (const o of objects) if (["object", "worn"].includes(o.kind) && (o.resolve === "build" || (o.resolve === "catalogue" && !SPROPS[o.catalogue_id])) && kindOf({ name: o.name }) === "bus") {   // (before or instead of a library copy: the built bus is the bus)
@@ -229,7 +270,7 @@ if (!objects) {
     if (pr) { o.recipeOwn = o.recipe; o.recipe = pr; o.fromPart = pr.fromPart; }
   }
   // a built place's props: any the props kit lacks come from the parts library
-  const PLACE_PARTS = {};
+  const PLACE_PARTS = { ...PLACE_TYPE_RECIPES };   // (2026-11-28) a barn / a counter for the built places
   for (const o of objects) if (o.kind === "place" && o.place?.props) for (const pr of o.place.props) if (!PROPS_KIT.split(", ").includes(pr.kind) && !objects.some((q) => q.id === pr.kind && q.recipe)) { const r = SB.partRecipe(pr.kind.replace(/_/g, " ")); if (r) PLACE_PARTS[pr.kind] = r; }
   say(`story objects: ${objects.map((o) => `${o.id}${o.main ? "*" : ""}=${o.resolve === "catalogue" ? o.catalogue_id : o.resolve}${o.fromLibrary ? "(library)" : ""}`).join(", ")} ($${r.costUsd})`);
   // THE BUILD LOOP: check -> still -> (fix once with the reasons -> still) -> (failed twice: rewrite the line)
@@ -283,6 +324,7 @@ if (!objects) {
   save("built_monsters.json", Object.fromEntries(objects.filter((o) => o.built && o.monster).map((o) => [o.id, o.monster])));
   save("built_places.json", Object.fromEntries(objects.filter((o) => o.built && o.place).map((o) => [o.id, o.place])));
   save("objects.json", objects);
+  if (process.argv.includes("--stop-after-objects")) { say("stopped after the objects (--stop-after-objects)"); process.exit(0); }
 }
 // the built creatures and places join the catalogue for the plan and the rows
 {
@@ -443,7 +485,7 @@ function hintOf(t, p) {
 /** the code repair: every line with an implied place gets that place (neighbouring lines of the same moment go with it);
  * then a place over half the lines gives its longest run without a place word to the next most fitting place */
 function placeRepair(fix, notes) {
-  const BIGW1 = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|box|present|ribbon)\b/ };
+  const BIGW1 = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|present|gift box|box)\b/ };
   if (fix.big_thing && BIGW1[fix.big_thing] && !script.lines.some((l) => BIGW1[fix.big_thing].test(l.text.toLowerCase()))) { notes.push(`big thing ${fix.big_thing} dropped (never named)`); delete fix.big_thing; for (const sc of fix.scenes) delete sc.big_state; }
   const placeOf = new Map(); for (const sc of fix.scenes) for (const li of sc.lines) placeOf.set(li, sc);
   const N = script.lines.length, want = new Array(N + 1).fill(null);
@@ -510,7 +552,7 @@ function placeRepair(fix, notes) {
 const TOWN_ANCHOR = /\b(post|square|town|neighbou?rs?|everyone|everybody|crowd|market|the line)\b/;
 const sideIds = C.side_sets.map((s) => s.id);
 function planProblems(p) {
-  const BIGW0 = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|box|present|ribbon)\b/ };
+  const BIGW0 = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|present|gift box|box)\b/ };
   const out = [...placeFitProblems(script, p, sideIds, p.big_thing ? BIGW0[p.big_thing] : null, whereText)];
   if (p.big_thing && BIGW0[p.big_thing] && !script.lines.some((l) => BIGW0[p.big_thing].test(l.text.toLowerCase()))) out.push(`the big thing ${p.big_thing} is never named in the script (drop it)`);
   const townLines = p.scenes.filter((s) => s.place === p.town).reduce((a, s) => a + s.lines.length, 0);
@@ -535,8 +577,14 @@ function planProblems(p) {
     if (o.via === "object" && o.attach === "place" && o.rid !== "big" && !(PLACE_OBJ[p.town] ?? []).includes(o.rid) && !p.side_sets.some((s) => (PLACE_OBJ[s] ?? []).includes(o.rid))) out.push(`the story object ${o.id} is a ${o.rid}, which only ${Object.entries(PLACE_OBJ).filter(([, v]) => v.includes(o.rid)).map(([k]) => k).join(" / ")} has: choose that place`);
     if (o.kind === "place" && o.rid && sideIds.includes(o.rid) && !PLACE_WORDS[o.rid] && p.town !== o.rid && !p.side_sets.includes(o.rid) && !(TOWN_HAS[p.town] ?? []).includes(o.rid)) out.push(`the story place ${o.id} is ${o.rid}: choose it`);
   }
+  // (owner 2026-11-28) A LINE THAT NAMES A BUILT PLACE HAPPENS THERE (the bakery is not filmed in the plaza)
+  for (const o of objects.filter((q) => q.kind === "place" && q.placeType && q.resolve === "build" && !q.build_failed)) {
+    const T = PLACE_TYPES.find((x) => x.id === o.placeType); if (!T) continue;
+    if (!p.side_sets.includes(o.id) && p.town !== o.id) { out.push(`the story place ${o.id} (${o.name}) is built for this story: choose it as a side set`); continue; }
+    for (const sc of p.scenes) if (sc.place !== o.id) for (const li of sc.lines) if (T.re.test(` ${whereText(script.lines[li - 1]?.text ?? "")} `) && !/\b(to|towards|from|left|leave|leaves|left the|outside|out of)\b/.test(String(script.lines[li - 1]?.text ?? "").toLowerCase())) out.push(`line ${li} names the ${T.id.replace("_", " ")} but its scene is in ${sc.place} (give it a scene in ${o.id})`);
+  }
   // a big thing only stands in the town's middle: a line that names it happens in the town
-  const BIGW = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|box|present|ribbon)\b/ };
+  const BIGW = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|present|gift box|box)\b/ };
   if (p.big_thing && BIGW[p.big_thing]) for (const sc of p.scenes) if (sc.place !== p.town) for (const li of sc.lines) if (BIGW[p.big_thing].test((script.lines[li - 1]?.text ?? "").toLowerCase())) out.push(`line ${li} names the ${p.big_thing.replace("_", " ")}, which only stands in the town's middle, but its scene is in ${sc.place} (give the lines that name it a scene of their own in the town; the lines before can stay in ${sc.place})`);
   // (an entity only when the story has a creature: a creature only appears where its line names it)
   if (OBJS.some((o) => o.kind === "creature" && !catIds.scare.has(o.rid)) && !p.cast.some((c) => ["entity", "animal", "giant"].includes(c.kind))) out.push("the story has a creature but the cast has none");
@@ -804,7 +852,7 @@ if (!rows) {
     const user = [`THE SCRIPT:\n${script.lines.map((l, i) => `${i + 1}. ${l.speaker !== "narrator" ? `[${l.speaker}] ` : ""}${l.text}`).join("\n")}`,
       `PACE (rows per line, a cut about every 2 s; the words read at ${PACE.wps.toFixed(2)} a second):\n${PACE.per.map((x, i) => `line ${i + 1}: ${x.sec.toFixed(1)} s -> ${x.want} row(s)`).join("\n")}`,
       `EACH LINE'S NEEDS (EVERY ONE IS CHECKED IN CODE: a line that names a raining thing needs a row with row.rain even in an ending line; a missing need sends the rows back):\n${NEEDS.map((n, i) => (n.length ? `line ${i + 1}: ${n.map((x) => x.text).join("; ")}` : "")).filter(Boolean).join("\n") || "none"}`,
-      STAGE_TEXT, `THE LOCATION PLAN:\n${JSON.stringify(plan)}`, `THE CAST (ids): me = the narrator; ${plan.cast.map((c) => `${c.id} = ${c.name} (${c.kind} ${c.library})`).join("; ")}`,
+      STAGE_TEXT, patternText(script.lines), `THE LOCATION PLAN:\n${JSON.stringify(plan)}`, `THE CAST (ids): me = the narrator; ${plan.cast.map((c) => `${c.id} = ${c.name} (${c.kind} ${c.library})`).join("; ")}`,
       usedPlaces.map(placeMenu).join("\n\n"), prev ? `YOUR LAST ROWS:\n${JSON.stringify(prev).slice(0, 14000)}` : "", probs.length ? `THE CHECKS FOUND:\n- ${probs.join("\n- ")}` : ""].filter(Boolean).join("\n\n");
     const r = await callJsonLogged({ apiKey: KEY, model: MODEL, system: ROWS, user, schema: rowSchema, effort: "medium", maxTokens: 14000, meter }, "shot rows");
     rows = r.data.rows;

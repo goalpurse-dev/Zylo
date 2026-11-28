@@ -64,15 +64,18 @@ function groundAt(rid, loc, tgt, lens, withPeople) {
   return { pos, rot: faceTo(pos, loc) + 40, size, aim: withPeople ? null : [pos[0], pos[1], size[2] * 0.45] };
 }
 const texts = Object.fromEntries((plan.texts ?? []).map((t) => [t.key, t.text]));
-const BIGW = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|box|present|ribbon)\b/ };
+const BIGW = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, machine: /\bmachine\b/, hole: /\bhole\b/, huge_clock: /\bclock\b/, gift_box: /\b(gift|present|gift box|box)\b/ };
 const logC = [];
+// (owner 2026-11-28) A CATALOGUE THING APPEARS ONLY WHERE THE SCRIPT NAMES IT: the big thing stands in the town only in
+// the scenes with a line that names it
+const bigNamedIn = (sc) => !BIGW[plan.big_thing] || (sc?.lines ?? []).some((li) => BIGW[plan.big_thing].test(String(script.lines[li - 1]?.text ?? "").toLowerCase()));
 // ---------------------------------------------------------------- the place (+ the big thing in its state) with the reveal cameras
 const PL = {};
 const DRESS = fs.existsSync(path.join(DIR, "dress_prims.json")) ? JSON.parse(fs.readFileSync(path.join(DIR, "dress_prims.json"), "utf8")) : {};
 function placeOf(r) {
   const sc = sceneOf(r.line);
   let id = r.place;
-  if (r.place === plan.town && plan.big_thing) {
+  if (r.place === plan.town && plan.big_thing && bigNamedIn(sc)) {
     const st = sc.big_state && fs.existsSync(path.join(V2P, `${r.place}+${plan.big_thing}.${sc.big_state}.json`)) ? sc.big_state : fs.readdirSync(V2P).find((f) => f.startsWith(`${r.place}+${plan.big_thing}.`))?.split(".")[1];
     if (st) id = `${r.place}+${plan.big_thing}.${st}`;
   }
@@ -176,6 +179,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   }
   const need = [], missing = []; let mainAt = null;
   if (ST) for (const pr of ST.props) { if (!RECIPES[pr.recipe]) { missing.push(pr.recipe); continue; } props.push({ ...pr }); if (!String(pr.recipe).startsWith("_")) { need.push(pr.recipe); mainAt = pr.path ? (pr.stop ? pr.path[1] : [(pr.path[0][0] + pr.path[1][0]) / 2, (pr.path[0][1] + pr.path[1][1]) / 2, 0]) : pr.pos ?? mainAt; } }
+  let gk = 0;   // the k-th thing on the ground in this shot (side by side)
   for (const o of r.objects ?? []) {
     const O = OBJ[o.id]; if (!O || O.resolve === "partof" || isEffectObj(O)) continue;   // a part of the vehicle is drawn with it; an effect is an effect
     const rid = ridOf(O);
@@ -198,7 +202,13 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
         const g = groundAt(rid, cam.loc, cam.tgt, cam.lens, people.length > 0), holder = actors.find((a) => people.some((q) => q.id === a.id));
         if (holder && !isBig(g.size) && Math.max(...g.size) <= 1.6) props.push({ recipe: rid, who: holder.id, at: "hand", state: o.state });
         else if (holder && !isBig(g.size)) { const d = [cam.loc[0] - holder.at[0], cam.loc[1] - holder.at[1]], L = Math.hypot(...d) || 1, s2 = [-d[1] / L, d[0] / L], q2 = [holder.at[0] + s2[0] * (1.4 + g.size[0] / 2), holder.at[1] + s2[1] * (1.4 + g.size[0] / 2), 0.02]; props.push({ recipe: rid, pos: q2, rot: faceTo(q2, cam.loc), state: o.state, size: g.size }); }
-        else { props.push({ recipe: rid, pos: g.pos, rot: g.rot, state: o.state, size: g.size }); if (g.aim) cam = { ...cam, tgt: g.aim }; }
+        else {
+          const d = [cam.tgt[0] - cam.loc[0], cam.tgt[1] - cam.loc[1]], L = Math.hypot(...d) || 1, sd = [-d[1] / L, d[0] / L], wdt = Math.max(g.size[0], g.size[1]) + 0.8;
+          const n = O.animal && /[^s]s$/.test(String(O.name).toLowerCase().trim()) && !isBig(g.size) ? 3 : 1;   // "the goats": three goats
+          for (let c = 0; c < n; c++) { const k = gk++, off = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * wdt, pos = [g.pos[0] + sd[0] * off - (d[0] / L) * (c ? 0.6 : 0), g.pos[1] + sd[1] * off - (d[1] / L) * (c ? 0.6 : 0), g.pos[2]];
+            props.push({ recipe: rid, pos, rot: g.rot + (c ? 25 * (c % 2 ? 1 : -1) : 0), state: o.state, size: g.size }); }
+          if (g.aim) cam = { ...cam, tgt: g.aim };
+        }
       }
     }
     need.push(rid);
@@ -515,6 +525,38 @@ async function aiLook(i) {
 // the plan check's leftover row problems count as failing shots too
 const checks = J("checks.json");
 for (const p of checks.problems ?? []) { const m = p.match(/^row (\d+)/); if (m && G.get(Number(m[1]) - 1)) G.set(Number(m[1]) - 1, { ...G.get(Number(m[1]) - 1), ok: false, fails: [...(G.get(Number(m[1]) - 1).fails ?? []), `plan check: ${p.slice(0, 100)}`] }); }
+// ---------------------------------------------------------------- THE LINE'S THINGS ARE IN ITS SHOTS (owner 2026-11-28)
+// every creature, thing and place a line names is in one of that line's shots (the rows of a line share them out); a
+// shot of a line that names things but shows none of them (an empty wide) fails too. The gate then checks each thing
+// it holds is visible. Persons are not checked here (a voice can be off screen).
+const NAMED_TAG = "names ";
+const NAMEABLE = objects.filter((o) => !o.build_failed && !["rewrite", "partof"].includes(o.resolve) && ["object", "worn", "creature", "place"].includes(o.kind) && !isEffectObj(o));
+const wordsOfO = (o) => [...new Set([...(o.words ?? []), ...(o.animal ? [o.animal] : [])].map((w) => String(w).toLowerCase().replace(/[^a-z0-9' -]/g, "").trim()).filter((w) => w.length > 2 && !/^(the|and|you|his|her|its|our|one|all)$/.test(w)))];
+const namesO = (t, o) => { const ws = wordsOfO(o); return ws.length > 0 && new RegExp(`\\b(${ws.join("|")})(s|es)?\\b`).test(t); };
+const lineNamed = (li) => { const t = ` ${String(script.lines[li - 1]?.text ?? "").replace(/\b[A-Z][A-Z']+\b/g, " ").toLowerCase()} `; return NAMEABLE.filter((o) => namesO(t, o)); };
+const castLibOf = (o) => plan.cast.find((c) => c.id === o.id || c.library === o.id || c.library === o.catalogue_id);
+function rowHas(r, i, o) {
+  if (o.kind === "place") return r.place === o.id || (o.resolve === "catalogue" && r.place === o.catalogue_id) || (placeOf(r).P?.base ?? null) === o.catalogue_id;
+  if ((r.objects ?? []).some((x) => x.id === o.id)) return true;
+  if (S[i]?.autoAdded?.includes(o.id)) return true;
+  if (o.kind === "creature") { const c = castLibOf(o); return (!!c && r.entity?.id === c.id) || (CREATURE_O?.id === o.id && CREATURE_ROWS.has(i)) ; }
+  if (ridOf(o) === "big") return r.cam === `${plan.big_thing}_close` || ((r.objects ?? []).some((x) => x.at === "place") && r.place === plan.town);
+  if (r.stage && storyVehicle()?.id === o.id) return true;
+  return false;
+}
+const places_has = (id) => fs.existsSync(path.join(V2P, `${id}.json`));
+function namedCheck() {
+  const byLine = new Map(); rows.forEach((r, i) => { if (!byLine.has(r.line)) byLine.set(r.line, []); byLine.get(r.line).push(i); });
+  const extra = new Map();
+  for (const [li, idxs] of byLine) {
+    const want = lineNamed(li); if (!want.length) continue;
+    for (const o of want) if (!idxs.some((i) => rowHas(rows[i], i, o))) { const i = idxs.find((k) => !want.some((q) => rowHas(rows[k], k, q))) ?? idxs[0]; if (!extra.has(i)) extra.set(i, []); extra.get(i).push(`${NAMED_TAG}${o.name}: the line names it but none of its shots shows it`); }
+    for (const i of idxs) if (!want.some((q) => rowHas(rows[i], i, q)) && !(rows[i].people ?? []).length && !rows[i].crowd && !rows[i].entity) { if (!extra.has(i)) extra.set(i, []); if (!extra.get(i).length) extra.get(i).push(`${NAMED_TAG}nothing: the line names ${want.map((q) => q.name).join(", ")} and the shot shows none of it`); }
+  }
+  for (const [i, g] of G) { const base = (g.fails ?? []).filter((f) => !String(f).startsWith(NAMED_TAG)), all = [...base, ...(extra.get(i) ?? [])]; G.set(i, { ...g, ok: !all.length, fails: all }); }
+  return [...extra.keys()].length;
+}
+say(`the line's things: ${namedCheck()} shot(s) fail (a creature, thing or place the line names is in none of its shots)`);
 // ---------------------------------------------------------------- REPAIR, DON'T REFUSE (owner 2026-11-26)
 // (a) the failing shot re-planned once: another tested camera that frames the same people + a stronger pose; re-rendered
 // (b) still failing: a SAFE SHOT for that line: a close-up of the object the line names, else the narrator's face reacting
@@ -529,6 +571,7 @@ const tryRows = async (list, tag) => {
   progress("fixing", tag === "fix1" ? 55 : 59, tag === "fix1" ? "re-planning the weak shots" : "safe shots for the last weak ones");
   const R2 = await renderStills(list.map((i) => ({ s: S[i], i })), tag, ["fixing", tag === "fix1" ? 55 : 59, tag === "fix1" ? 59 : 62]); renderS += R2.renderS;
   for (const [i, g] of R2.out) G.set(i, g);
+  namedCheck();
   // a SAFE SHOT is the accepted fallback (owner 2026-11-26): the code gate checks it, the AI look does not judge it again
   for (const i of list) if (G.get(i).ok && !rows[i]._safe && actsOf(rows[i]).length && (rows[i].people ?? []).length) await aiLook(i);
 };
@@ -559,9 +602,14 @@ if (bad.length && !has("no-repair")) {   // --no-repair: the staging test reads 
   const wideOf = (i) => {
     const r = rows[i], P = placeOf(r).P;
     if (r.place === plan.town && VEH0 && MAINO && VEH0.id === MAINO.id) { const cams = ["front_three_quarter", "behind_leaving", "side_pavement"]; return { _safe: "wide", line: r.line, from_word: r.from_word, place: r.place, cam: r.cam, people: [], stage: { recipe: "vehicle_drive", cam: cams[i % 3], pace: "slow" }, objects: [{ id: MAINO.id, at: "ground" }], ...(r.states ? { states: r.states } : {}) }; }
-    const w = Object.entries(P.cameras).filter(([k, c]) => !camNo(r, P, k) && ["wide", "top", "low", "two"].includes(c.shot) && !c.opener && k !== rows[i - 1]?.cam && k !== rows[i + 1]?.cam);
-    const pick = w.find(([, c]) => c.shot === "wide") ?? w[0]; if (!pick) return null;
-    return { _safe: "wide", line: r.line, from_word: r.from_word, place: r.place, cam: pick[0], people: [], objects: MAINO && RECIPES[MAINR] && MAINR !== "big" ? [{ id: MAINO.id, at: "ground" }] : [], ...(r.states ? { states: r.states } : {}) };
+    const want = lineNamed(r.line), wPlace = want.find((o) => o.kind === "place" && o.resolve === "build" && places_has(o.id));
+    const place = wPlace ? wPlace.id : r.place, P2 = wPlace ? placeOf({ ...r, place }).P : P;
+    const wCre = want.find((o) => o.kind === "creature" && castLibOf(o));
+    const w = Object.entries(P2.cameras).filter(([k, c]) => !camNo({ ...r, place }, P2, k) && ["wide", "top", "low", "two"].includes(c.shot) && !c.opener && k !== rows[i - 1]?.cam && k !== rows[i + 1]?.cam && (!wCre || c.creature));
+    const pick = (wCre ? w[0] : null) ?? w.find(([, c]) => c.shot === "wide") ?? w[0]; if (!pick) return null;
+    const things = want.filter((o) => ["object", "worn"].includes(o.kind) && RECIPES[ridOf(o)] && ridOf(o) !== "big").map((o) => ({ id: o.id, at: "ground" }));
+    const objs = things.length ? things : MAINO && RECIPES[MAINR] && MAINR !== "big" ? [{ id: MAINO.id, at: "ground" }] : [];
+    return { _safe: "wide", line: r.line, from_word: r.from_word, place, cam: pick[0], people: [], objects: objs, ...(wCre ? { entity: { id: castLibOf(wCre).id, state: "stand" } } : {}), ...(r.states ? { states: r.states } : {}) };
   };
   const faceOf = (i) => {
     const r = rows[i], P = placeOf(r).P;
@@ -575,7 +623,7 @@ if (bad.length && !has("no-repair")) {   // --no-repair: the staging test reads 
   for (const i of bad) { const nr = wideOf(i); if (!nr) continue; const was = G.get(i).fails.join("; ").slice(0, 140); rows[i] = nr; asWide.push(i); repairs.push({ row: i + 1, line: nr.line, step: "safe shot", was, now: nr.stage ? `a wide of the ${MAINO?.name ?? "main thing"} on the street (${nr.stage.cam})` : `a wide of the place with ${MAINO?.name ?? "it"} (${nr.cam})` }); }
   if (asWide.length) { await tryRows(asWide, "safe"); say(`repair (b): ${asWide.length} wide fallback(s), ${asWide.filter((i) => G.get(i).ok).length} pass`); }
   let faces = 0; const asFace = [];
-  for (const i of failing()) { if (faces >= 2) break; const nr = faceOf(i); if (!nr) continue; const was = G.get(i).fails.join("; ").slice(0, 140); rows[i] = nr; asFace.push(i); faces++; repairs.push({ row: i + 1, line: nr.line, step: "safe shot", was, now: `the narrator's face reacting (${nr.cam}, ${nr.people[0].face}; ${faces} of 2 allowed)` }); }
+  for (const i of failing()) { if (faces >= 2) break; if (lineNamed(rows[i].line).length) continue; const nr = faceOf(i); if (!nr) continue; const was = G.get(i).fails.join("; ").slice(0, 140); rows[i] = nr; asFace.push(i); faces++; repairs.push({ row: i + 1, line: nr.line, step: "safe shot", was, now: `the narrator's face reacting (${nr.cam}, ${nr.people[0].face}; ${faces} of 2 allowed)` }); }
   if (asFace.length) { await tryRows(asFace, "safe"); say(`repair (c): ${asFace.length} face fallback(s) (at most 2), ${asFace.filter((i) => G.get(i).ok).length} pass`); }
 }
 // ---------------------------------------------------------------- THE REVIEW PAUSE (owner 2026-11-27, --review <s>)
@@ -641,6 +689,7 @@ const esc = (s) => String(s).replace(/[:'%,\\]/g, " ");
 rows.forEach((r, i) => { const g = G.get(i); if (!g?.png) return; spawnSync("ffmpeg", ["-v", "error", "-y", "-i", g.png, "-vf", `scale=216:384,drawbox=y=0:w=iw:h=40:color=black@0.7:t=fill,drawtext=fontfile=scripts/threejsEngine/page/fonts/ArchivoBlack-Regular.ttf:text='${i + 1} L${r.line} ${esc(r.cam)} ${g.ok ? "PASS" : "FAIL"}':x=4:y=4:fontsize=13:fontcolor=${g.ok ? "white" : "red"},drawtext=fontfile=scripts/threejsEngine/page/fonts/ArchivoBlack-Regular.ttf:text='${esc((g.fails[0] ?? script.lines[r.line - 1].text).slice(0, 34))}':x=4:y=22:fontsize=10:fontcolor=yellow`, path.join(sheet, `${String(i + 1).padStart(3, "0")}.png`)], { cwd: ROOT }); });
 const nS = fs.readdirSync(sheet).length;
 if (nS) spawnSync("ffmpeg", ["-v", "error", "-y", "-framerate", "1", "-i", path.join(sheet, "%03d.png"), "-vf", `tile=8x${Math.ceil(nS / 8)}:padding=4:color=black`, "-frames:v", "1", path.join(DIR, "contact_sheet.jpg")]);
+namedCheck();
 const passN = [...G.values()].filter((g) => g.ok).length;
 const mainO = objects.find((o) => o.main);
 const keyRows = new Set([1, rows.length - 2, rows.length - 1, ...rows.map((r, i) => ((r.objects ?? []).some((o) => o.id === mainO?.id) ? i : -1)).filter((i) => i >= 0)]);
