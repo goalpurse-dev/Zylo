@@ -204,3 +204,33 @@ Actions (owner only, only for the run's owner):
 - **`reviewScene { runId, shot, scene }`**: "Describe the whole scene", which replaces the shot from scratch. Nothing is shot yet, and it doesn't count as a fix. It returns `{ ok, shows: "<one line: what the new shot will show>", sceneId, cant?, offer? }`.
 - **`reviewChange { runId, shot, sceneId }`**: "Yes, make it". Re-shoots the shot from that scene, and counts as one fix.
 - **`reviewAiFix { runId }`**: charges `aiFix.credits` on press (an error if the balance is short, nothing charged). It returns `{ ok, credits, review }`. Progress then comes in `review.aiFix` on each status answer, and credits for shots it couldn't improve come back by themselves (`refunded`).
+
+### The director review: the engine side (agreed with the chat 2026-11-28; engine built, worker + API not yet)
+
+The owner's decisions:
+
+- **Fixes:** `fixes.max` = 15 per video, free. Then `FIXES_USED`; extra fixes can't be bought.
+- **AI fix:** 5 credits per flagged shot, so `aiFix.credits` = 5 × `aiFix.shots.length`. Each shot gets Sonnet 5.5 looking at the still and the line, up to 2 tries, and the new still is checked against the line. A shot it couldn't improve gives its 5 back: `refunded` grows by 5 per shot in `failed`. The engine's cost is at most $0.036 a shot.
+- **Waiting:** the review pauses and the pod stops. Each fix or "Make my video" starts the pod again, which takes about 30–60 s.
+
+Fields, in addition to the contract above:
+
+- `shots[].quick`: that shot's quick-fix ids, preferred over `review.quick`. The ids are `wrong_place`, `wrong_character`, `bigger_thing`, `closer`, `further`, `too_dark`, `other_angle`, `redo`. "Wrong character" appears only with people in the shot, "Show the thing bigger" only with a thing.
+- `review.busy`: `null`, or `{ what: "starting" | "shooting" | "checking", shots: [n] }`. `notes[].state` can also be `"starting"`.
+- `notes[].check`: `{ ok, why }`. For a note or a scene, the new still is checked against the customer's own words. When `ok` is false the new still stays, `shots[].flag` stays set, and `why` says what's missing in plain words.
+- `notes[].why` and `notes[].offer`: for a fix that couldn't be done ("There's nobody in this shot to change."). The fix isn't counted.
+- `reviewScene` makes one Sonnet call that looks at the still, free to the customer, at most 10 per run (then `RATE_LIMITED`, plain message). `sceneId` stays valid until the review closes.
+
+How it runs (engine, `port/renderV2.mjs`):
+
+- `--director`: after the stills and the repairs, the run writes `review_state.json` and `review_menu.json`, prints the `REVIEW` line and exits with code 10.
+  - `review_menu.json` holds each shot's place and cameras, the cast, the things and the poses. The API's `reviewScene` chooses from it.
+- `--resume`: the run reads `review_in.json` (`{ actions: [{ id, kind, n?, quick?, note?, scene?, words?, shows? }] }`).
+  - `kind` is `quick`, `note`, `scene`, `aifix` or `continue`.
+  - `scene` is the model's choice that the API got from `reviewScene`.
+  - Actions with an id that was already done are skipped.
+  - On `continue` the run goes on to the final. Otherwise it saves its state and exits 10 again.
+- The shared rules and calls live in `supabase/functions/_shared/blockyWorlds/director.js`: `plainFlag`, `QUICK`, `interpretScene`, `planFix`, `checkStill`, and the prices.
+- Creature poses for a scene: `stand`, `walk`, `crouch`, `crouch_look`, `lean_in`, `peek`, `reach`, `loom`, `turn_head`, `sit`, `wave`. Where it is: `far`, `face`, `window`, `legs` or `near`.
+
+Open (the owner decides): what happens to a review the customer never comes back to.

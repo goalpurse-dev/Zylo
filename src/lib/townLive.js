@@ -108,6 +108,8 @@ export function reviewOf(r) {
     notes: Array.isArray(r.notes) ? r.notes.filter((x) => Number.isInteger(Number(x?.n))).map((x) => ({
       n: Number(x.n), note: String(x.note ?? "").slice(0, 300), state: String(x.state ?? "queued"),
       ...(x.check && typeof x.check === "object" ? { check: { ok: x.check.ok !== false, why: x.check.why ? String(x.check.why).slice(0, 200) : null } } : {}),
+      // a fix that couldn't be done ("There's nobody in this shot to change."), not counted, with the closest offer
+      ...(x.why ? { why: String(x.why).slice(0, 200), offer: x.offer ? String(x.offer).slice(0, REVIEW_NOTE_MAX) : null } : {}),
     })) : [],
   };
 }

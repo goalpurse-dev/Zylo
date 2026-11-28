@@ -6,7 +6,7 @@
 // customer, no countdown. Marked shots with plain reasons, any shot opens larger with its line and the engine's
 // suggested fix in the bar, quick-fix chips, "Describe the whole scene", "Let AI fix the flagged shots", and one main
 // button: "Make my video".
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clapperboard, Loader2, Send, Sparkles, Wand2 } from "lucide-react";
 import { REVIEW_HELP, REVIEW_HINT, REVIEW_NOTE_MAX, REVIEW_TUTORIAL, busyWords, fixesWords, flaggedWords } from "../../lib/townLive";
 
@@ -75,7 +75,9 @@ function DirectorReview({ review, shots, picked, setPicked, onReview }) {
   const aiRunning = ai?.state === "running";
 
   // opening a shot pre-fills the bar with the engine's suggested fix (the customer sends, edits or replaces it)
-  useEffect(() => { setNote(shot?.flag?.suggest ?? ""); setMode("fix"); setProposal(null); setScene(""); }, [picked]); // eslint-disable-line react-hooks/exhaustive-deps
+  const prefill = useRef(null); // an offer to put in the bar once the shot opens ("Use that")
+  const useOffer = (n, offer) => { setMode("fix"); if (picked === n) setNote(offer); else { prefill.current = offer; setPicked(n); } };
+  useEffect(() => { setNote(prefill.current ?? shot?.flag?.suggest ?? ""); prefill.current = null; setMode("fix"); setProposal(null); setScene(""); }, [picked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const call = async (kind, action, body, after) => {
     setBusy(kind); setAnswer(null);
@@ -101,6 +103,8 @@ function DirectorReview({ review, shots, picked, setPicked, onReview }) {
   const working = busyWords(review.busy);
   // a re-shoot checked against the customer's words that still doesn't show it: the why, the shot stays flagged
   const missed = review.notes.filter((x) => x.check && !x.check.ok && x.check.why);
+  // a fix that couldn't be done at all (not counted): the why + the closest offer
+  const couldnt = review.notes.filter((x) => x.why && !(x.check && !x.check.ok));
 
   return (
     <div className="mt-2.5 space-y-2.5" data-testid="town-review">
@@ -179,6 +183,14 @@ function DirectorReview({ review, shots, picked, setPicked, onReview }) {
       {missed.length > 0 && (
         <ul className="space-y-0.5 text-[12px] text-amber-200" data-testid="town-review-missed">
           {missed.map((x) => <li key={`${x.n}-${x.note}`}><button type="button" onClick={() => setPicked(x.n)} className="text-left hover:underline"><b>Shot {x.n}</b> still isn't what you asked: {x.check.why}</button></li>)}
+        </ul>
+      )}
+      {couldnt.length > 0 && (
+        <ul className="space-y-0.5 text-[12px] text-amber-200" data-testid="town-review-couldnt">
+          {couldnt.map((x) => (
+            <li key={`c-${x.n}-${x.note}`}><b>Shot {x.n}:</b> {x.why}{x.offer && <> Closest I can do: <b>{x.offer}</b>{" "}
+              <button type="button" onClick={() => useOffer(x.n, x.offer)} className="font-bold text-lime-200 underline">Use that</button></>} (not counted as a fix)</li>
+          ))}
         </ul>
       )}
 
