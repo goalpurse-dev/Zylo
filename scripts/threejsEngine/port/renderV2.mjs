@@ -149,7 +149,8 @@ const ROOF_LINE = /\b(climb\w*|on|across|over) (the )?(roofs?|rooftops?)\b/;
 const CREATURE_O = objects.find((o) => o.kind === "creature" && BM[o.id]);
 const namesCreature = (t) => !!CREATURE_O && [CREATURE_O.name, ...(CREATURE_O.words ?? [])].some((w) => w && String(w).length > 2 && new RegExp(`\\b${String(w).toLowerCase().replace(/[^a-z0-9 ]/g, "")}\\b`).test(t));
 const CREATURE_ROWS = new Set();
-if (CREATURE_O) {
+const DIRECTED = (rows ?? []).some((r) => r.camera);   // (the board planner's rows: its own blocking, no word rules on top)
+if (CREATURE_O && !DIRECTED) {
   const byLine = new Map(); rows.forEach((y, i) => { if (!byLine.has(y.line)) byLine.set(y.line, []); byLine.get(y.line).push(i); });
   for (const [li, idxs] of byLine) {
     if (!namesCreature((script.lines[li - 1]?.text ?? "").toLowerCase()) || idxs.some((i) => rows[i].entity)) continue;
@@ -163,13 +164,13 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   // vehicle's drive and the camera; the rest of the row (faces, weather, states) is as planned
   const VEH = r.stage ? storyVehicle() : null;
   const ST = r.stage ? stageShot(r, { town: P.base ?? P.id, vehicle: VEH, dur }) : null;
-  let cam = ST ? ST.cam : P.cameras[r.cam];
+  let cam = r.camera ?? (ST ? ST.cam : P.cameras[r.cam]);   // (the board planner) a camera worked out from the marks
   const people = ST ? (ST.cam.noPeople ? [] : ST.people.map((q) => { const own = (r.people ?? []).find((x) => x.id === q.id), keepPose = ["run", "hide", "walk"].includes(q.pose); return { ...own, ...q, face: own?.face ?? q.face, pose: !keepPose && own?.pose && own.pose !== "stand" ? own.pose : q.pose }; })) : (r.people ?? []);
   const spotAt = (s) => P.spots?.[s]?.at ?? P.creature_spots?.[s]?.at;
   if (!cam && r.cam === "hand_close" && people[0]) { const at = spotAt(people[0].spot) ?? [0, 0, 0], w = P.cameras.wide ?? Object.values(P.cameras)[0], d = [w.loc[0] - at[0], w.loc[1] - at[1]], L = Math.hypot(...d) || 1; cam = { loc: [at[0] + (d[0] / L) * 2.2 + 0.5, at[1] + (d[1] / L) * 2.2, 2.0], tgt: [at[0] + 0.4, at[1], 1.5], lens: 45, shot: "hand", people: [people[0].spot] }; }
   if (!cam) cam = P.cameras.medium ?? Object.values(P.cameras)[0];
   const actors = [], props = [], things = [];
-  const big = P.big?.at, ent = r.entity ? castOf[r.entity.id] : null, entAt = cam.creature ? spotAt(cam.creature) : null;
+  const big = P.big?.at, ent = r.entity ? castOf[r.entity.id] : null, entAt = r.entity?.at ?? (cam.creature ? spotAt(cam.creature) : null);
   for (const p of people) {
     const at = p.at ?? spotAt(p.spot); if (!at) continue;
     const other = people.find((q) => q !== p), f = p.facing;
@@ -204,6 +205,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     const O = OBJ[o.id]; if (!O || O.resolve === "partof" || isEffectObj(O)) continue;   // a part of the vehicle is drawn with it; an effect is an effect
     const rid = ridOf(O);
     if (ST && (ST.props.some((pr) => pr.recipe === rid) || !["hand", "head", "back", "face", "neck", "feet"].includes(o.at))) continue;
+    if (o.pos) { if (!RECIPES[rid]) { missing.push(rid); continue; } props.push({ recipe: rid, pos: o.pos, rot: faceTo(o.pos, cam.loc), state: o.state }); need.push(rid); continue; }   // (the board planner) on its mark
     if (o.at === "place") { if (rid !== "big") need.push(rid); continue; }
     if (!RECIPES[rid]) { missing.push(rid); continue; }   // never silently: the shot fails below
     // THE MAIN THING STANDS ON THE TOWN'S MIDDLE SPOT (owner 2026-11-26): one place, every shot, big in the frame
@@ -563,7 +565,7 @@ async function renderStills(list, tag, band = null) {
 const t0 = Date.now();
 const DUR = 1.5;
 // (owner 2026-11-28, rules 1, 2, 7, 8 from the reference "monsters hunt anyone who makes a sound") THE ROWS AS THE WORDS SAY:
-{ const said = (r) => ` ${String(script.lines[r.line - 1]?.text ?? "").toLowerCase()} `;
+if (!DIRECTED) { const said = (r) => ` ${String(script.lines[r.line - 1]?.text ?? "").toLowerCase()} `;
   const named = (r, o) => (o.words ?? []).some((w) => String(w).length > 2 && new RegExp(`\\b${String(w).toLowerCase().replace(/[^a-z0-9 ]/g, "")}(s|es)?\\b`).test(said(r)));
   const smallOf = (o) => { const R0 = RECIPES[ridOf(o)]; return !!R0 && (R0.h ?? 9) <= 2.4 && !o.animal; };
   const IDLE = new Set([undefined, "stand", "talk", "look_back", "idle", "head_tilt", "think"]);
@@ -639,7 +641,16 @@ async function aiLook(i) {
     return v.shows;
   } catch (e) { ai.push({ row: i + 1, act, error: String(e.message).slice(0, 120) }); return null; }
 }
-if (!RST) { let n = 0; for (let i = 0; i < rows.length && n < AI; i++) if (G.get(i)?.ok && actsOf(rows[i]).length && (rows[i].people ?? []).length) { await aiLook(i); n++; } }
+if (DIRECTED && client && !RST) {
+  let seeUsd = 0, nf = 0;
+  for (let i = 0; i < rows.length; i++) { const g = G.get(i), see = rows[i]._see; if (!g?.png || !see) continue;
+    try { const r = await client.messages.create({ model: "claude-haiku-5-5", max_tokens: 300, output_config: { format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["shows", "why"], properties: { shows: { type: "boolean" }, why: { type: "string" } } } } },
+        messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: "image/png", data: fs.readFileSync(g.png).toString("base64") } }, { type: "text", text: `One shot of a blocky toy-style video. The shot is about ${rows[i]._subject}. The line's picture should be: "${see}". Is this shot's part of that clearly in the picture (the subject big enough, not cut off, not hidden)? Answer JSON {"shows": true|false, "why": "<short>"}.` }] }] });
+      seeUsd += r.usage.input_tokens * 0.1e-6 + r.usage.output_tokens * 0.5e-6; const v = JSON.parse(r.content.find((b) => b.type === "text").text);
+      if (!v.shows) { G.set(i, { ...g, ok: false, fails: [...(g.fails ?? []), `see: ${String(v.why).slice(0, 100)}`] }); nf++; } } catch { /* the look is skipped */ } }
+  aiUsd += seeUsd; say(`the see check: ${nf} still(s) don't show their line's picture ($${seeUsd.toFixed(3)})`);
+}
+if (!RST && !DIRECTED) { let n = 0; for (let i = 0; i < rows.length && n < AI; i++) if (G.get(i)?.ok && actsOf(rows[i]).length && (rows[i].people ?? []).length) { await aiLook(i); n++; } }
 // the plan check's leftover row problems count as failing shots too
 const checks = J("checks.json");
 if (!RST) for (const p of (checks.problems ?? []).filter((q) => ![...ANIMALS].some((a) => q.includes(`the ${a} `) && /creature only where|creature/.test(q)))) { const m = p.match(/^row (\d+)/); if (m && G.get(Number(m[1]) - 1)) G.set(Number(m[1]) - 1, { ...G.get(Number(m[1]) - 1), ok: false, fails: [...(G.get(Number(m[1]) - 1).fails ?? []), `plan check: ${p.slice(0, 100)}`] }); }
