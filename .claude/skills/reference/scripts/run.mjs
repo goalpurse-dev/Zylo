@@ -148,19 +148,10 @@ async function patterns() {
   const CROWD = /\b(crowd|everyone|everybody|people|villagers|kids|children|students|neighbou?rs|townsfolk|group|family|families|all)\b/i, CREA = /\b(monster|creature|ghost|giant|figure|shadow|entity|beast)\b/i;
   const isAnimal = (t) => String(t).toLowerCase().split(/[^a-z]+/).some((w) => ANIMAL_WORDS.has(w.replace(/s$/, "")) || ["dog", "cat", "bird", "dogs", "cats", "birds"].includes(w));
   const placeKind = (name) => { const p = (L.places ?? []).find((x) => x.name === name) ?? (L.places ?? []).find((x) => String(name).toLowerCase().includes(String(x.name).toLowerCase().split(" ").pop())); return p?.kind ?? (/street|road|town|square|yard|lawn/i.test(name) ? "town_street" : /room|kitchen|inside|hall|office|shop|class/i.test(name) ? "room" : "other"); };
-  const list = [];
-  for (const s of L.shots ?? []) {
-    const m = ms.find((x) => x.n === s.n) ?? pick[s.n - 1]; if (!m) continue;
-    const who0 = (s.who ?? []).join(" ; "), what0 = (s.what ?? []).join(" ; "), people = (s.who ?? []).filter((w) => PERSON.test(w) && !CROWD.test(w));
-    const who = [];
-    if (CROWD.test(who0) || (s.who ?? []).length >= 3) who.push("crowd"); else if (people.length >= 2) who.push("two"); else if (people.length === 1 || (s.who ?? []).some((w) => PERSON.test(w))) who.push("hero");
-    if (isAnimal(`${who0} ${what0}`)) who.push("animal");
-    if (CREA.test(`${who0} ${what0}`)) who.push("creature");
-    const thing = (s.what ?? []).some((w) => !PERSON.test(w) && !isAnimal(w) && !CREA.test(w) && !/\b(house|houses|street|road|sky|tree|trees|grass|wall|floor|building|buildings)\b/i.test(w));
-    const kind = KINDS_ENUM.includes(s.line_kind) ? s.line_kind : SP.lineKind(`${m.line ?? ""} ${s.doing ?? ""}`);
-    list.push({ kind, size: s.size, move: s.move, camera: String(s.camera ?? "").slice(0, 60), who, thing, placeKind: placeKind(s.place), doing: String(s.doing ?? "").replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase()).slice(0, 60), seconds: m.len });
-  }
-  const all = SP.addPatterns(list, ID);
+  // (owner 2026-11-28) one stageable pattern per shot (who does what, the thing and where it sits, what changes, the
+  // camera, the length): the engine's showPatterns.mjs; the library is rebuilt from every saved look (a video counts once)
+  const list = SP.patternsOfVideo(L, M);
+  const all = SP.rebuildPatterns(`${TJ}/references`);
   // WHAT WE LACK, over the videos
   const WF = `${TJ}/learned/wanted.json`, W = J(WF, {});
   for (const x of [...C.things.map((t) => ({ k: ["creature", "animal"].includes(t.category) ? t.category : "thing", name: t.name, st: t.status })), ...C.places.map((p) => ({ k: "place", name: p.name, st: p.status }))]) {
@@ -224,6 +215,12 @@ id = a short generic snake_case name.`;
         if (x.type === "thing" && !x.recipe) { skipped.push({ what: x.name, why: "no recipe came back" }); continue; }
         if (x.type === "creature" && !x.monster) { skipped.push({ what: x.name, why: "no creature spec came back" }); continue; }
         if (x.recipe) x.recipe.prims = (x.recipe.prims ?? []).map((p) => ({ ...p, c: snap(p.c) }));   // our palette
+        // (2026-11-28) the stated height is the shapes' own top (the AI's h and its shapes disagreed: "h 12, shapes reach 1.2");
+        // too small a thing is scaled up to its size class; a creature's size is kept in our range
+        if (x.recipe?.prims?.length) { const top = Math.max(...x.recipe.prims.map((p) => (p.at?.[2] ?? 0) + (p.s ? p.s[2] / 2 : p.r ?? (p.h ?? 0) / 2))); const want = { tiny: 0.6, hand: 1.0, person: 3.0, big: 6.0, huge: 10.0 }[x.size] ?? top; const k = top > 0 && want / top > 1.5 ? Math.min(8, want / top) : 1;
+          if (k !== 1) x.recipe.prims = x.recipe.prims.map((p) => ({ ...p, at: (p.at ?? [0, 0, 0]).map((v) => v * k), ...(p.s ? { s: p.s.map((v) => v * k) } : {}), ...(p.r ? { r: p.r * k } : {}), ...(p.r2 ? { r2: p.r2 * k } : {}), ...(p.h ? { h: p.h * k } : {}) }));
+          x.recipe.h = +Math.max(0.2, Math.min(12, top * k)).toFixed(2); }
+        if (x.monster) x.monster.size = Math.max(1.5, Math.min(20, Number(x.monster.size) || 4));
         let ok = false, why = "";
         for (let tr = 0; tr < 2 && !ok; tr++) {
           const probs = x.type === "thing" ? SB.recipeCheck(id, x.recipe) : SB.monsterCheck(x.monster);
@@ -238,9 +235,11 @@ id = a short generic snake_case name.`;
         added.push({ type: x.type, id, what: x.name, from: x.from ?? "built", sheet: firstPng(dir) });
       } else if (x.type === "place") {
         if (!x.place) { skipped.push({ what: x.name, why: "no place recipe came back" }); continue; }
+        if (!x.place.kind || !['room', 'outdoor'].includes(x.place.kind)) x.place.kind = /under|sea|water|sky|space/i.test(x.name) ? 'outdoor' : 'room';
         const probs = SB.placeCheck(x.place, () => true);
         if (probs.length) { skipped.push({ what: x.name, why: `place check: ${probs.slice(0, 2).join("; ")}` }); continue; }
-        const res = await SB.stillCheck({ dir, places: { [id]: x.place } }); const g = viewsOf(res, id);
+        const extra = {}; for (const pr of x.place.props ?? []) { const r = SB.partRecipe(String(pr.kind).replace(/_/g, " ")); if (r) extra[pr.kind] = r; }   // (2026-11-28) the still check takes the built payload, not the spec
+        const res = await SB.stillCheck({ dir, places: { [id]: SB.buildPlacePayload(id, x.place, extra) } }); const g = viewsOf(res, id);
         if (!g.ok) { skipped.push({ what: x.name, why: `failed its still (${g.fails.slice(0, 2).join("; ").slice(0, 100)})` }); continue; }
         SB.saveToLibrary("places", id, { ...x.place, what: x.name, learnedFrom: ID }, `reference:${ID}`);
         added.push({ type: "place", id, what: x.name, from: "place recipe", sheet: firstPng(dir) });
