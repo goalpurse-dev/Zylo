@@ -131,6 +131,21 @@ process.on("SIGINT", () => shutdown("SIGINT"));
 say(`worker ${cfg.workerId} (version ${cfg.version}) up; polling every ${cfg.pollSec} s`);
 // THE THREE.JS RENDER PODS (owner-only): one of ours left running by a run that died between its steps (over 40 min old)
 // is terminated at start-up and after every run; never fatal
+// (owner 2026-11-28) THE LOW-BALANCE WARNING: the RunPod balance at start-up and after every run; under $3 -> an alert the
+// sweeper mails to the owner + threejs-live/_status/balances.json, which the owner's chat shows. (Anthropic has no balance
+// API: a "credit balance is too low" answer is alerted when it happens, see the runner.)
+const LOW_USD = 3;
+async function checkBalances(where) {
+  try {
+    if (!threejsSteps) return;
+    const C = await import("../../threejsEngine/pod/client.mjs"), rp = await C.podBalance();
+    const body = { runpod: rp, low: rp != null && rp < LOW_USD, at: new Date().toISOString(), where };
+    await fetch(`${process.env.SUPABASE_URL}/storage/v1/object/blocky-worlds-renders/threejs-live/_status/balances.json`, { method: "POST", headers: { Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": "application/json", "x-upsert": "true" }, body: JSON.stringify(body) }).catch(() => {});
+    say(`balances (${where}): RunPod $${rp == null ? "?" : rp.toFixed(2)}${body.low ? " LOW" : ""}`);
+    if (body.low) await db.alert?.("runpod_low_balance", `RunPod balance is low: $${rp.toFixed(2)}`, `The RunPod account has $${rp.toFixed(2)} left (under $${LOW_USD}). In This Town videos need a GPU pod from RunPod: top it up before orders fail.`).catch(() => {});
+  } catch (e) { say(`balance check skipped: ${e?.message ?? e}`); }
+}
+checkBalances("start-up");
 const sweepPods = () => threejsSteps?.sweepPods?.({ maxMin: 40, log: say }).then((n) => n && say(`render pods swept: ${n}`)).catch((e) => say(`render pod sweep skipped: ${e?.message ?? e}`));
 sweepPods();
 let hello = 0, idleNote = 0;
@@ -188,7 +203,7 @@ while (!stopping) {
       const runDb = chosen === threejsSteps ? { ...db, updateRun: (id, patch, guard) => db.updateRun(id, patch?.render ? { ...patch, render: { ...patch.render, engine: "threejs", ...(reviewKeep && !patch.render.review ? { review: reviewKeep } : {}) } } : patch, guard) } : db;
       const r = await runStudioRun(run, { db: runDb, steps: chosen, storage, makeLedger: ledger, workerId: cfg.workerId, workDir: cfg.workDir, control, keepWork: cfg.keepWork });
       say(`run ${run.id}: ${r.ok ? "done" : `failed ${r.code}`} ($${r.costUsd})`);
-    } finally { clearInterval(keep); current = null; hello = 0; sweepPods(); }
+    } finally { clearInterval(keep); current = null; hello = 0; sweepPods(); checkBalances("after a run"); }
     if (argv.includes("--once")) break;
   } catch (e) {
     say(`loop error (retrying in 30 s): ${e?.message ?? e}`);

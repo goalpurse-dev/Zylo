@@ -273,6 +273,8 @@ export async function runStudioRun(run, deps, cfg = STUDIO) {
       if (back) { st.delivered = true; log(`REVIEW KEPT: the visit broke (${String(e?.message ?? e).slice(0, 160)}); the review waits again`); return { ok: true, paused: true, broke: true, costUsd: L0.total(), stages: st.stages, took }; }
     }
     const code = failCode(e), message = String(e?.message ?? e).slice(0, 2000);
+    // (owner 2026-11-28) an outside service out of credit: the owner is told at once (the sweeper mails the alert)
+    if (code === "PROVIDER_BALANCE") await db.alert?.(/RunPod/i.test(message) ? "runpod_low_balance" : /credit balance/i.test(message) ? "anthropic_low_balance" : "provider_balance", /RunPod/i.test(message) ? "RunPod is out of credit" : /credit balance/i.test(message) ? "Anthropic is out of credit" : "A paid service is out of credit", `A video failed because a paid service is out of credit: ${message.slice(0, 300)}`).catch(() => {});
     await book().catch((x) => log(`cost booking failed: ${x?.message ?? x}`));
     await st.writing.catch(() => {});
     // failed + refunded once (a run the sweeper already failed: nothing happens here)
