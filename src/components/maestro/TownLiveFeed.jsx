@@ -53,7 +53,7 @@ function Tile({ s, now, picked, onPick, reshooting, big }) {
 
 /** shots being re-shot: the engine says so (busy, a queued note, the AI fix), or the chat just sent one and its new still isn't in yet */
 export function reshootingOf(review, shots, sent = {}) {
-  const out = new Set([...(review?.busy?.shots ?? []), ...(review?.aiFix?.state === "running" ? review.aiFix.shots.filter((n) => !review.aiFix.fixed.includes(n) && !review.aiFix.failed.includes(n)) : [])]);
+  const out = new Set([...shots.filter((s) => s.busy).map((s) => s.n), ...(review?.busy?.shots ?? []), ...(review?.aiFix?.state === "running" ? review.aiFix.shots.filter((n) => !review.aiFix.fixed.includes(n) && !review.aiFix.failed.includes(n)) : [])]);
   for (const x of review?.notes ?? []) if (["queued", "starting"].includes(x.state)) out.add(x.n);
   for (const [k, v] of Object.entries(sent)) {
     const n = Number(k), s = shots.find((y) => y.n === n);
@@ -67,7 +67,7 @@ export function reshootingOf(review, shots, sent = {}) {
 /** the top of the review: one help line (+ the owner's tutorial), "6 shots need a look", "Fixes left: 12 of 15" */
 function ReviewHeader({ review }) {
   const flagged = flaggedWords(review.flagged);
-  const fixes = fixesWords(review.fixes);
+  const fixes = fixesWords(review.fixes, review.fixCredit);
   return (
     <div className="mt-2.5 rounded-xl border border-amber-300/30 bg-amber-300/[0.06] px-2.5 py-2" data-testid="town-review-help">
       <p className="text-[13px] font-bold text-amber-100">{REVIEW_HELP}{REVIEW_TUTORIAL && <> <a href={REVIEW_TUTORIAL} target="_blank" rel="noreferrer" className="font-semibold text-lime-200 underline">Watch how</a></>}</p>
@@ -90,7 +90,9 @@ function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting
   const [proposal, setProposal] = useState(null); // reviewScene's answer: { shows, sceneId, cant, offer }
   const [busy, setBusy] = useState(null);
   const [answer, setAnswer] = useState(null); // { text, cant, offer, error }
-  const outOfFixes = Boolean(review.fixes && review.fixes.used >= review.fixes.max);
+  // past the free fixes a fix costs review.fixCredit (1 credit); only without a price is it the end of fixes
+  const outOfFixes = Boolean(review.fixes && review.fixes.used >= review.fixes.max && !review.fixCredit);
+  const paidFix = Boolean(review.fixes && review.fixes.used >= review.fixes.max && review.fixCredit > 0);
   const ai = review.aiFix;
   const aiRunning = ai?.state === "running";
 
@@ -181,7 +183,7 @@ function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting
           <div className="flex items-center gap-2">
             {picked && <span className="shrink-0 rounded-md bg-amber-300/15 px-1.5 py-0.5 text-[12px] font-bold text-amber-100">Shot {picked}</span>}
             <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={REVIEW_NOTE_MAX} disabled={outOfFixes}
-              placeholder={outOfFixes ? "No fixes left for this video." : picked ? REVIEW_HINT : "Tap a shot, or tell me what to change, e.g. redo the darker ones"}
+              placeholder={outOfFixes ? "No fixes left for this video." : paidFix ? `Each fix now costs ${review.fixCredit} ${review.fixCredit === 1 ? "credit" : "credits"}. ${picked ? REVIEW_HINT : "Tap a shot to change it."}` : picked ? REVIEW_HINT : "Tap a shot, or tell me what to change, e.g. redo the darker ones"}
               onKeyDown={(e) => { if (e.key === "Enter") sendNote(); }}
               className="min-w-0 flex-1 rounded-lg bg-black/30 px-2.5 py-2 text-[13px] text-white placeholder:text-white/45 focus:outline-none disabled:opacity-50" data-testid="town-review-note" />
             <button type="button" onClick={sendNote} disabled={!note.trim() || Boolean(busy) || outOfFixes} aria-label="Send the change" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10 text-white disabled:opacity-40" data-testid="town-review-send">
@@ -190,7 +192,7 @@ function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting
           </div>
           {picked && !outOfFixes && (
             <div className="mt-1.5 flex flex-wrap gap-1.5" data-testid="town-quick">
-              {quick.map((q) => <button key={q.id} type="button" disabled={Boolean(busy)} onClick={() => change(`q:${q.id}`, { shot: picked, quick: q.id })} className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[12px] font-semibold text-white/90 hover:border-amber-200/50 disabled:opacity-50">{busy === `q:${q.id}` ? "…" : q.label}</button>)}
+              {quick.map((q) => <button key={q.id} type="button" disabled={Boolean(busy)} onClick={() => change(`q:${q.id}`, { shot: picked, quick: q.id })} className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[12px] font-semibold text-white/90 hover:border-amber-200/50 disabled:opacity-50">{busy === `q:${q.id}` ? "…" : paidFix ? `${q.label} · ${review.fixCredit} cr` : q.label}</button>)}
             </div>
           )}
         </div>
