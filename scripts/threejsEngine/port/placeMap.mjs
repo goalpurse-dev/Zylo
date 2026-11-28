@@ -11,6 +11,7 @@ import { SIDESETS } from "../v2src/places/sidesets.mjs";
 import { SIDESETS2 } from "../v2src/places/sidesets2.mjs";
 import { TOWNS } from "../v2src/places/towns.mjs";
 import { SLOTS } from "../order/placeKit.mjs";
+import { behaveText } from "./behave.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const V2P = path.join(ROOT, "reference", "blocky-worlds", "threejs", "v2places");
@@ -85,8 +86,12 @@ export function placeMap(id) {
   // a mark inside a piece or a wall: blocked (listed, never moved)
   const inside = (m) => boxes.some((x) => x.solid && m.at[0] > x.b[0] + 0.15 && m.at[0] < x.b[1] - 0.15 && m.at[1] > x.b[2] + 0.15 && m.at[1] < x.b[3] - 0.15 && x.b[4] < (m.at[2] ?? 0) + 1.5 && x.b[5] > (m.at[2] ?? 0) + 0.3);
   const walls = boxes.filter((x) => x.wall), inRoom = (m) => !P.indoor || !walls.length || (m.at[0] > Math.min(...walls.map((x) => x.b[0])) && m.at[0] < Math.max(...walls.map((x) => x.b[1])) && m.at[1] < Math.max(...walls.map((x) => x.b[3])));
-  for (const m of Object.values(marks)) if (inside(m) || !inRoom(m)) m.blocked = inside(m) ? "inside a piece" : "outside the walls";
-  return { id, solids: boxes.filter((x) => x.solid || x.wall), name: P.name ?? def?.name ?? id, indoor: !!P.indoor, town, pieces, marks, camSide: "-y", text: mapText(id, P, pieces, marks) };
+  // (2026-11-28) a seat ON a sofa / bed / bench (<piece>:1-3) is inside its own piece on purpose: never blocked by it
+  for (const [k, m] of Object.entries(marks)) { const seat = /:[1-3]$/.test(k); if ((!seat && inside(m)) || !inRoom(m)) m.blocked = !seat && inside(m) ? "inside a piece" : "outside the walls"; }
+  const map = { id, solids: boxes.filter((x) => x.solid || x.wall), name: P.name ?? def?.name ?? id, indoor: !!P.indoor, town, pieces, marks, camSide: "-y", text: mapText(id, P, pieces, marks) };
+  // how things act here (behave.mjs): what each piece is for, coming and going with real times, states, what can't be done
+  map.behave = behaveText(map, P); map.text = `${map.text}\n${map.behave}`;
+  return map;
 }
 /** the top-down text map (back wall / buildings at the top, the camera side at the bottom) + the piece and mark lists */
 function mapText(id, P, pieces, marks) {

@@ -149,6 +149,7 @@ export const library = (kind) => { const f = path.join(LIB, `${kind}.json`); ret
 export function buildPlacePayload(id, P, extraRecipes = {}) {
   const pay = buildPlaceSpec({ id, ...P }, null, extraRecipes);
   pay.times = ["day", "dusk", "night"];
+  pay.built = { spec: { ...P, id } };   // (2026-11-28) the map (placeMap.mjs) reads its pieces and marks from this
   fs.writeFileSync(path.join(V2P, `${id}.json`), JSON.stringify(pay));
   return pay;
 }

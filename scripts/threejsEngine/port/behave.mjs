@@ -1,0 +1,116 @@
+// HOW THINGS ACT IN A PLACE (owner 2026-11-28: "teach the engine how things act there, how they move, so it doesn't run out
+// of information and knows everything so it doesn't have to guess"). For every place map: what each piece is FOR, in the
+// planner's own move words and the map's own marks; what CAN'T be done there and what to show instead; how people,
+// animals and vehicles come and go and how long it takes (the things table's real speeds); the background's routines;
+// the states the place can switch to; the times of day. Plus what was learned for that place from reference videos
+// (learned/behave.json, written by /reference): its paths, routines and rules. Our own code and data.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { readMoves } from "../v2src/moves.mjs";
+import { KINDS } from "./things.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+const TJ = path.join(ROOT, "reference", "blocky-worlds", "threejs");
+/** the planner's move words (boardPlan.mjs MOVES): behaviour may only use these */
+export const VERBS = new Set([...Object.keys(readMoves().moves), "sit", "lie", "carry", "point", "wave", "run", "walk", "hide", "reach", "cheer", "stand", "look_up", "shiver", "jump", "fall", "hug", "talk"]);
+
+// what each kind of piece is for. {k} = the piece's id (sofa#1), its marks are {k}:front|back|left|right|a-d|1-3
+const USES = [
+  [/^(sofa|couch|bench)$/, { does: ["sit on {k}:1 / {k}:2 / {k}:3", "lie on it (lie, {k}:2)", "crouch_hide behind it at {k}:back"] }],
+  [/^armchair$/, { does: ["sit in it ({k}:front, facing the camera side)", "crouch_hide behind it at {k}:back"] }],
+  [/^(bed|hospitalbed)$/, { does: ["sleep on it ({k}:2)", "wake_with_a_start on it", "sit on its edge ({k}:1)", "hide_under_bed (the kid, at {k}:front)"] }],
+  [/^chair$/, { does: ["sit on it ({k}:front)"] }],
+  [/^(desk|table|cafetable|dining_table|coffee_table)$/, { does: ["sit at it on the seats {k}:a-d (a = the camera side)", "carry a thing to it and put it down", "lean_in_villain over it from {k}:back"] }],
+  [/^(counter|till|stall)$/, { does: ["a worker stands behind it at {k}:back", "a customer stands at {k}:front", "things are handed across it (reach)"] }],
+  [/^(shelf|bookcase|cabinet)$/, { does: ["reach for a thing on it", "carry a thing from it"] }],
+  [/^lockers$/, { does: ["pull a locker open (pull)", "hide_in_closet (one person)", "lean on it while talking (talk at {k}:front)"] }],
+  [/^(fridge|oven|stove|coffeemachine|boiler|acunit)$/, { does: ["pull its door open (pull) / push it shut (push)", "reach in for a thing"], states: "on / off" }],
+  [/^door$/, { does: ["walk in or out through it", "peek_corner round it", "push it open / pull it shut"], states: "open / shut" }],
+  [/^(floorlamp|bulb|string_lights|bluelight)$/, { does: ["reach to switch it on or off (the light state changes on the word)"], states: "on / off" }],
+  [/^(lamp|lightpost)$/, { does: ["lights up on its own at dusk and night", "one named lamp can go off or on on a word (a room's lamp: someone reaches to switch it)"], states: "on / off" }],
+  [/^(tv|screen|screens|monitor|computer|console|scoreboard|billboard|wallboard|board|seccam)$/, { does: ["people face it and look at it (it stays in the frame)", "point at it", "it shows OUR words or a picture (a state)"], states: "what it shows" }],
+  [/^redbutton$/, { does: ["push it (the machine or the lights change on that word)"] }],
+  [/^(car|taxi|bus|truck|police_car|ambulance|tractor)$/, { does: ["drive along the road lane only", "stop at the kerb", "people walk to {k}:left to get in (they are then inside, unseen)"], vehicle: true }],
+  [/^helicopter$/, { does: ["hover and land on open ground", "people walk to {k}:front"], vehicle: true }],
+  [/^(house|house_[a-z_]+|sub_house_[a-z0-9_-]+|shop|apartment|townhall|barn|tower|clocktower|subway|porch_roof|columns)$/, { does: ["people stand at its front or on its steps", "look_up_slowly at it (a low camera)", "its windows can be lit at night", "nobody climbs it (climb only on a ladder)"] }],
+  [/^(tree|pine|palm_tree)$/, { does: ["crouch_hide behind it at {k}:back", "climb it (a kid)", "a cat or bird can sit in it"] }],
+  [/^(bush|flowerbed|rocks|rock|log|hay_bale)$/, { does: ["crouch_hide behind it at {k}:back", "peek_corner from {k}:left / {k}:right"] }],
+  [/^(fence|fence_[a-z_]+|brickwall|wall)$/, { does: ["peek_corner at its ends ({k}:left / {k}:right)", "stand behind it at {k}:back (only the top half shows)"] }],
+  [/^(crate|crates|boxes|barrel|trunk)$/, { does: ["crouch_hide behind it", "push it (big) or carry it (small)", "climb onto it to look over something"] }],
+  [/^bin$/, { does: ["climb onto it to look over a fence or wall (the kid)", "crouch_hide behind it", "push it"] }],
+  [/^(bucket|basket)$/, { does: ["carry it", "put it down at a mark"] }],
+  [/^watertank$/, { does: ["a big tank up on a roof or a stand: seen in wides, never reached", "something can leak or spill from it (a state)"] }],
+  [/^(ladder|steps|slope|slide)$/, { does: ["climb it", "jump off the bottom"] }],
+  [/^(swing|sandbox|hoop)$/, { does: ["sit on the swing", "jump / cheer around it"] }],
+  [/^(fountain|well|canal|pool)$/, { does: ["stand at the edge, look in, point at it, reach for something in it", "a thing can fall in (fall)"], cant: "nobody swims or dives (the engine has no swim move): show people at the edge; something floating on it is a thing, not a person" }],
+  [/^cage$/, { does: ["an animal or creature is inside it", "people point at it or reach through it"] }],
+  [/^flag$/, { does: ["it waves in the wind on its own"] }],
+  [/^cake$/, { does: ["carry it", "people cheer around it"] }],
+  [/^far_crowd$/, { does: ["a background crowd only: never spoken to or acted with"] }],
+  [/^manhole$/, { does: ["something comes up out of it or falls into it (fall)"], states: "open / closed" }],
+  [/^pipes$/, { does: ["crawl along them", "follow them with the camera to what they lead to"] }],
+  [/^(driveway|canal)$/, { does: ["people and vehicles cross it"] }],
+];
+const useOf = (kind) => (USES.find(([re]) => re.test(kind)) ?? [null, { does: ["stand next to it at {k}:front", "look at it", "point at it"] }])[1];
+
+/** what /reference learned for this place (paths, routines, rules), or null */
+export function learnedBehave(id) {
+  try { const all = JSON.parse(fs.readFileSync(path.join(TJ, "learned", "behave.json"), "utf8")); return all[id] ?? all[String(id).split("+")[0]] ?? null; } catch { return null; }
+}
+const sec = (d, v) => `${Math.max(0.5, Math.round((d / v) * 2) / 2)} s`;
+
+/** the HOW THINGS ACT HERE section for a place map ({id, pieces, marks, indoor, town} + its payload P) */
+export function behaveText(map, P = {}) {
+  const out = [];
+  // the pieces, one line per kind (with every piece id of that kind)
+  // pieces that share a use are one line (a town's 30 houses), at most 6 ids named
+  const byUse = new Map();
+  for (const p of map.pieces ?? []) { const u = useOf(p.kind); if (!byUse.has(u)) byUse.set(u, []); byUse.get(u).push(p.id); }
+  const cants = new Set();
+  for (const [u, ids] of byUse) {
+    const k = ids[0], named = ids.length > 6 ? `${ids.slice(0, 6).join(", ")} and ${ids.length - 6} more like them` : ids.join(", ");
+    out.push(`- ${named}: ${u.does.map((d) => d.replaceAll("{k}", ids.length > 1 ? "<piece>" : k)).join("; ")}${u.states ? ` (states: ${u.states})` : ""}`);
+    if (u.cant) cants.add(u.cant);
+  }
+  // coming and going, and how long it takes (the things table's speeds, in this place's own distances)
+  const kid = KINDS.kid?.speed ?? { walk: 2.47, run: 6.08 }, ad = KINDS.adult?.speed ?? { walk: 2.66, run: 7.22 };
+  const go = [];
+  const mk = map.marks ?? {}, c = mk.center?.at ?? [0, -1.8, 0];
+  if (mk.doorway && !mk.doorway.blocked) { const d = Math.hypot(mk.doorway.at[0] - c[0], mk.doorway.at[1] - c[1]); go.push(`people come in and leave through the doorway (walk); doorway to the centre: ${sec(d, kid.walk)} walking, ${sec(d, kid.run)} running (a kid)`); }
+  else if (map.indoor) go.push("no door mark: people are already in the room when a scene starts, or walk in from the camera side");
+  if (map.town) {
+    const car = KINDS.car?.speed ?? { drive: 15.2 };
+    go.push(`vehicles only on the road lane (never a person standing on it); a car crosses 30 units of street in ${sec(30, car.drive)}, slows to stop at the kerb`);
+    go.push(`people walk along the pavement and cross at the kerb; 10 units of pavement: ${sec(10, kid.walk)} for a kid, ${sec(10, ad.walk)} for an adult`);
+  }
+  const xs = (map.pieces ?? []).map((p) => p.at[0]);
+  if (xs.length > 1) { const w = Math.max(...xs) - Math.min(...xs); if (w > 2) go.push(`across the place (${Math.round(w)} units): ${sec(w, kid.walk)} walking, ${sec(w, kid.run)} running`); }
+  go.push("animals: a dog runs fastest (9.5 units/s), a cat walks slowly (1.5) and can sit up high; a bird flies in from the sky");
+  out.push(`COMING AND GOING:\n${go.map((g) => `- ${g}`).join("\n")}`);
+  // the background's routines (the payload's own loops)
+  const bg = Object.entries(P.background ?? {}).map(([k, b]) => `${k} ${b.loop ?? "idle"}`);
+  if (bg.length) out.push(`BACKGROUND (they do this on their own, never the story's people): ${bg.slice(0, 12).join(", ")}`);
+  // states the place can switch to, and times of day
+  const st = Object.entries(P.states ?? {}).map(([k, v]) => `${k}: ${v}`);
+  if (st.length) out.push(`STATES (change on a word, then stay changed): ${st.join(", ")}`);
+  if (P.times?.length) out.push(`TIMES OF DAY: ${P.times.join(", ")}`);
+  // what /reference learned here
+  const L = learnedBehave(map.id);
+  if (L) {
+    if (L.paths?.length) out.push(`PATHS (learned): ${L.paths.map((p) => `${p.who ?? "someone"} ${p.how ?? "walk"} from ${p.from} to ${p.to}${p.note ? ` (${p.note})` : ""}`).join("; ")}`);
+    if (L.routines?.length) out.push(`ROUTINES (learned): ${L.routines.map((r) => `${r.who} ${r.does} at ${r.at}`).join("; ")}`);
+    if (L.rules?.length) for (const r of L.rules) cants.add(r);
+  }
+  if (cants.size) out.push(`CAN'T HERE (show the alternative instead, never guess):\n${[...cants].map((c) => `- ${c}`).join("\n")}`);
+  return `HOW THINGS ACT HERE (use only these moves and marks):\n${out.join("\n")}`;
+}
+
+/** a learned stage's behaviour, checked in code: every move is a planner move and every mark exists in the map */
+export function checkBehave(B, map) {
+  const bad = [], marks = new Set(Object.keys(map?.marks ?? {}));
+  const markOk = (m) => !m || marks.has(m) || marks.has(String(m).replace(/#1(?=:|$)/, "")) || /^(camera side|off ?screen|edge|the road)$/i.test(m);
+  for (const p of B?.paths ?? []) { if (p.how && !VERBS.has(p.how)) bad.push(`path move "${p.how}" is not a move we have`); if (!markOk(p.from)) bad.push(`path mark ${p.from} is not in the place`); if (!markOk(p.to)) bad.push(`path mark ${p.to} is not in the place`); }
+  for (const r of B?.routines ?? []) { if (!VERBS.has(r.does)) bad.push(`routine move "${r.does}" is not a move we have`); if (!markOk(r.at)) bad.push(`routine mark ${r.at} is not in the place`); }
+  return bad;
+}
