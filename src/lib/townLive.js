@@ -46,7 +46,7 @@ export function mergeLive(prev, live, now = Date.now()) {
     const sameStill = Boolean(o && o.v === v && o.thumbUrl);
     const keepLink = sameStill && now - o.linkAt < THUMB_KEEP_MS;
     shots.push({
-      n, line: Number(s.line) || null, text: String(s.text ?? "").slice(0, 140),
+      n, line: Number(s.line) || null, text: String(s.text ?? "").slice(0, 400),
       state: ["pending", "pass", "fail", "repaired", "safe"].includes(s.state) ? s.state : "pending",
       v, why: s.why ? String(s.why) : null,
       // why a repaired / replaced shot was changed, in plain words (the engine's "change"; a plain default otherwise)
@@ -92,6 +92,7 @@ export function reviewOf(r) {
   const max = Number(r.fixes?.max) || 0;
   return {
     open: r.open === true,
+    openedAt: r.openedAt ? String(r.openedAt) : null, // when the review opened (the 24-hour reminder); optional
     // the customer is the director: never a countdown, even if an older engine still sends `until`
     until: null, seconds: 0,
     flagged: Math.max(0, Number(r.flagged) || 0),
@@ -130,7 +131,7 @@ export const REVIEW_NOTE_MAX = 300;
 export const REVIEW_TUTORIAL = null;
 /** the prompt bar is never empty (owner 2026-11-28): the engine's suggested fix, else this hint */
 export const REVIEW_HINT = "What should change? e.g. the monster looks in through the window while crouching";
-export const REVIEW_HELP = "Look at the marked shots. Tap any shot to change it, then press Make my video.";
+export const REVIEW_HELP = "Tap any shot to change it. Press Make my video when you're happy."; // the owner's words (2026-11-28)
 /** "6 shots need a look" / "1 shot needs a look"; null when none */
 export const flaggedWords = (n) => (n > 0 ? `${n} ${n === 1 ? "shot needs" : "shots need"} a look` : null);
 /** "Fixes left: 12 of 15" */
@@ -152,3 +153,26 @@ export function stepLine(status, feed) {
   const stage = status?.progress?.stage ?? status?.stage ?? STAGE_OF[status?.status] ?? null;
   return { words: stepWords(stage), detail: String(status?.progress?.detail ?? "") };
 }
+
+/*
+ * THE REVIEW REMINDER (owner 2026-11-28): a review left open for 24 hours brings a top bar ("Your video is waiting for
+ * your review") and a browser notification. The chat notes each open review here (first time it saw it open, or the
+ * engine's review.openedAt); the reminder in the owner's layout reads it, checks the run is still waiting, then shows.
+ */
+export const REVIEW_REMIND_MS = 24 * 60 * 60 * 1000;
+export const REVIEW_STORE_KEY = "zyvo:town-reviews-open";
+/** the store after one status answer: an open review is kept (its first time), a closed one removed */
+export function noteReview(store, runId, open, info = {}, now = Date.now()) {
+  const next = { ...(store ?? {}) };
+  if (!runId) return next;
+  if (!open) { delete next[runId]; return next; }
+  const old = next[runId];
+  const at = Date.parse(info.openedAt ?? "") || old?.openedAt || now;
+  next[runId] = { openedAt: Math.min(at, old?.openedAt ?? at), path: info.path ?? old?.path ?? "/maestro", title: String(info.title ?? old?.title ?? "").slice(0, 80), notified: old?.notified ?? false };
+  return next;
+}
+/** the reviews open 24 hours or longer, oldest first */
+export const dueReviews = (store, now = Date.now()) => Object.entries(store ?? {})
+  .filter(([, r]) => r && now - r.openedAt >= REVIEW_REMIND_MS).map(([runId, r]) => ({ runId, ...r })).sort((a, b) => a.openedAt - b.openedAt);
+export function readReviews() { try { return JSON.parse(localStorage.getItem(REVIEW_STORE_KEY) ?? "{}") ?? {}; } catch { return {}; } }
+export function writeReviews(store) { try { localStorage.setItem(REVIEW_STORE_KEY, JSON.stringify(store)); window.dispatchEvent(new Event("zyvo:town-reviews")); } catch { /* full */ } }

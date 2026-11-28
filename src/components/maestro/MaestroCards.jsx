@@ -13,7 +13,7 @@ import { useQuickGenerate, useQuickPrice } from "../create/useQuickGenerate";
 import { refreshRecent } from "../create/useRecent";
 import { trackCreate } from "../create/useCatalog";
 import { prepareTown, startTown, townLines } from "../../lib/townHandover";
-import { mergeLive, stepLine, townMinutes } from "../../lib/townLive";
+import { mergeLive, noteReview, readReviews, stepLine, townMinutes, writeReviews } from "../../lib/townLive";
 import { creditsFor, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
 import { mcpTemplatePath } from "../../data/studioKit";
 import TownLiveFeed from "./TownLiveFeed";
@@ -117,7 +117,11 @@ export function GenerateCard({ card, onAsk }) {
         const v = import.meta.env.DEV && MAESTRO_MOCK && run.kind === "town" ? (await import("../../lib/maestroMock.js")).mockTownStatus(run.startedAt)
           : MAESTRO_MOCK ? { status: Date.now() - run.startedAt > 6000 ? "done" : "render", pct: Math.min(99, Math.round((Date.now() - run.startedAt) / 60)), finalUrl: "/in-this-town/stories/milo.mp4" }
           : run.kind === "town" ? await worldsCall("status", { runId: run.runId }) : await cutawayServer.status(run.runId);
-        if (run.kind === "town") { setFeed((prev) => mergeLive(prev, v?.live)); setLastStatus({ status: v?.status, stage: v?.stage, progress: v?.progress }); }
+        if (run.kind === "town") {
+          setFeed((prev) => mergeLive(prev, v?.live)); setLastStatus({ status: v?.status, stage: v?.stage, progress: v?.progress });
+          // the 24-hour reminder: note an open review (and forget it once it closes)
+          writeReviews(noteReview(readReviews(), run.runId, v?.live?.review?.open === true, { openedAt: v?.live?.review?.openedAt, path: window.location.pathname, title: card.title }));
+        }
         const done = v?.status === "done", failed = v?.status === "failed";
         save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, error: failed ? (v?.reason ?? "It didn't work. Your credits were given back.") : null });
         if (done) refreshRecent();
@@ -162,6 +166,8 @@ export function GenerateCard({ card, onAsk }) {
         const t = town ?? (await prepareTown(worldsCall, draft, card.seconds));
         if (t.problems?.length) { save({ status: "failed", error: `${t.problems[0]} Nothing was charged.` }); return; }
         setTown(t);
+        // the press is the moment to ask for notifications (the review reminder after 24 hours); asked once by the browser
+        try { if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {}); } catch { /* none */ }
         const r = await startTown(worldsCall, t.draftId);
         save({ kind: "town", runId: r.id, status: "making", pct: 0, startedAt: Date.now() });
       } else {

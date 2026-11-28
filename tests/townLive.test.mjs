@@ -47,7 +47,8 @@ test("the chat wires it: the status answer's live feed, the grid only for In Thi
   for (const a of ["reviewContinue", "reviewChange", "reviewScene", "reviewAiFix"]) assert.ok(feedSrc.includes(`"${a}"`), a);
   assert.ok(feedSrc.includes(`text: r?.reply ||`), "the reply in plain words");
   assert.ok(feedSrc.includes(`{ ...(picked ? { shot: picked } : {}), note: note.trim() }`), "a plain instruction needs no shot");
-  assert.ok(feedSrc.includes(`if (r?.ok !== false) { setNote("")`), "a refusal keeps the note to edit");
+  assert.ok(feedSrc.includes("if (r?.ok !== false) {") && feedSrc.includes(`onSent(ns);
+      setNote("");`), "a refusal keeps the note to edit");
   assert.ok(feedSrc.includes(`setNote(prefill.current ?? shot?.flag?.suggest ?? "")`), "an opened shot pre-fills the engine's suggested fix");
   assert.ok(feedSrc.includes("}Make my video"), "one main button");
   assert.ok(feedSrc.includes("Let AI fix the flagged shots · {ai.credits} credits"), "the price before pressing");

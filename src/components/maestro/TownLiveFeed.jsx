@@ -26,22 +26,42 @@ export const QUICK_DEFAULT = [
 ];
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-function Tile({ s, now, picked, onPick }) {
+// every frame shows its spoken line under it, readable without tapping (owner 2026-11-28); a flagged one its reason too;
+// a shot being re-shot a spinner until its new still is in
+function Tile({ s, now, picked, onPick, reshooting, big }) {
   const flash = s.replacedAt && now - s.replacedAt < 9000;
-  const ring = s.flag ? "ring-2 ring-amber-300/90" : s.state === "fail" ? "ring-2 ring-rose-400/80" : s.state === "repaired" || s.state === "safe" ? "ring-2 ring-lime-300/80" : "ring-1 ring-white/10";
+  const ring = reshooting ? "ring-2 ring-sky-300/80" : s.flag ? "ring-2 ring-amber-300/90" : s.state === "fail" ? "ring-2 ring-rose-400/80" : s.state === "repaired" || s.state === "safe" ? "ring-2 ring-lime-300/80" : "ring-1 ring-white/10";
   const title = `Shot ${s.n}${s.text ? `: ${s.text}` : ""}${s.flag ? ` (needs a look: ${s.flag.why})` : s.state === "fail" ? " (needs a fix)" : ""}${s.change ? ` (changed: ${s.change})` : ""}`;
   return (
     <div title={title} role={onPick ? "button" : undefined} tabIndex={onPick ? 0 : undefined} onClick={onPick ? () => onPick(s.n) : undefined} onKeyDown={onPick ? (e) => { if (e.key === "Enter") onPick(s.n); } : undefined}
-      className={`relative aspect-[9/16] overflow-hidden rounded-lg bg-white/[0.05] ${picked ? "ring-[3px] ring-white" : ring} ${flash ? "animate-pulse" : ""} ${onPick ? "cursor-pointer" : ""}`} data-testid="town-shot" data-state={s.state} data-v={s.v} data-flag={s.flag ? "1" : undefined}>
-      {s.thumbUrl
-        ? <img key={`${s.n}-${s.v}`} src={s.thumbUrl} alt="" loading="lazy" className="h-full w-full object-cover opacity-0 transition-opacity duration-500" onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} />
-        : <span className="absolute inset-0 grid place-items-center text-[10.5px] font-bold text-white/35">{s.n}</span>}
-      {(s.state === "repaired" || s.state === "safe") && !s.flag && <span className="absolute inset-x-0 bottom-0 bg-lime-300/90 py-px text-center text-[9px] font-black text-[#11150D]">Changed</span>}
-      {s.flag && <span className="absolute inset-x-0 bottom-0 bg-amber-300/95 py-px text-center text-[9px] font-black text-[#11150D]">Needs a look</span>}
-      {(s.flag || s.state === "fail") && <span className={`absolute right-0.5 top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full text-[9px] font-black ${s.flag ? "bg-amber-300 text-[#11150D]" : "bg-rose-400 text-white"}`}>!</span>}
-      <span className="absolute left-0.5 top-0.5 rounded bg-black/55 px-1 text-[9px] font-bold text-white/85">{s.n}</span>
+      className={`min-w-0 ${onPick ? "cursor-pointer" : ""}`} data-testid="town-shot" data-state={s.state} data-v={s.v} data-flag={s.flag ? "1" : undefined} data-reshooting={reshooting ? "1" : undefined}>
+      <div className={`relative aspect-[9/16] overflow-hidden rounded-lg bg-white/[0.05] ${picked ? "ring-[3px] ring-white" : ring} ${flash ? "animate-pulse" : ""}`}>
+        {s.thumbUrl
+          ? <img key={`${s.n}-${s.v}`} src={s.thumbUrl} alt="" loading="lazy" className={`h-full w-full object-cover opacity-0 transition-opacity duration-500 ${reshooting ? "brightness-50" : ""}`} onLoad={(e) => { e.currentTarget.style.opacity = "1"; }} />
+          : <span className="absolute inset-0 grid place-items-center text-[10.5px] font-bold text-white/35">{s.n}</span>}
+        {reshooting && <span className="absolute inset-0 grid place-items-center"><span className="flex flex-col items-center gap-1 text-[10px] font-black text-white"><Loader2 className="h-5 w-5 animate-spin" />Being re-shot</span></span>}
+        {!reshooting && (s.state === "repaired" || s.state === "safe") && !s.flag && <span className="absolute inset-x-0 bottom-0 bg-lime-300/90 py-px text-center text-[9px] font-black text-[#11150D]">Changed</span>}
+        {!reshooting && s.flag && <span className="absolute inset-x-0 bottom-0 bg-amber-300/95 py-px text-center text-[9px] font-black text-[#11150D]">Needs a look</span>}
+        {!reshooting && (s.flag || s.state === "fail") && <span className={`absolute right-0.5 top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full text-[9px] font-black ${s.flag ? "bg-amber-300 text-[#11150D]" : "bg-rose-400 text-white"}`}>!</span>}
+        <span className="absolute left-0.5 top-0.5 rounded bg-black/55 px-1 text-[9px] font-bold text-white/85">{s.n}</span>
+      </div>
+      {s.text && <p className={`mt-1 leading-snug text-white/80 ${big ? "line-clamp-4 text-[11.5px]" : "line-clamp-2 text-[10px]"}`} data-testid="town-shot-line">{s.text}</p>}
+      {big && s.flag && !reshooting && <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold leading-snug text-amber-200">{s.flag.why}</p>}
     </div>
   );
+}
+
+/** shots being re-shot: the engine says so (busy, a queued note, the AI fix), or the chat just sent one and its new still isn't in yet */
+export function reshootingOf(review, shots, sent = {}) {
+  const out = new Set([...(review?.busy?.shots ?? []), ...(review?.aiFix?.state === "running" ? review.aiFix.shots.filter((n) => !review.aiFix.fixed.includes(n) && !review.aiFix.failed.includes(n)) : [])]);
+  for (const x of review?.notes ?? []) if (["queued", "starting"].includes(x.state)) out.add(x.n);
+  for (const [k, v] of Object.entries(sent)) {
+    const n = Number(k), s = shots.find((y) => y.n === n);
+    // done when a newer still is in, or the engine says it couldn't (skipped: the old still stays)
+    const skipped = (review?.notes ?? []).some((x) => x.n === n && x.state === "skipped");
+    if (s && s.v <= v && !skipped) out.add(n);
+  }
+  return out;
 }
 
 /** the top of the review: one help line (+ the owner's tutorial), "6 shots need a look", "Fixes left: 12 of 15" */
@@ -50,7 +70,7 @@ function ReviewHeader({ review }) {
   const fixes = fixesWords(review.fixes);
   return (
     <div className="mt-2.5 rounded-xl border border-amber-300/30 bg-amber-300/[0.06] px-2.5 py-2" data-testid="town-review-help">
-      <p className="text-[13px] font-bold text-amber-100">Your turn to direct. {review.help || REVIEW_HELP}{REVIEW_TUTORIAL && <> <a href={REVIEW_TUTORIAL} target="_blank" rel="noreferrer" className="font-semibold text-lime-200 underline">Watch how</a></>}</p>
+      <p className="text-[13px] font-bold text-amber-100">{REVIEW_HELP}{REVIEW_TUTORIAL && <> <a href={REVIEW_TUTORIAL} target="_blank" rel="noreferrer" className="font-semibold text-lime-200 underline">Watch how</a></>}</p>
       {(flagged || fixes) && (
         <div className="mt-1 flex flex-wrap gap-x-3 text-[12px] font-semibold">
           {flagged && <span className="text-amber-200" data-testid="town-flagged">{flagged}</span>}
@@ -62,7 +82,7 @@ function ReviewHeader({ review }) {
 }
 
 /** the review itself, under the grid: the opened shot, the prompt bar, quick fixes, the whole scene, the two buttons */
-function DirectorReview({ review, shots, picked, setPicked, onReview }) {
+function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting, onSent }) {
   const shot = shots.find((s) => s.n === picked) ?? null;
   const [note, setNote] = useState("");
   const [mode, setMode] = useState("fix"); // "fix" | "scene"
@@ -91,7 +111,12 @@ function DirectorReview({ review, shots, picked, setPicked, onReview }) {
   // a change (a note, a quick fix, or a described scene): the engine says what it does, what it can't, and its closest offer
   const change = (kind, body) => call(kind, "reviewChange", body, (r) => {
     setAnswer({ text: r?.reply || (body.shot ? `Shot ${body.shot}: on it. It's shot again before the final video.` : "On it. The shots you described are shot again before the final video."), cant: r?.cant ?? null, offer: r?.offer ?? null });
-    if (r?.ok !== false) { setNote(""); setPicked(null); setProposal(null); setScene(""); }
+    if (r?.ok !== false) {
+      // those shots show "being re-shot" until their new stills are in (the shots the engine applied it to, else the one sent)
+      const ns = Array.isArray(r?.applied) && r.applied.length ? r.applied.map((a) => Number(a.n)).filter(Number.isInteger) : body.shot ? [body.shot] : [];
+      onSent(ns);
+      setNote(""); setPicked(null); setProposal(null); setScene("");
+    }
   });
   const sendNote = () => { if (note.trim()) change("note", { ...(picked ? { shot: picked } : {}), note: note.trim() }); };
   const describe = () => call("scene", "reviewScene", { shot: picked, scene: scene.trim() }, (r) => {
@@ -105,6 +130,8 @@ function DirectorReview({ review, shots, picked, setPicked, onReview }) {
   const missed = review.notes.filter((x) => x.check && !x.check.ok && x.check.why);
   // a fix that couldn't be done at all (not counted): the why + the closest offer
   const couldnt = review.notes.filter((x) => x.why && !(x.check && !x.check.ok));
+  // more than one round: while re-shoots run, Make my video waits; when the new stills are in, fix again or make it
+  const waiting = reshooting.size > 0 || aiRunning || Boolean(review.busy);
 
   return (
     <div className="mt-2.5 space-y-2.5" data-testid="town-review">
@@ -116,8 +143,8 @@ function DirectorReview({ review, shots, picked, setPicked, onReview }) {
               <p className="min-w-0 flex-1 font-black text-white">Shot {shot.n}</p>
               <button type="button" onClick={() => setPicked(null)} className="shrink-0 text-[12px] font-semibold text-white/60 hover:text-white">Close</button>
             </div>
-            {shot.text && <p className="mt-1 text-white/85">"{shot.text}"</p>}
-            {shot.flag && <p className="mt-2 font-semibold text-amber-200">{shot.flag.why}</p>}
+            {shot.flag && <p className="mt-1 font-semibold text-amber-200">{shot.flag.why}</p>}
+            {reshooting.has(shot.n) && <p className="mt-1 flex items-center gap-1.5 font-semibold text-sky-200"><Loader2 className="h-3.5 w-3.5 animate-spin" />Being re-shot</p>}
             {shot.change && <p className="mt-2 text-white/65">{shot.change}</p>}
             <div className="mt-3 flex gap-1.5 text-[12px] font-bold">
               <button type="button" onClick={() => setMode("fix")} className={`rounded-full px-2.5 py-1 ${mode === "fix" ? "bg-white text-[#11150D]" : "bg-white/[0.07] text-white/80"}`}>Fix this shot</button>
@@ -126,6 +153,9 @@ function DirectorReview({ review, shots, picked, setPicked, onReview }) {
           </div>
         </div>
       )}
+
+      {/* the opened shot's full spoken line, right above the prompt bar */}
+      {shot?.text && <p className="rounded-lg bg-white/[0.04] px-2.5 py-2 text-[13.5px] leading-snug text-white" data-testid="town-open-line"><span className="mr-1 text-[11px] font-bold uppercase tracking-wide text-white/50">Shot {shot.n} says</span>"{shot.text}"</p>}
 
       {shot && mode === "scene" ? (
         <div className="rounded-xl bg-black/30 p-2.5" data-testid="town-scene">
@@ -179,7 +209,6 @@ function DirectorReview({ review, shots, picked, setPicked, onReview }) {
       )}
 
       {working && <p className="flex items-center gap-2 text-[12.5px] font-semibold text-amber-100" data-testid="town-review-busy"><Loader2 className="h-3.5 w-3.5 animate-spin" />{working}</p>}
-      {review.notes.length > 0 && <p className="text-[11.5px] text-white/60">Changes asked: {review.notes.map((x) => `shot ${x.n}${x.check && !x.check.ok ? " (not quite)" : x.state === "done" ? " (done)" : x.state === "skipped" ? " (couldn't)" : x.state === "starting" ? " (getting ready)" : ""}`).join(", ")}</p>}
       {missed.length > 0 && (
         <ul className="space-y-0.5 text-[12px] text-amber-200" data-testid="town-review-missed">
           {missed.map((x) => <li key={`${x.n}-${x.note}`}><button type="button" onClick={() => setPicked(x.n)} className="text-left hover:underline"><b>Shot {x.n}</b> still isn't what you asked: {x.check.why}</button></li>)}
@@ -205,18 +234,18 @@ function DirectorReview({ review, shots, picked, setPicked, onReview }) {
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <button type="button" onClick={() => call("continue", "reviewContinue", {}, () => setAnswer({ text: "Making your video now." }))} disabled={Boolean(busy) || aiRunning}
+        <button type="button" onClick={() => call("continue", "reviewContinue", {}, () => setAnswer({ text: "Making your video now." }))} disabled={Boolean(busy) || waiting}
           className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-3 text-[15px] font-black text-[#11150D] shadow-[0_0_26px_rgba(190,242,100,.3)] hover:bg-lime-200 disabled:opacity-60" data-testid="town-review-continue">
           {busy === "continue" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Clapperboard className="h-4 w-4" />}Make my video
         </button>
         {ai?.state === "ready" && ai.shots.length > 0 && (
-          <button type="button" onClick={() => call("ai", "reviewAiFix", {}, () => setAnswer({ text: `Fixing ${plural(ai.shots.length, "shot", "shots")}. You can watch each one below.` }))} disabled={Boolean(busy)}
+          <button type="button" onClick={() => call("ai", "reviewAiFix", {}, () => { onSent(ai.shots); setAnswer({ text: `Fixing ${plural(ai.shots.length, "shot", "shots")}. You can watch each one below.` }); })} disabled={Boolean(busy) || waiting}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-lime-300/40 px-4 py-3 text-[13.5px] font-bold text-lime-100 hover:bg-lime-300/10 disabled:opacity-60" data-testid="town-aifix-button">
             {busy === "ai" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Let AI fix the flagged shots · {ai.credits} credits
           </button>
         )}
       </div>
-      {aiRunning && <p className="text-center text-[11.5px] text-white/55">Make my video opens again when the AI fixes are done.</p>}
+      {waiting && <p className="text-center text-[11.5px] text-white/55" data-testid="town-review-waiting">Make my video opens again when the new shots are in. Then you can fix more, or make it.</p>}
     </div>
   );
 }
@@ -224,7 +253,11 @@ function DirectorReview({ review, shots, picked, setPicked, onReview }) {
 export default function TownLiveFeed({ feed, line, pct, minutes = null, now = Date.now(), onReview }) {
   const [picked, setPicked] = useState(null);
   const reviewing = Boolean(feed?.review?.open && onReview);
-  useEffect(() => { if (!reviewing) setPicked(null); }, [reviewing]);
+  // the shots the chat just sent a fix for, with the still version at that moment (re-shooting until a newer one is in)
+  const [sent, setSent] = useState({});
+  useEffect(() => { if (!reviewing) { setPicked(null); setSent({}); } }, [reviewing]);
+  const reshooting = reviewing ? reshootingOf(feed.review, feed.shots, sent) : new Set();
+  const onSent = (ns) => setSent((prev) => { const next = { ...prev }; for (const n of ns) next[n] = feed.shots.find((s) => s.n === n)?.v ?? 0; return next; });
   return (
     <div className="mt-3" data-testid="town-live">
       <div className="flex items-center gap-2 text-[13.5px]">
@@ -243,21 +276,16 @@ export default function TownLiveFeed({ feed, line, pct, minutes = null, now = Da
           </div>
           {reviewing && <ReviewHeader review={feed.review} />}
           {feed.shots.length > 0 && (
-            <div className="mt-2.5 grid grid-cols-6 gap-1.5 sm:grid-cols-8" data-testid="town-grid">
-              {feed.shots.map((s) => <Tile key={s.n} s={s} now={now} picked={reviewing && picked === s.n} onPick={reviewing ? (n) => setPicked((p) => (p === n ? null : n)) : null} />)}
+            <div className={`mt-2.5 grid gap-2 ${reviewing ? "grid-cols-3 sm:grid-cols-4" : "grid-cols-4 sm:grid-cols-6"}`} data-testid="town-grid">
+              {feed.shots.map((s) => <Tile key={s.n} s={s} now={now} big={reviewing} reshooting={reshooting.has(s.n)} picked={reviewing && picked === s.n} onPick={reviewing ? (n) => setPicked((p) => (p === n ? null : n)) : null} />)}
             </div>
           )}
-          {reviewing && feed.shots.some((s) => s.flag) && (
-            <ul className="mt-2 space-y-0.5 text-[12px] text-amber-100/85" data-testid="town-flags">
-              {feed.shots.filter((s) => s.flag).map((s) => <li key={s.n}><button type="button" onClick={() => setPicked(s.n)} className="text-left hover:underline"><b className="text-amber-200">Shot {s.n}:</b> {s.flag.why}</button></li>)}
-            </ul>
-          )}
-          {feed.shots.some((s) => s.change && !s.flag) && (
+          {!reviewing && feed.shots.some((s) => s.change && !s.flag) && (
             <ul className="mt-2 space-y-0.5 text-[12px] text-white/70" data-testid="town-changes">
               {feed.shots.filter((s) => s.change && !s.flag).map((s) => <li key={s.n}><b className="text-white/85">Shot {s.n}:</b> {s.change}</li>)}
             </ul>
           )}
-          {reviewing && <DirectorReview review={feed.review} shots={feed.shots} picked={picked} setPicked={setPicked} onReview={onReview} />}
+          {reviewing && <DirectorReview review={feed.review} shots={feed.shots} picked={picked} setPicked={setPicked} onReview={onReview} reshooting={reshooting} onSent={onSent} />}
         </>
       )}
       {!reviewing && <p className="mt-2 text-[11.5px] text-white/55" data-testid="town-eta">{minutes ? `About ${minutes} minutes in all. ` : ""}You can leave this page. The video keeps going and shows up in your Library.</p>}
