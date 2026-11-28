@@ -73,7 +73,7 @@ function builtRecipe(a, what) {
 export function animalRecipe(name, partRecipe) {
   const a = animalOf(name); if (!a) return null;
   const m = matchPart(a, { category: "animal" });
-  if (m) { const r = partRecipe(a, { category: "animal", h: m.part.size[2] * WORLD_SCALE, states: ["stand"] }); if (r) return { animal: a, recipe: { ...r, what: name }, from: `model ${m.part.id}` }; }
+  if (m) { const r = partRecipe(a, { category: "animal", h: Math.max(1.6, m.part.size[2] * WORLD_SCALE), states: ["stand"] }); /* (2026-11-28) at least 1.6 units: a chick reads in a medium shot */ if (r) return { animal: a, recipe: { ...r, what: name }, from: `model ${m.part.id}` }; }
   const b = builtRecipe(a, name);
   return b ? { animal: a, recipe: b, from: "built from kit shapes" } : { animal: a, recipe: null, from: "none" };
 }

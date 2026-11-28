@@ -871,6 +871,10 @@ const CTX = { script, plan, places, loadPlace, sceneOf, castOf, OBJS, C, MV, tow
 const openerExempt = (p, R) => /^row 1 \(line 1\): line 1's scene is in/.test(p) && /fly|aerial|top/.test(R[0]?.cam ?? "") && !(R[0]?.people ?? []).length;
 // the planner's staged moment "recipe/camera" -> { recipe, cam } also for saved rows (a resumed run read them unconverted)
 for (const x of rows ?? []) if (typeof x.stage === "string") { const [recipe, cam] = x.stage.split("/"); if (STAGE_MENU[recipe]) x.stage = { recipe, cam, ...(/\b(slow|slowly|quiet|crawl\w*|creep\w*)\b/.test(String(script.lines[x.line - 1]?.text ?? "").toLowerCase()) ? { pace: "slow" } : {}) }; else delete x.stage; }
+// (owner 2026-11-28) AN ANIMAL IS A STORY THING: never in the cast, never a row's entity (it is in the row's objects)
+{ const AN = new Set(objects.filter((o) => o.animal).map((o) => o.id)), libOf = (id) => (AN.has(id) ? id : AN.has(plan.cast.find((c) => c.id === id)?.library) ? plan.cast.find((c) => c.id === id).library : null);
+  for (const r of rows ?? []) if (r.entity) { const a = libOf(r.entity.id); if (a) { r.objects = [...(r.objects ?? []).filter((x) => x.id !== a), { id: a, at: "ground" }]; delete r.entity; } }
+  plan.cast = plan.cast.filter((c) => c.kind === "person" || !(AN.has(c.id) || AN.has(c.library))); }
 const all = (R) => [...rowProblems(R).filter((p) => !endingExempt(p, R) && !openerExempt(p, R)), ...stageProblems(R, CTX)];
 const before = all(rows);
 const rep = repairRows(rows, all, CTX);

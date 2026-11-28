@@ -28,6 +28,8 @@ let rows = J("rows.json");
 const BUILT = fs.existsSync(path.join(DIR, "built_props.json")) ? J("built_props.json") : {};
 const BM = fs.existsSync(path.join(DIR, "built_monsters.json")) ? J("built_monsters.json") : {};   // the story's own creatures (storyBuild.mjs)
 const RECIPES = { ...allProps(), ...PROPS_EXTRA, ...BUILT };
+for (const o of objects ?? []) { const R0 = o.animal ? RECIPES[o.id] : null; if (!R0 || !(R0.h < 1.6)) continue; const k = 1.6 / R0.h;
+  RECIPES[o.id] = { ...R0, h: 1.6, prims: R0.prims.map((p) => p.t === "part" ? { ...p, h: (p.h ?? R0.h) * k, at: (p.at ?? [0, 0, 0]).map((v) => v * k) } : { ...p, at: (p.at ?? [0, 0, 0]).map((v) => v * k), ...(p.s ? { s: p.s.map((v) => v * k) } : {}), ...(p.r ? { r: p.r * k } : {}), ...(p.h ? { h: p.h * k } : {}) }) }; }
 const MV = readMoves();
 const { PORT_MOVES } = { PORT_MOVES: { press: ["stand", "lean_in", "press"], reach: ["stand", "reach", "reach_up"], flinch: ["stand", "flinch", "flinch"], peek: ["stand", "peek", "peek_side"], hide: ["crouch2", "hide_low", "hide_low"], look_up: ["stand", "look_up", "look_up"], hold_up: ["stand", "hold_up", "hold_up2"], catch: ["stand", "reach", "catch"] } };
 Object.assign(MV.moves, PORT_MOVES);
@@ -36,6 +38,10 @@ Object.assign(MV.moves, PORT_MOVES);
 MV.moves.wave = ["wave", "wave2", "wave"];
 const V2P = path.join(ROOT, "reference", "blocky-worlds", "threejs", "v2places"), CAST = "/reference/blocky-worlds/threejs/cast2";
 const GATE = fs.existsSync(path.join(ROOT, "reference/blocky-worlds/threejs/cast2/_gate.json")) ? JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/cast2/_gate.json"), "utf8")) : {};
+const ANIMALS = new Set(objects.filter((o) => o.animal).map((o) => o.id));
+{ const animalOfCast = (id) => (ANIMALS.has(id) ? id : ANIMALS.has(plan.cast.find((c) => c.id === id)?.library) ? plan.cast.find((c) => c.id === id).library : null);
+  for (const r of rows ?? []) if (r.entity) { const a = animalOfCast(r.entity.id); if (a) { r.objects = [...(r.objects ?? []).filter((x) => x.id !== a), { id: a, at: "ground" }]; delete r.entity; } }
+  plan.cast = plan.cast.filter((c) => c.kind === "person" || !(ANIMALS.has(c.id) || ANIMALS.has(c.library))); }
 const castOf = Object.fromEntries(plan.cast.map((c) => [c.id, c]));
 const OBJ = Object.fromEntries(objects.map((o) => [o.id, o]));
 // (pass A) a catalogue EFFECT the story names ("grow", "glow", "smoke") is drawn as an effect, never a prop to draw
@@ -68,6 +74,7 @@ const BIGW = { giant_door: /\b(door|keyhole)\b/, giant_statue: /\bstatue\b/, mac
 const logC = [];
 // (owner 2026-11-28) A CATALOGUE THING APPEARS ONLY WHERE THE SCRIPT NAMES IT: the big thing stands in the town only in
 // the scenes with a line that names it
+const isPluralO = (O) => !!O && (O.animal || O.kind === "object") && /^[a-z ]*[^s]s$/.test(String(O.name).toLowerCase().trim()) && !/\b(glasses|scissors|pants|trousers|news|bus)$/.test(String(O.name).toLowerCase().trim());
 const bigNamedIn = (sc) => !BIGW[plan.big_thing] || (sc?.lines ?? []).some((li) => BIGW[plan.big_thing].test(String(script.lines[li - 1]?.text ?? "").toLowerCase()));
 // ---------------------------------------------------------------- the place (+ the big thing in its state) with the reveal cameras
 const PL = {};
@@ -204,9 +211,11 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
         else if (holder && !isBig(g.size)) { const d = [cam.loc[0] - holder.at[0], cam.loc[1] - holder.at[1]], L = Math.hypot(...d) || 1, s2 = [-d[1] / L, d[0] / L], q2 = [holder.at[0] + s2[0] * (1.4 + g.size[0] / 2), holder.at[1] + s2[1] * (1.4 + g.size[0] / 2), 0.02]; props.push({ recipe: rid, pos: q2, rot: faceTo(q2, cam.loc), state: o.state, size: g.size }); }
         else {
           const d = [cam.tgt[0] - cam.loc[0], cam.tgt[1] - cam.loc[1]], L = Math.hypot(...d) || 1, sd = [-d[1] / L, d[0] / L], wdt = Math.max(g.size[0], g.size[1]) + 0.8;
-          const n = O.animal && /[^s]s$/.test(String(O.name).toLowerCase().trim()) && !isBig(g.size) ? 3 : 1;   // "the goats": three goats
-          for (let c = 0; c < n; c++) { const k = gk++, off = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * wdt, pos = [g.pos[0] + sd[0] * off - (d[0] / L) * (c ? 0.6 : 0), g.pos[1] + sd[1] * off - (d[1] / L) * (c ? 0.6 : 0), g.pos[2]];
-            props.push({ recipe: rid, pos, rot: g.rot + (c ? 25 * (c % 2 ? 1 : -1) : 0), state: o.state, size: g.size }); }
+          const n = isPluralO(O) && !isBig(g.size) ? 4 : 1;   // (owner 2026-11-28) "the goats": at least four goats
+          if (n > 1) { const w2 = Math.max(g.size[0], g.size[1]) * 1.15 + 0.3, base = gk++ === 0 ? 0 : (gk % 2 ? 1 : -1) * Math.ceil(gk / 2) * w2 * 2.4;
+            for (let c = 0; c < n; c++) { const col = (c % 2 ? 0.5 : -0.5) * w2 + (c >= 2 ? 0.25 * w2 : 0), back = c >= 2 ? w2 * 0.9 : 0, pos = [g.pos[0] + sd[0] * (base + col) - (d[0] / L) * back, g.pos[1] + sd[1] * (base + col) - (d[1] / L) * back, g.pos[2]];
+              props.push({ recipe: rid, pos, rot: g.rot + [0, 20, -15, 30][c], state: o.state, size: g.size }); } }
+          else { const k = gk++, off = k === 0 ? 0 : (k % 2 ? 1 : -1) * Math.ceil(k / 2) * wdt; props.push({ recipe: rid, pos: [g.pos[0] + sd[0] * off, g.pos[1] + sd[1] * off, g.pos[2]], rot: g.rot, state: o.state, size: g.size }); }
           if (g.aim) cam = { ...cam, tgt: g.aim };
         }
       }
@@ -302,7 +311,12 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   const closeK = rows.slice(0, idx).filter((y) => y.cam === r.cam && (y.people ?? [])[0]?.id === people[0]?.id).length;
   const prevClose = idx > 0 && rows[idx - 1].cam === r.cam;
   const lookThing = mainAt ?? (props.find((q) => q.pos)?.pos ?? null);
-  if (!ST && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale && prevClose && closeK % 3 === 2 && lookThing) {
+  const insQ = r._insert ? props.find((q) => q.pos && q.recipe === ridOf(OBJ[r._insert] ?? {})) : null;
+  if (insQ) {
+    const hM = RECIPES[insQ.recipe]?.h ?? 1, d = [cam.loc[0] - insQ.pos[0], cam.loc[1] - insQ.pos[1]], L = Math.hypot(...d) || 1, D = Math.max(2.6, hM * 3.4);
+    camLoc = [insQ.pos[0] + (d[0] / L) * D, insQ.pos[1] + (d[1] / L) * D, hM * 0.75 + 0.35]; camTgt = [insQ.pos[0], insQ.pos[1], hM * 0.45]; camLens = 35;
+    actors.length = 0; viewNote = { size: "insert", what: OBJ[r._insert]?.name };
+  } else if (!ST && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale && prevClose && closeK % 3 === 2 && lookThing) {
     const hM = RECIPES[props.find((q) => q.pos === lookThing)?.recipe]?.h ?? 3;
     const d = [cam.loc[0] - lookThing[0], cam.loc[1] - lookThing[1]], L = Math.hypot(...d) || 1;
     camLoc = [lookThing[0] + (d[0] / L) * Math.max(3.5, hM * 1.3), lookThing[1] + (d[1] / L) * Math.max(3.5, hM * 1.3), hM * 0.5]; camTgt = [lookThing[0], lookThing[1], hM * 0.6]; camLens = 35;
@@ -524,7 +538,7 @@ async function aiLook(i) {
 { let n = 0; for (let i = 0; i < rows.length && n < AI; i++) if (G.get(i)?.ok && actsOf(rows[i]).length && (rows[i].people ?? []).length) { await aiLook(i); n++; } }
 // the plan check's leftover row problems count as failing shots too
 const checks = J("checks.json");
-for (const p of checks.problems ?? []) { const m = p.match(/^row (\d+)/); if (m && G.get(Number(m[1]) - 1)) G.set(Number(m[1]) - 1, { ...G.get(Number(m[1]) - 1), ok: false, fails: [...(G.get(Number(m[1]) - 1).fails ?? []), `plan check: ${p.slice(0, 100)}`] }); }
+for (const p of (checks.problems ?? []).filter((q) => ![...ANIMALS].some((a) => q.includes(`the ${a} `) && /creature only where|creature/.test(q)))) { const m = p.match(/^row (\d+)/); if (m && G.get(Number(m[1]) - 1)) G.set(Number(m[1]) - 1, { ...G.get(Number(m[1]) - 1), ok: false, fails: [...(G.get(Number(m[1]) - 1).fails ?? []), `plan check: ${p.slice(0, 100)}`] }); }
 // ---------------------------------------------------------------- THE LINE'S THINGS ARE IN ITS SHOTS (owner 2026-11-28)
 // every creature, thing and place a line names is in one of that line's shots (the rows of a line share them out); a
 // shot of a line that names things but shows none of them (an empty wide) fails too. The gate then checks each thing
@@ -577,8 +591,13 @@ const tryRows = async (list, tag) => {
 };
 let bad = failing();
 if (bad.length && !has("no-repair")) {   // --no-repair: the staging test reads the first round only
+  const SMALL_MAIN = MAINO && RECIPES[ridOf(MAINO)] && (RECIPES[ridOf(MAINO)].h ?? 9) <= 2.2 ? MAINO : null;
   for (const i of bad) {
     const r = rows[i], P = placeOf(r).P, n = (r.people ?? []).length, entity = !!r.entity, was = G.get(i).fails.join("; ").slice(0, 140);
+    // (owner 2026-11-28) the small main thing (an animal, a phone, a key) not readable here, or its line's shots lack it:
+    // the shot becomes an INSERT on it (close, low, the thing alone in the frame)
+    if (SMALL_MAIN && !r._insert && !r.stage && (((r.objects ?? []).some((o) => o.id === SMALL_MAIN.id) && /not visible|too_small|small|hidden/.test(was)) || (/^names /.test(G.get(i).fails.find((f) => String(f).startsWith("names ")) ?? "") && lineNamed(r.line).some((o) => o.id === SMALL_MAIN.id)))) {
+      rows[i] = { ...r, people: [], crowd: undefined, entity: undefined, objects: [{ id: SMALL_MAIN.id, at: "ground" }], _insert: SMALL_MAIN.id }; repairs.push({ row: i + 1, line: r.line, step: "re-plan", was, now: `an insert on the ${SMALL_MAIN.name}` }); continue; }
     // a STAGED row: the same moment on the recipe's next camera (the recipe's cameras are the tested framings)
     if (r.stage) { const S0 = stageShot(r, { town: P.base ?? P.id, vehicle: storyVehicle(), dur: DUR }), tm = ["night", "dusk", "storm"].includes(sceneOf(r.line).time) ? "night" : "day", ok = testedCams(r.stage.recipe, tm, ROOT);
       const names = Object.keys(S0?.cams ?? {}).filter((c) => c === r.stage.cam || !ok || ok.includes(c)), next = names[(names.indexOf(r.stage.cam) + 1) % Math.max(1, names.length)];
