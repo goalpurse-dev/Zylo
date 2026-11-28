@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BlockyWorldsError, isWorking, worldsCall } from "../api/blockyWorldsApi";
 import { clearTownTopic, peekTownTopic } from "../../../../lib/promptHandoff";
+import { warningsOf } from "../../../../lib/townLive";
 
 /** What a picked idea card puts into the prompt bar. */
 export const ideaText = (card) => card?.opener ?? "";
@@ -46,6 +47,8 @@ export default function useBlockyWorlds({ enabled = true } = {}) {
   // the SCENE PLAN (owner-only, access.scenePlan): each scene's location from the library; null until asked for
   const [scenePlan, setScenePlan] = useState(null);
   const [recent, setRecent] = useState([]);
+  // owner-only service warnings (RunPod low/empty, Anthropic empty) from list / status; customers never get any
+  const [warnings, setWarnings] = useState([]);
   const [removeWatermark, setRemoveWatermark] = useState(false);
   // THE BLENDER UI (owner-only first): the user's character references (characterRef.js specs, never the pictures)
   const [characters, setCharacters] = useState([]);
@@ -61,7 +64,7 @@ export default function useBlockyWorlds({ enabled = true } = {}) {
   }, [enabled]);
   useEffect(() => {
     if (!access?.signedIn) return;
-    worldsCall("list").then((r) => setRecent(r.runs ?? [])).catch(() => {});
+    worldsCall("list").then((r) => { setRecent(r.runs ?? []); setWarnings(warningsOf(r)); }).catch(() => {});
     if (access?.flat?.charge === "script") worldsCall("drafts").then((r) => setPaidDrafts((r.drafts ?? []).filter((x) => x.flat?.paidAt))).catch(() => {});
   }, [access?.signedIn, access?.flat?.charge]);
 
@@ -80,7 +83,7 @@ export default function useBlockyWorlds({ enabled = true } = {}) {
       try {
         const next = await worldsCall("status", { runId });
         misses = 0;
-        if (!stopped) { setRun((cur) => (cur?.id === next.id ? next : cur)); setRecent((list) => [next, ...list.filter((r) => r.id !== next.id)]); }
+        if (!stopped) { setRun((cur) => (cur?.id === next.id ? next : cur)); setRecent((list) => [next, ...list.filter((r) => r.id !== next.id)]); if (Array.isArray(next?.warnings)) setWarnings(warningsOf(next)); }
         more = isWorking(next);
       } catch { misses++; }
       inFlight = false;
@@ -298,7 +301,7 @@ export default function useBlockyWorlds({ enabled = true } = {}) {
     access, tab, setTab, mood, setMood, ideas, shownIdeas, askIdeas, topic, setTopic, topicIdeas, askTopic, ownText, setOwnText,
     lengthSec, setLengthSec, draft, lines: edited ?? draft?.lines ?? [], edited: Boolean(edited), editLine, saveEdits,
     busy, pickedId, writeFromIdea, picked, pickIdea, continueStory, takes, tryTake, saveOwn, rewrite, moveToTown, fixOpener, fixPart, removeWatermark, setRemoveWatermark,
-    run, recent, generate, retryRun, rewriteAndRetry, sendEvent, openRun, startOver, fixLines, paidDrafts, openDraft,
+    run, recent, warnings, generate, retryRun, rewriteAndRetry, sendEvent, openRun, startOver, fixLines, paidDrafts, openDraft,
     scenePlan, loadScenePlan, changeScene,
     characters, setCharacters, adaptStory, readCharacter, setFlat,
   };

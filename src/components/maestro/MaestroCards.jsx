@@ -13,7 +13,7 @@ import { useQuickGenerate, useQuickPrice } from "../create/useQuickGenerate";
 import { refreshRecent } from "../create/useRecent";
 import { trackCreate } from "../create/useCatalog";
 import { prepareTown, startTown, townLines } from "../../lib/townHandover";
-import { failWords, mergeLive, noteReview, readReviews, stepLine, townMinutes, warningsOf, writeReviews } from "../../lib/townLive";
+import { failWords, mergeLive, noteReview, readReviews, stepLine, titleFilename, townMinutes, warningsOf, writeReviews } from "../../lib/townLive";
 import { creditsFor, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
 import { mcpTemplatePath } from "../../data/studioKit";
 import TownLiveFeed from "./TownLiveFeed";
@@ -132,7 +132,7 @@ export function GenerateCard({ card, onAsk }) {
           writeReviews(noteReview(readReviews(), run.runId, v?.live?.review?.open === true, { openedAt: v?.live?.review?.openedAt, path: window.location.pathname, title: card.title }));
         }
         const done = v?.status === "done", failed = v?.status === "failed";
-        save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, error: failed ? failWords(v) : null });
+        save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, dl: v?.downloadUrl ?? null, error: failed ? failWords(v) : null });
         if (done) refreshRecent();
       } catch { /* keep trying */ }
     };
@@ -236,7 +236,7 @@ export function GenerateCard({ card, onAsk }) {
           <video src={run.url} controls playsInline onLoadedMetadata={fitDone} className="block h-auto max-h-[min(calc(100dvh-440px),520px)] min-h-[200px] w-auto max-w-full rounded-2xl" />
           {/* the whole result (Download + the free way) is scrolled to just above the chat bar (owner 2026-11-27) */}
           <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => saveMediaToDevice({ url: run.url, filename: `${card.title || "zyvo-video"}.mp4`, title: card.title }).catch(() => window.open(run.url, "_blank"))} className="inline-flex items-center gap-1.5 rounded-lg bg-lime-300 px-3 py-1.5 text-[13px] font-black text-[#11150D]"><Download className="h-3.5 w-3.5" />Download</button>
+            <button type="button" onClick={() => saveMediaToDevice({ url: run.dl ?? run.url, filename: titleFilename(card.title), title: card.title }).catch(() => window.open(run.dl ?? run.url, "_blank"))} className="inline-flex items-center gap-1.5 rounded-lg bg-lime-300 px-3 py-1.5 text-[13px] font-black text-[#11150D]"><Download className="h-3.5 w-3.5" />Download</button>
             <Link to="/workspace/creations" className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-[13px] font-bold text-white">In your Library</Link>
           </div>
           {card.how === "town" && <Link to={mcpTemplatePath("in-this-town")} className="mt-2 block text-[12.5px] font-semibold text-lime-200 hover:underline" data-testid="free-way">Can't afford a plan? There's a free way to make these</Link>}

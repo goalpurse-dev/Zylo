@@ -190,3 +190,8 @@ export function warningsOf(v) {
   const seen = new Set();
   return list.map((w) => String(w?.text ?? "").trim().slice(0, 300)).filter((t) => t && !seen.has(t) && seen.add(t)).slice(0, 3);
 }
+/** a video's title as a file name (owner 2026-11-28: the Download saves under the title): no path or reserved characters */
+export function titleFilename(title, suffix = "") {
+  const t = String(title ?? "").replace(/[\u0000-\u001f<>:"/\\|?*]+/g, " ").replace(/\s+/g, " ").replace(/^[ .]+|[ .]+$/g, "").slice(0, 80).trim();
+  return `${t || "In This Town video"}${suffix}.mp4`;
+}
