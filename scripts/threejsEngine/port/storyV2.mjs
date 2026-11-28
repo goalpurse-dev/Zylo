@@ -21,6 +21,20 @@ import { KINDS, kindOf, realHeight, tableText, isVehicle, cannotBe } from "./thi
 import { busRecipe } from "./vehicles.mjs";
 import { animalRecipe, animalOf } from "./animals.mjs";
 import { patternText } from "./showPatterns.mjs";
+// (owner 2026-11-28) THE SHOW RULES, learned from the reference "monsters hunt anyone who makes a sound" (178 s, every frame
+// looked at; learned/show_rules.json): the planner follows them for every row
+const SHOW_RULES = `SHOW RULES (how good story videos show the words; follow them for every row):
+1. THE NOUN FILLS THE SHOT: a thing the line names is big and clear: in a person's hands, or an insert at its own height. Never a tiny thing on the floor of an empty room.
+2. PEOPLE DO SOMETHING WITH THE THING: carrying, pushing, holding up, hiding, picking up. No empty rooms, nobody just standing.
+3. A CREATURE IS FAR (on the horizon between the houses, the kid close in front), OR ITS FACE FILLS THE FRAME, OR IT IS SEEN THROUGH A WINDOW; on a "boom" / a step: a low shot of its legs. Never mid-distance next to the kid.
+4. NIGHT AND DANGER ARE COLOURED (a purple dusk sky, red when the lights go out, green in a basement), never black.
+5. A NEW PLACE FOR EACH PART OF THE STORY (town, street, a room, a shop, a basement...): each part opens with a wide of its new place.
+6. THE VERB HAPPENS ON ITS WORD (lights change, doors shut, things fall, heads turn, faces change); the thing's key moment gets its own close shot.
+7. TEXT IS SHOWN AS TEXT: a rule can be a sign; a line that reads a note / page / screen shows those words, big.
+8. "EVERYONE" / "THE WHOLE TOWN" = a high wide shot; "everyone froze" = that wide, nobody moving. "Me" = the hero with the thing that sets him apart.
+9. FACES FOR FEELINGS: a realisation is a close-up; the speaker is on screen while they talk, one body apart from the listener, over the shoulder; the twist is the last frame.
+10. SIZES: small animals at a person's knee, in groups, the camera at their level; no prop covers the subject; a size the line says ("as big as a car") is the size shown.
+11. ECHO: when the story repeats a moment (the monster at a window, then at another window), use the same framing again.`;
 import { PLACE_TYPES, placeTypeOf, PLACE_TYPE_RECIPES } from "./placeTypes.mjs";
 import { RECIPES as STAGES, BROKEN_CAMS, placeCamOk, timeOf, withTestedSpots } from "./staging.mjs";
 import { callJson } from "../../../supabase/functions/_shared/blockyWorlds/llm.js";
@@ -852,7 +866,7 @@ if (!rows) {
     const user = [`THE SCRIPT:\n${script.lines.map((l, i) => `${i + 1}. ${l.speaker !== "narrator" ? `[${l.speaker}] ` : ""}${l.text}`).join("\n")}`,
       `PACE (rows per line, a cut about every 2 s; the words read at ${PACE.wps.toFixed(2)} a second):\n${PACE.per.map((x, i) => `line ${i + 1}: ${x.sec.toFixed(1)} s -> ${x.want} row(s)`).join("\n")}`,
       `EACH LINE'S NEEDS (EVERY ONE IS CHECKED IN CODE: a line that names a raining thing needs a row with row.rain even in an ending line; a missing need sends the rows back):\n${NEEDS.map((n, i) => (n.length ? `line ${i + 1}: ${n.map((x) => x.text).join("; ")}` : "")).filter(Boolean).join("\n") || "none"}`,
-      STAGE_TEXT, patternText(script.lines), `THE LOCATION PLAN:\n${JSON.stringify(plan)}`, `THE CAST (ids): me = the narrator; ${plan.cast.map((c) => `${c.id} = ${c.name} (${c.kind} ${c.library})`).join("; ")}`,
+      STAGE_TEXT, patternText(script.lines), SHOW_RULES, `THE LOCATION PLAN:\n${JSON.stringify(plan)}`, `THE CAST (ids): me = the narrator; ${plan.cast.map((c) => `${c.id} = ${c.name} (${c.kind} ${c.library})`).join("; ")}`,
       usedPlaces.map(placeMenu).join("\n\n"), prev ? `YOUR LAST ROWS:\n${JSON.stringify(prev).slice(0, 14000)}` : "", probs.length ? `THE CHECKS FOUND:\n- ${probs.join("\n- ")}` : ""].filter(Boolean).join("\n\n");
     const r = await callJsonLogged({ apiKey: KEY, model: MODEL, system: ROWS, user, schema: rowSchema, effort: "medium", maxTokens: 14000, meter }, "shot rows");
     rows = r.data.rows;

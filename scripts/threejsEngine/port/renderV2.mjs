@@ -28,8 +28,21 @@ let rows = J("rows.json");
 const BUILT = fs.existsSync(path.join(DIR, "built_props.json")) ? J("built_props.json") : {};
 const BM = fs.existsSync(path.join(DIR, "built_monsters.json")) ? J("built_monsters.json") : {};   // the story's own creatures (storyBuild.mjs)
 const RECIPES = { ...allProps(), ...PROPS_EXTRA, ...BUILT };
-for (const o of objects ?? []) { const R0 = o.animal ? RECIPES[o.id] : null; if (!R0 || !(R0.h < 1.6)) continue; const k = 1.6 / R0.h;
-  RECIPES[o.id] = { ...R0, h: 1.6, prims: R0.prims.map((p) => p.t === "part" ? { ...p, h: (p.h ?? R0.h) * k, at: (p.at ?? [0, 0, 0]).map((v) => v * k) } : { ...p, at: (p.at ?? [0, 0, 0]).map((v) => v * k), ...(p.s ? { s: p.s.map((v) => v * k) } : {}), ...(p.r ? { r: p.r * k } : {}), ...(p.h ? { h: p.h * k } : {}) }) }; }
+const logC0 = [];
+// (2026-11-28) a catalogue thing with no recipe here (bread rolls -> "food", "money", "screen") is the parts library's model
+// of its name when there is one (it was "cannot be drawn" in every shot)
+{ const { partRecipe } = await import("./storyBuild.mjs");
+  for (const o of objects ?? []) { const rid = o.resolve === "build" ? o.id : o.catalogue_id; if (!rid || RECIPES[rid] || !["object", "worn"].includes(o.kind) || o.resolve === "rewrite" || o.resolve === "partof") continue;
+    if (rid === plan.big_thing) continue;   // the big thing stands in the town (bigthings.mjs)
+    const head = String(o.name).toLowerCase().replace(/[^a-z ]/g, " ").trim().split(/\s+/).pop().replace(/(ies)$/, "y").replace(/s$/, "");
+    const pr = partRecipe(o.name, { h: 1.2 }); if (pr && String(pr.fromPart).split("/").pop().split("_").includes(head)) { RECIPES[rid] = pr; logC0.push(`${rid}: the part ${pr.fromPart}`); } } }
+const scaleRecipe = (R0, h) => { const k = h / R0.h; return { ...R0, h, prims: R0.prims.map((p) => p.t === "part" ? { ...p, h: (p.h ?? R0.h) * k, at: (p.at ?? [0, 0, 0]).map((v) => v * k) } : { ...p, at: (p.at ?? [0, 0, 0]).map((v) => v * k), ...(p.s ? { s: p.s.map((v) => v * k) } : {}), ...(p.r ? { r: p.r * k } : {}), ...(p.h ? { h: p.h * k } : {}) }) }; };
+// (owner 2026-11-28, rule 10) "as big as a car" -> a car's size (the things table)
+{ const SIZEW = { car: 1.5, bus: 3.2, house: 6, door: 2.0, person: 1.7, man: 1.8, kid: 1.4, dog: 0.6, horse: 1.7, elephant: 3, truck: 3.5, tree: 6, building: 10 };
+  for (const o of objects ?? []) { const rid = o.resolve === "build" ? o.id : o.catalogue_id, R0 = RECIPES[rid]; if (!R0?.h) continue;
+    for (const l of script.lines) { const t = String(l.text).toLowerCase(), m = t.match(/\bas (big|large|tall|huge) as an? (\w+)/); if (!m || !SIZEW[m[2]] || !(o.words ?? []).some((w) => t.includes(String(w).toLowerCase()))) continue; RECIPES[rid] = scaleRecipe(R0, +(SIZEW[m[2]] * 1.9).toFixed(2)); logC0.push(`${rid}: as big as a ${m[2]} (${RECIPES[rid].h} units)`); break; } } }
+for (const o of objects ?? []) { const R0 = o.animal ? RECIPES[o.id] : null; if (!R0 || !(R0.h < 1.1)) continue; const k = 1.1 / R0.h;
+  RECIPES[o.id] = { ...R0, h: 1.1, prims: R0.prims.map((p) => p.t === "part" ? { ...p, h: (p.h ?? R0.h) * k, at: (p.at ?? [0, 0, 0]).map((v) => v * k) } : { ...p, at: (p.at ?? [0, 0, 0]).map((v) => v * k), ...(p.s ? { s: p.s.map((v) => v * k) } : {}), ...(p.r ? { r: p.r * k } : {}), ...(p.h ? { h: p.h * k } : {}) }) }; }
 const MV = readMoves();
 const { PORT_MOVES } = { PORT_MOVES: { press: ["stand", "lean_in", "press"], reach: ["stand", "reach", "reach_up"], flinch: ["stand", "flinch", "flinch"], peek: ["stand", "peek", "peek_side"], hide: ["crouch2", "hide_low", "hide_low"], look_up: ["stand", "look_up", "look_up"], hold_up: ["stand", "hold_up", "hold_up2"], catch: ["stand", "reach", "catch"] } };
 Object.assign(MV.moves, PORT_MOVES);
@@ -207,7 +220,10 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       else if (att === "wall") props.push({ recipe: rid, pos: [q[0], q[1], 2.4], rot: faceTo(q, cam.loc), state: o.state });
       else {
         const g = groundAt(rid, cam.loc, cam.tgt, cam.lens, people.length > 0), holder = actors.find((a) => people.some((q) => q.id === a.id));
-        if (holder && !isBig(g.size) && Math.max(...g.size) <= 1.6) props.push({ recipe: rid, who: holder.id, at: "hand", state: o.state });
+        if (holder && !O.animal && !isBig(g.size) && Math.max(...g.size) <= 1.6) props.push({ recipe: rid, who: holder.id, at: "hand", state: o.state });
+        else if (holder && O.animal) { const d = [cam.loc[0] - holder.at[0], cam.loc[1] - holder.at[1]], L = Math.hypot(...d) || 1, s2 = [-d[1] / L, d[0] / L], side = gk % 2 ? -1 : 1, w2 = Math.max(g.size[0], g.size[1]) * 1.15 + 0.3, n = isPluralO(O) ? 4 : 1;
+          for (let c = 0; c < n; c++) { const off = side * (1.3 + w2 / 2 + (c % 2) * w2), back = c >= 2 ? -w2 * 0.9 : 0.4, q2 = [holder.at[0] + s2[0] * off + (d[0] / L) * back, holder.at[1] + s2[1] * off + (d[1] / L) * back, 0.02]; props.push({ recipe: rid, pos: q2, rot: faceTo(q2, cam.loc) + [0, 20, -15, 30][c], state: o.state, size: g.size }); }
+          gk++; }
         else if (holder && !isBig(g.size)) { const d = [cam.loc[0] - holder.at[0], cam.loc[1] - holder.at[1]], L = Math.hypot(...d) || 1, s2 = [-d[1] / L, d[0] / L], q2 = [holder.at[0] + s2[0] * (1.4 + g.size[0] / 2), holder.at[1] + s2[1] * (1.4 + g.size[0] / 2), 0.02]; props.push({ recipe: rid, pos: q2, rot: faceTo(q2, cam.loc), state: o.state, size: g.size }); }
         else {
           const d = [cam.tgt[0] - cam.loc[0], cam.tgt[1] - cam.loc[1]], L = Math.hypot(...d) || 1, sd = [-d[1] / L, d[0] / L], wdt = Math.max(g.size[0], g.size[1]) + 0.8;
@@ -311,10 +327,13 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   const closeK = rows.slice(0, idx).filter((y) => y.cam === r.cam && (y.people ?? [])[0]?.id === people[0]?.id).length;
   const prevClose = idx > 0 && rows[idx - 1].cam === r.cam;
   const lookThing = mainAt ?? (props.find((q) => q.pos)?.pos ?? null);
-  const insQ = r._insert ? props.find((q) => q.pos && q.recipe === ridOf(OBJ[r._insert] ?? {})) : null;
+  if (r._text) { const q = [cam.tgt[0] + (cam.loc[0] - cam.tgt[0]) * 0.25, cam.tgt[1] + (cam.loc[1] - cam.tgt[1]) * 0.25, 0.02]; props.push({ recipe: r._text, pos: q, rot: faceTo(q, cam.loc) }); actors.length = 0; }
+  const insQ = r._text ? props.find((q) => q.recipe === r._text) : r._insert ? props.find((q) => q.pos && q.recipe === ridOf(OBJ[r._insert] ?? {})) : null;
   if (insQ) {
-    const hM = RECIPES[insQ.recipe]?.h ?? 1, d = [cam.loc[0] - insQ.pos[0], cam.loc[1] - insQ.pos[1]], L = Math.hypot(...d) || 1, D = Math.max(2.6, hM * 3.4);
-    camLoc = [insQ.pos[0] + (d[0] / L) * D, insQ.pos[1] + (d[1] / L) * D, hM * 0.75 + 0.35]; camTgt = [insQ.pos[0], insQ.pos[1], hM * 0.45]; camLens = 35;
+    // (rule 1) the thing fills the shot at its own height: the camera ~3x its height away (a shoe: 1 unit), lit at night
+    const hM = RECIPES[insQ.recipe]?.h ?? 1, d = [cam.loc[0] - insQ.pos[0], cam.loc[1] - insQ.pos[1]], L = Math.hypot(...d) || 1, D = Math.max(0.9, hM * 3.2);
+    camLoc = [insQ.pos[0] + (d[0] / L) * D, insQ.pos[1] + (d[1] / L) * D, hM * 0.85 + 0.15]; camTgt = [insQ.pos[0], insQ.pos[1], hM * 0.45]; camLens = 35;
+    if (["night", "dusk", "storm"].includes(sc.time)) props.push({ recipe: "_mainlight", pos: [insQ.pos[0] + (d[0] / L) * D * 0.6, insQ.pos[1] + (d[1] / L) * D * 0.6, hM + 1.2] });
     actors.length = 0; viewNote = { size: "insert", what: OBJ[r._insert]?.name };
   } else if (!ST && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale && prevClose && closeK % 3 === 2 && lookThing) {
     const hM = RECIPES[props.find((q) => q.pos === lookThing)?.recipe]?.h ?? 3;
@@ -364,13 +383,46 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       viewNote = { size, side: side > 0 ? "right" : "left", height };
     }
   }
+  // (owner 2026-11-28, rule 10) NO PROP COVERS THE SUBJECT: a thing standing between the lens and a person (or the
+  // insert's thing) is moved aside
+  { const subs = [...actors.map((a) => [a.at[0], a.at[1]]), ...(r._insert ? props.filter((q) => q.pos && q.recipe === ridOf(OBJ[r._insert] ?? {})).map((q) => [q.pos[0], q.pos[1]]) : [])];
+    for (const q of props) { if (!q.pos || String(q.recipe).startsWith("_") || (r._insert && q.recipe === ridOf(OBJ[r._insert] ?? {}))) continue; const rad = Math.max(...(q.size ?? [1, 1, 1]).slice(0, 2)) / 2 + 0.5;
+      for (const s of subs) { const a = camLoc, b = s, d = [b[0] - a[0], b[1] - a[1]], L2 = d[0] ** 2 + d[1] ** 2 || 1, t = ((q.pos[0] - a[0]) * d[0] + (q.pos[1] - a[1]) * d[1]) / L2; if (t <= 0.05 || t >= 0.95) continue;
+        const px = a[0] + d[0] * t, py = a[1] + d[1] * t, off = Math.hypot(q.pos[0] - px, q.pos[1] - py); if (off >= rad) continue;
+        const L = Math.sqrt(L2), sd = [-d[1] / L, d[0] / L], sg = (q.pos[0] - px) * sd[0] + (q.pos[1] - py) * sd[1] >= 0 ? 1 : -1, need = rad + 0.4 - off; q.pos = [q.pos[0] + sd[0] * sg * need, q.pos[1] + sd[1] * sg * need, q.pos[2]]; } } }
   // (owner 2026-11-26 round 6) NIGHT LIGHT: a soft light on the face of a night close-up, and on the main thing
   const nightish = ["night", "dusk", "storm"].includes(sc.time);
   if (nightish && people.length && actors[0]) {   // (pass A: "too dark" in 9 topics)   // a staged person at night gets the same soft face light
   const A0 = actors[0], f = [camLoc[0] - A0.at[0], camLoc[1] - A0.at[1]], L = Math.hypot(...f) || 1; props.push({ recipe: "_facelight", pos: [A0.at[0] + (f[0] / L) * 2.2 + 0.6, A0.at[1] + (f[1] / L) * 2.2, (A0.at[2] ?? 0) + 3.0] }); }
   if (nightish && ST?.crowd?.at?.length) { const cx = ST.crowd.at.reduce((a, p) => [a[0] + p[0] / ST.crowd.at.length, a[1] + p[1] / ST.crowd.at.length], [0, 0]); props.push({ recipe: "_porchlight", pos: [cx[0] + (camLoc[0] - cx[0]) * 0.2, cx[1] + (camLoc[1] - cx[1]) * 0.2, 5.5] }); }
   if (nightish && mainAt) props.push({ recipe: "_mainlight", pos: [mainAt[0] + (camLoc[0] - mainAt[0]) * 0.15, mainAt[1] + (camLoc[1] - mainAt[1]) * 0.15, 5.5] });
-  if (creatureView) { camLoc = creatureView.loc; camTgt = creatureView.tgt; camLens = creatureView.lens; dof = null; viewNote = { size: "creature_low" }; }
+  // (owner 2026-11-28, rule 3) A CREATURE IS FAR, A FACE, OR LEGS: never mid-distance next to the kid, never its head cut
+  let creatureMode = null;
+  if (creature) {
+    const MM = monsters.find((m) => m.id === creature) ?? things.find((t) => t.id === creature);
+    const lib = String(creature).replace(/^ent_/, "").replace(/_(stand|walk|eyes|reach|peek|loom)$/, ""), Hm = BM[creature]?.size ?? ENT_H[lib] ?? 6;
+    const mode = /\b(boom|booms|stomp\w*|steps?|stepped|footsteps?|thud\w*|shak\w*|shook|trembl\w*)\b/.test(lt0) ? "legs" : /\b(face|faces|eyes|smil\w*|grin\w*|looked|looks at|stare\w*|window|glass|peek\w*|teeth|mouth|whisper\w*|said|says)\b/.test(lt0) ? "face" : "far";
+    const kid = actors.find((a) => people.some((q) => q.id === a.id && q.id !== "crowd"));
+    if (MM) {
+      const ref = kid?.at ?? MM.at, d = [cam.loc[0] - ref[0], cam.loc[1] - ref[1]], L = Math.hypot(...d) || 1, u = [d[0] / L, d[1] / L];
+      if (mode === "far" && kid) {
+        const lens = 26, camAt = [ref[0] + u[0] * 5.5, ref[1] + u[1] * 5.5, 2.3], Dc = fitDist([Hm * 0.5, Hm * 0.5, Hm], lens) * 4.6;
+        MM.at = [camAt[0] - u[0] * Dc, camAt[1] - u[1] * Dc, 0]; MM.rot = faceTo(MM.at, camAt);
+        creatureView = { loc: camAt, tgt: [ref[0] - u[0] * 4, ref[1] - u[1] * 4, 2.6], lens };
+        kid.rot = faceTo(kid.at, camAt) + 25;
+      } else if (mode === "face" || (mode === "far" && !kid)) {
+        const lens = 35, hz = Hm * 0.86, D = fitDist([Hm * 0.42, Hm * 0.42, Hm * 0.36], lens), at = MM.at;
+        creatureView = { loc: [at[0] + u[0] * D, at[1] + u[1] * D, hz], tgt: [at[0], at[1], hz - Hm * 0.02], lens };
+        MM.rot = faceTo(at, creatureView.loc); actors.length = 0;
+      } else {
+        const lens = 22, at = MM.at, D = fitDist([Hm * 0.35, Hm * 0.35, Hm * 0.42], lens);
+        creatureView = { loc: [at[0] + u[0] * D, at[1] + u[1] * D, 0.5], tgt: [at[0], at[1], Hm * 0.24], lens };
+        MM.rot = faceTo(at, creatureView.loc) + 30; actors.length = 0;
+      }
+      creatureMode = mode === "far" && !kid ? "face" : mode;
+    }
+  }
+  if (creatureView) { camLoc = creatureView.loc; camTgt = creatureView.tgt; camLens = creatureView.lens; dof = null; viewNote = { size: creatureMode ? `creature_${creatureMode}` : "creature_low" }; }
   // ACTIONS WHERE THE WORDS SAY (owner 2026-11-26 round 5): a line that puts him on the roofs is on the rooftop
   const codeFails = [];
   // (owner 2026-11-27, "no bus") a story thing of this row that cannot be drawn fails the shot (it was skipped silently)
@@ -429,7 +481,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     place, time: sc.time, weather: wx, states: r.states ?? {},
     shot: { size: creatureView ? "wide" : cam.shot === "top" ? "wide" : cam.shot, light: ["night", "dusk", "storm"].includes(sc.time) ? "night" : "lit", cam: { loc: camLoc, tgt: camTgt, lens: camLens, move, ...(move === "push_in" ? { rate: pushRate } : {}), ...(move === "handheld" ? { shake: 0.05 } : {}), ...(cam.reveal === "low" ? { rate: 4 } : {}), ...(growing ? { rate: 45 } : {}), ...(cam.keys ? { keys: cam.keys, move: "locked" } : {}) }, actors, props, things, monsters, rain, weather: wx, ...(fxKind ? { effect: fxKind } : {}), ...(darkAt != null ? { darkAt } : {}), ...(tint ? { tint } : {}), words: lineText, visual: describe(r, place, cam), ...(dof ? { fx: { dof } } : {}) },
     codeFails, mainAt,
-    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)].filter((rid) => cam.shot !== "top" || isBig(sizeOf(RECIPES[rid], PIDX))), hand: r.cam === "hand_close", size: creatureView ? "wide" : cam.shot, dark: darkAt != null, bigProps: [...new Set(props.filter((p) => !String(p.recipe).startsWith("_") && p.size && isBig(p.size)).map((p) => p.recipe))], ...((r.crowd || ST?.crowd) && cam.shot !== "top" && !cam.opener ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd?.n ?? ST?.crowd?.at?.length ?? 6), action: ST?.crowd?.action ?? r.crowd?.action } } : {}) }, autoAdded,
+    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: creatureMode === "face" ? "reveal_face" : creatureMode === "legs" ? "legs" : r._text ? "text" : r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)].filter((rid) => cam.shot !== "top" || isBig(sizeOf(RECIPES[rid], PIDX))), hand: r.cam === "hand_close", size: creatureView ? "wide" : cam.shot, dark: darkAt != null, bigProps: [...new Set(props.filter((p) => !String(p.recipe).startsWith("_") && p.size && isBig(p.size)).map((p) => p.recipe))], ...((r.crowd || ST?.crowd) && cam.shot !== "top" && !cam.opener ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd?.n ?? ST?.crowd?.at?.length ?? 6), action: ST?.crowd?.action ?? r.crowd?.action } } : {}) }, autoAdded,
   };
 }
 /** the shot description from the row itself (it can only promise what the row shows) */
@@ -504,6 +556,47 @@ async function renderStills(list, tag, band = null) {
 
 const t0 = Date.now();
 const DUR = 1.5;
+// (owner 2026-11-28, rules 1, 2, 7, 8 from the reference "monsters hunt anyone who makes a sound") THE ROWS AS THE WORDS SAY:
+{ const said = (r) => ` ${String(script.lines[r.line - 1]?.text ?? "").toLowerCase()} `;
+  const named = (r, o) => (o.words ?? []).some((w) => String(w).length > 2 && new RegExp(`\\b${String(w).toLowerCase().replace(/[^a-z0-9 ]/g, "")}(s|es)?\\b`).test(said(r)));
+  const smallOf = (o) => { const R0 = RECIPES[ridOf(o)]; return !!R0 && (R0.h ?? 9) <= 2.4 && !o.animal; };
+  const IDLE = new Set([undefined, "stand", "talk", "look_back", "idle", "head_tilt", "think"]);
+  let nH = 0, nI = 0, nT = 0, nW = 0;
+  rows.forEach((r, i) => {
+    if (r.stage || r._safe) return;
+    const C = placeOf(r).P.cameras?.[r.cam] ?? {}, ppl = (r.people ?? []).filter((p) => p.id !== "crowd");
+    // (7) a sign / note / page / screen the line reads: the words on a card, big
+    const tm = said(r).match(/\b(sign|note|notes|page|notebook|letter|poster|screen|board|card|message|paper)\b[^.]*?\b(says|said|reads|read|wrote|written|shows)\b:?\s*(.+)$/) ?? said(r).match(/\b(sign|note|page|notebook|letter|poster|screen)\b[^:]*:\s*(.+)$/);
+    if (tm) { const words = String(tm[tm.length - 1]).replace(/["'.]+$/g, "").trim().toUpperCase().slice(0, 40); const id = `_text_${i}`;
+      RECIPES[id] = { what: "a card with words", h: 2.6, attach: ["ground"], states: ["plain"], prims: [{ t: "box", at: [0, 0, 1.4], s: [3.4, 0.12, 2.2], c: "#F4F0E4", solid: false }, { t: "box", at: [0, 0.07, 1.4], s: [3.6, 0.06, 2.4], c: "#8A5A3A", solid: false }, { t: "cyl", at: [0, 0.1, 0.3], r: 0.08, h: 0.6, c: "#6B4423", solid: false }, ...(() => { const ws = words.split(/\s+/), L = []; let cur = ""; for (const w of ws) { if ((cur + " " + w).trim().length > 14 && cur) { L.push(cur.trim()); cur = w; } else cur += " " + w; } if (cur.trim()) L.push(cur.trim()); const ls = L.slice(0, 3);
+        return ls.map((tx, j) => ({ t: "text", at: [0, -0.08, 1.4 + ((ls.length - 1) / 2 - j) * 0.62], body: tx, size: Math.min(0.5, (3.1 * 160) / (60 * tx.length + 80)), c: "#222222", bg: "#F4F0E4", solid: false })); })()] };
+      rows[i] = { ...r, people: [], crowd: undefined, objects: [], _text: id }; nT++; return; }
+    // (8) "everyone" / "the whole town": a high wide; "froze": nobody moves
+    if (/\b(everyone|everybody|the whole (town|street|class|school)|all the (people|kids|neighbou?rs))\b/.test(said(r)) && !["top", "wide"].includes(C.shot)) { const P = placeOf(r).P, w = Object.entries(P.cameras ?? {}).find(([k, c]) => c.shot === "wide" && !c.opener && !camNo(r, P, k)); if (w) { rows[i] = { ...r, cam: w[0], people: (r.people ?? []).map((p, j) => ({ ...p, spot: (w[1].people ?? [])[j] ?? p.spot })) }; nW++; } }
+    if (/\b(froze|freeze|frozen|stood still|nobody moved)\b/.test(said(r)) && rows[i].crowd) rows[i] = { ...rows[i], crowd: { ...rows[i].crowd, action: "freeze_all" } };
+    const row = rows[i], things = (row.objects ?? []).map((x) => ({ x, o: OBJ[x.id] })).filter(({ o }) => o && named(row, o) && !isEffectObj(o));
+    if (ppl.length && (row.objects ?? []).some((x) => OBJ[x.id]?.animal) && ["medium", "close", "two"].includes(C.shot) && !row._reframe) rows[i] = { ...row, _reframe: { dv: 0, back: 1.7, up: -0.3 } };
+    // (2) a person and a small thing the line names: it is in their hands, and they do something with it
+    if (ppl.length && things.length) { const t = things.find(({ o, x }) => smallOf(o) && x.at !== "place"); if (t) { rows[i] = { ...row, objects: row.objects.map((x) => (x === t.x ? { ...x, at: "hand", who: ppl[0].id } : x)), people: row.people.map((p) => (p.id === ppl[0].id && IDLE.has(p.pose) ? { ...p, pose: "carry" } : p)) }; nH++; } return; }
+    // (1) no person, a small thing the line names: an insert on it at its own height (never tiny on an empty floor)
+    if (!ppl.length && !row.crowd && !row.entity && things.length && !["top"].includes(C.shot) && !C.opener) { const t = things.find(({ o }) => smallOf(o) || o.animal); if (t) { rows[i] = { ...row, objects: [{ id: t.x.id, at: "ground" }], _insert: t.x.id }; nI++; } }
+  });
+  // (rules 1, 2) A THING THE LINE NAMES IS IN ONE OF ITS SHOTS: missing from every row of its line -> added to the line's
+  // first row (in a person's hands when small, else beside them on the ground)
+  let nA = 0;
+  for (const li of [...new Set(rows.map((r) => r.line))]) {
+    const idxs = rows.map((r, i) => (r.line === li ? i : -1)).filter((i) => i >= 0), t = ` ${String(script.lines[li - 1]?.text ?? "").toLowerCase()} `;
+    for (const o of objects) {
+      if (!["object", "worn"].includes(o.kind) || ["rewrite", "partof"].includes(o.resolve) || o.build_failed || isEffectObj(o) || !RECIPES[ridOf(o)] || ridOf(o) === "big") continue;
+      if (!(o.words ?? []).some((w) => String(w).length > 2 && new RegExp(`\\b${String(w).toLowerCase().replace(/[^a-z0-9 ]/g, "")}(s|es)?\\b`).test(t))) continue;
+      if (idxs.some((i) => (rows[i].objects ?? []).some((x) => x.id === o.id) || rows[i]._insert === o.id)) continue;
+      const i = idxs.find((k) => !rows[k].stage && !rows[k]._text && !rows[k].entity) ?? null; if (i == null) continue;
+      const p0 = (rows[i].people ?? []).find((p) => p.id !== "crowd"), small = (RECIPES[ridOf(o)].h ?? 9) <= 2.4 && !o.animal;
+      rows[i] = { ...rows[i], objects: [...(rows[i].objects ?? []), p0 && small ? { id: o.id, at: "hand", who: p0.id } : { id: o.id, at: "ground" }], ...(!p0 && small ? { _insert: o.id } : {}) }; nA++;
+    }
+  }
+  say(`the rows as the words say: ${nA} named thing(s) added to their line's shot, ${nH} thing(s) put in hands, ${nI} insert(s) on a small thing, ${nT} text card(s), ${nW} "everyone" wide(s)${logC0.length ? `; ${logC0.join("; ")}` : ""}`);
+}
 let S = rows.map((r, i) => shotOf(r, DUR, { idx: i }));
 console.log(`FEEDSHOTS ${JSON.stringify(rows.map((r, i) => ({ n: i + 1, line: r.line, text: script.lines[r.line - 1]?.text ?? "" })))}`);
 progress("previews", 42, "test-shooting every shot");
@@ -627,7 +720,12 @@ if (bad.length && !has("no-repair")) {   // --no-repair: the staging test reads 
     const w = Object.entries(P2.cameras).filter(([k, c]) => !camNo({ ...r, place }, P2, k) && ["wide", "top", "low", "two"].includes(c.shot) && !c.opener && k !== rows[i - 1]?.cam && k !== rows[i + 1]?.cam && (!wCre || c.creature));
     const pick = (wCre ? w[0] : null) ?? w.find(([, c]) => c.shot === "wide") ?? w[0]; if (!pick) return null;
     const things = want.filter((o) => ["object", "worn"].includes(o.kind) && RECIPES[ridOf(o)] && ridOf(o) !== "big").map((o) => ({ id: o.id, at: "ground" }));
+    // (owner 2026-11-28, rule 1) a small thing the line names: the safe shot is an INSERT on it at its own height
+    const smallT = !wCre && want.find((o) => ["object", "worn"].includes(o.kind) && RECIPES[ridOf(o)] && ridOf(o) !== "big" && (RECIPES[ridOf(o)].h ?? 9) <= 2.4);
+    if (smallT) return { _safe: "wide", line: r.line, from_word: r.from_word, place, cam: pick[0], people: [], objects: [{ id: smallT.id, at: "ground" }], _insert: smallT.id, ...(r.states ? { states: r.states } : {}) };
     const objs = things.length ? things : MAINO && RECIPES[MAINR] && MAINR !== "big" ? [{ id: MAINO.id, at: "ground" }] : [];
+    // (rule 1) the small main thing in a safe wide would be a speck: an insert on it
+    if (!wCre && objs.length && objs.every((x) => (RECIPES[ridOf(OBJ[x.id])]?.h ?? 9) <= 2.4)) return { _safe: "wide", line: r.line, from_word: r.from_word, place, cam: pick[0], people: [], objects: [objs[0]], _insert: objs[0].id, ...(r.states ? { states: r.states } : {}) };
     return { _safe: "wide", line: r.line, from_word: r.from_word, place, cam: pick[0], people: [], objects: objs, ...(wCre ? { entity: { id: castLibOf(wCre).id, state: "stand" } } : {}), ...(r.states ? { states: r.states } : {}) };
   };
   const faceOf = (i) => {
@@ -750,7 +848,7 @@ const FPS = 30, fr = (t) => Math.round(t * FPS) / FPS, END = fr(W.at(-1).end + 0
     if ((prev ? k > (prev.from_word ?? 0) : true) && (next ? k < (next.from_word ?? 0) : true) && !(i === 0)) r.from_word = k;
   });
 }
-const ACTION_W = /^(ran|run|runs|grabbed|grab|jumped|jump|fell|screamed|pressed|press|pushed|hid|hide|pointed|waved|reached|caught|turned|opened|looked|grew|laughed)$/i;
+const ACTION_W = /^(ran|run|runs|grabbed|grab|jumped|jump|fell|screamed|pressed|press|pushed|hid|hide|pointed|waved|reached|caught|turned|opened|looked|grew|laughed|slammed|slam|shut|closed|dropped|drop|landed|clang|crash|flicked|flicks|switched|smiled|grinned|froze|stopped|ripped|slipped|dove|hatched|cracked|glowed|lit|boom)$/i;   // (2026-11-28, rule 6) verbs on their word
 const order = rows.map((r, i) => ({ r, i, g: Math.min(W.length - 1, (starts[r.line - 1] ?? 0) + Math.max(0, r.from_word ?? 0)) })).sort((a, b) => a.g - b.g || a.i - b.i);
 // (owner 2026-11-26 round 6) THE OPENING: the town from above for 1 to 1.5 s, then the story
 if (order.length > 1 && order[0].i === 0) { const g1 = W.findIndex((w) => w.start >= 1.0); if (g1 > 0 && W[g1].start <= 1.6) order[1].g = g1; else if (g1 > 0) order[1].g = Math.max(1, g1 - 1); }

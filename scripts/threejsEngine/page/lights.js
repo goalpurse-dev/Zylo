@@ -86,5 +86,5 @@ export function studio(renderer, scene, time = "day") {
 export const TIMES = {
   day:   { sun: { el: 48, az: 35, rgb: [1.0, 0.96, 0.9], strength: 4.0 }, sky: "#9CC7F0", horizon: "#DCEBFA", env: 1.0, fog: ["#CFE2F5", 140, 420], lamps: 0, windows: 0.0 },
   dusk:  { sun: { el: 5, az: 68, rgb: [0.95, 0.50, 0.42], strength: 1.1 }, sky: "#2A1A3E", horizon: "#E0835A", env: 0.55, fog: ["#5A3A5A", 90, 330], lamps: 850, lampRgb: [1.0, 0.78, 0.55], fill: 450, windows: 1.0, worldRgb: [0.05, 0.04, 0.07] },
-  night: { sun: { el: 35, az: 210, rgb: [0.55, 0.65, 1.0], strength: 0.35 }, sky: "#0A1024", horizon: "#1C2A4A", env: 0.25, fog: ["#0E1630", 70, 260], lamps: 900, lampRgb: [1.0, 0.82, 0.55], fill: 300, windows: 1.0 },
+  night: { sun: { el: 35, az: 210, rgb: [0.7, 0.6, 1.0], strength: 1.8 }, sky: "#3A2A72", horizon: "#9A6AA8", env: 1.1, fog: ["#4A3A78", 90, 300], lamps: 1200, lampRgb: [1.0, 0.82, 0.55], fill: 2000, windows: 1.0, worldRgb: [0.10, 0.08, 0.17] },   // (owner 2026-11-28) a purple night, every shape readable   // (owner 2026-11-28) a purple night, every shape readable
 };

@@ -84,9 +84,9 @@ export function gate(E, meta) {
       if (!sp || sp[1] < 0.02 || sp[0] > 0.98 || sp[3] < 0.02 || sp[2] > CAP) fails.push("entity: out_of_frame (the creature is not in the picture)");
       else {
         const zs = pts.map((p) => p.y), lo = Math.min(...zs), hi = Math.max(...zs), top = spanOf(cam, pts.filter((p) => p.y > lo + 0.78 * (hi - lo)));
-        if (top && top[2] < 0 && !["eyes", "reveal_face"].includes(meta.cam)) fails.push("entity: head_cut (its eyes are above the frame)");
+        if (top && top[2] < 0 && !["eyes", "reveal_face", "legs"].includes(meta.cam)) fails.push("entity: head_cut (its eyes are above the frame)");
         const cov = Math.max(0, Math.min(1, sp[1]) - Math.max(0, sp[0])) * Math.max(0, Math.min(1, sp[3]) - Math.max(0, sp[2]));
-        if (cov > 0.7 && !["eyes", "reveal_face"].includes(meta.cam)) fails.push(`entity: lens_wall (covers ${Math.round(cov * 100)}% of the frame)`);
+        if (cov > 0.7 && !["eyes", "reveal_face", "legs"].includes(meta.cam)) fails.push(`entity: lens_wall (covers ${Math.round(cov * 100)}% of the frame)`);
         const hgt = Math.min(CAP, sp[3]) - Math.max(0, sp[2]);
         if (meta.entity && hgt < 0.14) fails.push(`entity: too_small (${Math.round(hgt * 100)}% of the height; 14 wanted)`);
         boxes.push([Math.max(0, sp[0]), Math.min(1, sp[1]), Math.max(0, sp[2]), Math.min(CAP, sp[3])]);
