@@ -46,7 +46,8 @@ export function mergeLive(prev, live, now = Date.now()) {
     const sameStill = Boolean(o && o.v === v && o.thumbUrl);
     const keepLink = sameStill && now - o.linkAt < THUMB_KEEP_MS;
     shots.push({
-      n, line: Number(s.line) || null, text: String(s.text ?? "").slice(0, 400),
+      // the words spoken over this shot (the engine's "said"), else its line
+      n, line: Number(s.line) || null, text: String(s.said ?? s.text ?? "").slice(0, 400), busy: Boolean(s.busy),
       state: ["pending", "pass", "fail", "repaired", "safe"].includes(s.state) ? s.state : "pending",
       v, why: s.why ? String(s.why) : null,
       // why a repaired / replaced shot was changed, in plain words (the engine's "change"; a plain default otherwise)
@@ -96,6 +97,7 @@ export function reviewOf(r) {
     // the customer is the director: never a countdown, even if an older engine still sends `until`
     until: null, seconds: 0,
     flagged: Math.max(0, Number(r.flagged) || 0),
+    fixCredit: Math.max(0, Number(r.fixCredit) || 0), // what a fix past the free ones costs (owner 2026-11-28: 1 credit)
     fixes: max > 0 ? { used: Math.min(max, Math.max(0, Number(r.fixes.used) || 0)), max } : null,
     help: r.help ? String(r.help).slice(0, 200) : null,
     quick: quickOf(r.quick),
@@ -135,7 +137,8 @@ export const REVIEW_HELP = "Tap any shot to change it. Press Make my video when 
 /** "6 shots need a look" / "1 shot needs a look"; null when none */
 export const flaggedWords = (n) => (n > 0 ? `${n} ${n === 1 ? "shot needs" : "shots need"} a look` : null);
 /** "Fixes left: 12 of 15" */
-export const fixesWords = (f) => (f ? `Fixes left: ${f.max - f.used} of ${f.max}` : null);
+/** "Fixes left: 12 of 15" (+ the price after the free ones, when the engine sends one) */
+export const fixesWords = (f, credit = 0) => (!f ? null : f.used >= f.max && credit > 0 ? `Free fixes used. More fixes: ${credit} ${credit === 1 ? "credit" : "credits"} each` : `Fixes left: ${f.max - f.used} of ${f.max}${credit > 0 ? `, then ${credit} ${credit === 1 ? "credit" : "credits"} each` : ""}`);
 
 /** why a shot was changed, for a customer: the engine's own words, else a plain default (never "SIMPLER", never a code) */
 export function changeWords(s) {

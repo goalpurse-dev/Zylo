@@ -51,3 +51,19 @@ test("the reminder: an open review is remembered from its first sighting, due af
   assert.ok(rem.includes("Your video is waiting for your review"));
   assert.ok(rem.includes(`worldsCall("status", { runId: r.runId })`), "checks it's still waiting before it shows");
 });
+
+test("the engine's round 2: the words said over each shot, a shot's own busy, fixes past 15 at 1 credit", async () => {
+  const { fixesWords } = await import("../src/lib/townLive.js");
+  const f = mergeLive(null, { v: 1, shots: [{ n: 1, v: 1, state: "pass", text: "Line 1", said: "Everybody waves at the old bus.", busy: true }, { n: 2, v: 1, state: "pass", text: "Line 2" }],
+    review: { open: true, fixes: { used: 15, max: 15 }, fixCredit: 1 } }, 0);
+  assert.equal(f.shots[0].text, "Everybody waves at the old bus.", "the spoken words win");
+  assert.equal(f.shots[1].text, "Line 2");
+  assert.equal(f.shots[0].busy, true);
+  assert.equal(f.review.fixCredit, 1);
+  assert.equal(fixesWords(f.review.fixes, 1), "Free fixes used. More fixes: 1 credit each");
+  assert.equal(fixesWords({ used: 3, max: 15 }, 1), "Fixes left: 12 of 15, then 1 credit each");
+  assert.equal(fixesWords({ used: 3, max: 15 }), "Fixes left: 12 of 15");
+  assert.ok(feedSrc.includes("shots.filter((s) => s.busy).map((s) => s.n)"), "a shot's own busy shows Being re-shot");
+  assert.ok(feedSrc.includes("&& !review.fixCredit);"), "with a price the bar stays open");
+  assert.ok(feedSrc.includes("Each fix now costs"), "the price shows before a paid fix");
+});
