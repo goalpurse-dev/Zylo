@@ -133,6 +133,11 @@ export class Monster {
     if (anim === "wave" && P.shR) { P.shR.rotation.x = -2.6; P.shR.rotation.z = Math.sin(t * 6) * 0.35; }
     if (anim === "walk") { const ph = t * 4 * speed; if (P.hipL) { P.hipL.rotation.x = Math.sin(ph) * 0.45; P.hipR.rotation.x = -Math.sin(ph) * 0.45; } if (P.shL) { P.shL.rotation.x = -Math.sin(ph) * 0.35; P.shR.rotation.x = Math.sin(ph) * 0.35; } this.body.position.y = Math.abs(Math.sin(ph)) * 0.12; move = t * 1.3 * speed; }
     if (anim === "crouch" || anim === "sit") { this.body.position.y = -(anim === "sit" ? 0.35 : 0.2) * (MONSTER_BASES[this.spec.base]?.h ?? 9) * 0.5; if (P.hipL) { P.hipL.rotation.x = P.hipR.rotation.x = -1.3; } if (P.torso) P.torso.rotation.x = 0.25; }
+    // (owner 2026-11-28, the director review: "creatures need poses: crouch, lean in, peek, reach, loom, turn the head")
+    if (anim === "lean_in" && P.torso) { const e = Math.min(1, t / 0.6); P.torso.rotation.x = 0.55 * e; if (P.head) P.head.rotation.x = -0.25 * e; if (P.shL) P.shL.rotation.x = P.shR.rotation.x = -0.5 * e; }
+    if (anim === "peek") { const e = Math.min(1, t / 0.7); this.body.rotation.z = 0.32 * e; if (P.head) { P.head.rotation.z = 0.25 * e; P.head.rotation.y = -0.35 * e; } }
+    if (anim === "turn_head" && P.head) { const e = Math.min(1, t / 0.5); P.head.rotation.y = -1.1 * e; }
+    if (anim === "crouch_look" && P.torso) { this.body.position.y = -0.22 * (MONSTER_BASES[this.spec.base]?.h ?? 9) * 0.5; if (P.hipL) P.hipL.rotation.x = P.hipR.rotation.x = -1.3; P.torso.rotation.x = 0.6; if (P.head) P.head.rotation.x = -0.45; }
     if (P.legs) for (const [p, s, i] of P.legs) p.rotation.y = Math.sin(t * (anim === "walk" ? 9 : 1.5) + i) * 0.25 * s;
     if (P.rings) for (const [g, sp, dir] of P.rings) g.rotation.y = dir * t * sp * (anim === "swirl" ? 2.4 : 1.2);
     if (P.blob) { const w = Math.sin(t * 3.1) * 0.06; P.blob.scale.set(1.2 + w, 0.95 - w, 1.0 + w * 0.5); }

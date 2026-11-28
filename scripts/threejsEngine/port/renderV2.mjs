@@ -261,7 +261,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     const ent = ent2, entAt = entAt2;
     // THE STORY'S OWN CREATURE (built from its monster recipe): the monster kit, with its own way of moving
     const M = BM[ent.library], rot = faceTo(entAt, creatureView?.loc ?? cam.loc);
-    monsters.push({ id: ent.library, at: entAt, rot, anim: M.moves ?? (r.entity.state === "walk" ? "walk" : "idle") });
+    monsters.push({ id: ent.library, at: entAt, rot, anim: ["crouch", "crouch_look", "lean_in", "peek", "reach", "loom", "turn_head", "walk", "sit", "wave"].includes(r.entity?.state) ? r.entity.state : M.moves ?? (r.entity?.state === "walk" ? "walk" : "idle") });
     const back = [entAt[0] - Math.sin((rot * Math.PI) / 180) * 3, entAt[1] + Math.cos((rot * Math.PI) / 180) * 3, (M.size ?? 6) * 0.8];
     props.push({ recipe: "_rim", pos: back });
     creature = ent.library;
@@ -390,6 +390,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       for (const s of subs) { const a = camLoc, b = s, d = [b[0] - a[0], b[1] - a[1]], L2 = d[0] ** 2 + d[1] ** 2 || 1, t = ((q.pos[0] - a[0]) * d[0] + (q.pos[1] - a[1]) * d[1]) / L2; if (t <= 0.05 || t >= 0.95) continue;
         const px = a[0] + d[0] * t, py = a[1] + d[1] * t, off = Math.hypot(q.pos[0] - px, q.pos[1] - py); if (off >= rad) continue;
         const L = Math.sqrt(L2), sd = [-d[1] / L, d[0] / L], sg = (q.pos[0] - px) * sd[0] + (q.pos[1] - py) * sd[1] >= 0 ? 1 : -1, need = rad + 0.4 - off; q.pos = [q.pos[0] + sd[0] * sg * need, q.pos[1] + sd[1] * sg * need, q.pos[2]]; } } }
+  if (r._bright) { const tq = camTgt, lq = camLoc; props.push({ recipe: "_mainlight", pos: [tq[0] + (lq[0] - tq[0]) * 0.3, tq[1] + (lq[1] - tq[1]) * 0.3, (tq[2] ?? 1) + 3.5] }, { recipe: "_porchlight", pos: [tq[0] + (lq[0] - tq[0]) * 0.5, tq[1] + (lq[1] - tq[1]) * 0.5, 6] }); if (actors[0]) { const A0 = actors[0], f = [lq[0] - A0.at[0], lq[1] - A0.at[1]], L = Math.hypot(...f) || 1; props.push({ recipe: "_facelight", pos: [A0.at[0] + (f[0] / L) * 2.2, A0.at[1] + (f[1] / L) * 2.2, (A0.at[2] ?? 0) + 3.0] }); } }
   // (owner 2026-11-26 round 6) NIGHT LIGHT: a soft light on the face of a night close-up, and on the main thing
   const nightish = ["night", "dusk", "storm"].includes(sc.time);
   if (nightish && people.length && actors[0]) {   // (pass A: "too dark" in 9 topics)   // a staged person at night gets the same soft face light
@@ -401,7 +402,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   if (creature) {
     const MM = monsters.find((m) => m.id === creature) ?? things.find((t) => t.id === creature);
     const lib = String(creature).replace(/^ent_/, "").replace(/_(stand|walk|eyes|reach|peek|loom)$/, ""), Hm = BM[creature]?.size ?? ENT_H[lib] ?? 6;
-    const mode = /\b(boom|booms|stomp\w*|steps?|stepped|footsteps?|thud\w*|shak\w*|shook|trembl\w*)\b/.test(lt0) ? "legs" : /\b(face|faces|eyes|smil\w*|grin\w*|looked|looks at|stare\w*|window|glass|peek\w*|teeth|mouth|whisper\w*|said|says)\b/.test(lt0) ? "face" : "far";
+    const mode = r._creatureMode ? r._creatureMode : /\b(boom|booms|stomp\w*|steps?|stepped|footsteps?|thud\w*|shak\w*|shook|trembl\w*)\b/.test(lt0) ? "legs" : /\b(face|faces|eyes|smil\w*|grin\w*|looked|looks at|stare\w*|window|glass|peek\w*|teeth|mouth|whisper\w*|said|says)\b/.test(lt0) ? "face" : "far";
     const kid = actors.find((a) => people.some((q) => q.id === a.id && q.id !== "crowd"));
     if (MM) {
       const ref = kid?.at ?? MM.at, d = [cam.loc[0] - ref[0], cam.loc[1] - ref[1]], L = Math.hypot(...d) || 1, u = [d[0] / L, d[1] / L];
@@ -600,7 +601,11 @@ const DUR = 1.5;
 let S = rows.map((r, i) => shotOf(r, DUR, { idx: i }));
 console.log(`FEEDSHOTS ${JSON.stringify(rows.map((r, i) => ({ n: i + 1, line: r.line, text: script.lines[r.line - 1]?.text ?? "" })))}`);
 progress("previews", 42, "test-shooting every shot");
-let { out: G, renderS } = await renderStills(S.map((s, i) => ({ s, i })), "a", ["previews", 42, 52]);
+// THE DIRECTOR REVIEW (owner 2026-11-28): --director pauses after the stills (review_state.json, exit 10, the pod can
+// stop); --resume picks the review up again: the customer's fixes (review_in.json), then "Make my video" -> the final
+const DIRECTOR = has("director") || has("resume"), RST = has("resume") && fs.existsSync(path.join(DIR, "review_state.json")) ? J("review_state.json") : null;
+if (RST) { rows = RST.rows; S = rows.map((r, i) => shotOf(r, DUR, { idx: i })); }
+let { out: G, renderS } = RST ? { out: new Map(RST.G), renderS: 0 } : await renderStills(S.map((s, i) => ({ s, i })), "a", ["previews", 42, 52]);
 fs.writeFileSync(path.join(DIR, "stills_first.json"), JSON.stringify([...G.entries()].map(([i, g]) => ({ n: i + 1, ok: !!g.ok, fails: g.fails ?? [], png: g.png ?? null }))));   // the first round (stagingTest.mjs reads it)
 progress("checking", 52, "checking every frame");
 say(`stills: ${[...G.values()].filter((g) => g.ok).length}/${rows.length} pass the framing gate (${renderS.toFixed(0)} s)`);
@@ -628,10 +633,10 @@ async function aiLook(i) {
     return v.shows;
   } catch (e) { ai.push({ row: i + 1, act, error: String(e.message).slice(0, 120) }); return null; }
 }
-{ let n = 0; for (let i = 0; i < rows.length && n < AI; i++) if (G.get(i)?.ok && actsOf(rows[i]).length && (rows[i].people ?? []).length) { await aiLook(i); n++; } }
+if (!RST) { let n = 0; for (let i = 0; i < rows.length && n < AI; i++) if (G.get(i)?.ok && actsOf(rows[i]).length && (rows[i].people ?? []).length) { await aiLook(i); n++; } }
 // the plan check's leftover row problems count as failing shots too
 const checks = J("checks.json");
-for (const p of (checks.problems ?? []).filter((q) => ![...ANIMALS].some((a) => q.includes(`the ${a} `) && /creature only where|creature/.test(q)))) { const m = p.match(/^row (\d+)/); if (m && G.get(Number(m[1]) - 1)) G.set(Number(m[1]) - 1, { ...G.get(Number(m[1]) - 1), ok: false, fails: [...(G.get(Number(m[1]) - 1).fails ?? []), `plan check: ${p.slice(0, 100)}`] }); }
+if (!RST) for (const p of (checks.problems ?? []).filter((q) => ![...ANIMALS].some((a) => q.includes(`the ${a} `) && /creature only where|creature/.test(q)))) { const m = p.match(/^row (\d+)/); if (m && G.get(Number(m[1]) - 1)) G.set(Number(m[1]) - 1, { ...G.get(Number(m[1]) - 1), ok: false, fails: [...(G.get(Number(m[1]) - 1).fails ?? []), `plan check: ${p.slice(0, 100)}`] }); }
 // ---------------------------------------------------------------- THE LINE'S THINGS ARE IN ITS SHOTS (owner 2026-11-28)
 // every creature, thing and place a line names is in one of that line's shots (the rows of a line share them out); a
 // shot of a line that names things but shows none of them (an empty wide) fails too. The gate then checks each thing
@@ -683,7 +688,7 @@ const tryRows = async (list, tag) => {
   for (const i of list) if (G.get(i).ok && !rows[i]._safe && actsOf(rows[i]).length && (rows[i].people ?? []).length) await aiLook(i);
 };
 let bad = failing();
-if (bad.length && !has("no-repair")) {   // --no-repair: the staging test reads the first round only
+if (bad.length && !has("no-repair") && !RST) {   // --no-repair: the staging test reads the first round only
   const SMALL_MAIN = MAINO && RECIPES[ridOf(MAINO)] && (RECIPES[ridOf(MAINO)].h ?? 9) <= 2.2 ? MAINO : null;
   for (const i of bad) {
     const r = rows[i], P = placeOf(r).P, n = (r.people ?? []).length, entity = !!r.entity, was = G.get(i).fails.join("; ").slice(0, 140);
@@ -799,6 +804,96 @@ if (REVIEW_S > 0 && failing().length <= 0.1 * rows.length) {
   say(`review: ${go ? "continued by the owner" : "no answer, continued by itself"}; ${reviewOut.length} note(s): ${reviewOut.map((x) => `${x.n} ${x.state}`).join(", ") || "none"}`);
   state(false);
 }
+// ---------------------------------------------------------------- THE DIRECTOR REVIEW (owner 2026-11-28)
+// The review WAITS for the customer (no countdown): this process saves the review (review_state.json) and exits 10 so the
+// pod can stop; the worker runs --resume when the customer acts (review_in.json { actions: [{ id, kind, n?, quick?, note?,
+// scene?, words? }] }): kind quick | note | scene | aifix | continue. Customer fixes: up to 15 (free). The AI fix: Sonnet
+// 5.5 looks at the still + the line, up to 2 tries a shot, the new still checked against the line; a shot it could not
+// improve gives its 5 credits back (aiFix.refunded). A note / scene is checked against the customer's own words.
+async function directorReview() {
+  const DM = await import("./director.mjs"), SH = await import(pathToFileURL(path.join(ROOT, "supabase/functions/_shared/blockyWorlds/director.js")).href);
+  const ctx = { rows, plan, objects, OBJ, ridOf, RECIPES, MV, CROWD, script, placeOf, camNo, BM };
+  const stF = path.join(DIR, "review_state.json"), inF = path.join(DIR, "review_in.json"), KEY = has("yes") ? process.env.ANTHROPIC_API_KEY : null;
+  const st = RST?.st ?? { fixes: { used: 0, max: SH.FIXES_MAX }, notes: [], seen: [], aiFix: null, usd: 0 };
+  const nameOf = (id) => (id === "me" ? "the narrator" : plan.cast.find((c) => c.id === id)?.name ?? String(OBJ[id]?.name ?? id).toLowerCase());
+  const flagOf = (i) => { const g = G.get(i); if (!g || g.ok) return null; const f = SH.plainFlag(g.fails ?? [], { nameOf }); return f ? { why: f.why, suggest: f.suggest } : null; };
+  const flagged = () => rows.map((_, i) => i).filter((i) => G.get(i) && !G.get(i).ok);
+  const b64 = (png) => (png && fs.existsSync(png) ? fs.readFileSync(png).toString("base64") : null);
+  const lineOf = (i) => script.lines[rows[i].line - 1]?.text ?? "";
+  const save = () => fs.writeFileSync(stF, JSON.stringify({ rows, G: [...G.entries()], st }));
+  const emit = (open, busy = null) => {
+    const fl = flagged();
+    if (!st.aiFix || st.aiFix.state === "ready") st.aiFix = { credits: SH.AI_FIX_CREDITS * fl.length, shots: fl.map((i) => i + 1), state: "ready", fixing: [], fixed: [], failed: [], refunded: 0 };
+    console.log(`REVIEW ${JSON.stringify({ open, wait: true, flagged: fl.length, fixes: st.fixes, help: SH.HELP, quick: SH.QUICK, aiFix: fl.length || st.aiFix.state !== "ready" ? st.aiFix : null, busy,
+      notes: st.notes.map(({ n, note, state, why, check }) => ({ n, note, state, ...(why ? { why } : {}), ...(check ? { check } : {}) })), shots: rows.map((r, i) => ({ n: i + 1, flag: flagOf(i), quick: DM.quickFor(r).map((q) => q.id) })) })}`);
+  };
+  // the menus the API's reviewScene chooses from (one per shot; the engine checks the choice when it applies it)
+  fs.writeFileSync(path.join(DIR, "review_menu.json"), JSON.stringify(Object.fromEntries(rows.map((_, i) => [i + 1, { line: lineOf(i), menu: DM.menuFor(i, ctx) }]))));
+  // one re-shoot of shot i with row nr: the gate, then (words given) the still against those words
+  const reshoot = async (i, nr, words) => {
+    const keepS = S[i], keepG = G.get(i);
+    S[i] = shotOf(nr, DUR, { idx: i });
+    const R2 = await renderStills([{ s: S[i], i }], `rv${i + 1}_${Date.now() % 1e7}`, ["checking", 62, 63]); renderS += R2.renderS;   // its own folder: re-shoots never overwrite each other
+    const g = R2.out.get(i) ?? { ok: false, fails: ["no still came back"] };
+    let check = null;
+    if (words && KEY && g.png) { try { const c = await SH.checkStill({ apiKey: KEY, stillB64: b64(g.png), words, line: lineOf(i) }); st.usd += c.usd; check = { ok: c.ok, why: c.why }; } catch (e) { check = null; } }
+    return { g, check, revert: () => { S[i] = keepS; G.set(i, keepG); } };
+  };
+  const accept = (i, nr, g, check, change) => {
+    rows[i] = nr; G.set(i, { ...g, ok: !!g.ok && (check?.ok ?? true), fails: [...(g.fails ?? []), ...(check && !check.ok ? [`AI look: ${check.why ?? "it does not show what was asked"}`] : [])] });
+    console.log(`FEEDSHOT ${JSON.stringify({ n: i + 1, png: g.png ?? null, ok: G.get(i).ok, fails: G.get(i).fails.slice(0, 2), repaired: true, safe: false, change })}`);
+    ctx.rows = rows;
+  };
+  let a = null; try { a = JSON.parse(fs.readFileSync(inF, "utf8")); } catch { /* nothing yet */ }
+  let go = false;
+  for (const q of a?.actions ?? []) {
+    if (!q?.id || st.seen.includes(q.id)) continue; st.seen.push(q.id);
+    if (q.kind === "continue") { go = true; continue; }
+    const i = Number(q.n) - 1;
+    if (q.kind === "aifix") {
+      if (!KEY) { st.aiFix = { ...st.aiFix, state: "done", failed: st.aiFix.shots, refunded: SH.AI_FIX_CREDITS * st.aiFix.shots.length }; continue; }
+      st.aiFix.state = "running";
+      for (const n of st.aiFix.shots) {
+        const k = n - 1; st.aiFix.fixing = [n]; emit(true, { what: "shooting", shots: [n] });
+        let fixed = false, lastTry = null;
+        for (let t = 0; t < SH.AI_FIX_TRIES && !fixed; t++) {
+          try {
+            const why = (G.get(k)?.fails ?? []).join("; ").slice(0, 300), plan1 = await SH.planFix({ apiKey: KEY, menu: DM.menuFor(k, ctx), line: lineOf(k), why, stillB64: b64(G.get(k)?.png), lastTry }); st.usd += plan1.usd;
+            const { row: nr, cant } = DM.rowFromChoice(plan1.row, rows[k], ctx); if (!nr) { lastTry = (cant ?? []).join("; "); continue; }
+            const { g, check, revert } = await reshoot(k, nr, lineOf(k));
+            if (g.ok && check?.ok !== false) { accept(k, nr, g, check, `Fixed by AI: ${plan1.shows}`); fixed = true; } else { revert(); lastTry = `${plan1.shows} -> ${(g.fails ?? []).slice(0, 2).join("; ")}${check?.why ? `; ${check.why}` : ""}`; }
+          } catch (e) { lastTry = String(e?.message ?? e).slice(0, 160); }
+        }
+        if (fixed) st.aiFix.fixed.push(n); else { st.aiFix.failed.push(n); st.aiFix.refunded += SH.AI_FIX_CREDITS; }
+        save();
+      }
+      st.aiFix.fixing = []; st.aiFix.state = "done"; say(`director: AI fix ${st.aiFix.fixed.length} fixed, ${st.aiFix.failed.length} not (${st.aiFix.refunded} credits back), $${st.usd.toFixed(3)}`);
+      continue;
+    }
+    if (!rows[i]) continue;
+    const x = { n: i + 1, note: String(q.note ?? q.words ?? QUICK_LABEL(q.quick) ?? "").slice(0, 300), state: "starting" }; st.notes.push(x);
+    if (st.fixes.used >= st.fixes.max) { x.state = "skipped"; x.why = `You've used all ${st.fixes.max} fixes for this video.`; continue; }
+    st.fixes.used++; emit(true, { what: "shooting", shots: [i + 1] });
+    try {
+      let nr = null, change = null, words = null, cant = [];
+      if (q.kind === "quick") { const r1 = DM.applyQuick(i, q.quick, ctx); if (!r1.row) { x.state = "skipped"; x.why = r1.cant; x.offer = r1.offer; st.fixes.used--; continue; } nr = r1.row; change = `Changed as you asked: ${r1.label}.`; }
+      else if (q.kind === "scene" && q.scene) { const r1 = DM.rowFromChoice(q.scene, rows[i], ctx); nr = r1.row; cant = r1.cant ?? []; words = q.words; change = `Your new scene: ${q.shows ?? q.words}`; }
+      else if (KEY) { const pf = await SH.planFix({ apiKey: KEY, menu: DM.menuFor(i, ctx), line: lineOf(i), why: (G.get(i)?.fails ?? []).join("; ") || "the customer wants a change", stillB64: b64(G.get(i)?.png), note: x.note }); st.usd += pf.usd; const r1 = DM.rowFromChoice(pf.row, rows[i], ctx); nr = r1.row; cant = r1.cant ?? []; words = x.note; change = `Shot again as you asked: ${pf.shows}`; }
+      if (!nr) { x.state = "skipped"; x.why = cant.join("; ") || "That change can't be made."; st.fixes.used--; continue; }
+      const { g, check } = await reshoot(i, nr, words);
+      if (!g.png) { x.state = "skipped"; x.why = (g.fails ?? []).join("; ").slice(0, 140); st.fixes.used--; continue; }
+      accept(i, nr, g, check, change); x.state = "done"; if (check) x.check = check; if (cant.length) x.why = `Couldn't do: ${cant.join("; ")}`;
+    } catch (e) { x.state = "skipped"; x.why = String(e?.message ?? e).slice(0, 140); st.fixes.used--; }
+    save();
+  }
+  if (go) { say(`director: "Make my video" (${st.fixes.used} fix(es), AI fix ${st.aiFix?.state ?? "-"}, $${st.usd.toFixed(3)})`); aiUsd += st.usd; st.usd = 0; save(); emit(false); return; }
+  save(); emit(true); progress("checking", 62, "waiting for you");
+  say(`director: the review waits (${flagged().length} flagged, fixes ${st.fixes.used}/${st.fixes.max}); exit 10 (the pod can stop)`);
+  aiUsd += st.usd; fs.writeFileSync(path.join(DIR, "review_usd.json"), JSON.stringify({ usd: st.usd })); st.usd = 0; save();
+  process.exit(10);
+}
+const QUICK_LABEL = (id) => [["wrong_place", "Wrong place"], ["wrong_character", "Wrong character"], ["bigger_thing", "Show the thing bigger"], ["closer", "Camera closer"], ["further", "Camera further back"], ["too_dark", "Too dark"], ["other_angle", "Different angle"], ["redo", "Redo this shot"]].find(([k]) => k === id)?.[1];
+if (DIRECTOR) await directorReview();
 fs.writeFileSync(path.join(DIR, "rows_final.json"), JSON.stringify(rows, null, 1));
 // ---------------------------------------------------------------- the storyboard sheet
 const sheet = path.join(DIR, "sheet"); fs.rmSync(sheet, { recursive: true, force: true }); fs.mkdirSync(sheet);
@@ -818,7 +913,9 @@ const mainRid = mainO && ["object", "worn"].includes(mainO.kind) ? ridOf(mainO) 
 const mainUndrawable = !!mainRid && !isEffectObj(mainO) && mainRid !== "big" && !RECIPES[mainRid] && !rows.some((r) => (r.objects ?? []).some((o) => o.id === mainO.id && o.at === "place"));
 // (owner 2026-11-27) more than 4 fallback shots: the video fails and refunds (it must not ship as a face slideshow)
 const fallbackN = rows.filter((r) => r._safe).length, tooManyFallbacks = fallbackN > 4;
-const refuse = keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow || mainUndrawable || tooManyFallbacks;
+// (owner 2026-11-28) in the director review the customer has seen every flagged shot and pressed "Make my video": only a
+// main thing that can't be drawn at all, or more than half the shots failing, still refuses
+const refuse = DIRECTOR ? (mainUndrawable || stillBad.length > 0.5 * rows.length) : (keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow || mainUndrawable || tooManyFallbacks);
 const storyPass = !refuse;
 const result = { rows: rows.length, review: reviewOut, stillsPass: passN, freeChecksLeft: (checks.problems ?? []).length, storyPass, refused: refuse, refusedWhy: refuse ? (tooManyFallbacks ? `${fallbackN} shots needed a fallback (at most 4)` : mainUndrawable ? `the main thing ${mainO.id} cannot be drawn` : mainLow ? `the main thing ${mainO.id} is in fewer than a third of the shots` : keyBad.length ? `key shot(s) ${keyBad.map((i) => i + 1).join(", ")} still fail` : `${stillBad.length} of ${rows.length} shots still fail (over 10%)`) : null, refund: refuse ? "automatic refund (production)" : null,
   repairs, keptFailing: stillBad.map((i) => `row ${i + 1} (line ${rows[i].line}, ${rows[i].cam}): ${G.get(i).fails.join("; ")}`), mainObject: mainO ? { id: mainO.id, shown: mainHave, wanted: mainNeed } : null,
