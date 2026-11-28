@@ -218,7 +218,7 @@ async function build() {
     const sys = `You build OUR OWN versions of categories for a blocky toy-style 3D kids' story engine: never a copy of another creator's character, design, logo, name or text. Kid-safe: eerie, never gory. For each item give exactly the field its type needs (leave the others out):
 - thing: recipe (boxes / cylinders / spheres in our flat toy style, units where a kid is 3.04 tall), and kind (its real size in metres, where it can be, how it moves, its speed).
 - creature: monster (our monster bases), and kind.
-- place: a WHOLE STAGE, not one prop. place = a room or an outdoor set: up to 8 pieces from our kit (${PK_KINDS}), big pieces (houses, towers, machines) on the back / far slots only, pale walls with "dim" or "warm" light. AND behave = how things act there, as the video showed it: paths (who, how = one of our moves, from mark, to mark), routines (who does what, where, over and over), rules (what always / never happens there, what can't be done). Marks: center, doorway, hero, two_a, two_b, and <kind>#1:front / back / left / right for each piece (seats <table>#1:a-d, places on a sofa / bed / bench #1:1-3).
+- place: a WHOLE STAGE, not one prop. place = a room or an outdoor set: up to 8 pieces from our kit (${PK_KINDS}), big pieces (houses, towers, machines) on the back / far slots only, pale walls with "dim" or "warm" light. AND behave = how things act there IN ANY STORY (never this video's characters, plot or events): paths (who = a role: a kid, an adult, people, a pet; how = one of our moves; from mark, to a different mark), routines (a role doing one move at one mark, over and over: a worker stands behind the counter), rules (how the place works: where people sit, where vehicles go, what lights up, what can't be done there; never what happens in this story). Marks: center, doorway, hero, two_a, two_b, and <kind>#1:front / back / left / right for each piece (seats <table>#1:a-d, places on a sofa / bed / bench #1:1-3).
 - behaviour: a place WE ALREADY HAVE (its map is given): only behave, from what the video's shots did there, using that map's marks.
 - moment: stage = how the moment is laid out on OUR town street (x along the road in units, 0 = the middle of the moment; sides: lane = the road, kerb, pave = the pavement, lawn = the front lawns, far_pave = the far pavement) with 3 cameras (x, side, height z, where they aim, lens 18-50).
 id = a short generic snake_case name.`;
@@ -236,7 +236,7 @@ id = a short generic snake_case name.`;
   // the behaviour of places we have: checked against the map in code (only our moves, only marks that exist), then saved
   for (const x of know) {
     if (!x.behave) { skipped.push({ what: `how things act in ${x.match}`, why: "no behaviour came back" }); continue; }
-    const r = saveBehave(BH, x.match, x.behave, x.map);
+    const r = saveBehave(BH, x.match, x.behave, x.map, false);
     if (r.kept) added.push({ type: "behaviour", id: x.match, what: `how things act in ${x.match}`, from: `${r.kept} learned (${r.dropped} dropped: ${r.why.slice(0, 2).join("; ") || "none"})`, sheet: null });
     else skipped.push({ what: `how things act in ${x.match}`, why: `nothing passed the check (${r.why.slice(0, 2).join("; ")})` });
   }
@@ -313,7 +313,7 @@ id = a short generic snake_case name.`;
         SB.saveToLibrary("places", id, { ...x.place, what: x.name, learnedFrom: ID, ...(misses.length ? { misses } : {}) }, `reference:${ID}`);
         // the whole stage: how things act there (checked against its own new map)
         let bh = "";
-        if (x.behave) { let m = null; try { m = PM.placeMap(id); } catch { /* */ } const r = m ? saveBehave(BH, id, x.behave, m) : { kept: 0, dropped: 0, why: ["no map"] }; bh = `; ${r.kept} behaviour line(s)${r.dropped ? `, ${r.dropped} dropped` : ""}`; }
+        if (x.behave) { let m = null; try { m = PM.placeMap(id); } catch { /* */ } const r = m ? saveBehave(BH, id, x.behave, m, true) : { kept: 0, dropped: 0, why: ["no map"] }; bh = `; ${r.kept} behaviour line(s)${r.dropped ? `, ${r.dropped} dropped` : ""}`; }
         added.push({ type: "place", id, what: x.name, from: `stage, ${x.place.props.length} pieces${misses.length ? ` (missed: ${misses.join(", ")})` : ""}${bh}`, sheet: firstPng(dir) });
       } else if (x.type === "moment") {
         if (!x.stage) { skipped.push({ what: x.name, why: "no staging came back" }); continue; }
@@ -331,8 +331,9 @@ id = a short generic snake_case name.`;
 }
 const darken = (hex, k) => (/^#[0-9a-f]{6}$/i.test(hex ?? "") ? `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("")}` : hex);
 /** a stage's learned behaviour -> learned/behave.json (each path / routine checked on its own: our moves, the map's marks) */
-function saveBehave(BH, placeId, B, map) {
-  const why = [], ok = { paths: [], routines: [], rules: [] };
+function saveBehave(BH, placeId, B0, map, own = false) {
+  // only what holds for any story there (behave.mjs generalize): plain roles, no plot, no creature moves, paths that go somewhere
+  const G = BH.generalize(B0, map), B = G, why = [...G.dropped], ok = { paths: [], routines: [], rules: [] };
   for (const p of B?.paths ?? []) { const bad = BH.checkBehave({ paths: [p] }, map); if (bad.length) why.push(...bad); else ok.paths.push({ who: String(p.who).slice(0, 40), how: p.how, from: p.from, to: p.to, ...(p.note ? { note: String(p.note).slice(0, 100) } : {}) }); }
   for (const r of B?.routines ?? []) { const bad = BH.checkBehave({ routines: [r] }, map); if (bad.length) why.push(...bad); else ok.routines.push({ who: String(r.who).slice(0, 40), does: r.does, at: r.at }); }
   for (const r of B?.rules ?? []) { const t = String(r).trim().slice(0, 160); if (t && !/blood|gore|kill|die|dead/i.test(t)) ok.rules.push(t); }
@@ -341,7 +342,9 @@ function saveBehave(BH, placeId, B, map) {
   const F = `${TJ}/learned/behave.json`, all = J(F, {}), cur = all[placeId] ?? { paths: [], routines: [], rules: [], from: [] };
   const uniq = (a, key) => a.filter((x, i) => a.findIndex((y) => key(y) === key(x)) === i);
   all[placeId] = { paths: uniq([...cur.paths, ...ok.paths], (x) => `${x.how}|${x.from}|${x.to}`).slice(-12), routines: uniq([...cur.routines, ...ok.routines], (x) => `${x.does}|${x.at}`).slice(-10),
-    rules: uniq([...cur.rules, ...ok.rules.slice(0, 6)], (x) => x.toLowerCase()).slice(-10), from: [...new Set([...(cur.from ?? []), ID])] };
+    // a stage built from this video keeps its rules; a SHARED place only collects votes (shown once 3 videos agree, behave.mjs RULE_VOTES)
+    rules: own ? uniq([...cur.rules, ...ok.rules.slice(0, 6)], (x) => x.toLowerCase()).slice(-10) : cur.rules ?? [],
+    votes: own ? cur.votes ?? {} : ok.rules.reduce((v, r) => { const k = r.toLowerCase().replace(/[^a-z ]/g, "").trim(); v[k] = [...new Set([...(v[k] ?? []), ID])]; return v; }, { ...(cur.votes ?? {}) }), from: [...new Set([...(cur.from ?? []), ID])] };
   fs.mkdirSync(path.dirname(F), { recursive: true }); fs.writeFileSync(F, JSON.stringify(all, null, 1));
   return { kept, dropped: why.length, why };
 }
