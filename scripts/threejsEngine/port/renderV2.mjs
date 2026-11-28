@@ -576,7 +576,10 @@ function darkShare(png) {
   if (!png || !fs.existsSync(png)) return 0;
   const r = spawnSync("ffmpeg", ["-v", "error", "-i", png, "-vf", "scale=24:42,format=gray", "-f", "rawvideo", "-"], { maxBuffer: 1 << 20 });
   if (r.status !== 0 || !r.stdout?.length) return 0;
-  let n = 0; for (const v of r.stdout) if (v < 38) n++; return n / r.stdout.length;
+  // (2026-11-28) a night sky and street may be dark: the share counts only when the middle of the picture (where the
+  // subject stands: the centre half across, 25-80% down) is mostly too dark too (bus run shot 36: a lit kid at night)
+  let n = 0, m = 0, mn = 0; r.stdout.forEach((v, i) => { const x = i % 24, y = Math.floor(i / 24); if (v < 38) n++; if (x >= 6 && x < 18 && y >= 10 && y < 34) { mn++; if (v < 38) m++; } });
+  return m / mn > 0.5 ? n / r.stdout.length : 0;
 }
 /** the share of a still taken by its most common colour (a 24 x 42 sample, colours in steps of 16) */
 function flatShare(png) {
