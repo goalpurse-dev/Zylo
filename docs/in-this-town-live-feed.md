@@ -233,4 +233,31 @@ How it runs (engine, `port/renderV2.mjs`):
 - The shared rules and calls live in `supabase/functions/_shared/blockyWorlds/director.js`: `plainFlag`, `QUICK`, `interpretScene`, `planFix`, `checkStill`, and the prices.
 - Creature poses for a scene: `stand`, `walk`, `crouch`, `crouch_look`, `lean_in`, `peek`, `reach`, `loom`, `turn_head`, `sit`, `wave`. Where it is: `far`, `face`, `window`, `legs` or `near`.
 
-Open (the owner decides): what happens to a review the customer never comes back to.
+### The director review, round 2: the owner's rules (2026-11-28; LIVE for the owner account)
+
+**Every shot can be edited,** including the ones the checks passed. `shots[].flag` only marks where to look. `shots[].quick` is present for every shot, flagged or not.
+
+**As many rounds as the customer wants:**
+- After fixes are sent, the run re-shoots them, sends the new stills (a higher `v`) and pauses again with `review.open` still true.
+- The customer can fix again, on the same shots or others.
+- The video is made only on `reviewContinue` ("Make my video").
+- **Price:** the first 15 fixes are included (`review.fixes`). After that each fix costs 1 credit (`review.fixCredit` = 1), charged when it is sent; the reply says "(1 credit)".
+- A paid fix that can't be made gives its credit back.
+- With too few credits, `reviewChange` returns `CREDITS`: "You need 1 credit for this fix." (`FIXES_USED` is not used any more.)
+
+**The spoken words for every shot:** `shots[].said` holds the narration words heard during that shot, for under the frame. `text` is still the whole line.
+
+**Shots being re-shot:**
+- `review.busy` is `{ what, shots: [n...] }` while the run works, and every shot in it has `shots[].busy: true`. Show those as "being re-shot".
+- The action replies already carry `review.busy` with `what: "starting"` for the shots just sent, so the screen can mark them at once.
+- Each re-shot comes back with `busy: false` and a new `v`.
+- `review.busy` is null when the run waits for the customer again.
+
+**A review left alone:**
+- After 24 h, one reminder email: "Your shots are waiting for you".
+- After 72 h, the engine applies its own suggested fix to each flagged shot (free) and makes the video.
+- `shots[].change` then says "Changed by itself after 3 days: …".
+
+**Larger still:** `shots[].stillUrl` (405 × 720) is signed with `thumbUrl`.
+
+**Errors used:** `CREDITS` (with `credits`), `LIMIT` (more than 10 "describe the scene" calls on one video), `BAD_INPUT` (plain message).
