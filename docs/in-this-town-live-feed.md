@@ -150,3 +150,57 @@ No codes. It is null for an unchanged shot.
 - `ok: true` means nothing found that the engine can't show.
 - `checked: false` means the check couldn't run. Treat that as no problem.
 - Maestro can show `message` (or each problem's `plain` + `tweak`) before the Generate button and offer the tweak.
+
+## The director review (owner 2026-11-28: "the customer is the director"; PROPOSED by the chat, waits for the engine)
+
+The review step **waits for the customer**: no `until`, no countdown, nothing carries on by itself. The run leaves the review only on `reviewContinue` ("Make my video").
+
+The chat side is built against this (owner only). Every new field is optional: the chat hides what is missing.
+
+```json
+"review": {
+  "open": true,
+  "wait": true,
+  "flagged": 6,
+  "fixes": { "used": 3, "max": 15 },
+  "help": "Look at the marked shots. Tap any shot to change it, then press Make my video.",
+  "quick": [ { "id": "wrong_place", "label": "Wrong place" }, { "id": "closer", "label": "Camera closer" },
+             { "id": "too_dark", "label": "Too dark" }, { "id": "redo", "label": "Redo this shot" } ],
+  "aiFix": { "credits": 40, "shots": [4, 9, 12], "state": "ready",
+             "fixing": [], "fixed": [], "failed": [], "refunded": 0 },
+  "notes": [ { "n": 4, "note": "show the bus from the front", "state": "queued" } ]
+}
+```
+
+- `wait: true` means no countdown. If `until` is still sent, the chat ignores it.
+- `flagged` is the number of shots that need a look. The chat shows "6 shots need a look".
+- `fixes` is the customer's fix budget for this video. The chat shows "Fixes left: 12 of 15". When `used` reaches `max`, a change returns `FIXES_USED` with a plain message.
+- `help` is one short line at the top. The tutorial link is the chat's (`REVIEW_TUTORIAL` in src/lib/townLive.js, empty until the owner's tutorial exists).
+- `quick` holds the engine's quick-fix chips. One tap sends `reviewChange { runId, shot, quick: id }`.
+- `aiFix` is "Let AI fix the flagged shots". `credits` is the price shown before pressing, and `shots` are the shots it fixes. `state` is one of:
+  - `ready`
+  - `running`, while `fixing` holds the shot being fixed, and `fixed` and `failed` grow
+  - `done`, when `refunded` holds the credits given back for shots it couldn't improve
+
+  Absent means no AI fix button.
+
+Per shot, in `live.shots[]`:
+
+```json
+{ "n": 4, "flag": { "why": "Her face is cut off at the top.", "suggest": "move the camera back so her whole face shows" },
+  "stillUrl": "https://.../shot_4_v1_big.jpg" }
+```
+
+- `flag` is null for a shot that is fine. `why` is plain words for the grid. `suggest` is the engine's suggested fix, pre-filled in the prompt bar when the shot is opened.
+- `stillUrl` is an optional larger still for the opened shot (about 720 px tall). Without it the chat shows `thumbUrl` large.
+- Any shot can be changed, not only flagged ones.
+
+Actions (owner only, only for the run's owner):
+
+- **`reviewContinue { runId }`**: "Make my video". This is the only way out of the review.
+- **`reviewChange { runId, shot?, note?, quick? }`**: as before, plus `quick` (a chip id) in place of a note. It counts against `fixes`. The reply is `{ ok, reply, applied, review, cant?, offer? }`:
+  - when part can't be done: `ok: true`, `cant` (plain words, what can't be done), `offer` (the closest thing it can do, as an instruction the customer can send);
+  - when none of it can be done: `ok: false` with `reply`, `cant` and `offer`.
+- **`reviewScene { runId, shot, scene }`**: "Describe the whole scene", which replaces the shot from scratch. Nothing is shot yet, and it doesn't count as a fix. It returns `{ ok, shows: "<one line: what the new shot will show>", sceneId, cant?, offer? }`.
+- **`reviewChange { runId, shot, sceneId }`**: "Yes, make it". Re-shoots the shot from that scene, and counts as one fix.
+- **`reviewAiFix { runId }`**: charges `aiFix.credits` on press (an error if the balance is short, nothing charged). It returns `{ ok, credits, review }`. Progress then comes in `review.aiFix` on each status answer, and credits for shots it couldn't improve come back by themselves (`refunded`).

@@ -51,6 +51,11 @@ export function mergeLive(prev, live, now = Date.now()) {
       v, why: s.why ? String(s.why) : null,
       // why a repaired / replaced shot was changed, in plain words (the engine's "change"; a plain default otherwise)
       change: changeWords(s),
+      // the director review: a shot that needs a look (plain reason + the engine's suggested fix), null when fine
+      flag: s.flag && typeof s.flag === "object" && s.flag.why ? { why: String(s.flag.why).slice(0, 200), suggest: s.flag.suggest ? String(s.flag.suggest).slice(0, REVIEW_NOTE_MAX) : null } : null,
+      stillUrl: keepLink && o.stillUrl ? o.stillUrl : (s.stillUrl ?? null),
+      // the quick fixes that fit this shot (e.g. "Wrong character" only with people in it); else review.quick
+      quick: quickOf(s.quick),
       thumbUrl: keepLink ? o.thumbUrl : (s.thumbUrl ?? null),
       linkAt: keepLink ? o.linkAt : now,
       // a repair that arrived in THIS answer: the tile shows it with a short flash
@@ -66,7 +71,7 @@ export function mergeLive(prev, live, now = Date.now()) {
     detail: String(live.step?.detail ?? "") || (total ? `${done} of ${total} shots` : ""),
     count: { done, total, pass: Number(live.count?.pass) || 0, fail: Number(live.count?.fail) || 0 },
     shots, videoReady: live.video?.ready === true, updatedAt: live.updatedAt ?? null,
-    review: reviewOf(live.review),
+    review: withFlagCount(reviewOf(live.review), shots),
   };
 }
 
@@ -76,17 +81,58 @@ export function mergeLive(prev, live, now = Date.now()) {
  * `until` (60 s). Absent = no pause (the chat shows nothing extra).
  *   live.review = { open: boolean, until: ISO, seconds: 60, notes: [{ n, note, state: "queued" | "done" | "skipped" }] }
  */
+/*
+ * THE DIRECTOR REVIEW (owner 2026-11-28: "the customer is the director"; docs/in-this-town-live-feed.md "The director
+ * review"): no countdown, it waits for "Make my video". Optional: flagged, fixes {used,max}, help, quick chips, aiFix.
+ */
 export function reviewOf(r) {
   if (!r || typeof r !== "object") return null;
-  const until = Date.parse(r.until);
+  const nums = (a) => (Array.isArray(a) ? a.map(Number).filter(Number.isInteger) : []);
+  const ai = r.aiFix && typeof r.aiFix === "object" && Number(r.aiFix.credits) > 0 ? r.aiFix : null;
+  const max = Number(r.fixes?.max) || 0;
   return {
-    open: r.open === true, until: Number.isFinite(until) ? until : null, seconds: Number(r.seconds) || 60,
-    notes: Array.isArray(r.notes) ? r.notes.filter((x) => Number.isInteger(Number(x?.n))).map((x) => ({ n: Number(x.n), note: String(x.note ?? "").slice(0, 300), state: String(x.state ?? "queued") })) : [],
+    open: r.open === true,
+    // the customer is the director: never a countdown, even if an older engine still sends `until`
+    until: null, seconds: 0,
+    flagged: Math.max(0, Number(r.flagged) || 0),
+    fixes: max > 0 ? { used: Math.min(max, Math.max(0, Number(r.fixes.used) || 0)), max } : null,
+    help: r.help ? String(r.help).slice(0, 200) : null,
+    quick: quickOf(r.quick),
+    // the machine stops while the customer reviews: a fix or "Make my video" first starts it again (~30-60 s)
+    busy: r.busy && ["starting", "shooting", "checking"].includes(r.busy.what) ? { what: r.busy.what, shots: nums(r.busy.shots) } : null,
+    aiFix: ai ? {
+      credits: Number(ai.credits), shots: nums(ai.shots), state: ["ready", "running", "done"].includes(ai.state) ? ai.state : "ready",
+      fixing: nums(ai.fixing), fixed: nums(ai.fixed), failed: nums(ai.failed), refunded: Math.max(0, Number(ai.refunded) || 0),
+    } : null,
+    // check: the new still checked against the customer's own words; ok:false = it still doesn't show what they asked
+    notes: Array.isArray(r.notes) ? r.notes.filter((x) => Number.isInteger(Number(x?.n))).map((x) => ({
+      n: Number(x.n), note: String(x.note ?? "").slice(0, 300), state: String(x.state ?? "queued"),
+      ...(x.check && typeof x.check === "object" ? { check: { ok: x.check.ok !== false, why: x.check.why ? String(x.check.why).slice(0, 200) : null } } : {}),
+    })) : [],
   };
 }
-/** seconds left in the pause (0 when it is over or has no end) */
-export const reviewLeft = (review, now = Date.now()) => (review?.open && review.until ? Math.max(0, Math.ceil((review.until - now) / 1000)) : 0);
+function quickOf(list) {
+  return Array.isArray(list) ? list.filter((q) => q?.id && q?.label).slice(0, 8).map((q) => ({ id: String(q.id), label: String(q.label).slice(0, 30) })) : [];
+}
+/** what the engine is doing during the review, in plain words (null when idle) */
+export function busyWords(busy) {
+  if (!busy) return null;
+  const which = busy.shots.length ? ` ${busy.shots.length === 1 ? "shot" : "shots"} ${busy.shots.join(", ")}` : "";
+  return busy.what === "starting" ? "Getting the camera ready…" : busy.what === "shooting" ? `Shooting${which || " your change"}…` : `Checking${which || " the new shot"}…`;
+}
+const withFlagCount = (review, shots) => (review && !review.flagged ? { ...review, flagged: shots.filter((s) => s.flag).length } : review);
+/** no countdown any more (the director review waits for the customer): kept so old callers read 0 */
+export const reviewLeft = () => 0;
 export const REVIEW_NOTE_MAX = 300;
+/** the owner's review tutorial (owner 2026-11-28: "linking to my tutorial once I've made it"): set the link here */
+export const REVIEW_TUTORIAL = null;
+/** the prompt bar is never empty (owner 2026-11-28): the engine's suggested fix, else this hint */
+export const REVIEW_HINT = "What should change? e.g. the monster looks in through the window while crouching";
+export const REVIEW_HELP = "Look at the marked shots. Tap any shot to change it, then press Make my video.";
+/** "6 shots need a look" / "1 shot needs a look"; null when none */
+export const flaggedWords = (n) => (n > 0 ? `${n} ${n === 1 ? "shot needs" : "shots need"} a look` : null);
+/** "Fixes left: 12 of 15" */
+export const fixesWords = (f) => (f ? `Fixes left: ${f.max - f.used} of ${f.max}` : null);
 
 /** why a shot was changed, for a customer: the engine's own words, else a plain default (never "SIMPLER", never a code) */
 export function changeWords(s) {
