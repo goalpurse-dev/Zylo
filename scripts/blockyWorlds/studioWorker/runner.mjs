@@ -53,7 +53,7 @@ export const COST_KEYS = Object.freeze({
 export function failCode(e) {
   const code = String(e?.code ?? ""), msg = String(e?.message ?? e ?? "");
   if (e instanceof StudioStop) return code;
-  if (/credit balance|insufficient_quota|quota_exceeded|payment required|\b402\b/i.test(msg)) return "PROVIDER_BALANCE";
+  if (code === "PROVIDER_BALANCE" || /credit balance|insufficient_quota|quota_exceeded|payment required|\b402\b|out of credit|balance is too low/i.test(msg)) return "PROVIDER_BALANCE";
   if (["CAP", "AGENT_CAP", "RESERVE"].includes(code)) return "CAP";
   // a model answer cut off by the output limit (after its continuations): the director failed; refunded once like any failure
   if (e?.truncated || code === "TRUNCATED" || /output truncated|cut off at the output limit/i.test(msg)) return "DIRECTOR_FAILED";
@@ -220,7 +220,7 @@ export async function runStudioRun(run, deps, cfg = STUDIO) {
       const why = st.lastStop ?? directed?.report?.finished?.reason ?? "no cut was written";
       // the Blender engine's director did write its cuts; "no cut" there means the pipeline stopped (the reason follows)
       const head = /Blender pipeline failed/.test(why) ? "the video pipeline stopped before the final" : "the director wrote no cut";
-      throw Object.assign(new StudioStop(/credit balance|insufficient|quota/i.test(why) ? "PROVIDER_BALANCE" : "DIRECTOR_FAILED", `${head}: ${why}`.slice(0, 600)));
+      throw Object.assign(new StudioStop(/credit balance|insufficient|quota|balance is too low|out of credit/i.test(why) ? "PROVIDER_BALANCE" : "DIRECTOR_FAILED", `${head}: ${why}`.slice(0, 600)));
     }
     // the Blender engine made the final inside `direct` (directed.blender): from here only a shutdown stops it (THE
     // LATE-VIDEO RESCUE); the three.js engine still checks the limits before paying for its final

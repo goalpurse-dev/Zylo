@@ -96,10 +96,12 @@ async function readLog(pod, log = null) {
   return fresh;
 }
 
+/** the RunPod account's balance in USD (null when it can't be read) */
+export async function podBalance() { try { const { E } = await lib(); const r = await gql(E, "query { myself { clientBalance } }", {}); const b = r?.data?.myself?.clientBalance; return typeof b === "number" ? b : null; } catch { return null; } }
 /** ONE pod for this video: at most `tries` pods (a software renderer or no health in waitSec = the next one) */
 export async function startPod({ log = console.log, tries = 3, waitSec = 600, label = "run" } = {}) {
   const { E } = await lib(), base = await baseBundle(log), problems = [];
-  let gi = 0;
+  let gi = 0, lowBalance = false;
   for (let attempt = 1; attempt <= tries; attempt++) {
     const box = await mailbox(label);
     let pod = null;
@@ -113,9 +115,10 @@ export async function startPod({ log = console.log, tries = 3, waitSec = 600, la
       const p = r?.data?.podFindAndDeployOnDemand;
       if (p?.id && cheapPass && Number(p.costPerHr) > MAX_HR) { log(`render pod: ${gpuTypeId} / ${cloudType} at $${p.costPerHr}/h is over $${MAX_HR}/h: released, a cheaper one first`); await gql(E, `mutation($input: PodTerminateInput!) { podTerminate(input: $input) }`, { input: { podId: p.id } }).catch(() => {}); continue; }
       if (p?.id) pod = { id: p.id, costPerHr: p.costPerHr, gpu: p.machine?.gpuDisplayName ?? gpuTypeId, gpuTypeId, cloudType, createdAt: Date.now(), attempt, box };
-      else if (!cheapPass) log(`render pod: ${gpuTypeId} / ${cloudType}: ${JSON.stringify(r?.errors ?? r).slice(0, 160)}`);
+      else { if (/balance is too low|add funds/i.test(JSON.stringify(r?.errors ?? ""))) lowBalance = true; if (!cheapPass) log(`render pod: ${gpuTypeId} / ${cloudType}: ${JSON.stringify(r?.errors ?? r).slice(0, 160)}`); }
     }
-    if (!pod) { problems.push("no GPU pod available"); break; }
+    // (owner 2026-11-28, runs 41514aad + f176ea76) RunPod's own answer, said plainly: an empty account is not "no GPU free"
+    if (!pod) { problems.push(lowBalance ? "the GPU service (RunPod) account is out of credit: its balance is too low to rent a pod" : "no GPU pod available"); break; }
     log(`render pod ${attempt}/${tries}: ${pod.id} ${pod.gpu} (${pod.cloudType}) at $${pod.costPerHr}/h`);
     const t0 = Date.now(); let h = null;
     while (!h && (Date.now() - t0) / 1000 < waitSec) {

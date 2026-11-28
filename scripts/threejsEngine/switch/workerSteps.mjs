@@ -164,6 +164,8 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
     /** THE RENDER POD STARTED NOW (warm when the stills begin) + the script fitted to the ordered length + ONE voice */
     async voice(a) {
       const log = a.log ?? console.log;
+      // (owner 2026-11-28) an empty RunPod account fails the order BEFORE the voice is paid for, with the plain reason
+      if (finalOn === "pod") { const C = await client(), bal = await C.podBalance?.(); if (bal != null && bal < 0.1) throw Object.assign(new Error(`the GPU service (RunPod) account is out of credit (balance $${bal.toFixed(2)})`), { code: "PROVIDER_BALANCE" }); }
       try { ensurePod(a.dir, a.L, log); } catch (e) { log(`threejs: the render pod was not started: ${e?.message ?? e}`); }
       const want = targetSec(a.run);
       await fitScript(a.script, want, a.L, log);
