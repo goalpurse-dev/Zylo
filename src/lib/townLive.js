@@ -179,3 +179,19 @@ export const dueReviews = (store, now = Date.now()) => Object.entries(store ?? {
   .filter(([, r]) => r && now - r.openedAt >= REVIEW_REMIND_MS).map(([runId, r]) => ({ runId, ...r })).sort((a, b) => a.openedAt - b.openedAt);
 export function readReviews() { try { return JSON.parse(localStorage.getItem(REVIEW_STORE_KEY) ?? "{}") ?? {}; } catch { return {}; } }
 export function writeReviews(store) { try { localStorage.setItem(REVIEW_STORE_KEY, JSON.stringify(store)); window.dispatchEvent(new Event("zyvo:town-reviews")); } catch { /* full */ } }
+
+// owner-only failure words and service warnings (blocky-worlds-api, zylo-15 2026-11-28): a failed run's `cause` is one
+// plain sentence ("Our GPU render service (RunPod) is out of credit…"); customers only get `reason`
+export const FAIL_DEFAULT = "It didn't work. Your credits were given back.";
+export const failWords = (v) => String(v?.cause || v?.reason || FAIL_DEFAULT).slice(0, 400);
+/** `warnings` at the top of status / list answers: [{ kind, text, balance?, at }] -> the texts to show (deduped, max 3) */
+export function warningsOf(v) {
+  const list = Array.isArray(v?.warnings) ? v.warnings : [];
+  const seen = new Set();
+  return list.map((w) => String(w?.text ?? "").trim().slice(0, 300)).filter((t) => t && !seen.has(t) && seen.add(t)).slice(0, 3);
+}
+/** a video's title as a file name (owner 2026-11-28: the Download saves under the title): no path or reserved characters */
+export function titleFilename(title, suffix = "") {
+  const t = String(title ?? "").replace(/[\u0000-\u001f<>:"/\\|?*]+/g, " ").replace(/\s+/g, " ").replace(/^[ .]+|[ .]+$/g, "").slice(0, 80).trim();
+  return `${t || "In This Town video"}${suffix}.mp4`;
+}

@@ -130,3 +130,32 @@ test("the dev mock walks the director review: it waits, changes, a scene, AI fix
   assert.equal(at(41).status, "render");
   assert.equal(at(47).status, "done");
 });
+
+test("owner-only cause and warnings: the cause wins over reason, warnings deduped", async () => {
+  const { failWords, warningsOf, FAIL_DEFAULT } = await import("../src/lib/townLive.js");
+  assert.equal(failWords({ cause: "Our GPU render service (RunPod) is out of credit.", reason: "It didn't work." }), "Our GPU render service (RunPod) is out of credit.");
+  assert.equal(failWords({ reason: "It didn't work." }), "It didn't work.");
+  assert.equal(failWords({}), FAIL_DEFAULT);
+  assert.deepEqual(warningsOf({ warnings: [{ kind: "runpod_low", text: "RunPod is low: $2.10" }, { kind: "runpod_low", text: "RunPod is low: $2.10" }, { text: "" }, null] }), ["RunPod is low: $2.10"]);
+  assert.deepEqual(warningsOf({}), []);
+  assert.deepEqual(warningsOf({ warnings: "x" }), []);
+});
+
+test("the Download saves under the video's title (owner 2026-11-28); cause + warnings + title download owner-only on the In This Town page", async () => {
+  const { titleFilename } = await import("../src/lib/townLive.js");
+  assert.equal(titleFilename("The Bell at Midnight"), "The Bell at Midnight.mp4");
+  assert.equal(titleFilename('Who: rang/the "bell"?', " (no music)"), "Who rang the bell (no music).mp4");
+  assert.equal(titleFilename("  ...  "), "In This Town video.mp4");
+  assert.equal(titleFilename(null), "In This Town video.mp4");
+  assert.ok(titleFilename("x".repeat(200)).length <= 84);
+  const bm = readFileSync(new URL("../src/components/viral-tools/blocky-worlds/BlenderMaker.jsx", import.meta.url), "utf8");
+  assert.match(bm, /if \(!owner \|\| !url\) return;/, "customers keep the plain link");
+  assert.match(bm, /saveByTitle\(e, flow\.access\?\.owner, run\.downloadUrl, run\.title\)/);
+  assert.match(bm, /owner=\{Boolean\(flow\.access\?\.owner\)\}/);
+  assert.match(bm, /flow\.warnings\?\.length > 0/);
+  assert.match(bm, /run\.cause \? failWords\(run\)/);
+  const hook = readFileSync(new URL("../src/components/viral-tools/blocky-worlds/hooks/useBlockyWorlds.js", import.meta.url), "utf8");
+  assert.match(hook, /setWarnings\(warningsOf\(r\)\)/);
+  const mc = readFileSync(new URL("../src/components/maestro/MaestroCards.jsx", import.meta.url), "utf8");
+  assert.match(mc, /url: run\.dl \?\? run\.url, filename: titleFilename\(card\.title\)/);
+});

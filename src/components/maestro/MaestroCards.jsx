@@ -13,7 +13,7 @@ import { useQuickGenerate, useQuickPrice } from "../create/useQuickGenerate";
 import { refreshRecent } from "../create/useRecent";
 import { trackCreate } from "../create/useCatalog";
 import { prepareTown, startTown, townLines } from "../../lib/townHandover";
-import { mergeLive, noteReview, readReviews, stepLine, townMinutes, writeReviews } from "../../lib/townLive";
+import { failWords, mergeLive, noteReview, readReviews, stepLine, titleFilename, townMinutes, warningsOf, writeReviews } from "../../lib/townLive";
 import { creditsFor, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
 import { mcpTemplatePath } from "../../data/studioKit";
 import TownLiveFeed from "./TownLiveFeed";
@@ -95,6 +95,14 @@ export function GenerateCard({ card, onAsk }) {
   // In This Town: the engine's free check before payment (showCheck, owner only, nothing charged). checked:false or an
   // error = no warning; a problem shows in plain words above Generate, with its tweak as a one-tap change for Maestro
   const [check, setCheck] = useState(null);
+  // owner-only service warnings (RunPod low/empty, Anthropic empty): sent by blocky-worlds-api on status and list
+  const [warnings, setWarnings] = useState([]);
+  useEffect(() => {
+    if (card.how !== "town" || MAESTRO_MOCK) return undefined;
+    let live = true;
+    worldsCall("list", {}).then((v) => { if (live) setWarnings(warningsOf(v)); }).catch(() => {});
+    return () => { live = false; };
+  }, [card.how]);
   useEffect(() => {
     if (card.how !== "town" || MAESTRO_MOCK || readRun(card.draftId)) return undefined;
     let live = true;
@@ -118,12 +126,13 @@ export function GenerateCard({ card, onAsk }) {
           : MAESTRO_MOCK ? { status: Date.now() - run.startedAt > 6000 ? "done" : "render", pct: Math.min(99, Math.round((Date.now() - run.startedAt) / 60)), finalUrl: "/in-this-town/stories/milo.mp4" }
           : run.kind === "town" ? await worldsCall("status", { runId: run.runId }) : await cutawayServer.status(run.runId);
         if (run.kind === "town") {
+          if (Array.isArray(v?.warnings)) setWarnings(warningsOf(v));
           setFeed((prev) => mergeLive(prev, v?.live)); setLastStatus({ status: v?.status, stage: v?.stage, progress: v?.progress });
           // the 24-hour reminder: note an open review (and forget it once it closes)
           writeReviews(noteReview(readReviews(), run.runId, v?.live?.review?.open === true, { openedAt: v?.live?.review?.openedAt, path: window.location.pathname, title: card.title }));
         }
         const done = v?.status === "done", failed = v?.status === "failed";
-        save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, error: failed ? (v?.reason ?? "It didn't work. Your credits were given back.") : null });
+        save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, dl: v?.downloadUrl ?? null, error: failed ? failWords(v) : null });
         if (done) refreshRecent();
       } catch { /* keep trying */ }
     };
@@ -189,9 +198,14 @@ export function GenerateCard({ card, onAsk }) {
           <p className="text-[12px] text-white/70">{style?.name} · {fmt(card.seconds)}{card.how === "page" ? " · made on its own page" : " · made right here"}</p>
         </div>
       </div>
+      {warnings.length > 0 && (
+        <div className="mt-2.5 rounded-xl border border-rose-300/30 bg-rose-400/[0.08] p-2.5 text-[13px] text-rose-50" data-testid="town-warnings" role="status">
+          {warnings.map((w, i) => <p key={i}>{w}</p>)}
+        </div>
+      )}
       {!run || run.status === "failed" ? (
         <>
-          {run?.status === "failed" && <p className="mt-2.5 text-[13px] text-rose-200">{run.error}</p>}
+          {run?.status === "failed" && <p className="mt-2.5 text-[13px] text-rose-200" data-testid="town-failed">{run.error}</p>}
           {check && !run && (
             <div className="mt-2.5 rounded-xl border border-amber-300/30 bg-amber-300/[0.07] p-2.5 text-[13px] text-amber-50" data-testid="town-check">
               {check.problems.map((p, i) => <p key={i}>{p.plain}{p.tweak ? <> Try: <b>{p.tweak}</b></> : null}</p>)}
@@ -222,7 +236,7 @@ export function GenerateCard({ card, onAsk }) {
           <video src={run.url} controls playsInline onLoadedMetadata={fitDone} className="block h-auto max-h-[min(calc(100dvh-440px),520px)] min-h-[200px] w-auto max-w-full rounded-2xl" />
           {/* the whole result (Download + the free way) is scrolled to just above the chat bar (owner 2026-11-27) */}
           <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => saveMediaToDevice({ url: run.url, filename: `${card.title || "zyvo-video"}.mp4`, title: card.title }).catch(() => window.open(run.url, "_blank"))} className="inline-flex items-center gap-1.5 rounded-lg bg-lime-300 px-3 py-1.5 text-[13px] font-black text-[#11150D]"><Download className="h-3.5 w-3.5" />Download</button>
+            <button type="button" onClick={() => saveMediaToDevice({ url: run.dl ?? run.url, filename: titleFilename(card.title), title: card.title }).catch(() => window.open(run.dl ?? run.url, "_blank"))} className="inline-flex items-center gap-1.5 rounded-lg bg-lime-300 px-3 py-1.5 text-[13px] font-black text-[#11150D]"><Download className="h-3.5 w-3.5" />Download</button>
             <Link to="/workspace/creations" className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-[13px] font-bold text-white">In your Library</Link>
           </div>
           {card.how === "town" && <Link to={mcpTemplatePath("in-this-town")} className="mt-2 block text-[12.5px] font-semibold text-lime-200 hover:underline" data-testid="free-way">Can't afford a plan? There's a free way to make these</Link>}

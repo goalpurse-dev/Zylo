@@ -220,7 +220,7 @@ function FailedView({ run, busy = null, price, failures = 1, onRetry, onRewriteR
       <span className="grid h-12 w-12 place-items-center rounded-2xl border border-rose-300/25 bg-rose-300/10"><AlertTriangle className="h-5 w-5 text-rose-200" aria-hidden="true" /></span>
       <p className="text-[20px] font-black tracking-[-0.02em] text-white">This video didn&rsquo;t make it</p>
       <p className="max-w-[320px] truncate text-[12.5px] font-semibold text-white/45">&ldquo;{run.title}&rdquo;</p>
-      <p className="text-[13.5px] leading-relaxed text-white/80">{run.reason ?? run.error}</p>
+      <p className="text-[13.5px] leading-relaxed text-white/80">{run.cause ?? run.reason ?? run.error}</p>
       <p className={cx("rounded-full px-3 py-1 text-[12px] font-bold", run.refunded ? "bg-lime-300/10 text-lime-300" : "bg-white/[0.05] text-white/60")}>
         {run.refunded ? `Your ${run.credits} credits are back.` : "Your credits come back within a minute."}
       </p>

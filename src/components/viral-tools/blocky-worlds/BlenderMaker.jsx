@@ -7,6 +7,16 @@ import "./blockyWorlds.css";
 import useIsDesktop from "../cutaway-explainer/hooks/useIsDesktop";
 import { creepPct, elapsedText, STALE_SEC, STUDIO_STAGES } from "../../../../supabase/functions/_shared/blockyWorlds/studioStages.js";
 import "./blenderMaker.css";
+import { failWords, titleFilename } from "../../../lib/townLive";
+import { saveMediaToDevice } from "../../../lib/downloadMedia";
+
+// owner 2026-11-28: the owner's Download saves the file under the video's title (a cross-site <a download> keeps the
+// storage name); everyone else keeps the plain link
+function saveByTitle(e, owner, url, title, suffix = "") {
+  if (!owner || !url) return;
+  e.preventDefault();
+  saveMediaToDevice({ url, filename: titleFilename(title, suffix), title: title || "In This Town video" }).catch(() => { window.location.href = url; });
+}
 
 /**
  * Blocky Worlds: THE BLENDER MAKER (owner-only first, 2026-11-15; the server's access.blenderUi). Four clear steps, each
@@ -113,9 +123,14 @@ export default function BlenderMaker({ flow, pageAccess, onSignUp, onUpgrade, on
           </div>
         </div>
       )}
+      {flow.warnings?.length > 0 && (
+        <div className="relative z-20 mx-auto mt-3 w-[calc(100%-1.5rem)] max-w-[1300px] rounded-2xl border-2 border-[#ff6fa8]/50 bg-[#2a0716] px-4 py-3 text-[15.5px] font-bold leading-snug text-[#ffd6e6]" role="status" data-testid="bwm-warnings">
+          {flow.warnings.map((w, i) => <p key={i} className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />{w}</p>)}
+        </div>
+      )}
       <div ref={top} className={cx("relative z-10 mx-auto flex w-full flex-col gap-3 px-3 pb-[calc(96px+env(safe-area-inset-bottom))] pt-3 sm:px-6 lg:gap-4 lg:pb-6 lg:pt-4", hasRecent ? "max-w-[1300px]" : "max-w-[940px]")}>
         {!isDesktop && tab === "result" ? (
-          <RecentCreations phone recent={flow.recent} drafts={paidDrafts} onContinue={continueDraft} onOpen={(r) => { flow.openRun(r); setTab("generate"); }} onDownload={() => flow.sendEvent("downloaded")} />
+          <RecentCreations phone recent={flow.recent} drafts={paidDrafts} onContinue={continueDraft} onOpen={(r) => { flow.openRun(r); setTab("generate"); }} onDownload={() => flow.sendEvent("downloaded")} owner={Boolean(flow.access?.owner)} />
         ) : <>
         <header className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="hidden items-center gap-3 lg:flex">
@@ -178,7 +193,7 @@ export default function BlenderMaker({ flow, pageAccess, onSignUp, onUpgrade, on
         )}
         </div>
         {/* once there are videos: Recent creations takes the right side (compact); with none, the page stays centered */}
-        {hasRecent && isDesktop && <aside className="min-w-0 lg:sticky lg:top-4"><RecentCreations compact recent={flow.recent} drafts={paidDrafts} onContinue={continueDraft} onOpen={(r) => flow.openRun(r)} onDownload={() => flow.sendEvent("downloaded")} /></aside>}
+        {hasRecent && isDesktop && <aside className="min-w-0 lg:sticky lg:top-4"><RecentCreations compact recent={flow.recent} drafts={paidDrafts} onContinue={continueDraft} onOpen={(r) => flow.openRun(r)} onDownload={() => flow.sendEvent("downloaded")} owner={Boolean(flow.access?.owner)} /></aside>}
         </div>
         </>}
       </div>
@@ -552,7 +567,7 @@ function RunStep({ flow, onAgain, onRetry }) {
 
   if (run.status === "failed") {
     return (
-      <Card n={4} title="This video didn't make it" sub={run.reason ?? "Something went wrong on our side."}>
+      <Card n={4} title="This video didn't make it" sub={run.cause ? failWords(run) : run.reason ?? "Something went wrong on our side."}>
         <p className="inline-flex items-center gap-2 rounded-2xl bg-[#18210f] px-4 py-3 text-[18px] font-black text-[#bef264]"><Check className="h-5 w-5" strokeWidth={3} />{run.credits > 0 ? (run.refunded ? <>All of it is back: <Cr n={run.credits} /></> : <>All of it comes back within a minute: <Cr n={run.credits} /></>) : <>Nothing was charged</>}</p>
         {run.canRetry && <p className="mt-3 text-[16px] font-bold leading-snug text-white/85" data-testid="bwm-retry-note">Try again continues from where it stopped (your script, voice and the shots that passed are kept). Nothing is taken now: we charge only when your video is ready.</p>}
         {/* owner 2026-11-18: 2 free Try agains per paid script; after that only a new story */}
@@ -575,9 +590,9 @@ function RunStep({ flow, onAgain, onRetry }) {
             </div>
             <div className="flex flex-col gap-3">
               <p className="text-[19px] font-bold text-white/85">Download it and post it. Vertical, captioned, ready for TikTok, Shorts and Reels.</p>
-              {run.downloadUrl && <a href={run.downloadUrl} download onClick={() => flow.sendEvent("downloaded")} className="bwm-btn"><Download className="h-6 w-6" />Download video</a>}
+              {run.downloadUrl && <a href={run.downloadUrl} download onClick={(e) => { flow.sendEvent("downloaded"); saveByTitle(e, flow.access?.owner, run.downloadUrl, run.title); }} className="bwm-btn" data-testid="bwm-download"><Download className="h-6 w-6" />Download video</a>}
               {/* owner 2026-11-19: the same video with voice + sound effects only, for a trending sound */}
-              {run.noMusicUrl && <a href={run.noMusicUrl} download onClick={() => flow.sendEvent("downloaded")} className="bwm-btn-2" data-testid="bwm-download-no-music"><Download className="h-5 w-5" />Download without music</a>}
+              {run.noMusicUrl && <a href={run.noMusicUrl} download onClick={(e) => { flow.sendEvent("downloaded"); saveByTitle(e, flow.access?.owner, run.noMusicUrl, run.title, " (no music)"); }} className="bwm-btn-2" data-testid="bwm-download-no-music"><Download className="h-5 w-5" />Download without music</a>}
               <p className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-[15px] font-semibold leading-snug text-white/75" data-testid="bwm-tiktok-tip">Posting on TikTok? Add the trending sound &lsquo;Numbers&rsquo; by TEMPOREX from TikTok&rsquo;s sound library.</p>
               <button type="button" className="bwm-btn-2" onClick={onAgain}><Sparkles className="h-5 w-5" />Make another story</button>
             </div>
@@ -643,7 +658,7 @@ function Confetti() {
 
 // ------------------------------------------------------------------ recent creations (like the other templates)
 const STATUS_OF = (r) => (r.status === "done" ? ["Ready", "bg-[#bef264] text-[#0d1208]"] : r.status === "failed" ? (r.refunded ? ["Refunded", "bg-[#5cc8ff] text-[#06202e]"] : ["Failed", "bg-[#ff6fa8] text-[#2a0716]"]) : ["Rendering", "bg-[#ffd23f] text-[#2a2000]"]);
-function RecentCreations({ recent, drafts = [], onContinue, onOpen, onDownload, compact = false, phone = false }) {
+function RecentCreations({ recent, drafts = [], onContinue, onOpen, onDownload, owner = false, compact = false, phone = false }) {
   if (!recent?.length && !drafts.length) return phone ? <section className="bwm-card p-5 text-center" data-testid="bwm-recent"><Film className="mx-auto h-8 w-8 text-white/50" /><p className="mt-2 text-[17px] font-black">No videos yet</p><p className="mt-1 text-[14.5px] font-semibold text-white/75">Your videos show up here once they are made.</p></section> : null;
   return (
     <section className="bwm-card bwm-rise p-4" aria-labelledby="bwm-recent-title" data-testid="bwm-recent">
@@ -681,7 +696,7 @@ function RecentCreations({ recent, drafts = [], onContinue, onOpen, onDownload, 
                 {working && <div className="bwm-bar mt-2 !h-3"><span style={{ width: `${pct}%` }} /></div>}
                 <div className="mt-auto flex flex-wrap gap-2 pt-2">
                   <button type="button" className="bwm-btn-2 !min-h-[40px] !px-3 !text-[14.5px]" onClick={() => onOpen(r)} aria-label={r.status === "done" ? "Play" : "Open"}>{r.status === "done" ? <><Play className="h-4 w-4" /><span className={compact ? "" : "max-[379px]:hidden"}>Play</span></> : "Open"}</button>
-                  {r.downloadUrl && <a href={r.downloadUrl} download onClick={onDownload} aria-label="Download" className="bwm-btn-2 !min-h-[40px] !px-3 !text-[14.5px]"><Download className="h-4 w-4" /><span className={compact ? "hidden" : "max-[379px]:hidden"}>Download</span></a>}
+                  {r.downloadUrl && <a href={r.downloadUrl} download onClick={(e) => { onDownload?.(); saveByTitle(e, owner, r.downloadUrl, r.title); }} aria-label="Download" className="bwm-btn-2 !min-h-[40px] !px-3 !text-[14.5px]"><Download className="h-4 w-4" /><span className={compact ? "hidden" : "max-[379px]:hidden"}>Download</span></a>}
                 </div>
               </div>
             </li>
