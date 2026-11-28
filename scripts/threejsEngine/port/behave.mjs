@@ -77,7 +77,8 @@ export function behaveText(map, P = {}) {
   const kid = KINDS.kid?.speed ?? { walk: 2.47, run: 6.08 }, ad = KINDS.adult?.speed ?? { walk: 2.66, run: 7.22 };
   const go = [];
   const mk = map.marks ?? {}, c = mk.center?.at ?? [0, -1.8, 0];
-  if (mk.doorway && !mk.doorway.blocked) { const d = Math.hypot(mk.doorway.at[0] - c[0], mk.doorway.at[1] - c[1]); go.push(`people come in and leave through the doorway (walk); doorway to the centre: ${sec(d, kid.walk)} walking, ${sec(d, kid.run)} running (a kid)`); }
+  const doorPiece = (map.pieces ?? []).find((p) => p.kind === "door"), dm = mk.doorway && !mk.doorway.blocked ? ["doorway", mk.doorway] : doorPiece && mk[`${doorPiece.id}:front`] && !mk[`${doorPiece.id}:front`].blocked ? [`${doorPiece.id}:front`, mk[`${doorPiece.id}:front`]] : null;
+  if (dm) { const d = Math.hypot(dm[1].at[0] - c[0], dm[1].at[1] - c[1]); go.push(`people come in and leave through the door (walk, mark ${dm[0]}); door to the centre: ${sec(d, kid.walk)} walking, ${sec(d, kid.run)} running (a kid)`); }
   else if (map.indoor) go.push("no door mark: people are already in the room when a scene starts, or walk in from the camera side");
   if (map.town) {
     const car = KINDS.car?.speed ?? { drive: 15.2 };
@@ -137,7 +138,7 @@ export function generalize(B, map) {
     if (!MOVING.has(p.how)) { dropped.push(`path ${p.how}: not a way of moving`); continue; }
     if (p.from === p.to) { dropped.push(`path ${p.from} -> ${p.to}: goes nowhere`); continue; }
     if (VILLAIN.has(p.how)) { dropped.push(`path ${p.how}: a creature's move, not a person's`); continue; }
-    paths.push({ ...p, who: role });
+    const { note, ...rest } = p; paths.push({ ...rest, who: role });   // no story notes
   }
   for (const r of B?.routines ?? []) {
     const role = roleOf(r.who);
