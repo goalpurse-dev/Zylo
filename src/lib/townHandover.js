@@ -38,12 +38,13 @@ export const townLength = townLengthOf;
  * server charges). call = worldsCall (blocky-worlds-api). Returns { draftId, credits, lengthSec, problems }: problems are
  * In This Town's own script checks (nothing was charged).
  */
-export async function prepareTown(call, draft, seconds) {
+export async function prepareTown(call, draft, seconds, { preview = false } = {}) {
   const lengthSec = townLength(seconds);
   const credits = townPrice(lengthSec);
   const lines = townLines(draft);
   if (!lines.length) return { draftId: null, credits, lengthSec, problems: ["The plan has no lines yet."] };
-  const saved = await call("saveScript", { lines: lines.map((text) => ({ text })), title: String(draft.title ?? "").slice(0, 80), lengthSec });
+  // (2026-11-29) preview: a free account may save the script its free video is made from
+  const saved = await call("saveScript", { lines: lines.map((text) => ({ text })), title: String(draft.title ?? "").slice(0, 80), lengthSec, ...(preview ? { preview: true } : {}) });
   return { draftId: saved.id, credits, lengthSec, problems: saved?.check?.problems ?? [] };
 }
 

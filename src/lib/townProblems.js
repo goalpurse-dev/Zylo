@@ -65,6 +65,9 @@ export function plainProblem(p, { seconds = 60, charged = false } = {}) {
     const reason = plainHead(t) ?? plainHead(cause) ?? "Our builder couldn't show something your story needs";
     return { kind: "story", text: say(reason), fixes: [{ label: "Fix it for me", ask: `In This Town couldn't make the video: ${(cause || t).slice(0, 300)}. Change the script so everything in it can be shown, then tell me what you changed.` }] };
   }
+  // THE FREE VIDEO's refusals (the engine, 2026-11-29): busy over the $40 day, or the email not confirmed yet: its sentence, no button
+  if (code === "BUSY" || /free videos are busy/i.test(all)) return { kind: "busy", text: plainHead(t) ?? "Free videos are busy right now, try again later.", fixes: [] };
+  if (code === "NOT_READY" || /confirm your email|real email address/i.test(all)) return { kind: "limit", text: plainHead(t) ?? t, fixes: [] };
   // LIMITS AND MONEY: the plain sentence, and only a button that helps
   if (/^(LIMIT|RATE|DAILY|TOO_MANY)/.test(code) || /today's \d+ (finished )?videos|videos? (a|per) day|daily limit|come back tomorrow|try again (tomorrow|in \d+)|at a time/i.test(all)) return { kind: "limit", text: plainHead(t) ?? t, fixes: [] };
   if (code === "CREDITS" || /not enough credits|you have \d+ credits|credits left/i.test(all)) return { kind: "credits", text: plainHead(t) ?? "You don't have enough credits for this video.", fixes: [{ label: "Get credits", link: "/pricing" }] };

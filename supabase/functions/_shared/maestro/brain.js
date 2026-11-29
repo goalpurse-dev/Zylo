@@ -417,6 +417,9 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
 
       const u = await user(userId);
       const model = modelFor(u.paid, u.owner);
+      // (2026-11-29) the free first video: the page knows it from the engine (access.freeVideo); here it only changes the
+      // words (the engine itself decides who gets one, and the card makes it)
+      if (b.freeVideo === true) u.freeVideo = true;
       const sys = await systemFor(u);
       // the user's words are data; a picked template rides along as a tag
       // a scanned reference video the user attached (theirs, finished) and reference images with roles

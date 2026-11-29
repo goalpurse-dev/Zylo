@@ -16,6 +16,7 @@ import { OfferBar } from "../../components/offer/OfferBanners.jsx";
 import { useOffer } from "../../lib/useOffer";
 import PastDueNotice from "../../components/billing/PastDueNotice.jsx";
 import TownReviewReminder from "../../components/maestro/TownReviewReminder.jsx";
+import FreeVideoReminder from "../../components/maestro/FreeVideoReminder.jsx";
 import { trackLaunch } from "../../components/launch/launch";
 import { COOKIE_CONSENT_EVENT, hasCookieConsent } from "../../lib/cookieConsent";
 import { BLOCKY_STORIES_NAME, BLOCKY_STORIES_PATH } from "../../data/blockyStories";
@@ -258,6 +259,7 @@ useEffect(() => {
         {!hidePromo && (location.pathname === "/" && offer.live ? <OfferBar /> : <AnnouncementBar />)}
         {/* a review left open 24 hours: "Your video is waiting for your review" (owner 2026-11-28) */}
         <TownReviewReminder />
+        <FreeVideoReminder />
         <PastDueNotice />
       </div>
 

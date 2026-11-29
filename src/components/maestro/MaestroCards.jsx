@@ -31,6 +31,33 @@ import { creditsFor, townPrice } from "../../../supabase/functions/_shared/direc
 import { narrationOf } from "../../../supabase/functions/_shared/director/storyboard.js";
 import { lengthProblem, plainProblem } from "../../lib/townProblems";
 import { LOCAL_TEST } from "../../lib/localTest";
+import { browserId, freeAvailable, freeFunnel, refreshFreeVideo, useFreeVideo } from "../../lib/freeVideo";
+import usePlanCode from "../../hooks/usePlanCode";
+
+/** the free video's stop at second 10 (owner 2026-11-29): the next line on the lock, one plans button, close */
+function FreePaywall({ run, onClose, onResumeTest = null }) {
+  const navigate = useNavigate();
+  const [locked, setLocked] = useState(false);
+  const next = run.previewInfo?.nextLine ? String(run.previewInfo.nextLine) : null;
+  useEffect(() => { freeFunnel("stop_seen"); }, []);
+  return (
+    <div className="mt-3" data-testid="free-paywall">
+      <div className="relative inline-block max-w-full">
+        <video src={run.url} controls playsInline onEnded={() => setLocked(true)} className="block h-auto max-h-[min(calc(100dvh-440px),520px)] min-h-[200px] w-auto max-w-full rounded-2xl" />
+        {locked && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-black/80 p-4 text-center" data-testid="free-lock">
+            <p className="text-[12px] font-bold uppercase tracking-wide text-lime-200">That was your free 10 seconds</p>
+            {next && <p className="max-w-[280px] text-[14px] font-semibold text-white">Next: “{next}”</p>}
+            <button type="button" onClick={() => { freeFunnel("plan_clicked"); navigate("/pricing?from=free-video"); }} className="rounded-xl bg-lime-300 px-4 py-2 text-[14px] font-black text-[#11150D]" data-testid="free-plans">Pick a plan to finish it, free</button>
+            <button type="button" onClick={() => { setLocked(false); onClose?.(); }} className="text-[12.5px] font-semibold text-white/70 hover:text-white" data-testid="free-close">Close</button>
+          </div>
+        )}
+      </div>
+      <p className="mt-1.5 text-[12px] text-white/65">The rest of this video is made for free as soon as you're on a plan, from the same script.</p>
+      {onResumeTest && <button type="button" onClick={onResumeTest} className="mt-1.5 rounded-lg border border-lime-300/40 px-3 py-1 text-[12.5px] font-bold text-lime-100" data-testid="free-resume-test">Owner test: finish it as after a purchase</button>}
+    </div>
+  );
+}
 
 // the page is on this laptop (a dev server): an order from here is LOCAL TEST (the engine on the laptop) or LIVE (real
 // credits); production pages never show the marker
@@ -206,7 +233,7 @@ export function GenerateCard({ card, onAsk }) {
           writeReviews(noteReview(readReviews(), run.runId, v?.live?.review?.open === true, { openedAt: v?.live?.review?.openedAt, path: window.location.pathname, title: card.title }));
         }
         const done = v?.status === "done", failed = v?.status === "failed";
-        save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, dl: v?.downloadUrl ?? null, error: failed ? v?.reason ?? null : null, cause: failed ? v?.cause ?? null : null, failKind: failed ? v?.failKind ?? null : null });
+        save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, dl: v?.downloadUrl ?? null, previewInfo: v?.preview ?? run.previewInfo ?? null, etaSec: Number.isFinite(Number(v?.etaSec)) ? Number(v.etaSec) : run.etaSec ?? null, error: failed ? v?.reason ?? null : null, cause: failed ? v?.cause ?? null : null, failKind: failed ? v?.failKind ?? null : null });
         if (done) refreshRecent();
       } catch { /* keep trying */ }
     };
@@ -215,7 +242,19 @@ export function GenerateCard({ card, onAsk }) {
     return () => clearInterval(timer.current);
   }, [run?.runId, run?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const short = !MAESTRO_MOCK && credits != null && Number(balance) < Number(credits);
+  const fv = useFreeVideo(), fvRaw = useFreeVideo({ raw: true }), planNow = usePlanCode(run?.status);
+  // the owner's test of the free video (a paid account otherwise never sees it): an explicit button, never the default
+  const [freeTest, setFreeTest] = useState(false);
+  const canFreeTest = card.how === "town" && !MAESTRO_MOCK && fvRaw?.owner === true && freeAvailable(fvRaw, card.styleId) && !run;
+  const freeHere = card.how === "town" && !MAESTRO_MOCK && ((freeAvailable(fv, card.styleId) && (!run || (run.status === "failed" && !run.runId))) || (freeTest && canFreeTest));
+  const short = !freeHere && !MAESTRO_MOCK && credits != null && Number(balance) < Number(credits);
+  // after a plan is bought: the rest of the free video, by itself (a new full run, credits 0; asked once)
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (!run?.preview || run.status !== "done" || !planNow.isPaid || resumed.current || run.noAutoResume) return;
+    resumed.current = true;
+    worldsCall("previewResume", { runId: run.runId }).then((r) => { if (r?.runId) { freeFunnel("resumed"); save({ kind: "town", runId: r.runId, status: "making", pct: 0, startedAt: Date.now(), fromPreview: true, seconds }); refreshFreeVideo(); } }).catch(() => { resumed.current = false; });
+  }, [run?.preview, run?.status, planNow.isPaid]); // eslint-disable-line react-hooks/exhaustive-deps
   const started = useRef(false);
   const doneRef = useRef(null);
   useEffect(() => {
@@ -248,6 +287,16 @@ export function GenerateCard({ card, onAsk }) {
       if (card.how === "town") {
         // ONE press (owner 2026-11-27): the plan's lines go to In This Town word for word (no rewrite), then it starts at
         // the price on the button (townPrice = the server's row for that length)
+        // THE FREE VIDEO: the whole script saved, then only its first 10 seconds made (previewStart), nothing charged
+        if (freeHere) {
+          const tf = await prepareTown(worldsCall, draft, seconds, { preview: true });
+          if (tf.problems?.length) { save({ status: "failed", error: String(tf.problems[0]), draftAt }); return; }
+          const r = await worldsCall("previewStart", { draftId: tf.draftId, browserId: browserId() });
+          freeFunnel("started", { style: card.styleId });
+          save({ kind: "town", runId: r.runId, status: "making", pct: 0, startedAt: Date.now(), draftAt, seconds, preview: true, etaSec: Number(r.estimateSec) || null, ...(freeTest ? { noAutoResume: true } : {}) });
+          refreshFreeVideo();
+          return;
+        }
         const t = await prepareTown(worldsCall, draft, seconds);
         if (t.problems?.length) { save({ status: "failed", error: String(t.problems[0]), draftAt }); return; }
         // the press is the moment to ask for notifications (the review reminder after 24 hours); asked once by the browser
@@ -316,6 +365,8 @@ export function GenerateCard({ card, onAsk }) {
             </div>
           )}
           {today && card.how === "town" && <p className="mt-2.5 text-[12.5px] font-semibold text-white/70" data-testid="town-today">{today}</p>}
+          {canFreeTest && !freeHere && <button type="button" onClick={() => setFreeTest(true)} className="mt-2 text-[12px] font-semibold text-lime-200 underline-offset-2 hover:underline" data-testid="free-test">Test: make it as a free video (owner)</button>}
+          {freeTest && canFreeTest && <p className="mt-2 text-[12px] text-lime-200" data-testid="free-test-on">Owner test: this makes the free 10 seconds and stops on the paywall (nothing charged). <button type="button" onClick={() => setFreeTest(false)} className="font-bold underline">Back to a normal order</button></p>}
           {ON_LAPTOP && card.how === "town" && (LOCAL_TEST
             ? <p className="mt-2.5 inline-flex rounded-full bg-amber-300 px-2.5 py-0.5 text-[11.5px] font-black text-[#11150D]" data-testid="town-order-where">LOCAL TEST · the engine on this laptop · no credits</p>
             : <p className="mt-2.5 inline-flex rounded-full bg-rose-600 px-2.5 py-0.5 text-[11.5px] font-black text-white" data-testid="town-order-where">LIVE · this order uses real credits on the live engine</p>)}
@@ -337,13 +388,15 @@ export function GenerateCard({ card, onAsk }) {
           ) : (
             <button type="button" onClick={go} disabled={busy || blocked} title={blocked ? "Fix the length first" : undefined} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-3 text-[15px] font-black text-[#11150D] shadow-[0_0_26px_rgba(190,242,100,.3)] hover:bg-lime-200 disabled:opacity-70" data-testid="generate-now">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {card.how === "page" ? `Open ${style?.name ?? "the template"} with this plan` : `Generate now · ${credits} credits`}
+              {freeHere ? "Make my free video" : card.how === "page" ? `Open ${style?.name ?? "the template"} with this plan` : `Generate now · ${credits} credits`}
             </button>
           )}
           <p className="mt-1.5 text-center text-[11.5px] text-white/55">
-            {card.how === "town" ? `${TOWN_ETA} If the video fails, every credit comes back.` : card.how === "page" ? `About ${credits} credits. You see the exact price on the next screen before anything is charged.` : exact ? "Taken from your balance when you press it. If the video fails, every credit comes back." : `About ${credits} credits.`}
+            {freeHere ? "Free: we write the whole script and make the first 10 seconds now, in about 3 minutes. The rest is made free once you're on a plan." : card.how === "town" ? `${TOWN_ETA} If the video fails, every credit comes back.` : card.how === "page" ? `About ${credits} credits. You see the exact price on the next screen before anything is charged.` : exact ? "Taken from your balance when you press it. If the video fails, every credit comes back." : `About ${credits} credits.`}
           </p>
         </>
+      ) : run.status === "done" && run.preview ? (
+        <FreePaywall run={run} onResumeTest={run.noAutoResume ? () => { resumed.current = true; worldsCall("previewResume", { runId: run.runId }).then((r) => { if (r?.runId) save({ kind: "town", runId: r.runId, status: "making", pct: 0, startedAt: Date.now(), fromPreview: true, seconds }); }).catch(() => { resumed.current = false; }); } : null} />
       ) : run.status === "done" ? (
         <div className="mt-3" ref={doneRef} data-testid="maestro-video-done">
           <video src={run.url} controls playsInline onLoadedMetadata={fitDone} className="block h-auto max-h-[min(calc(100dvh-440px),520px)] min-h-[200px] w-auto max-w-full rounded-2xl" />
@@ -357,8 +410,8 @@ export function GenerateCard({ card, onAsk }) {
           {card.how === "town" && <Link to={mcpTemplatePath("in-this-town")} className="mt-2 block text-[12.5px] font-semibold text-lime-200 hover:underline" data-testid="free-way">Can't afford a plan? There's a free way to make these</Link>}
         </div>
       ) : (
-        card.how === "town" ? <TownLiveFeed runId={run.runId} feed={feed} line={stepLine(lastStatus, feed)} pct={run.pct} minutes={townMinutes(seconds)}
-          onReview={reviewCall} /> : <div className="mt-3">
+        card.how === "town" ? <>{run.preview && run.etaSec > 0 && <p className="mt-3 text-[13px] font-semibold text-lime-200" data-testid="free-eta">Your free 10 seconds: about {Math.max(1, Math.round(run.etaSec / 60))} {Math.round(run.etaSec / 60) <= 1 ? "minute" : "minutes"} left</p>}<TownLiveFeed runId={run.runId} feed={feed} line={stepLine(lastStatus, feed)} pct={run.pct} minutes={townMinutes(seconds)}
+          onReview={reviewCall} /></> : <div className="mt-3">
           <p className="flex items-center gap-2 text-[13.5px] font-semibold text-amber-100"><Loader2 className="h-4 w-4 animate-spin" />Making your video… {card.how === "town" ? "usually 10-25 minutes" : "a few minutes"}. You can leave this page.</p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-lime-300 transition-all" style={{ width: `${Math.max(4, run.pct ?? 0)}%` }} /></div>
         </div>

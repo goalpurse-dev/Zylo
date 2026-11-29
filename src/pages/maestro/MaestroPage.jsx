@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import RunReview from "../../components/maestro/RunReview";
+import { FREE_FIRST_MESSAGE, freeAvailable, freeFunnel, useFreeVideo } from "../../lib/freeVideo";
 import { ArrowUp, Coins, FileText, Film, ImagePlus, Loader2, Menu, PanelLeftClose, PanelLeftOpen, Plus, Trash2, X } from "lucide-react";
 import { BreakdownCard, ScanProgress } from "../../components/reference/ReferenceInputs";
 import { useReferenceScan } from "../../components/reference/useReferenceScan";
@@ -78,6 +79,8 @@ function Answer({ m, reveal, onAsk, onShown }) {
 const PANEL_KEY = "zyvo:maestro-chats-panel";
 export default function MaestroPage() {
   const { chatId } = useParams();
+  const freeVideo = useFreeVideo();
+  useEffect(() => { if (freeAvailable(freeVideo)) freeFunnel("maestro_opened"); }, [freeVideo?.available]); // eslint-disable-line react-hooks/exhaustive-deps
   // (2026-11-29) /maestro?review=<runId>: that video's review (the reminder bar opens it from anywhere)
   const [search] = useSearchParams();
   const reviewRun = /^[0-9a-f-]{36}$/i.test(search.get("review") ?? "") ? search.get("review") : null;
@@ -174,7 +177,7 @@ export default function MaestroPage() {
     try {
       const reference = rs.ready;
       const r = await sendToMaestro({
-        chatId: chat?.id ?? chatId, text: t, templateId,
+        chatId: chat?.id ?? chatId, text: t, templateId, ...(freeAvailable(freeVideo) ? { freeVideo: true } : {}),
         ...(reference ? { reference, ...(REFERENCE_MOCK ? { referenceCard: rs.scan.card } : {}) } : {}),
         ...(refImages.length ? { referenceImages: refImages.map(({ path, role }) => ({ path, role })) } : {}),
         ...(script.trim() ? { script: script.trim() } : {}),
@@ -338,7 +341,7 @@ export default function MaestroPage() {
         {chat?.id && sinceTidy >= 24 && !sending && (
           <p className="mt-2 px-1 text-[12.5px] text-white/60">This chat is getting long. <button type="button" onClick={tidy} disabled={tidying} className="font-bold text-lime-200 hover:underline disabled:opacity-60" data-testid="maestro-tidy">{tidying ? "Tidying up…" : "Tidy up this chat"}</button> (Maestro keeps your plan and choices.)</p>
         )}
-        {error && <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}{/today's/.test(error) && <> <Link to="/pricing" className="font-bold text-lime-300">Upgrade</Link></>}</p>}
+        {error && <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}{/today's/.test(error) && <> {freeAvailable(freeVideo) && <><Link to={MAESTRO_PATH} className="font-bold text-lime-300" data-testid="limit-free-video">Your free video is still waiting</Link> · </>}<Link to="/pricing" className="font-bold text-lime-300">See the plans</Link></>}</p>}
       </div>
     </div>
   );
@@ -370,6 +373,13 @@ export default function MaestroPage() {
             <img src={MAESTRO_AVATAR} alt="Maestro" width="56" height="56" className="h-11 w-11 rounded-full border border-violet-400/40 object-cover shadow-[0_0_30px_rgba(139,92,246,.35)] sm:h-14 sm:w-14" />{greeting()}{user?.user_metadata?.full_name ? `, ${user.user_metadata.full_name.split(" ")[0]}` : ""}
           </h1>
           <p className="mt-2 text-center text-[15.5px] text-white/80">I'm Maestro. Tell me your idea and I'll plan it, make it and change anything you want.</p>
+          {/* (2026-11-29) the free first video: Maestro's first message is already written */}
+          {freeAvailable(freeVideo) && (
+            <div className="mx-auto mt-5 flex max-w-[760px] items-start gap-3 rounded-2xl border border-lime-300/30 bg-lime-300/[0.07] px-4 py-3" data-testid="free-first-message">
+              <img src={MAESTRO_AVATAR} alt="" width="32" height="32" className="h-8 w-8 shrink-0 rounded-full border border-violet-400/40 object-cover" />
+              <p className="text-[15px] leading-snug text-white">{FREE_FIRST_MESSAGE}</p>
+            </div>
+          )}
           <div className="mt-7">{composer}</div>
           <div className="mx-auto mt-4 flex max-w-[760px] flex-wrap justify-center gap-2">
             {STARTS.map((s) => <button key={s.label} type="button" onClick={() => { if (s.text.endsWith(" ")) { setText(s.text); box.current?.focus(); } else send(s.text, s.templateId ?? null); }} className="rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-[13px] font-medium text-white/90 hover:border-lime-300/40">{s.label}</button>)}
