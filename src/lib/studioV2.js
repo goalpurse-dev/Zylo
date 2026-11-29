@@ -22,7 +22,8 @@ const KEY = "zyvo_studio_v2_v1";
 // the visitor's last answer is shown (none yet = the new UI, which is what the switch says today), so Home doesn't flash.
 export const GUEST = "guest";
 const GUEST_KEY = "zyvo_studio_v2_guest";
-const guestGuess = () => { try { const c = JSON.parse(localStorage.getItem(GUEST_KEY) || "null"); return c ? c.allowed === true : true; } catch { return true; } };
+// (the pre-render on the server has no browser: it keeps today's site, exactly as before, and the page switches on load)
+const guestGuess = () => { if (typeof window === "undefined") return false; try { const c = JSON.parse(localStorage.getItem(GUEST_KEY) || "null"); return c ? c.allowed === true : true; } catch { return true; } };
 export const STUDIO_V2_TTL_MS = 10 * 60 * 1000;
 export const STUDIO_V2_MOCK = Boolean(import.meta.env?.DEV) && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mock") === "1";
 const asking = new Map(); // userId -> Promise<boolean>
