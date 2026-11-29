@@ -118,3 +118,11 @@ test("one start per plan: Maestro's Generate and the In This Town page drop a se
   assert.match(hook, /if \(inFlight\.current\) return \{ ok: false, inFlight: inFlight\.current \};/);
   assert.match(src("src/components/viral-tools/blocky-worlds/BlockyWorldsStudio.jsx"), /if \(r && !r\.ok && !r\.inFlight\) handleError\(r\.error\);/);
 });
+
+test("the AI fix is hidden unless the engine has it on for this account (aiFixOn)", async () => {
+  const { reviewOf } = await import("../src/lib/townLive.js");
+  const ai = { credits: 60, full: 245, cap: 60, shots: [1], state: "ready" };
+  assert.equal(reviewOf({ open: true, aiFixOn: false, aiFix: ai }).aiFix, null);
+  assert.equal(reviewOf({ open: true, aiFixOn: false, aiFix: null }).aiFix, null);
+  assert.equal(reviewOf({ open: true, aiFixOn: true, aiFix: ai }).aiFix.credits, 60);
+});
