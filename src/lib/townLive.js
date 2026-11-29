@@ -15,6 +15,18 @@
 export const TOWN_ETA = "About 20 minutes to your review, then 3-9 minutes after Make my video.";
 /** when nothing has moved for this long after "Make my video", the card says so and offers it again */
 export const STALL_MS = 30 * 1000;
+/**
+ * the wait in line (the engine's status.queue: { queuePosition, lane: "video" | "preview", etaSec = until it starts,
+ * doneEtaSec = until it's finished }) in plain words, or null when it isn't waiting
+ */
+export function queueWords(q) {
+  const pos = Number(q?.queuePosition);
+  if (!Number.isFinite(pos) || pos < 1) return null;
+  const min = (s) => Math.max(1, Math.round(Number(s) / 60));
+  const start = Number(q.etaSec) > 0 ? ` · starts in about ${min(q.etaSec)} min` : "";
+  const done = Number(q.doneEtaSec) > 0 ? `, ready in about ${min(q.doneEtaSec)} min` : "";
+  return `You're number ${pos} in line${start}${done}.`;
+}
 export const townMinutes = (seconds) => Math.max(5, Math.round(3 + (5.5 * (Number(seconds) || 60)) / 60));
 
 /** keep a still's signed link while it is fresh (the server re-signs every answer; reloading 38 images every 8 s is waste) */

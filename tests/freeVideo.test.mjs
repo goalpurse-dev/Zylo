@@ -88,3 +88,11 @@ test("the survey lands an account with the new UI and a free video in Maestro; t
   assert.equal(A.studioV2Mode("ALL"), "all");
   for (const fn of ["maestro-api", "director-api"]) assert.match(src(`supabase/functions/${fn}/index.ts`), /owners: OWNERS, testers: TESTERS/);
 });
+
+test("the wait in line shows on the Generate card and the free countdown (the engine's status.queue)", async () => {
+  const { queueWords } = await import("../src/lib/townLive.js");
+  assert.equal(queueWords({ queuePosition: 3, lane: "video", etaSec: 360, doneEtaSec: 1500 }), "You're number 3 in line · starts in about 6 min, ready in about 25 min.");
+  assert.equal(queueWords({ queuePosition: 0 }), null);
+  assert.equal(queueWords(null), null);
+  assert.match(src("src/components/maestro/MaestroCards.jsx"), /data-testid="town-queue">\{queueWords\(run\.queue\)\}/);
+});
