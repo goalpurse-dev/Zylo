@@ -37,6 +37,24 @@ const STAGE_OF = { queued: "voice", voice: "voice", plan: "directing", render: "
  * merges one status answer's `live` into what the chat shows. prev = the last merged feed (or null), now = Date.now().
  * Returns null while there is no feed (a customer run, the old engine, or the planner hasn't started).
  */
+const urlOf = (x) => (typeof x === "string" && /^(https?:|\/|blob:|data:)/.test(x) ? x : null);
+/** { start, mid, end } image links (the status answer signs them; a plain path or a *Url field both work), or null */
+export function framesOf(f) {
+  if (!f || typeof f !== "object") return null;
+  const pick = (k) => urlOf(f[`${k}Url`] ?? f[k]);
+  const out = { start: pick("start"), mid: pick("mid"), end: pick("end") };
+  return out.start || out.mid || out.end ? out : null;
+}
+/** a shot's versions: [{ v, label, stillUrl, thumbUrl, frames, ok, why, note }] (the original is always first) */
+export function versionsOf(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((x) => Number.isInteger(Number(x?.v)) && Number(x.v) > 0).map((x) => ({
+    v: Number(x.v), label: String(x.label ?? (Number(x.v) === 1 ? "Original" : `Fix ${Number(x.v) - 1}`)).slice(0, 30),
+    stillUrl: urlOf(x.stillUrl ?? x.still), thumbUrl: urlOf(x.thumbUrl ?? x.thumb) ?? urlOf(x.stillUrl ?? x.still), frames: framesOf(x.frames),
+    ok: x.ok !== false, why: x.why ? String(x.why).slice(0, 200) : null, note: x.note ? String(x.note).slice(0, 200) : null,
+  })).sort((a, b) => a.v - b.v);
+}
+
 export function mergeLive(prev, live, now = Date.now()) {
   if (!live || live.v !== 1 || !Array.isArray(live.shots)) return prev ?? null;
   const old = new Map((prev?.shots ?? []).map((s) => [s.n, s]));
@@ -63,6 +81,11 @@ export function mergeLive(prev, live, now = Date.now()) {
       // the quick fixes that fit this shot (e.g. "Wrong character" only with people in it); else review.quick
       quick: quickOf(s.quick),
       thumbUrl: keepLink ? o.thumbUrl : (s.thumbUrl ?? null),
+      // (2026-11-29) the shot's start / middle / end frames (the movement) and its versions (Original, Fix 1 ...): the
+      // chosen one goes in the video; picking another is free (reviewPick)
+      frames: framesOf(s.frames),
+      versions: versionsOf(s.versions),
+      chosen: Number.isInteger(Number(s.chosen)) && Number(s.chosen) > 0 ? Number(s.chosen) : null,
       linkAt: keepLink ? o.linkAt : now,
       // a repair that arrived in THIS answer: the tile shows it with a short flash
       replacedAt: o && v > o.v && o.v > 0 ? now : (o?.replacedAt ?? null),

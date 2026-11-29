@@ -45,8 +45,25 @@ function Tile({ s, now, picked, onPick, reshooting, big }) {
         {!reshooting && (s.flag || s.state === "fail") && <span className={`absolute right-0.5 top-0.5 grid h-3.5 w-3.5 place-items-center rounded-full text-[9px] font-black ${s.flag ? "bg-amber-300 text-[#11150D]" : "bg-rose-400 text-white"}`}>!</span>}
         <span className="absolute left-0.5 top-0.5 rounded bg-black/55 px-1 text-[9px] font-bold text-white/85">{s.n}</span>
       </div>
+      {s.frames && <FramesStrip frames={s.frames} small />}
+      {s.versions?.length > 1 && <p className="mt-0.5 text-[9.5px] font-bold text-sky-200" data-testid="town-shot-versions">{s.versions.length} versions</p>}
       {s.text && <p className={`mt-1 leading-snug text-white/80 ${big ? "line-clamp-4 text-[11.5px]" : "line-clamp-2 text-[10px]"}`} data-testid="town-shot-line">{s.text}</p>}
       {big && s.flag && !reshooting && <p className="mt-0.5 line-clamp-2 text-[11px] font-semibold leading-snug text-amber-200">{s.flag.why}</p>}
+    </div>
+  );
+}
+
+/** a shot's start / middle / end frames side by side: the movement at a glance (owner 2026-11-29) */
+function FramesStrip({ frames, small = false }) {
+  const cells = [["start", "Start"], ["mid", "Middle"], ["end", "End"]];
+  return (
+    <div className={`mt-1 grid grid-cols-3 ${small ? "gap-px" : "gap-1.5"}`} data-testid="town-frames">
+      {cells.map(([k, label]) => (
+        <div key={k} className="min-w-0">
+          {frames[k] ? <img src={frames[k]} alt={`${label} frame`} loading="lazy" className={`aspect-[9/16] w-full rounded-[3px] object-cover ${small ? "" : "rounded-md"}`} /> : <div className="aspect-[9/16] w-full rounded-[3px] bg-white/[0.05]" />}
+          {!small && <p className="mt-0.5 text-center text-[10.5px] font-semibold text-white/60">{label}</p>}
+        </div>
+      ))}
     </div>
   );
 }
@@ -84,6 +101,15 @@ function ReviewHeader({ review }) {
 /** the review itself, under the grid: the opened shot, the prompt bar, quick fixes, the whole scene, the two buttons */
 function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting, onSent, onContinued }) {
   const shot = shots.find((s) => s.n === picked) ?? null;
+  const [pickedV, setPickedV] = useState({});   // the version picked here, until the feed says so
+  const [pickBusy, setPickBusy] = useState(false);
+  const [pickNote, setPickNote] = useState(null);
+  const pickVersion = async (n, v) => {
+    setPickBusy(true); setPickNote(null);
+    try { await onReview("reviewPick", { shot: n, v }); setPickedV((p) => ({ ...p, [n]: v })); setPickNote("Picked. It goes in the video when you press Make my video (picking is free and isn't a fix)."); }
+    catch (e) { setPickNote(e?.message || "That didn't work. Try again in a moment."); }
+    finally { setPickBusy(false); }
+  };
   const [note, setNote] = useState("");
   const [mode, setMode] = useState("fix"); // "fix" | "scene"
   const [scene, setScene] = useState("");
@@ -148,6 +174,26 @@ function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting
             {shot.flag && <p className="mt-1 font-semibold text-amber-200">{shot.flag.why}</p>}
             {reshooting.has(shot.n) && <p className="mt-1 flex items-center gap-1.5 font-semibold text-sky-200"><Loader2 className="h-3.5 w-3.5 animate-spin" />Being re-shot</p>}
             {shot.change && <p className="mt-2 text-white/65">{shot.change}</p>}
+            {shot.frames && <div className="mt-2 max-w-[260px]"><FramesStrip frames={shot.frames} /></div>}
+            {shot.versions?.length > 0 && (
+              <div className="mt-2.5" data-testid="town-versions">
+                <p className="text-[11.5px] font-bold uppercase tracking-wide text-white/55">Versions · pick the one to use</p>
+                <div className="mt-1 flex flex-wrap gap-2">
+                  {shot.versions.map((x) => {
+                    const on = (pickedV[shot.n] ?? shot.chosen ?? shot.versions.at(-1)?.v) === x.v;
+                    return (
+                      <button key={x.v} type="button" onClick={() => pickVersion(shot.n, x.v)} disabled={on || pickBusy} title={x.note ? `${x.label}: ${x.note}` : x.label}
+                        className={`w-[74px] rounded-lg border p-1 text-left transition ${on ? "border-lime-300 bg-lime-300/10" : "border-white/12 hover:border-white/35"}`} data-testid="town-version" data-chosen={on ? "1" : undefined}>
+                        {x.thumbUrl ? <img src={x.thumbUrl} alt="" className="aspect-[9/16] w-full rounded-md object-cover" /> : <div className="aspect-[9/16] w-full rounded-md bg-white/[0.05]" />}
+                        <span className="mt-0.5 block truncate text-[11px] font-bold text-white">{x.label}</span>
+                        <span className={`block truncate text-[10px] font-semibold ${on ? "text-lime-200" : x.ok ? "text-white/55" : "text-amber-200"}`}>{on ? "In the video" : x.ok ? "Tap to use" : "Not what you asked"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {pickNote && <p className="mt-1 text-[11.5px] text-white/65">{pickNote}</p>}
+              </div>
+            )}
             <div className="mt-3 flex gap-1.5 text-[12px] font-bold">
               <button type="button" onClick={() => setMode("fix")} className={`rounded-full px-2.5 py-1 ${mode === "fix" ? "bg-white text-[#11150D]" : "bg-white/[0.07] text-white/80"}`}>Fix this shot</button>
               <button type="button" onClick={() => setMode("scene")} className={`rounded-full px-2.5 py-1 ${mode === "scene" ? "bg-white text-[#11150D]" : "bg-white/[0.07] text-white/80"}`} data-testid="town-scene-mode">Describe the whole scene</button>
@@ -252,9 +298,16 @@ function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting
   );
 }
 
-export default function TownLiveFeed({ feed, line, pct, minutes = null, now = Date.now(), onReview }) {
+// "Make my video" was pressed for this run (kept 3 h: the engine may keep the review "open" while its GPU stays warm)
+const continuedKey = (runId) => `zyvo:town-continued:${runId}`;
+const readContinued = (runId) => { try { const t = Number(localStorage.getItem(continuedKey(runId))); return runId && t && Date.now() - t < 3 * 3600e3 ? t : null; } catch { return null; } };
+
+export default function TownLiveFeed({ feed, line, pct, minutes = null, now = Date.now(), onReview, runId = null }) {
   const [picked, setPicked] = useState(null);
-  const reviewing = Boolean(feed?.review?.open && onReview);
+  // (owner 2026-11-29) the moment "Make my video" is pressed the whole card is the final render, never "Waiting for you"
+  const [continued, setContinuedState] = useState(() => readContinued(runId));
+  const setContinued = (t) => { setContinuedState(t); try { if (runId) localStorage.setItem(continuedKey(runId), String(t)); } catch { /* no storage */ } };
+  const reviewing = Boolean(feed?.review?.open && onReview) && !continued;
   // the shots the chat just sent a fix for, with the still version at that moment (re-shooting until a newer one is in)
   const [sent, setSent] = useState({});
   useEffect(() => { if (!reviewing) { setPicked(null); setSent({}); } }, [reviewing]);
@@ -262,7 +315,6 @@ export default function TownLiveFeed({ feed, line, pct, minutes = null, now = Da
   const onSent = (ns) => setSent((prev) => { const next = { ...prev }; for (const n of ns) next[n] = feed.shots.find((s) => s.n === n)?.v ?? 0; return next; });
   // AFTER "MAKE MY VIDEO" (2026-11-29): the engine's own line (review.busy.text, e.g. "Starting the video machine (try 2
   // of 3)"); when nothing moves for 30 s (no new line, no new busy.at, no progress) it's said, with Make my video again
-  const [continued, setContinued] = useState(null);
   const [tick, setTick] = useState(0);
   const moved = useRef({ sig: "", at: 0 });
   const busy = feed?.review?.busy ?? null;
@@ -277,16 +329,17 @@ export default function TownLiveFeed({ feed, line, pct, minutes = null, now = Da
     <div className="mt-3" data-testid="town-live">
       <div className="flex items-center gap-2 text-[13.5px]">
         {reviewing ? <Sparkles className="h-4 w-4 shrink-0 text-amber-200" /> : <Loader2 className="h-4 w-4 shrink-0 animate-spin text-amber-200" />}
-        <span className="min-w-0 flex-1 truncate font-semibold text-amber-100" data-testid="town-step">{reviewing ? "Waiting for you" : line.words}</span>
-        {line.detail && !reviewing && <span className="shrink-0 font-bold text-white" data-testid="town-count">{line.detail}</span>}
+        <span className="min-w-0 flex-1 truncate font-semibold text-amber-100" data-testid="town-step">{reviewing ? "Waiting for you" : continued ? "Final video" : line.words}</span>
+        {!reviewing && (continued ? pct > 0 && <span className="shrink-0 font-bold text-white" data-testid="town-count">{Math.round(pct)}%</span> : line.detail && <span className="shrink-0 font-bold text-white" data-testid="town-count">{line.detail}</span>)}
       </div>
       <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-lime-300 transition-all" style={{ width: `${Math.max(4, pct ?? 0)}%` }} /></div>
       {feed && (
         <>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {KEY_STEPS.map((k) => {
-              const on = reviewing ? k.id === "review" : feed.stage === k.id || (k.id === "previews" && feed.stage === "checking");
-              return <span key={k.id} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-lime-300 text-[#11150D]" : reached(reviewing ? "review" : feed.stage, k.id) ? "bg-lime-300/15 text-lime-200" : "bg-white/[0.05] text-white/45"}`}>{k.label}</span>;
+              const at = reviewing ? "review" : continued ? "rendering" : feed.stage;
+              const on = at === k.id || (k.id === "previews" && at === "checking");
+              return <span key={k.id} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${on ? "bg-lime-300 text-[#11150D]" : reached(at, k.id) ? "bg-lime-300/15 text-lime-200" : "bg-white/[0.05] text-white/45"}`}>{k.label}</span>;
             })}
           </div>
           {reviewing && <ReviewHeader review={feed.review} />}

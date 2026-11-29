@@ -1,6 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Clapperboard, Download, ExternalLink, Image as ImageIcon, Loader2, RotateCcw, Sparkles } from "lucide-react";
+import { Clapperboard, Download, ExternalLink, Image as ImageIcon, Loader2, Maximize2, RotateCcw, Sparkles, X } from "lucide-react";
+import { createPortal } from "react-dom";
+
+/** the finished video, large (owner 2026-11-29): over the page, Esc or the button closes it */
+export function BigVideo({ src, title, onClose }) {
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; document.addEventListener("keydown", k); return () => document.removeEventListener("keydown", k); }, [onClose]);
+  return createPortal(
+    <div className="fixed inset-0 z-[300] flex flex-col items-center justify-center bg-black/90 p-3" role="dialog" aria-label={title || "Your video"} data-testid="video-large">
+      <button type="button" onClick={onClose} className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-bold text-white hover:bg-white/20"><X className="h-4 w-4" />Close</button>
+      <video src={src} controls autoPlay playsInline className="max-h-[92dvh] max-w-full rounded-2xl" />
+    </div>,
+    document.body,
+  );
+}
 import { directorPath, styleById } from "../../data/styles";
 import { getDraft } from "../../lib/director";
 import { handoffToZyvo } from "../../lib/directorHandoff";
@@ -40,7 +53,9 @@ export const todayLine = (a) => {
   return max == null ? `Videos today: ${used}` : Number.isFinite(max) && max > 0 ? `Videos today: ${used} of ${max}` : null;
 };
 const readRun = (draftId) => { try { return JSON.parse(localStorage.getItem(runKey(draftId)) ?? "null"); } catch { return null; } };
-const writeRun = (draftId, run) => { try { localStorage.setItem(runKey(draftId), JSON.stringify(run)); } catch { /* full */ } };
+const writeRun = (draftId, run) => { try { localStorage.setItem(runKey(draftId), JSON.stringify(run)); window.dispatchEvent(new CustomEvent("zyvo:maestro-run", { detail: { draftId } })); } catch { /* full */ } };
+/** a video of this plan is being made or is made (not a failure, not only a check refusal) */
+const madeRun = (r) => Boolean(r?.runId) && r.status !== "failed";
 
 /** the plan, right in the chat: title, hook, every scene; quick changes go back to Maestro */
 export function PlanCard({ card, onAsk }) {
@@ -49,6 +64,13 @@ export function PlanCard({ card, onAsk }) {
   const how = style?.engine?.direct ?? "page";
   const genCard = { type: "generate", draftId: card.draftId, styleId: card.styleId, title: card.title, seconds: card.seconds, how, credits: how === "town" ? townPrice(card.seconds) : creditsFor(style, card.seconds), exact: how === "town", autoStart: true };
   const version = style?.variants?.find((v) => v.id === card.variant);
+  // (owner 2026-11-29) the script chips and Edit scenes belong to the script stage: gone once a video is being made
+  const [made, setMade] = useState(() => madeRun(readRun(card.draftId)));
+  useEffect(() => {
+    const on = (e) => { if (e.detail?.draftId === card.draftId) setMade(madeRun(readRun(card.draftId))); };
+    window.addEventListener("zyvo:maestro-run", on);
+    return () => window.removeEventListener("zyvo:maestro-run", on);
+  }, [card.draftId]);
   return (
     <div className="mt-3 overflow-hidden rounded-2xl border border-lime-300/25 bg-gradient-to-br from-lime-300/[0.07] to-transparent" data-testid="maestro-plan">
       <div className="flex items-center gap-2.5 border-b border-white/[0.07] px-3.5 py-2.5">
@@ -76,10 +98,10 @@ export function PlanCard({ card, onAsk }) {
           </button>
         )}
         {generate && <GenerateCard card={genCard} onAsk={onAsk} />}
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        {!made && <div className="mt-3 flex flex-wrap gap-1.5" data-testid="plan-script-chips">
           {["Make the hook better", "Make it shorter", "Change the ending"].map((t) => <button key={t} type="button" onClick={() => onAsk(t)} className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-[12.5px] font-semibold text-white/90 hover:border-lime-300/40">{t}</button>)}
           <Link to={directorPath(card.draftId)} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12.5px] font-semibold text-lime-200 hover:underline">Edit scenes<ExternalLink className="h-3 w-3" /></Link>
-        </div>
+        </div>}
       </div>
     </div>
   );
@@ -98,6 +120,7 @@ export function GenerateCard({ card, onAsk }) {
   // (owner 2026-11-29) no cached In This Town draft: every press saves the plan's CURRENT lines (a fixed script was sent
   // as the old one three times). The length lives here so "Make it a 90 s video" changes it (and the price) in place.
   const [seconds, setSeconds] = useState(card.seconds);
+  const [big, setBig] = useState(false);   // the finished video opened large
   const [liveAsk, setLiveAsk] = useState(null);   // { draftId, credits }: a localhost order waiting for "Order on the live site"
   const orderLive = async () => {
     const a = liveAsk; setLiveAsk(null); setBusy(true);
@@ -327,12 +350,14 @@ export function GenerateCard({ card, onAsk }) {
           {/* the whole result (Download + the free way) is scrolled to just above the chat bar (owner 2026-11-27) */}
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => saveMediaToDevice({ url: run.dl ?? run.url, filename: titleFilename(card.title), title: card.title }).catch(() => window.open(run.dl ?? run.url, "_blank"))} className="inline-flex items-center gap-1.5 rounded-lg bg-lime-300 px-3 py-1.5 text-[13px] font-black text-[#11150D]"><Download className="h-3.5 w-3.5" />Download</button>
+            <button type="button" onClick={() => setBig(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-[13px] font-bold text-white" data-testid="video-open-large"><Maximize2 className="h-3.5 w-3.5" />Open large</button>
             <Link to="/workspace/creations" className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-[13px] font-bold text-white">In your Library</Link>
           </div>
+          {big && <BigVideo src={run.url} title={card.title} onClose={() => setBig(false)} />}
           {card.how === "town" && <Link to={mcpTemplatePath("in-this-town")} className="mt-2 block text-[12.5px] font-semibold text-lime-200 hover:underline" data-testid="free-way">Can't afford a plan? There's a free way to make these</Link>}
         </div>
       ) : (
-        card.how === "town" ? <TownLiveFeed feed={feed} line={stepLine(lastStatus, feed)} pct={run.pct} minutes={townMinutes(seconds)}
+        card.how === "town" ? <TownLiveFeed runId={run.runId} feed={feed} line={stepLine(lastStatus, feed)} pct={run.pct} minutes={townMinutes(seconds)}
           onReview={reviewCall} /> : <div className="mt-3">
           <p className="flex items-center gap-2 text-[13.5px] font-semibold text-amber-100"><Loader2 className="h-4 w-4 animate-spin" />Making your video… {card.how === "town" ? "usually 10-25 minutes" : "a few minutes"}. You can leave this page.</p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-lime-300 transition-all" style={{ width: `${Math.max(4, run.pct ?? 0)}%` }} /></div>

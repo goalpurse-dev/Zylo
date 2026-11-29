@@ -108,3 +108,33 @@ test("the engine's round 2: the words said over each shot, a shot's own busy, fi
   assert.ok(feedSrc.includes("&& !review.fixCredit);"), "with a price the bar stays open");
   assert.ok(feedSrc.includes("Each fix now costs"), "the price shows before a paid fix");
 });
+
+test("stage 1: versions to pick from (the original always there), start / middle / end frames, the final-render switch", async () => {
+  const { mergeLive, versionsOf, framesOf } = await import("../src/lib/townLive.js");
+  const live = { v: 1, shots: [{ n: 3, v: 2, state: "pass", thumbUrl: "https://x/t3.jpg", chosen: 1, frames: { start: "https://x/s.jpg", mid: "https://x/m.jpg", end: "https://x/e.jpg" },
+    versions: [{ v: 2, label: "Fix 1", thumb: "https://x/f1.jpg", ok: false, why: "isn't what you asked", note: "closer" }, { v: 1, label: "Original", thumb: "https://x/o.jpg" }] }] };
+  const s = mergeLive(null, live).shots[0];
+  assert.deepEqual(s.versions.map((x) => x.label), ["Original", "Fix 1"]);
+  assert.equal(s.chosen, 1);
+  assert.equal(s.versions[1].ok, false);
+  assert.deepEqual(s.frames, { start: "https://x/s.jpg", mid: "https://x/m.jpg", end: "https://x/e.jpg" });
+  assert.equal(framesOf({ startUrl: "https://a", midUrl: null }).start, "https://a");
+  assert.deepEqual(versionsOf("x"), []);
+  const feed = readFileSync(new URL("../src/components/maestro/TownLiveFeed.jsx", import.meta.url), "utf8");
+  assert.match(feed, /onReview\("reviewPick", \{ shot: n, v \}\)/);
+  assert.match(feed, /data-testid="town-frames"/);
+  assert.match(feed, /const reviewing = Boolean\(feed\?\.review\?\.open && onReview\) && !continued;/);
+  assert.match(feed, /continued \? "Final video" : line\.words/);
+  assert.match(feed, /zyvo:town-continued:/);
+});
+
+test("stage 1: the script chips go once a video is being made; the finished video opens large; the review bar can be dismissed", () => {
+  const card = readFileSync(new URL("../src/components/maestro/MaestroCards.jsx", import.meta.url), "utf8");
+  assert.match(card, /\{!made && <div className="mt-3 flex flex-wrap gap-1\.5" data-testid="plan-script-chips">/);
+  assert.match(card, /const madeRun = \(r\) => Boolean\(r\?\.runId\) && r\.status !== "failed";/);
+  assert.match(card, /data-testid="video-open-large"/);
+  assert.match(card, /export function BigVideo/);
+  const rem = readFileSync(new URL("../src/components/maestro/TownReviewReminder.jsx", import.meta.url), "utf8");
+  assert.match(rem, /data-testid="town-review-dismiss"/);
+  assert.match(rem, /if \(rv\?\.open !== true \|\| skip\.has\(r\.id\)\) continue;/);
+});

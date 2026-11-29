@@ -48,7 +48,7 @@ export default function RunReview({ runId }) {
       )}
       {!gone && run?.status === "failed" && <p className="mt-3 text-[13.5px] text-rose-200">This video didn't make it. Your credits were given back.</p>}
       {!gone && run && !["done", "failed"].includes(run.status) && (
-        <TownLiveFeed feed={feed} line={stepLine({ status: run.status, stage: run.stage, progress: run.progress }, feed)} pct={run.pct} minutes={1} onReview={onReview} />
+        <TownLiveFeed runId={runId} feed={feed} line={stepLine({ status: run.status, stage: run.stage, progress: run.progress }, feed)} pct={run.pct} minutes={1} onReview={onReview} />
       )}
     </div>
   );

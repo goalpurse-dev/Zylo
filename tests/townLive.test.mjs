@@ -39,7 +39,7 @@ test("a repaired shot replaces its old still; an older answer never brings the o
 test("the chat wires it: the status answer's live feed, the grid only for In This Town; the dev mock never ships", () => {
   const card = readFileSync(new URL("../src/components/maestro/MaestroCards.jsx", import.meta.url), "utf8");
   assert.match(card, /setFeed\(\(prev\) => mergeLive\(prev, v\?\.live\)\)/);
-  assert.match(card, /card\.how === "town" \? <TownLiveFeed feed=\{feed\} line=\{stepLine\(lastStatus, feed\)\} pct=\{run\.pct\} minutes=\{townMinutes\(seconds\)\}/);
+  assert.match(card, /card\.how === "town" \? <TownLiveFeed runId=\{run\.runId\} feed=\{feed\} line=\{stepLine\(lastStatus, feed\)\} pct=\{run\.pct\} minutes=\{townMinutes\(seconds\)\}/);
   // the director review: every action goes to the In This Town API with the run (contract: docs/in-this-town-live-feed.md)
   assert.ok(card.includes(`worldsCall(action, { runId: run.runId, ...body })`));
   assert.ok(card.includes(`onReview={reviewCall}`));
