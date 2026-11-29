@@ -49,7 +49,8 @@ function plainEmailInlineLink(allParagraphs, signature, { offerBefore, fullLinkT
     const para = (p) => {
       const at = p.indexOf("tryzyvo.com");
       const body = at < 0 ? esc(p) : `${esc(p.slice(0, at))}<a href="${esc(href)}" style="color:#1a56db;">${esc(shown)}</a>${esc(p.slice(at + "tryzyvo.com".length))}`;
-      return `<p style="margin:0 0 16px 0;">${body}</p>`;
+      // a paragraph with line breaks (a short list, 2026-11-30) keeps them in the HTML too
+      return `<p style="margin:0 0 16px 0;">${body.replace(/\n/g, "<br>")}</p>`;
     };
     return {
       html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;max-width:560px;">
@@ -284,6 +285,29 @@ const townFree2 = {
   ], "Niko", { fullLinkText: true }),
 };
 
+// "In this town got a big update" (owner, 2026-11-29): the new engine, the scenes before the video, 60-120 s.
+// One link (the In This Town page; since the 2026-11-29 release it opens the new In This Town in Maestro) plus the
+// unsubscribe. The free-10-seconds line is in: existing free accounts get the free first 10 seconds
+// (BLOCKY_WORLDS_PREVIEW=all, checked 2026-11-29 22:00 Finnish).
+const townUpdate1 = {
+  from: ROOT_NIKO,
+  replyTo: REPLY_TO.niko,
+  subject: "in this town got a big update",
+  why: CAMPAIGN_WHY,
+  plain: true,
+  opensTracked: true,
+  linkTo: "town",
+  render: plainEmailInlineLink([
+    "Hey,",
+    "It's Niko from Zyvo.",
+    "A lot of you tried In This Town and told me what wasn't working. So I rebuilt it.",
+    "What's new:\n- A new engine, so every scene looks much better\n- You see the scenes before your video is made, and can tell it what to change\n- Videos are now 60 to 120 seconds",
+    "You can try the first 10 seconds free.",
+    "Try it here: tryzyvo.com",
+    "Send me what you make, I want to see it.",
+  ], "Niko", { fullLinkText: true }),
+};
+
 export const CAMPAIGNS = {
   // Day 1 (2026-10-11): the 200 newest people who are ON. Sent before open tracking was switched on.
   warmup_day1: warmup("You signed up recently"),
@@ -342,6 +366,9 @@ export const CAMPAIGNS = {
   // Owner, 2026-11-23: Mon 23 Nov 13:00–21:00 Finnish, up to 4,000: real openers of any In This Town email (incl.
   // town_free1), came back since 4 Nov, real openers since 4 Nov, then never had a marketing email.
   town_free2: townFree2,
+  // Owner, 2026-11-29: Mon 30 Nov 13:00–20:00 Finnish, 5,000: In This Town openers, came back, openers since 4 Nov,
+  // never had marketing, then (only after groups 1–4 reach 5% real Gmail opens) the "2 emails, no open" people.
+  town_update1: townUpdate1,
 };
 
 // The 12-hour open check (owner, 2026-10-29): opens of a day under its min_open_rate 12 hours after
