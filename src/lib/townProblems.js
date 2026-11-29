@@ -66,7 +66,7 @@ export function plainProblem(p, { seconds = 60, charged = false } = {}) {
     return { kind: "story", text: say(reason), fixes: [{ label: "Fix it for me", ask: `In This Town couldn't make the video: ${(cause || t).slice(0, 300)}. Change the script so everything in it can be shown, then tell me what you changed.` }] };
   }
   // LIMITS AND MONEY: the plain sentence, and only a button that helps
-  if (/^(LIMIT|RATE|DAILY|TOO_MANY)/.test(code) || /today's \d+ videos|videos? (a|per) day|daily limit|try again (tomorrow|in \d+)|at a time/i.test(all)) return { kind: "limit", text: plainHead(t) ?? t, fixes: [] };
+  if (/^(LIMIT|RATE|DAILY|TOO_MANY)/.test(code) || /today's \d+ (finished )?videos|videos? (a|per) day|daily limit|come back tomorrow|try again (tomorrow|in \d+)|at a time/i.test(all)) return { kind: "limit", text: plainHead(t) ?? t, fixes: [] };
   if (code === "CREDITS" || /not enough credits|you have \d+ credits|credits left/i.test(all)) return { kind: "credits", text: plainHead(t) ?? "You don't have enough credits for this video.", fixes: [{ label: "Get credits", link: "/pricing" }] };
   if (code === "UPGRADE" || /paid plan/i.test(all)) return { kind: "plan", text: "This video needs a paid plan.", fixes: [{ label: "See plans", link: "/pricing" }] };
   if (kind === "paused" || /out of credit|paused/i.test(all)) return { kind: "paused", text: say(plainHead(cause) ?? plainHead(t) ?? "Video making is paused on our side for a moment"), fixes: [] };

@@ -142,3 +142,16 @@ test("round 2: the chats panel closes / opens (remembered); a phone opens the li
   assert.match(page, /data-testid="maestro-chats-drawer"/);
   assert.doesNotMatch(page, /Recent chats/);
 });
+
+test("the engine's daily count and its new refusals read right (2026-11-29 engine update)", async () => {
+  const { todayLine } = await import("../src/components/maestro/MaestroCards.jsx").catch(() => ({}));
+  const card = src("src/components/maestro/MaestroCards.jsx");
+  assert.match(card, /max == null \? `Videos today: \$\{used\}`/);   // the owner: no limit, no "of"
+  if (todayLine) { assert.equal(todayLine({ today: { used: 3, max: null } }), "Videos today: 3"); assert.equal(todayLine({ today: { used: 4, max: 20 } }), "Videos today: 4 of 20"); }
+  const lim = plainProblem({ text: "That's today's 20 finished videos. Come back tomorrow." });
+  assert.equal(lim.kind, "limit"); assert.deepEqual(lim.fixes, []);
+  const cut = plainProblem("Line 5 looks cut off mid-word (\"…I wanted t\"). Finish the line before making the video.");
+  assert.match(cut.text, /^Line 5 looks cut off mid-word/); assert.equal(cut.fixes[0].label, "Fix it for me");
+  const rp = plainProblem("Our GPU render service (RunPod) is out of credit, so the video can't be made right now. Nothing was charged.");
+  assert.deepEqual(rp.fixes, []);
+});

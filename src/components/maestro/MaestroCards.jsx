@@ -27,7 +27,13 @@ const runKey = (draftId) => `zyvo:maestro-run:${draftId}`;
 let accessAsk = null;
 const engineAccess = () => (accessAsk ??= worldsCall("access").catch(() => { accessAsk = null; return null; }));
 /** today's count, when the engine publishes it ({ used, max } or { count, limit }) -> "Videos today: 4 of 20" */
-export const todayLine = (a) => { const d = a?.today ?? a?.daily ?? a?.videosToday ?? null; const used = Number(d?.used ?? d?.count), max = Number(d?.max ?? d?.limit); return Number.isFinite(used) && Number.isFinite(max) && max > 0 ? `Videos today: ${used} of ${max}` : null; };
+// (the engine, 2026-11-29: access.today = { used, max }; used = finished videos in the last 24 h; max null = no limit)
+export const todayLine = (a) => {
+  const d = a?.today ?? a?.daily ?? a?.videosToday ?? null; if (!d) return null;
+  const used = Number(d.used ?? d.count), rawMax = d.max ?? d.limit, max = rawMax == null ? null : Number(rawMax);
+  if (!Number.isFinite(used)) return null;
+  return max == null ? `Videos today: ${used}` : Number.isFinite(max) && max > 0 ? `Videos today: ${used} of ${max}` : null;
+};
 const readRun = (draftId) => { try { return JSON.parse(localStorage.getItem(runKey(draftId)) ?? "null"); } catch { return null; } };
 const writeRun = (draftId, run) => { try { localStorage.setItem(runKey(draftId), JSON.stringify(run)); } catch { /* full */ } };
 
