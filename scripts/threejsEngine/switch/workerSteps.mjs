@@ -180,17 +180,19 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
   };
   // THE SCRIPT FITTED TO THE LENGTH: one Sonnet call adds lines (every existing line kept word for word, in order, the
   // last one last); checked in code; a reply that drops or changes a line is tried once more, then the run stops
-  async function fitScript(script, sec, L, log, { wps = LENGTH.wps } = {}) {
+  async function fitScript(script, sec, L, log, { wps = LENGTH.wps, keepFirst = 0 } = {}) {
     const need = Math.ceil((sec + LENGTH.marginSec) * wps), have = wordsOf2(script.lines);
     if (have >= need) return false;
     const orig = script.lines.map((l) => String(l.text ?? l).trim());
     const { callJson } = await import(pathToFileURL(path.join(ROOT, "supabase/functions/_shared/blockyWorlds/llm.js")).href);
-    const system = `You lengthen the narration of an "In This Town" story short (a kid narrator, "I", short spoken sentences). Keep EVERY line of the script exactly as written, word for word, in the same order, and keep its LAST line as the last line. Add new lines between them (more of the story's middle: build-up, a clue, a reaction, a turn) until the whole script has at least ${need} words. Same voice, same story, no new characters unless the story needs one, nothing for the viewer to answer. Return JSON {"lines": [every line, old and new, in order]}.`;
+    const system = `You lengthen the narration of an "In This Town" story short (a kid narrator, "I", short spoken sentences). Keep EVERY line of the script exactly as written, word for word, in the same order, and keep its LAST line as the last line. Add new lines between them (more of the story's middle: build-up, a clue, a reaction, a turn) until the whole script has at least ${need} words.${keepFirst ? ` The first ${keepFirst} line(s) are the video's opening, already filmed: add nothing before them or between them.` : ""} Same voice, same story, no new characters unless the story needs one, nothing for the viewer to answer. Return JSON {"lines": [every line, old and new, in order]}.`;
     for (let k = 0; k < 3; k++) {
       L?.check?.("threejs length fit", 0.06);
       const r = await callJson({ apiKey: anthropicKey, model: cfg.model ?? "claude-sonnet-5-5", system, user: `THE SCRIPT (${have} words; at least ${need} wanted):\n${orig.map((t, i) => `${i + 1}. ${t}`).join("\n")}`, schema: { type: "object", additionalProperties: false, required: ["lines"], properties: { lines: { type: "array", items: { type: "string" } } } }, effort: "low", maxTokens: 3000 });
       L?.add?.("threejs_writer", Number(r.costUsd) || 0);
-      const out = restoreLines(orig, (r.data?.lines ?? []).map((t) => String(t).trim()).filter(Boolean));
+      let out = restoreLines(orig, (r.data?.lines ?? []).map((t) => String(t).trim()).filter(Boolean));
+      // the opening stays exactly the preview's lines (nothing slipped in between them)
+      if (keepFirst > 0 && keepsLines(orig, out)) { const at = out.indexOf(orig[keepFirst - 1]); if (at >= 0) out = [...orig.slice(0, keepFirst), ...out.slice(at + 1)]; }
       // (a video may run from the ordered length to 20% over it: enough words for the ordered length itself is enough)
       if (keepsLines(orig, out) && wordsOf2(out) >= Math.ceil(sec * wps)) {
         const byText = new Map(script.lines.map((l) => [String(l.text ?? l).trim(), l]));
@@ -249,25 +251,6 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       return yes;
     } catch (e) { log(`threejs: the review check failed (${e?.message ?? e}): no pause`); return false; }
   }
-  /** the preview's whole voice take, kept in the run's live folder for the full video (never fatal) */
-  async function keepTake(runId, dir, v, log) {
-    try {
-      for (const [name, body, type] of [["take_voice.wav", fs.readFileSync(v.wav), "audio/wav"], ["take_words.json", JSON.stringify({ words: v.words, duration: v.duration }), "application/json"]])
-        await fetch(liveUrl(runId, name), { method: "POST", headers: { ...LH(), "Content-Type": type, "x-upsert": "true" }, body });
-      log(`threejs: the whole voice take (${Number(v.duration).toFixed(1)} s) is kept for the full video`);
-    } catch (e) { log(`threejs: the voice take was not kept (${e?.message ?? e}): the full video will voice again`); }
-  }
-  /** the kept take of preview run `pvId`, put in this run's voice folder: { wav, words, duration } or null */
-  async function takeOf(pvId, dir, log) {
-    try {
-      const w = await fetch(`${liveUrl(pvId, "take_words.json")}?t=${Date.now()}`, { headers: LH() }); if (!w.ok) return null;
-      const j = await w.json(), a = await fetch(`${liveUrl(pvId, "take_voice.wav")}?t=${Date.now()}`, { headers: LH() }); if (!a.ok || !Array.isArray(j.words)) return null;
-      const out = path.join(dir, "voice"); fs.mkdirSync(out, { recursive: true });
-      const wav = path.join(out, "voice.wav"); fs.writeFileSync(wav, Buffer.from(await a.arrayBuffer()));
-      fs.writeFileSync(path.join(out, "words.json"), JSON.stringify(j.words));
-      return { wav, words: j.words, duration: Number(j.duration), chars: 0, retakes: 0, fallbacks: 0, chunks: 1, reused: pvId };
-    } catch (e) { log(`threejs: the preview's voice take could not be read (${e?.message ?? e}): a new voice`); return null; }
-  }
   function prog0(a, stage, detail) { try { a.onProgress?.({ stage, pct: 8, detail }); } catch { /* */ } }
   // a resumed run reuses the voice take (runner.mjs), so the lines that take reads are put back before the plan
   function restoreFitted(script, dir, log = console.log) {
@@ -297,46 +280,48 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       if (VC && env.THREEJS_LOCAL_CACHE_ONLY === "1") throw Object.assign(new Error(`local test (saved copies only): no saved voice for this script (${vkey}); nothing paid`), { code: "STUDIO_FAILED" });
       const runId = path.basename(a.dir), PV = a.run?.render?.preview ?? null, FP = a.run?.render?.fromPreview ?? null;
       if (PV && !PV.resumedAs) {
-        prog0(a, "voice", "fitting the whole script");
-        await fitScript(a.script, want, a.L, log);   // the whole script, text only: the lock shows the paid video's real next line
+        // (owner 2026-11-29: "the preview must be cheap again. Before payment, make only the beginning") the plan's own opening
+        // lines AS WRITTEN (no fit, no lengthening), about 12 s of them in ONE short take, cut at 10 s in mid-sentence; only
+        // those lines are planned and staged. The lock shows the plan's next words.
         const full = a.script.lines.map((l) => ({ ...l }));
         fs.writeFileSync(path.join(a.dir, "script-full.json"), JSON.stringify(full));
-        // (owner 2026-11-29: "the preview must be the START of the real full video ... exactly the first 10 seconds of that
-        // script, the same voice ... it cuts mid-story on a hanging line ... after the purchase, the full video begins with those
-        // same seconds") the WHOLE script is voiced once now; that take is kept for the full video (which pays no new voice);
-        // the preview plays its first ~10 s, cut after a word in the middle of a sentence
-        prog0(a, "voice", "voicing the whole script");
-        const vAll = await (voiceImpl ?? oneVoice)(a);
-        await keepTake(runId, a.dir, vAll, log);
-        const cut = previewCut(vAll.words, full);
+        const OPEN_WORDS = Math.ceil(12 * LENGTH.wps);
+        let n = 0, w = 0; while (n < full.length && w < OPEN_WORDS) { w += wordsOf2([full[n]]); n++; }
+        a.script.lines.splice(0, a.script.lines.length, ...full.slice(0, n));
+        prog0(a, "voice", "voicing the opening");
+        const vOpen = await (voiceImpl ?? oneVoice)(a);
+        const cut = previewCut(vOpen.words, a.script.lines);
         const pvWav = path.join(a.dir, "voice", "voice_preview.wav"), endT = +(cut.t + 0.2).toFixed(3);
-        spawnSync("ffmpeg", ["-v", "error", "-y", "-i", vAll.wav, "-t", endT.toFixed(3), "-af", `afade=t=out:st=${Math.max(0, cut.t - 0.05).toFixed(3)}:d=0.25`, "-c:a", "pcm_s16le", pvWav]);
+        spawnSync("ffmpeg", ["-v", "error", "-y", "-i", vOpen.wav, "-t", endT.toFixed(3), "-af", `afade=t=out:st=${Math.max(0, cut.t - 0.05).toFixed(3)}:d=0.25`, "-c:a", "pcm_s16le", pvWav]);
         const j = cut.line, head = cut.head ? `${cut.head.replace(/[,;:]$/, "")}…` : null;
         a.script.lines.splice(0, a.script.lines.length, ...full.slice(0, j), ...(head ? [{ ...full[j], text: head }] : []));
-        // the lock: the rest of the cut line; a short rest goes on into the next line, so the lock always reads as the story going on
+        // the lock: the rest of the cut line; a short rest goes on into the plan's next line
         const after = String(full[j + 1]?.text ?? "");
         const nextLine = (cut.rest ? `…${cut.rest}${cut.rest.split(/\s+/).length < 6 && after ? ` ${after}` : ""}` : after).slice(0, 300) || null;
-        PREVIEWS.set(runId, { lines: Array.from({ length: a.script.lines.length }, (_, i) => i), nextLine, linesTotal: full.length, cutAt: cut.t, partialLine: cut.rest ? j : null });
+        PREVIEWS.set(runId, { lines: Array.from({ length: a.script.lines.length }, (_, i) => i), nextLine, linesTotal: full.length, cutAt: cut.t, partialLine: cut.rest ? j : null, opening: j + 1 });
         PVDIR.set(a.dir, "preview");
-        log(`threejs: FREE PREVIEW = the first ${cut.t.toFixed(1)} s of the full take (${Number(vAll.duration).toFixed(1)} s, ${full.length} lines): lines 1-${j + 1}, cut after "${cut.word}"${cut.rest ? " mid-line" : ""}; the lock shows "${String(nextLine).slice(0, 60)}"`);
+        log(`threejs: FREE PREVIEW = the plan's first ${n} line(s) as written (${w} words, a ${Number(vOpen.duration).toFixed(1)} s take), cut at ${cut.t.toFixed(1)} s after "${cut.word}"${cut.rest ? " mid-line" : ""}; the lock shows "${String(nextLine).slice(0, 60)}"; nothing after it is voiced, planned or drawn`);
         try { fs.writeFileSync(path.join(a.dir, "script-fitted.json"), JSON.stringify(a.script.lines)); } catch { /* */ }
-        return { ...vAll, wav: pvWav, words: vAll.words.filter((x) => x.end <= cut.t + 0.01), duration: endT };
+        return { ...vOpen, wav: pvWav, words: vOpen.words.filter((x) => x.end <= cut.t + 0.01), duration: endT };
       }
+      // the full video of a bought preview: the plan's lines, the preview's opening lines kept first and word for word (so the
+      // staged opening shots fit them), the rest fitted to the length now, the whole voice in one new take
+      let keepFirst = 0;
       if (FP) {
-        // the full video of a bought preview: the same fitted script (no new fit), its staging of the first lines reused
         try { const r = await fetch(`${liveUrl(FP, "preview-keep.json")}?t=${Date.now()}`, { headers: LH() }); const keep = r.ok ? await r.json() : null;
-          if (keep?.full?.length) { a.script.lines.splice(0, a.script.lines.length, ...keep.full); PVDIR.set(a.dir, { from: FP, keep });
-            // (owner 2026-11-29) the same voice take the preview played: the full video opens with exactly those seconds
-            const tk = await takeOf(FP, a.dir, log);
-            if (tk) { try { fs.writeFileSync(path.join(a.dir, "script-fitted.json"), JSON.stringify(a.script.lines)); } catch { /* */ } log(`threejs: the full video uses the free preview's own voice take (${tk.duration.toFixed(1)} s): no new voice`); return tk; } log(`threejs: the full video of free preview ${FP.slice(0, 8)}: its fitted script (${keep.full.length} lines) and its staging of lines 1-${keep.lines?.length ?? "?"} reused`); } }
+          if (keep?.full?.length) {
+            a.script.lines.splice(0, a.script.lines.length, ...keep.full); PVDIR.set(a.dir, { from: FP, keep });
+            keepFirst = Math.min(keep.full.length, keep.partialLine != null ? Number(keep.partialLine) + 1 : (keep.lines?.length ?? 0));
+            log(`threejs: the full video of free preview ${FP.slice(0, 8)}: the plan's ${keep.full.length} lines (the first ${keepFirst} kept as the opening), its staging of the opening reused`);
+          } }
         catch (e) { log(`threejs: the free preview's kept work was not found (${e?.message ?? e}): a fresh fit`); }
       }
-      if (!PVDIR.has(a.dir)) await fitScript(a.script, want, a.L, log);
+      await fitScript(a.script, want, a.L, log, { keepFirst });
       let v = await (voiceImpl ?? oneVoice)(a);
       // still short after the voice (it read faster): the lines are extended once more by what is missing, voiced again
       if (PVDIR.get(a.dir) !== "preview" && (Number(v.duration) < LENGTH.minSec - 0.5 || Number(v.duration) < want - 2)) {
         log(`threejs: the voice is ${Number(v.duration).toFixed(1)} s for a ${want} s order: more lines, a new take`);
-        await fitScript(a.script, want, a.L, log, { wps: wordsOf2(a.script.lines) / Math.max(1, Number(v.duration)) });
+        await fitScript(a.script, want, a.L, log, { wps: wordsOf2(a.script.lines) / Math.max(1, Number(v.duration)), keepFirst });
         v = await (voiceImpl ?? oneVoice)(a);
       }
       if (Number(v.duration) < LENGTH.minSec - 0.5) throw Object.assign(new Error(`the voice is ${Number(v.duration).toFixed(1)} s: under the ${LENGTH.minSec} s minimum`), { code: "VOICE_SHORT" });
