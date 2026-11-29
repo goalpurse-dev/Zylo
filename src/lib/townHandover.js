@@ -51,4 +51,6 @@ export async function prepareTown(call, draft, seconds, { preview = false } = {}
 /** start the saved draft (charged now; the server refunds it if the video can't be made) */
 // (2026-11-29) confirmLive: ONLY when the owner chose "Order on the live site" on a localhost page (the live API refuses a
 // localhost start without it); never sent anywhere else
-export const startTown = (call, draftId, { confirmLive = false } = {}) => call("start", { draftId, ...(confirmLive ? { confirmLive: true } : {}) });
+// (2026-11-29, the engine: a run pauses for the director review only when its page can show one) every start from the new
+// UI (Maestro's Generate, the studios, the new In This Town flow) says so with review: true; the old In This Town page never does
+export const startTown = (call, draftId, { confirmLive = false } = {}) => call("start", { draftId, review: true, ...(confirmLive ? { confirmLive: true } : {}) });

@@ -129,7 +129,8 @@ export function mergeLive(prev, live, now = Date.now()) {
 export function reviewOf(r) {
   if (!r || typeof r !== "object") return null;
   const nums = (a) => (Array.isArray(a) ? a.map(Number).filter(Number.isInteger) : []);
-  const ai = r.aiFix && typeof r.aiFix === "object" && Number(r.aiFix.credits) > 0 ? r.aiFix : null;
+  // (2026-11-29) the AI fix is off for customers (the engine: aiFix null + aiFixOn false); only an aiFixOn that isn't false shows it
+  const ai = r.aiFixOn !== false && r.aiFix && typeof r.aiFix === "object" && Number(r.aiFix.credits) > 0 ? r.aiFix : null;
   const max = Number(r.fixes?.max) || 0;
   return {
     open: r.open === true,

@@ -118,3 +118,36 @@ test("one start per plan: Maestro's Generate and the In This Town page drop a se
   assert.match(hook, /if \(inFlight\.current\) return \{ ok: false, inFlight: inFlight\.current \};/);
   assert.match(src("src/components/viral-tools/blocky-worlds/BlockyWorldsStudio.jsx"), /if \(r && !r\.ok && !r\.inFlight\) handleError\(r\.error\);/);
 });
+
+test("the AI fix is hidden unless the engine has it on for this account (aiFixOn)", async () => {
+  const { reviewOf } = await import("../src/lib/townLive.js");
+  const ai = { credits: 60, full: 245, cap: 60, shots: [1], state: "ready" };
+  assert.equal(reviewOf({ open: true, aiFixOn: false, aiFix: ai }).aiFix, null);
+  assert.equal(reviewOf({ open: true, aiFixOn: false, aiFix: null }).aiFix, null);
+  assert.equal(reviewOf({ open: true, aiFixOn: true, aiFix: ai }).aiFix.credits, 60);
+});
+
+test("every new-UI start asks for the director review (review: true); the old In This Town page never does", async () => {
+  const { startTown } = await import("../src/lib/townHandover.js");
+  const calls = [];
+  const call = async (a, b) => { calls.push([a, b]); return { id: "r1" }; };
+  await startTown(call, "d1");
+  await startTown(call, "d2", { confirmLive: true });
+  assert.deepEqual(calls, [["start", { draftId: "d1", review: true }], ["start", { draftId: "d2", review: true, confirmLive: true }]]);
+  assert.doesNotMatch(src("src/components/viral-tools/blocky-worlds/hooks/useBlockyWorlds.js"), /review: true/);
+});
+
+test("the free preview's paywall shows the engine's note as written (preview.engineNote)", () => {
+  const card = src("src/components/maestro/MaestroCards.jsx");
+  assert.match(card, /const engineNote = run\.previewInfo\?\.engineNote \? String\(run\.previewInfo\.engineNote\)\.slice\(0, 200\) : null;/);
+  assert.match(card, /data-testid="free-engine-note">\{engineNote\}</);
+  assert.match(card, /data-testid="free-engine-note-lock">\{engineNote\}</);
+});
+
+test("the release: the old In This Town page leads a new-UI account into Maestro (its typed rule along), ?old=1 keeps it", () => {
+  const p = src("src/pages/workspace/BlockyWorlds.jsx");
+  assert.match(p, /const leave = v2\.on && !keepOld;/);
+  assert.match(p, /if \(!v2\.ready && !keepOld\) return null;/);
+  assert.match(p, /<Navigate replace to="\/maestro" state=\{topic \? \{ text: `Make an In This Town video: \$\{topic\}` \} : undefined\} \/>/);
+  assert.match(p, /return <BlockyWorldsOld \/>;/);
+});
