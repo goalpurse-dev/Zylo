@@ -89,7 +89,10 @@ test("Make it on Zyvo: In This Town with the new UI on is made right here in the
 });
 
 test("chats: the 3 latest in the menu; all of them in the Maestro page's own panel, newest first", () => {
-  assert.match(src("src/components/workspace/toolshell.jsx"), /useMaestroChats\(3\)/);
+  // the menu that shows the chats (laptop-transfer: toolshell.jsx; main: the owner copy toolshellStudio.jsx)
+  const menus = ["toolshell.jsx", "toolshellStudio.jsx"].map((f) => { try { return src(`src/components/workspace/${f}`); } catch { return ""; } }).filter((s) => s.includes("useMaestroChats("));
+  assert.ok(menus.length > 0);
+  for (const m of menus) assert.match(m, /useMaestroChats\(3\)/);
   const page = src("src/pages/maestro/MaestroPage.jsx");
   assert.match(page, /data-testid="maestro-chats-panel"/);
   assert.match(page, /\{chats\.map\(\(c\) => \{/);
