@@ -136,3 +136,10 @@ test("every new-UI start asks for the director review (review: true); the old In
   assert.deepEqual(calls, [["start", { draftId: "d1", review: true }], ["start", { draftId: "d2", review: true, confirmLive: true }]]);
   assert.doesNotMatch(src("src/components/viral-tools/blocky-worlds/hooks/useBlockyWorlds.js"), /review: true/);
 });
+
+test("the free preview's paywall shows the engine's note as written (preview.engineNote)", () => {
+  const card = src("src/components/maestro/MaestroCards.jsx");
+  assert.match(card, /const engineNote = run\.previewInfo\?\.engineNote \? String\(run\.previewInfo\.engineNote\)\.slice\(0, 200\) : null;/);
+  assert.match(card, /data-testid="free-engine-note">\{engineNote\}</);
+  assert.match(card, /data-testid="free-engine-note-lock">\{engineNote\}</);
+});
