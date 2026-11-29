@@ -6,6 +6,8 @@ import react from "@vitejs/plugin-react";
 if (process.env.VERCEL_ENV && !process.env.VITE_VERCEL_ENV) process.env.VITE_VERCEL_ENV = process.env.VERCEL_ENV;
 
 export default defineConfig({
+  // LOCAL TEST (npm run dev:local) keeps its own pre-bundle cache, so it never clashes with the normal dev server
+  ...(process.env.ZYVO_VITE_CACHE ? { cacheDir: process.env.ZYVO_VITE_CACHE } : {}),
   plugins: [react()],
 
   css: {

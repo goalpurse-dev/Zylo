@@ -322,6 +322,7 @@ const Script = lazy(() => import("./pages/viral/ScriptBuilder.jsx"));
 
 
 import { Analytics } from "@vercel/analytics/react";
+import LocalTestBadge from "./components/LocalTestBadge";
 
 
 
@@ -514,6 +515,8 @@ function AppWithRouting() {
 return (
  <>
   <CookieConsent />
+  {/* LOCAL TEST (npm run dev:local only): a badge on every page; nothing in any other build */}
+  <LocalTestBadge />
 
   {!hideNav && <Navbar />}
   {/* Phase 6a: toasts + "your script is ready" notifications. */}

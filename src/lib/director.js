@@ -2,8 +2,10 @@
 // with the user's own login. Local dev with ?mock=1 only (import.meta.env.DEV is false in every build): an in-browser
 // fake answers instead (directorMock.js), so the pages can be checked on localhost with no model call and no account.
 import { supabase } from "./supabaseClient";
+import { LOCAL_TEST, LOCAL_URLS } from "./localTest";
 
-const BASE = `${String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "")}/functions/v1/director-api`;
+// LOCAL TEST (lib/localTest.js): the director-api on this laptop
+const BASE = LOCAL_TEST ? LOCAL_URLS.director : `${String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "")}/functions/v1/director-api`;
 export const DIRECTOR_MOCK = Boolean(import.meta.env?.DEV) && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mock") === "1";
 
 export class DirectorError extends Error {

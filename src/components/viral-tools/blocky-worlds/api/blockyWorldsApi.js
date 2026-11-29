@@ -10,6 +10,7 @@ export { ERRORS, FAILED_MESSAGE, STATUSES, STATUS_LABELS };
 // localhost talks to the REAL server by default (owner, 2026-11-05); ?mock=1 runs the free in-browser mock instead (fake
 // ideas, fake video, nothing charged; the page shows a big TEST MODE bar). Read once when this module loads, so the
 // mode stays put while the app navigates. import.meta.env.DEV is false in every build, so the mock never ships.
+import { LOCAL_TEST } from "../../../../lib/localTest";
 export const DEV_MOCK = Boolean(import.meta.env.DEV) && new URLSearchParams(window.location.search).get("mock") === "1";
 
 /** An error from blocky-worlds-api, with the contract's code and the extras some codes carry. */
@@ -73,8 +74,25 @@ async function localCall(action, body) {
   return reply;
 }
 
+/** LOCAL TEST: the engine chat's local test API only (never the live one; down = a plain error, nothing sent live) */
+async function localTestCall(action, body) {
+  const { LOCAL_URLS, LOCAL_ENGINE_DOWN } = await import("../../../../lib/localTest");
+  const { supabase } = await import("../../../../lib/supabaseClient");
+  const { data } = await supabase.auth.getSession();
+  let res, reply;
+  try {
+    res = await fetch(LOCAL_URLS.worlds, { method: "POST", headers: { "content-type": "application/json", Authorization: `Bearer ${data?.session?.access_token ?? ""}` }, body: JSON.stringify({ action, ...body, localTest: true }) });
+    reply = await res.json().catch(() => ({}));
+  } catch {
+    throw new BlockyWorldsError("SERVER", LOCAL_ENGINE_DOWN);
+  }
+  if (!res.ok || (reply?.error && reply?.code)) throw errorFromReply(reply ?? {}, res.status);
+  return reply;
+}
+
 /** One blocky-worlds-api action. Throws BlockyWorldsError. */
 export async function worldsCall(action, body = {}) {
+  if (LOCAL_TEST) return localTestCall(action, body);
   if (DEV_MOCK) {
     const { devCall } = await import("../dev/devApi");
     return devCall(action, body);

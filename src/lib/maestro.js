@@ -2,8 +2,10 @@
 // own login. Local dev with ?mock=1 only (import.meta.env.DEV is false in every build): a fake Maestro answers in the
 // browser (maestroMock.js), so the chat can be clicked through with no Claude call, no account and no credits.
 import { supabase } from "./supabaseClient";
+import { LOCAL_TEST, LOCAL_URLS } from "./localTest";
 
-const BASE = `${String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "")}/functions/v1/maestro-api`;
+// LOCAL TEST (lib/localTest.js): the maestro-api on this laptop
+const BASE = LOCAL_TEST ? LOCAL_URLS.maestro : `${String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "")}/functions/v1/maestro-api`;
 export const MAESTRO_MOCK = Boolean(import.meta.env?.DEV) && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mock") === "1";
 
 export const MAESTRO_DOWN = "Maestro is taking a break, try again in a minute.";

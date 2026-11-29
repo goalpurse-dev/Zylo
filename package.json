@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:local": "node scripts/dev/localTest.mjs",
     "test": "node --import ./tests/setup.mjs --test tests/*.test.mjs",
     "prebuild": "node scripts/generateSitemap.js",
     "build": "vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr",

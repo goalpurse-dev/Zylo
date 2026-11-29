@@ -6,6 +6,15 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "./supabaseClient";
+import { LOCAL_TEST, LOCAL_URLS } from "./localTest";
+
+async function localAccess() {
+  try {
+    const { data: s } = await supabase.auth.getSession();
+    const r = await fetch(LOCAL_URLS.maestro, { method: "POST", headers: { Authorization: `Bearer ${s?.session?.access_token ?? ""}`, "Content-Type": "application/json" }, body: JSON.stringify({ action: "access" }) });
+    return { data: await r.json().catch(() => null), error: r.ok ? null : new Error(String(r.status)) };
+  } catch (e) { return { data: null, error: e }; }
+}
 
 const KEY = "zyvo_studio_v2_v1";
 export const STUDIO_V2_TTL_MS = 10 * 60 * 1000;
@@ -28,7 +37,8 @@ export function askStudioV2(userId) {
   if (!asking.has(userId)) {
     asking.set(userId, (async () => {
       try {
-        const { data, error } = await supabase.functions.invoke("maestro-api", { body: { action: "access" } });
+        // LOCAL TEST: the laptop's maestro-api answers (the same owner-only gate)
+        const { data, error } = LOCAL_TEST ? await localAccess() : await supabase.functions.invoke("maestro-api", { body: { action: "access" } });
         if (error) return false;
         const allowed = data?.studioV2 === true;
         try { localStorage.setItem(KEY, JSON.stringify({ userId, allowed, at: Date.now() })); } catch { /* no storage */ }
