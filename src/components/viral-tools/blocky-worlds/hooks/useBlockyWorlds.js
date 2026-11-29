@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BlockyWorldsError, isWorking, worldsCall } from "../api/blockyWorldsApi";
 import { clearTownTopic, peekTownTopic } from "../../../../lib/promptHandoff";
 import { warningsOf } from "../../../../lib/townLive";
+import { townChoices, townLengthOf } from "../../../../../supabase/functions/_shared/director/styles.js";
 
 /** What a picked idea card puts into the prompt bar. */
 export const ideaText = (card) => card?.opener ?? "";
@@ -60,7 +61,8 @@ export default function useBlockyWorlds({ enabled = true } = {}) {
 
   useEffect(() => {
     if (!enabled) return;
-    worldsCall("access").then((a) => { setAccess(a); setLengthSec(a.defaultLength ?? 90); }).catch((e) => setAccess({ visible: false, failed: true, error: e?.message ?? "" }));
+    // (owner 2026-11-29) only 60 / 90 / 120 s here too, whatever lengths the engine lists (its own price for each)
+    worldsCall("access").then((a) => { const c = townChoices(a); setAccess({ ...a, ...c }); setLengthSec(c.defaultLength); }).catch((e) => setAccess({ visible: false, failed: true, error: e?.message ?? "" }));
   }, [enabled]);
   useEffect(() => {
     if (!access?.signedIn) return;
@@ -259,7 +261,7 @@ export default function useBlockyWorlds({ enabled = true } = {}) {
     if (!failed?.draftId || busy) return { ok: false };
     return attempt("rewriting", async () => {
       const fresh = await worldsCall("rewrite", { draftId: failed.draftId, lengthSec: failed.lengthSec, note: "The last video of this script failed to build. Keep the story, and show it with simple, everyday things." });
-      setDraft(fresh); setEdited(null); setLengthSec(fresh.lengthSec);
+      setDraft(fresh); setEdited(null); setLengthSec(flatRef.current ? fresh.lengthSec : townLengthOf(fresh.lengthSec));
       if (!fresh.ready) return { draft: fresh, started: null };
       const started = await worldsCall("start", { draftId: fresh.id, removeWatermark });
       setRun(started); setRecent((list) => [started, ...list.filter((x) => x.id !== started.id)]);

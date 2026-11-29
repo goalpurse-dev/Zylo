@@ -76,3 +76,20 @@ test("every new sign-up with the new UI lands in Maestro (no 50/50, never the Cu
   const fv = src("src/lib/freeVideo.js");
   assert.match(fv, /if \(!\(await askStudioV2\(userId\)\)\) return null;\s*\/\/[^\n]*\n(\s*\/\/[^\n]*\n)*\s*return "\/maestro";/);
 });
+
+test("In This Town offers only 60, 90 and 120 s everywhere: no 30 / 45 s, no 124-credit price", async () => {
+  const S = await import("../supabase/functions/_shared/director/styles.js");
+  assert.deepEqual(Object.keys(S.TOWN_PRICES).map(Number), [60, 90, 120]);
+  assert.deepEqual([25, 30, 45, 70, 75, 80, 104, 105, 180].map(S.townLengthOf), [60, 60, 60, 60, 90, 90, 90, 120, 120]);
+  const engine = { lengths: [30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 180], prices: { 30: 124, 60: 219, 90: 313, 120: 407 }, defaultLength: 30 };
+  const c = S.townChoices(engine);
+  assert.deepEqual(c, { lengths: [60, 90, 120], prices: { 60: 219, 90: 313, 120: 407 }, defaultLength: 60 });
+  assert.ok(!Object.values(c.prices).includes(124));
+  const { lengthFit, TOWN_PACE } = await import("../supabase/functions/_shared/director/pace.js");
+  const long = Array.from({ length: 300 }, () => "word").join(" ");
+  const fit = lengthFit(long, 60, { ...TOWN_PACE, lengths: [30, 45, 60, 70, 90, 120], minSec: 30 });
+  assert.ok(!fit.fits || [60, 90, 120].includes(fit.fits.seconds), "a fix offers only 60 / 90 / 120");
+  const hook = src("src/components/viral-tools/blocky-worlds/hooks/useBlockyWorlds.js");
+  assert.match(hook, /const c = townChoices\(a\); setAccess\(\{ \.\.\.a, \.\.\.c \}\); setLengthSec\(c\.defaultLength\);/);
+  assert.match(src("supabase/functions/_shared/zyvoMcp/tools.js"), /enum: \[60, 90, 120\]/);
+});

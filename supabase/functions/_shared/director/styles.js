@@ -44,9 +44,19 @@
 // site doesn't load the whole cost model. (The In This Town PAGE still charges its own flat price, BLENDER_FLAT.)
 export const TOWN_RANGE = Object.freeze({ min: 60, max: 120, step: 10 });
 export const TOWN_LENGTHS = Object.freeze([60, 90, 120]);
-export const TOWN_PRICES = Object.freeze({ 60: 219, 70: 250, 80: 282, 90: 313, 100: 344, 110: 376, 120: 407 });
-/** a length as one In This Town length: 60-120 s in 10 s steps */
-export const townLengthOf = (seconds) => Math.min(TOWN_RANGE.max, Math.max(TOWN_RANGE.min, Math.round(Number(seconds || TOWN_RANGE.min) / TOWN_RANGE.step) * TOWN_RANGE.step));
+// (owner 2026-11-29) "In This Town offers only 60, 90 and 120 seconds, everywhere": the three lengths and their prices only
+export const TOWN_PRICES = Object.freeze({ 60: 219, 90: 313, 120: 407 });
+/** a length as one In This Town length: the nearest of 60 / 90 / 120 s (a tie goes to the longer one) */
+export const townLengthOf = (seconds) => {
+  const s = Number(seconds) || TOWN_LENGTHS[0];
+  return TOWN_LENGTHS.reduce((best, x) => (Math.abs(x - s) <= Math.abs(best - s) ? x : best), TOWN_LENGTHS[0]);
+};
+/** the engine's lengths and prices on the In This Town page, limited to 60 / 90 / 120 (the engine's own price for each) */
+export function townChoices(access) {
+  const prices = {};
+  for (const s of TOWN_LENGTHS) prices[s] = Number(access?.prices?.[s]) > 0 ? Number(access.prices[s]) : TOWN_PRICES[s];
+  return { lengths: [...TOWN_LENGTHS], prices, defaultLength: townLengthOf(access?.defaultLength ?? 90) };
+}
 /** the credits an In This Town video of that length costs (what the button says and the server charges) */
 export const townPrice = (seconds) => TOWN_PRICES[townLengthOf(seconds)];
 

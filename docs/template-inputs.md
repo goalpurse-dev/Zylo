@@ -11,7 +11,7 @@ Generated from `supabase/functions/_shared/director/templateInputs.js` by `node 
 |---|---|---|---|---|
 | In This Town | in the chat | 1 min, 1.5 min, 2 min | 9:16 | styles.js TOWN_PRICES (the chat) = the server's blocky-worlds:video-<s> |
 | Cutaway Explainer | in the chat | 30 s, 1 min | 9:16 | cutaway/quote.js videoCredits (custom 30 / 60) |
-| Blocky Stories | on its own page | 15 s, 30 s, 45 s, 1 min | 9:16 | blocky-stories/pricing/blockyEstimates.js estimateStory |
+| Blocky Stories | on its own page | 15 s, 30 s, 45 s, 1 min | 9:16 | Blocky Stories' own page estimate (blockyEstimates.js estimateStory) |
 | AI Fruit Story | on its own page | 15 s, 30 s, 45 s, 1 min | 9:16, 16:9 | ai-fruit-story-v2/pricing/fruitV2Estimates.js estimateStory |
 | 2AM Worlds | on its own page | 15 s, 30 s | 9:16 | twoAmApi.js totalCreditsForQuality (6 images) |
 | 30 Days | on its own page | 45 s, 1 min | 9:16 | thirtyDaysApi.js estimateTotalCredits |

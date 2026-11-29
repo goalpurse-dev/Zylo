@@ -43,7 +43,7 @@ export function lengthFit(text, seconds, pace) {
   const status = n < need ? "short" : n > most ? "long" : "ok";
   let fits = null;
   if (pace.minSec != null && status !== "ok") {
-    const cur = townLengthOf(seconds), offered = (pace.lengths ?? TOWN_LENGTHS).filter((s) => s >= pace.minSec && s <= pace.maxSec);
+    const cur = townLengthOf(seconds), offered = (pace.lengths ?? TOWN_LENGTHS).filter((s) => TOWN_LENGTHS.includes(s) && s >= pace.minSec && s <= pace.maxSec);   // only 60 / 90 / 120 (owner 2026-11-29)
     const want = status === "short" ? [...offered].reverse().find((s) => s < cur && n >= wordsFor(s, pace) && n <= mostWordsFor(s, pace))
       : offered.find((s) => s > cur && n <= mostWordsFor(s, pace));
     if (want) fits = { seconds: want, credits: townPrice(want) };
