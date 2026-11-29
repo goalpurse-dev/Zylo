@@ -68,9 +68,13 @@ export const PACE = Object.freeze({
  * Video lengths the user can pick (seconds): 30 s to 3 min in 10 s steps (the page's slider; owner, 2026-11-05). The
  * references run 66-170 s, median ~131 s. Every length has its own price row (tool_prices, pricing.js PRICE_ROWS).
  */
-export const LENGTH_RANGE = Object.freeze({ min: 30, max: 180, step: 10 });
-export const LENGTHS = Object.freeze(Array.from({ length: (LENGTH_RANGE.max - LENGTH_RANGE.min) / LENGTH_RANGE.step + 1 }, (_, i) => LENGTH_RANGE.min + i * LENGTH_RANGE.step));
+// (owner 2026-11-29: "In This Town offers only 60, 90 and 120 seconds, everywhere ... remove the 30 and 45 second options
+// and the 124-credit price") the engine makes 60-120 s videos; a shorter order was stretched to 60+ s at a lower price
+export const LENGTH_RANGE = Object.freeze({ min: 60, max: 120, step: 30 });
+export const LENGTHS = Object.freeze([60, 90, 120]);
 export const DEFAULT_LENGTH = 90;
+/** the nearest length we offer (a story's own length, an old draft's length) */
+export const nearestLength = (sec) => LENGTHS.reduce((a, b) => (Math.abs(b - Number(sec)) < Math.abs(a - Number(sec)) ? b : a), DEFAULT_LENGTH);
 
 /** Claude models for the writing steps (the 3D shot plan is the renderer's: not built yet). */
 export const MODELS = Object.freeze({
