@@ -35,6 +35,17 @@ export function restDb({ url, key, fetchFn = fetch, now = () => Date.now() }) {
   const iso = () => new Date(now()).toISOString();
   const id = (v) => encodeURIComponent(String(v));
   return {
+    /** (owner 2026-11-29) THE PREVIEW LANE: the oldest queued free preview only, taken by one worker (a conditional update:
+     *  it only succeeds while nobody holds the run), with the same fields as blocky_worlds_claim_studio_run sets */
+    async claimPreview(workerId) {
+      const q = await call("GET", `${RUNS}?engine=eq.studio&status=eq.queued&worker_id=is.null&deleted_at=is.null&render->preview=not.is.null&order=created_at&limit=3&select=id`);
+      for (const r of Array.isArray(q) ? q : []) {
+        const now = new Date().toISOString();
+        const rows = await call("PATCH", `${RUNS}?id=eq.${id(r.id)}&status=eq.queued&worker_id=is.null`, { worker_id: workerId, claimed_at: now, heartbeat_at: now, status: "voice", studio_stage: "voice", stage_at: now, pct: 4, updated_at: now }, { Prefer: "return=representation" });
+        const got = Array.isArray(rows) ? rows[0] : null; if (got?.id) return got;
+      }
+      return null;
+    },
     async claim(workerId) {
       const rows = await call("POST", "/rest/v1/rpc/blocky_worlds_claim_studio_run", { p_worker: workerId });
       return Array.isArray(rows) ? rows[0] ?? null : rows && typeof rows === "object" && rows.id ? rows : null;

@@ -13,6 +13,12 @@ kill_timeout = 30
   BLOCKY_WORLDS_BLENDER_ACCESS = "everyone"
   BLOCKY_WORLDS_POLL_SEC = "10"
 
+# (owner 2026-11-29) two lanes: "app" machines take every run (videos first come, first served); "preview" machines take only
+# free 10-second previews, so a preview never waits behind a 20-minute video. Scale: flyctl scale count app=8 preview=3
+[processes]
+  app = "node scripts/blockyWorlds/studioWorker/worker.mjs"
+  preview = "node scripts/blockyWorlds/studioWorker/worker.mjs --lane preview"
+
 [[vm]]
   size = "shared-cpu-2x"
   memory = "4gb"

@@ -103,7 +103,7 @@ export async function podBalance() { try { const { E } = await lib(); const r = 
 /** ONE pod for this video: at most `tries` pods (a software renderer or no health in waitSec = the next one) */
 export async function startPod({ log = console.log, tries = 3, waitSec = 180, label = "run" } = {}) {   // (owner 2026-11-28) 3 minutes, then the next pod
   const { E } = await lib(), base = await baseBundle(log), problems = [];
-  let gi = 0, lowBalance = false;
+  let gi = 0, lowBalance = false, failedUsd = 0;   // (the pods that never started: their cost is carried, booked as failed starts)
   for (let attempt = 1; attempt <= tries; attempt++) {
     const box = await mailbox(label);
     let pod = null;
@@ -128,12 +128,12 @@ export async function startPod({ log = console.log, tries = 3, waitSec = 180, la
       for (const l of await readLog(pod, log)) { const m = l.match(/HEALTH (\{.*\})/); if (m) { try { h = JSON.parse(m[1]); } catch { /* */ } } if (/BOOT FAILED/.test(l)) h = { ok: false, gpu: l }; }
     }
     pod.health = h; pod.readyS = (Date.now() - pod.createdAt) / 1000;
-    if (h?.ok) { log(`render pod ready in ${pod.readyS.toFixed(0)} s: ${h.gpu}`); return pod; }
+    if (h?.ok) { log(`render pod ready in ${pod.readyS.toFixed(0)} s: ${h.gpu}`); pod.failedStartsUsd = +failedUsd.toFixed(5); return pod; }
     const why = !h ? `not ready in ${waitSec} s` : h.software ? `software rendering (${h.gpu})` : `not working (${JSON.stringify(h).slice(0, 140)})`;
     problems.push(`pod ${attempt}: ${why}`); log(`render pod ${pod.id}: ${why}: a new pod`);
-    await terminate(pod, log);
+    failedUsd += Number(await terminate(pod, log)) || 0;
   }
-  throw Object.assign(new Error(`no working GPU pod: ${problems.join("; ")}`), { code: "RENDER_FAILED", podTries: problems });
+  throw Object.assign(new Error(`no working GPU pod: ${problems.join("; ")}`), { code: "RENDER_FAILED", podTries: problems, failedUsd: +failedUsd.toFixed(5) });
 }
 
 export async function terminate(pod, log = console.log) {

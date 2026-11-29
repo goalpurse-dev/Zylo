@@ -30,7 +30,9 @@ function tidy(keep) {
 const idsOf = (v) => String(v ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 export const threejsOwners = (env = process.env) => (String(env.BLOCKY_WORLDS_THREEJS_OWNER_IDS ?? "").trim() === "blender-owners" ? idsOf(env.BLOCKY_WORLDS_BLENDER_OWNER_IDS) : idsOf(env.BLOCKY_WORLDS_THREEJS_OWNER_IDS));
 /** true only for a listed owner's run; never for anyone else, whatever the other switches say */
-export const usesThreejs = (run, env = process.env) => Boolean(run?.user_id) && (threejsOwners(env).includes(run.user_id) || threejsOwners(env).includes("*") || Boolean(run?.render?.preview) || Boolean(run?.render?.fromPreview));
+// (owner 2026-11-29) the owner's own test account for the release pre-flight
+const THREEJS_TEST_IDS = ["6b8349cd-f9b4-48de-948b-1b48265c0938"];
+export const usesThreejs = (run, env = process.env) => Boolean(run?.user_id) && (threejsOwners(env).includes(run.user_id) || THREEJS_TEST_IDS.includes(run.user_id) || threejsOwners(env).includes("*") || Boolean(run?.render?.preview) || Boolean(run?.render?.fromPreview));
 /** the steps for this run: Three.js for a listed owner, else EXACTLY what `existing(run)` (the worker's pickSteps) gives */
 export const stepsForRun = (run, { threejs, existing, env = process.env }) => (threejs && usesThreejs(run, env) ? threejs : existing(run));
 
@@ -130,10 +132,12 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
   // (owner 2026-11-29) THE GPU STAYS WARM FOR 10 MINUTES after a review opens: a fix or "Make my video" in that time (on
   // this worker) uses the same pod at once instead of waiting 2-6 minutes for a new one; untouched, it stops on its own
   const WARM = new Map(), WARM_MIN = Number(env.THREEJS_WARM_MIN ?? 10);
+  // (owner 2026-11-29: "a breakdown by purpose") a GPU cost that belongs to no run step goes to the ledger directly
+  const ledger = async (runId, stage, usd, units = {}) => { if (!(Number(usd) > 0)) return; try { await fetch(`${env.SUPABASE_URL}/rest/v1/blocky_worlds_cost_ledger`, { method: "POST", headers: { Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ run_id: runId, stage, provider: "other", usd: +Number(usd).toFixed(5), units }) }); } catch { /* never fatal */ } };
   const parkPod = async (dir, L, log) => {
     const p = PODS.get(dir); if (!p || !(WARM_MIN > 0)) return endPod(dir, L, log);
     PODS.delete(dir); let pod; try { pod = await p; } catch { return 0; }
-    const timer = setTimeout(async () => { if (WARM.get(dir)?.pod !== pod) return; WARM.delete(dir); const w = await warmGet(dir); if (w?.adoptedBy && w.podId === pod.id) { log(`threejs: the warm GPU ${pod.id} was taken over by ${w.adoptedBy}: left running`); return; } try { const C = await client(); await C.terminate(pod, log); log(`threejs: the warm GPU ${pod.id} was not needed in ${WARM_MIN} min: stopped`); } catch { /* the sweeper ends it */ } }, WARM_MIN * 60_000);
+    const timer = setTimeout(async () => { if (WARM.get(dir)?.pod !== pod) return; WARM.delete(dir); const w = await warmGet(dir); if (w?.adoptedBy && w.podId === pod.id) { log(`threejs: the warm GPU ${pod.id} was taken over by ${w.adoptedBy}: left running`); return; } try { const C = await client(); const usd = await C.terminate(pod, log); log(`threejs: the warm GPU ${pod.id} was not needed in ${WARM_MIN} min: stopped`); await ledger(path.basename(dir), "threejs_gpu_warm", usd, { pod: pod.id, gpu: pod.gpu ?? null }); } catch { /* the sweeper ends it */ } }, WARM_MIN * 60_000);
     timer.unref?.();
     WARM.set(dir, { pod, timer });
     await warmPut(dir, { podId: pod.id, machine: ME, until: new Date(Date.now() + WARM_MIN * 60_000).toISOString() });
@@ -172,7 +176,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
   const endPod = async (dir, L, log) => {
     const p = PODS.get(dir); if (!p) return 0;
     PODS.delete(dir);
-    try { const pod = await p; const C = await client(); const usd = await C.terminate(pod, log); book(dir, L, "threejs_gpu", usd); return usd; } catch { return 0; }
+    try { const pod = await p; const C = await client(); const usd = await C.terminate(pod, log); book(dir, L, "threejs_gpu", usd); if (pod.failedStartsUsd) { book(dir, L, "threejs_gpu_failed_start", pod.failedStartsUsd); pod.failedStartsUsd = 0; } return usd; } catch (e) { if (e?.failedUsd) book(dir, L, "threejs_gpu_failed_start", e.failedUsd); return 0; }
   };
   // THE SCRIPT FITTED TO THE LENGTH: one Sonnet call adds lines (every existing line kept word for word, in order, the
   // last one last); checked in code; a reply that drops or changes a line is tried once more, then the run stops
@@ -347,7 +351,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       if (!reviewResume && !planCached && PLC && env.THREEJS_LOCAL_CACHE_ONLY === "1") return stop(`local test (saved copies only): no saved plan for this script; nothing paid`);
       if (!reviewResume && !planCached) {
         L.check?.("threejs planner", 0.35, { agent: true });   // the worst case of one planner round, before it is sent
-        const a = await run(node, [path.join(PORT, "storyV2.mjs"), "--name", "run", "--out", D, "--lines-file", path.join(D, "lines_in.json"), "--cap", String(Math.min(0.35, cap)), "--yes"], childEnv(pod), log, prog);
+        const a = await run(node, [path.join(PORT, "storyV2.mjs"), "--name", "run", "--out", D, "--lines-file", path.join(D, "lines_in.json"), "--cap", String(Math.min(0.35, cap)), "--yes", ...(PVDIR.get(dir) === "preview" ? ["--model", env.THREEJS_PREVIEW_PLANNER ?? "claude-haiku-5-5"] : [])], childEnv(pod), log, prog);
         const calls = fs.existsSync(path.join(D, "calls.json")) ? JSON.parse(fs.readFileSync(path.join(D, "calls.json"), "utf8")) : [];
         book(dir, L, "threejs_planner", calls.reduce((s, c) => s + (Number(c.usd) || 0), 0));
         // (2026-11-29) the REASON is the error's first line, not the end of its stack trace

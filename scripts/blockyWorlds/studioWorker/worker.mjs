@@ -134,7 +134,7 @@ say(`worker ${cfg.workerId} (version ${cfg.version}) up; polling every ${cfg.pol
 // (owner 2026-11-28) THE LOW-BALANCE WARNING: the RunPod balance at start-up and after every run; under $3 -> an alert the
 // sweeper mails to the owner + threejs-live/_status/balances.json, which the owner's chat shows. (Anthropic has no balance
 // API: a "credit balance is too low" answer is alerted when it happens, see the runner.)
-const LOW_USD = 3;
+const LOW_USD = Number(process.env.RUNPOD_LOW_USD ?? 20);   // (owner 2026-11-29: the RunPod low-balance alert at $20)
 async function checkBalances(where) {
   try {
     if (!threejsSteps) return;
@@ -149,6 +149,8 @@ checkBalances("start-up");
 const sweepPods = () => threejsSteps?.sweepPods?.({ maxMin: 40, log: say }).then((n) => n && say(`render pods swept: ${n}`)).catch((e) => say(`render pod sweep skipped: ${e?.message ?? e}`));
 sweepPods();
 let hello = 0, idleNote = 0;
+const RUN_LANE = (process.argv.includes("--lane") ? process.argv[process.argv.indexOf("--lane") + 1] : process.env.BLOCKY_WORLDS_RUN_LANE ?? "all").toLowerCase();
+if (RUN_LANE !== "all") say(`lane: ${RUN_LANE} (this machine takes free previews only)`);
 while (!stopping) {
   try {
     if (Date.now() - hello > STUDIO.heartbeatSec * 1000) { await db.workerSeen(cfg.workerId, { version: cfg.version, busyRun: null }); hello = Date.now(); }
@@ -156,7 +158,9 @@ while (!stopping) {
     const g = await db.gateState();
     const d = decide(g.settings, g.counts, 0, { kind: "studio" });
     if (!d.ok) { if (Date.now() - idleNote > 600000) { say(`not taking runs: ${d.reason}`); idleNote = Date.now(); } await sleep(60000); continue; }
-    const run = await db.claim(cfg.workerId);
+    // (owner 2026-11-29) a preview-lane machine (--lane preview) takes free previews only, so one never waits behind a video
+    const run = RUN_LANE === "preview" ? await db.claimPreview(cfg.workerId) : await db.claim(cfg.workerId);
+    if (!run && RUN_LANE === "preview") { await sleep(Number(process.env.BLOCKY_WORLDS_POLL_SEC ?? 10) * 1000 / 2); continue; }
     if (!run) {
       // THE ZYVO CONNECTOR (studioJobs.mjs): a voice or a finish when no video run waits (video runs always first;
       // a video that arrives while a finish runs is taken at the next poll, the finish carries on in its lane)
