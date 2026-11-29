@@ -35,7 +35,7 @@ import { browserId, freeAvailable, freeFunnel, refreshFreeVideo, useFreeVideo } 
 import usePlanCode from "../../hooks/usePlanCode";
 
 /** the free video's stop at second 10 (owner 2026-11-29): the next line on the lock, one plans button, close */
-function FreePaywall({ run, onClose }) {
+function FreePaywall({ run, onClose, onResumeTest = null }) {
   const navigate = useNavigate();
   const [locked, setLocked] = useState(false);
   const next = run.previewInfo?.nextLine ? String(run.previewInfo.nextLine) : null;
@@ -54,6 +54,7 @@ function FreePaywall({ run, onClose }) {
         )}
       </div>
       <p className="mt-1.5 text-[12px] text-white/65">The rest of this video is made for free as soon as you're on a plan, from the same script.</p>
+      {onResumeTest && <button type="button" onClick={onResumeTest} className="mt-1.5 rounded-lg border border-lime-300/40 px-3 py-1 text-[12.5px] font-bold text-lime-100" data-testid="free-resume-test">Owner test: finish it as after a purchase</button>}
     </div>
   );
 }
@@ -241,13 +242,16 @@ export function GenerateCard({ card, onAsk }) {
     return () => clearInterval(timer.current);
   }, [run?.runId, run?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fv = useFreeVideo(), planNow = usePlanCode(run?.status);
-  const freeHere = card.how === "town" && !MAESTRO_MOCK && freeAvailable(fv, card.styleId) && (!run || (run.status === "failed" && !run.runId));
+  const fv = useFreeVideo(), fvRaw = useFreeVideo({ raw: true }), planNow = usePlanCode(run?.status);
+  // the owner's test of the free video (a paid account otherwise never sees it): an explicit button, never the default
+  const [freeTest, setFreeTest] = useState(false);
+  const canFreeTest = card.how === "town" && !MAESTRO_MOCK && fvRaw?.owner === true && freeAvailable(fvRaw, card.styleId) && !run;
+  const freeHere = card.how === "town" && !MAESTRO_MOCK && ((freeAvailable(fv, card.styleId) && (!run || (run.status === "failed" && !run.runId))) || (freeTest && canFreeTest));
   const short = !freeHere && !MAESTRO_MOCK && credits != null && Number(balance) < Number(credits);
   // after a plan is bought: the rest of the free video, by itself (a new full run, credits 0; asked once)
   const resumed = useRef(false);
   useEffect(() => {
-    if (!run?.preview || run.status !== "done" || !planNow.isPaid || resumed.current) return;
+    if (!run?.preview || run.status !== "done" || !planNow.isPaid || resumed.current || run.noAutoResume) return;
     resumed.current = true;
     worldsCall("previewResume", { runId: run.runId }).then((r) => { if (r?.runId) { freeFunnel("resumed"); save({ kind: "town", runId: r.runId, status: "making", pct: 0, startedAt: Date.now(), fromPreview: true, seconds }); refreshFreeVideo(); } }).catch(() => { resumed.current = false; });
   }, [run?.preview, run?.status, planNow.isPaid]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -289,7 +293,7 @@ export function GenerateCard({ card, onAsk }) {
           if (tf.problems?.length) { save({ status: "failed", error: String(tf.problems[0]), draftAt }); return; }
           const r = await worldsCall("previewStart", { draftId: tf.draftId, browserId: browserId() });
           freeFunnel("started", { style: card.styleId });
-          save({ kind: "town", runId: r.runId, status: "making", pct: 0, startedAt: Date.now(), draftAt, seconds, preview: true, etaSec: Number(r.estimateSec) || null });
+          save({ kind: "town", runId: r.runId, status: "making", pct: 0, startedAt: Date.now(), draftAt, seconds, preview: true, etaSec: Number(r.estimateSec) || null, ...(freeTest ? { noAutoResume: true } : {}) });
           refreshFreeVideo();
           return;
         }
@@ -361,6 +365,8 @@ export function GenerateCard({ card, onAsk }) {
             </div>
           )}
           {today && card.how === "town" && <p className="mt-2.5 text-[12.5px] font-semibold text-white/70" data-testid="town-today">{today}</p>}
+          {canFreeTest && !freeHere && <button type="button" onClick={() => setFreeTest(true)} className="mt-2 text-[12px] font-semibold text-lime-200 underline-offset-2 hover:underline" data-testid="free-test">Test: make it as a free video (owner)</button>}
+          {freeTest && canFreeTest && <p className="mt-2 text-[12px] text-lime-200" data-testid="free-test-on">Owner test: this makes the free 10 seconds and stops on the paywall (nothing charged). <button type="button" onClick={() => setFreeTest(false)} className="font-bold underline">Back to a normal order</button></p>}
           {ON_LAPTOP && card.how === "town" && (LOCAL_TEST
             ? <p className="mt-2.5 inline-flex rounded-full bg-amber-300 px-2.5 py-0.5 text-[11.5px] font-black text-[#11150D]" data-testid="town-order-where">LOCAL TEST · the engine on this laptop · no credits</p>
             : <p className="mt-2.5 inline-flex rounded-full bg-rose-600 px-2.5 py-0.5 text-[11.5px] font-black text-white" data-testid="town-order-where">LIVE · this order uses real credits on the live engine</p>)}
@@ -390,7 +396,7 @@ export function GenerateCard({ card, onAsk }) {
           </p>
         </>
       ) : run.status === "done" && run.preview ? (
-        <FreePaywall run={run} />
+        <FreePaywall run={run} onResumeTest={run.noAutoResume ? () => { resumed.current = true; worldsCall("previewResume", { runId: run.runId }).then((r) => { if (r?.runId) save({ kind: "town", runId: r.runId, status: "making", pct: 0, startedAt: Date.now(), fromPreview: true, seconds }); }).catch(() => { resumed.current = false; }); } : null} />
       ) : run.status === "done" ? (
         <div className="mt-3" ref={doneRef} data-testid="maestro-video-done">
           <video src={run.url} controls playsInline onLoadedMetadata={fitDone} className="block h-auto max-h-[min(calc(100dvh-440px),520px)] min-h-[200px] w-auto max-w-full rounded-2xl" />

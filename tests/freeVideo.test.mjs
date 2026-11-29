@@ -21,12 +21,12 @@ test("the cohort split is fixed per account, about half and half; freeAvailable 
 
 test("the Generate card: Make my free video -> previewStart (with the browser id) -> the countdown -> the paywall -> resume after a plan", () => {
   const card = src("src/components/maestro/MaestroCards.jsx");
-  assert.match(card, /const freeHere = card\.how === "town" && !MAESTRO_MOCK && freeAvailable\(fv, card\.styleId\)/);
+  assert.match(card, /const freeHere = card\.how === "town" && !MAESTRO_MOCK && \(\(freeAvailable\(fv, card\.styleId\)/);
   assert.match(card, /worldsCall\("previewStart", \{ draftId: tf\.draftId, browserId: browserId\(\) \}\)/);
   assert.match(card, /prepareTown\(worldsCall, draft, seconds, \{ preview: true \}\)/);
   assert.match(card, /freeHere \? "Make my free video"/);
   assert.match(card, /data-testid="free-eta">Your free 10 seconds: about/);
-  assert.match(card, /run\.status === "done" && run\.preview \? \(\s*<FreePaywall run=\{run\} \/>/);
+  assert.match(card, /run\.status === "done" && run\.preview \? \(\s*<FreePaywall run=\{run\}/);
   assert.match(card, /data-testid="free-plans">Pick a plan to finish it, free</);
   assert.match(card, /data-testid="free-close">Close</);
   assert.match(card, /worldsCall\("previewResume", \{ runId: run\.runId \}\)/);
@@ -65,4 +65,13 @@ test("a free user typing in a studio is pointed to Maestro", () => {
   const bar = src("src/components/create/PromptBar.jsx");
   assert.match(bar, /const pointFree = freeAvailable\(freeVideo\) && idea\.trim\(\)\.length > 0;/);
   assert.match(bar, /data-testid="studio-free-pointer"/);
+});
+
+test("a paid account never gets the free video by default (the owner tests it on purpose)", () => {
+  const fv = src("src/lib/freeVideo.js");
+  assert.match(fv, /return plan\.loading \|\| plan\.isPaid \? null : fv;/);
+  const card = src("src/components/maestro/MaestroCards.jsx");
+  assert.match(card, /data-testid="free-test">Test: make it as a free video \(owner\)/);
+  assert.match(card, /const canFreeTest = card\.how === "town" && !MAESTRO_MOCK && fvRaw\?\.owner === true/);
+  assert.match(card, /data-testid="free-resume-test"/);
 });

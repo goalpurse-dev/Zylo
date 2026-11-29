@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import { worldsCall } from "../components/viral-tools/blocky-worlds/api/blockyWorldsApi";
 import { trackCreate } from "../components/create/useCatalog";
+import usePlanCode from "../hooks/usePlanCode";
 
 /** Maestro's first message for an account with a free video (the owner's words, plan section 1) */
 export const FREE_FIRST_MESSAGE = "You can make one In This Town video for free. Tell me your idea and I'll write the whole script, then make the first 10 seconds right away.";
@@ -43,8 +44,18 @@ let ask = null, askFor = null;
 const listeners = new Set();
 export function refreshFreeVideo() { ask = null; listeners.forEach((l) => l()); }
 
-/** { available, used, runId, resumedAs, templates } or null (no free video for this account) */
-export function useFreeVideo() {
+/**
+ * { available, used, runId, resumedAs, templates, owner } or null. The free first video is for accounts WITHOUT a paid
+ * plan: a paid account gets null here (the owner, never limited, would otherwise always "have" one), except { raw: true }:
+ * the engine's answer as it is (the owner's "Test: make it as a free video").
+ */
+export function useFreeVideo({ raw = false } = {}) {
+  const plan = usePlanCode();
+  const fv = useFreeVideoAnswer();
+  if (raw) return fv;
+  return plan.loading || plan.isPaid ? null : fv;
+}
+function useFreeVideoAnswer() {
   const { user } = useAuth() ?? {};
   const [fv, setFv] = useState(null);
   const [tick, setTick] = useState(0);
@@ -52,7 +63,7 @@ export function useFreeVideo() {
   useEffect(() => {
     if (!user?.id) { setFv(null); return undefined; }
     let live = true;
-    if (!ask || askFor !== user.id) { askFor = user.id; ask = worldsCall("access").then((a) => (a?.freeVideo && typeof a.freeVideo === "object" ? a.freeVideo : null)).catch(() => null); }
+    if (!ask || askFor !== user.id) { askFor = user.id; ask = worldsCall("access").then((a) => (a?.freeVideo && typeof a.freeVideo === "object" ? { ...a.freeVideo, owner: a.owner === true } : null)).catch(() => null); }
     ask.then((v) => { if (live) setFv(v); });
     return () => { live = false; };
   }, [user?.id, tick]);
