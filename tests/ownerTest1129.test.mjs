@@ -126,3 +126,13 @@ test("the AI fix is hidden unless the engine has it on for this account (aiFixOn
   assert.equal(reviewOf({ open: true, aiFixOn: false, aiFix: null }).aiFix, null);
   assert.equal(reviewOf({ open: true, aiFixOn: true, aiFix: ai }).aiFix.credits, 60);
 });
+
+test("every new-UI start asks for the director review (review: true); the old In This Town page never does", async () => {
+  const { startTown } = await import("../src/lib/townHandover.js");
+  const calls = [];
+  const call = async (a, b) => { calls.push([a, b]); return { id: "r1" }; };
+  await startTown(call, "d1");
+  await startTown(call, "d2", { confirmLive: true });
+  assert.deepEqual(calls, [["start", { draftId: "d1", review: true }], ["start", { draftId: "d2", review: true, confirmLive: true }]]);
+  assert.doesNotMatch(src("src/components/viral-tools/blocky-worlds/hooks/useBlockyWorlds.js"), /review: true/);
+});
