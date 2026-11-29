@@ -65,6 +65,28 @@ export const REVIEW_SECONDS = 60;   // the review pause after the stills (owner 
 export const LENGTH = Object.freeze({ minSec: 60, maxSec: 120, wps: 3.95, marginSec: 3 });
 export const wordsOf2 = (lines) => lines.map((l) => String(l.text ?? l).trim()).join(" ").split(/\s+/).filter(Boolean).length;
 export const targetSec = (run) => Math.min(LENGTH.maxSec, Math.max(LENGTH.minSec, Number(run?.length_sec) || LENGTH.minSec));
+/** (owner 2026-11-29: "The Midnight Knock" failed when the fit changed a line) the model's lengthened script with every
+ *  original line PUT BACK as written: a line that matches one of ours (or is our line reworded: most of its words) becomes
+ *  ours exactly, a line of ours it dropped goes back in its place, our last line ends it. Only the added lines are its. */
+export function restoreLines(orig, out) {
+  const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+  const sim = (a, b) => { const A = norm(a), B = new Set(norm(b)); if (!A.length) return 0; return A.filter((w) => B.has(w)).length / Math.max(A.length, B.size); };
+  const res = []; let j = 0;
+  const last = orig.length - 1;
+  for (const l of out) {
+    if (j <= last && (l.trim() === orig[j].trim() || sim(orig[j], l) >= 0.6)) { res.push(orig[j]); j++; continue; }
+    // our later line (the model skipped one): the skipped ones go back first, then this one
+    const k = orig.findIndex((o, i) => i > j && i <= last && (l.trim() === o.trim() || sim(o, l) >= 0.6));
+    if (k > 0) { while (j <= k) res.push(orig[j++]); continue; }
+    if (orig.some((o) => sim(o, l) >= 0.6)) continue;   // a second copy of a line already placed
+    res.push(l);
+  }
+  while (j < last) res.push(orig[j++]);
+  if (j === last) res.push(orig[last]);
+  // our last line is the last line
+  const li = res.lastIndexOf(orig[last]); if (li !== res.length - 1) { res.splice(li, 1); res.push(orig[last]); }
+  return res;
+}
 /** the extended lines keep EVERY original line, word for word, in order, and the last line last */
 export function keepsLines(orig, out) {
   let j = 0; for (const l of out) if (j < orig.length && l.trim() === orig[j].trim()) j++;
@@ -117,20 +139,21 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
     const orig = script.lines.map((l) => String(l.text ?? l).trim());
     const { callJson } = await import(pathToFileURL(path.join(ROOT, "supabase/functions/_shared/blockyWorlds/llm.js")).href);
     const system = `You lengthen the narration of an "In This Town" story short (a kid narrator, "I", short spoken sentences). Keep EVERY line of the script exactly as written, word for word, in the same order, and keep its LAST line as the last line. Add new lines between them (more of the story's middle: build-up, a clue, a reaction, a turn) until the whole script has at least ${need} words. Same voice, same story, no new characters unless the story needs one, nothing for the viewer to answer. Return JSON {"lines": [every line, old and new, in order]}.`;
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < 3; k++) {
       L?.check?.("threejs length fit", 0.06);
       const r = await callJson({ apiKey: anthropicKey, model: cfg.model ?? "claude-sonnet-5-5", system, user: `THE SCRIPT (${have} words; at least ${need} wanted):\n${orig.map((t, i) => `${i + 1}. ${t}`).join("\n")}`, schema: { type: "object", additionalProperties: false, required: ["lines"], properties: { lines: { type: "array", items: { type: "string" } } } }, effort: "low", maxTokens: 3000 });
       L?.add?.("threejs_writer", Number(r.costUsd) || 0);
-      const out = (r.data?.lines ?? []).map((t) => String(t).trim()).filter(Boolean);
-      if (keepsLines(orig, out) && wordsOf2(out) >= need * 0.95) {
+      const out = restoreLines(orig, (r.data?.lines ?? []).map((t) => String(t).trim()).filter(Boolean));
+      // (a video may run from the ordered length to 20% over it: enough words for the ordered length itself is enough)
+      if (keepsLines(orig, out) && wordsOf2(out) >= Math.ceil(sec * wps)) {
         const byText = new Map(script.lines.map((l) => [String(l.text ?? l).trim(), l]));
         script.lines.splice(0, script.lines.length, ...out.map((t) => (byText.has(t) ? byText.get(t) : { text: t, part: "own" })));
         log(`threejs: the script fitted to ${sec} s: ${have} -> ${wordsOf2(out)} words (${out.length - orig.length} lines added, every original line kept)`);
         return true;
       }
-      log(`threejs: the length fit changed or dropped a line (try ${k + 1}): not used`);
+      log(`threejs: the length fit came back short (${wordsOf2(out)} of ${Math.ceil(sec * wps)} words, try ${k + 1})`);
     }
-    throw Object.assign(new Error(`the script could not be fitted to ${sec} s without changing its lines`), { code: "SCRIPT_SHORT" });
+    throw Object.assign(new Error(`the script stayed shorter than ${sec} s after 3 tries to add lines (${have} words; ${Math.ceil(sec * wps)} needed)`), { code: "SCRIPT_SHORT" });
   }
   // ONE VOICE, ONE SETTING (owner 2026-11-27: "the voice changes during the video"): the production voice makes ~400-char
   // chunks, each its own ElevenLabs request, and a cut chunk falls back to eleven_multilingual_v2. Here: the whole
