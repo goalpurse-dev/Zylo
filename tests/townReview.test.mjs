@@ -138,3 +138,14 @@ test("stage 1: the script chips go once a video is being made; the finished vide
   assert.match(rem, /data-testid="town-review-dismiss"/);
   assert.match(rem, /if \(rv\?\.open !== true \|\| skip\.has\(r\.id\)\) continue;/);
 });
+
+test("stage 1: the Library shows In This Town videos with their own frame, finished ones under Finished videos, the chat link", () => {
+  const lib = readFileSync(new URL("../src/components/creations/LibraryV2.jsx", import.meta.url), "utf8");
+  assert.match(lib, /shelf: done \? \["finished", "video"\] : \["video"\]/);
+  assert.match(lib, /poster: r\.poster \?\? r\.thumbUrl \?\? null/);
+  assert.match(lib, /drafts\.filter\(\(d\) => !madePlans\.has\(d\.id\)\)\.map\(planRow\)/);
+  assert.match(lib, /data-testid="library-open-chat">Open its chat</);
+  const idx = readFileSync(new URL("../supabase/functions/maestro-api/index.ts", import.meta.url), "utf8");
+  assert.match(idx, /contains\("cards", \[\{ draftId \}\]\)/);
+  assert.match(readFileSync(new URL("../supabase/functions/_shared/maestro/brain.js", import.meta.url), "utf8"), /async chatOf\(userId, b\)/);
+});

@@ -43,6 +43,8 @@ async function call(action, body = {}) {
 /** { chatId?, text, templateId? } -> { chat, messages: [yours, Maestro's], left } */
 export const sendToMaestro = (input) => call("send", input);
 export const listChats = () => call("chats");
+/** the chat a plan came from (null when none): the Library's "Open its chat" */
+export const chatOfDraft = (draftId) => call("chatOf", { draftId });
 export const getChat = (chatId) => call("chat", { chatId });
 export const deleteChat = (chatId) => call("delete", { chatId });
 /** "Tidy up this chat": Maestro summarizes it so a long chat keeps working */
