@@ -9,7 +9,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   daily_cap_usd: 50,        // EMERGENCY cap (owner 2026-11-18: $50): our real spend across everyone in 24 h, writing included
   user_max_running: 3,      // owner 2026-11-18: at most 3 videos in progress per user
   user_starts_per_hour: 10,
-  user_starts_per_day: 6,   // owner 2026-11-18: at most ~6 videos (Try agains included) per user in 24 h
+  user_starts_per_day: 20,  // owner 2026-11-29: 20 FINISHED videos per user in 24 h (failed / refused / refunded tries never count; was 6 starts)
 });
 /** owner 2026-11-18: an email when the real In This Town spend passes this in 24 h (the pause comes at daily_cap_usd) */
 export const SPEND_ALERT_USD = 25;
@@ -35,7 +35,7 @@ export function decide(settings, counts, addUsd, { envOff = false, kind = "video
   if (kind === "video") {
     if (n("user_running") >= s.user_max_running) return { ok: false, code: "LIMIT", reason: `You can make ${s.user_max_running} videos at once. Wait for one to finish.`, retryAfterSec: 120 };
     if (n("user_starts_1h") >= s.user_starts_per_hour) return { ok: false, code: "LIMIT", reason: "That's a lot of videos in an hour. Try again a little later.", retryAfterSec: 900 };
-    if (c.user_starts_24h != null && n("user_starts_24h") >= s.user_starts_per_day) return { ok: false, code: "LIMIT", reason: `That's today's ${s.user_starts_per_day} videos. Come back tomorrow.`, retryAfterSec: 3600 };
+    if (c.user_starts_24h != null && n("user_starts_24h") >= s.user_starts_per_day) return { ok: false, code: "LIMIT", reason: `That's today's ${s.user_starts_per_day} finished videos. Come back tomorrow.`, retryAfterSec: 3600 };
   }
   return { ok: true, code: null, reason: null, retryAfterSec: 0 };
 }

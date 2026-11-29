@@ -47,12 +47,21 @@ export function lengthCheck(lines, sec) {
   }
   return { words, seconds, verdict: "ok", blocks: false, plain: `About ${Math.round(seconds)} s of voice: fits a ${sec} s video.`, fix: "", range: R };
 }
+/** (owner 2026-11-29: "a line cut mid-word must be caught before any charge") the lines that end mid-word: no closing
+ *  punctuation and a last word that isn't finished ("But I wanted t") -> [{ n, end }] */
+const REAL_SHORT = new Set(["a", "i", "an", "am", "as", "at", "be", "by", "do", "go", "he", "hi", "if", "in", "is", "it", "me", "my", "no", "of", "oh", "ok", "on", "or", "so", "to", "up", "us", "we"]);
+export function cutLines(lines) {
+  const out = [];
+  (lines ?? []).forEach((l, i) => { const t = String(l?.text ?? l ?? "").trim(); if (!t) return; if (/[.!?…"'”’)\]]$/.test(t)) return; const last = t.split(/\s+/).pop().toLowerCase(); if (last.length > 2 || REAL_SHORT.has(last)) return; out.push({ n: i + 1, end: t.slice(-24) }); });
+  return out;
+}
 /** the owner's gate on a gated check (paidGate shape): ordinary words dropped, a too-long script added as a blocker */
 export function ownerGate(gated, { lines, title = "", post = null, lengthSec }) {
   const text = [title, ...(lines ?? []).map((l) => l?.text ?? l), post?.title ?? "", post?.description ?? ""].join("\n");
   const dropped = (gated.problems ?? []).filter((p) => ordinaryWordOnly(p, text));
   const len = lengthCheck(lines, lengthSec);
-  const problems = [...(gated.problems ?? []).filter((p) => !dropped.includes(p)), ...(len.blocks ? [`${len.plain} ${len.fix}`] : [])];
+  const cut = cutLines(lines).map((c) => `Line ${c.n} looks cut off mid-word ("…${c.end}"). Finish the line before making the video.`);
+  const problems = [...(gated.problems ?? []).filter((p) => !dropped.includes(p)), ...(len.blocks ? [`${len.plain} ${len.fix}`] : []), ...cut];
   return { ...gated, problems, length: len, ordinaryWordsAllowed: dropped.map((p) => p.match(/"([^"]+)"/)?.[1]).filter(Boolean),
     warnings: [...(gated.warnings ?? []), ...(len.verdict === "short" ? [`${len.plain} ${len.fix}`] : [])] };
 }

@@ -33,3 +33,9 @@ test("the length fit puts every original line back as written", () => {
     assert.ok(keepsLines(orig, restoreLines(orig, out)));
   }
 });
+test("a line cut mid-word blocks before the charge; a whole line does not", async () => {
+  const { cutLines } = await import("../supabase/functions/_shared/blockyWorlds/ownerChecks.js");
+  assert.deepEqual(cutLines(["But I wanted t", "Like it was s"]).map((c) => c.n), [1, 2]);
+  assert.deepEqual(cutLines(["Nobody answers.", "In this town, everybody", "and then I"]), []);
+  assert.ok(ownerGate({ problems: [] }, { lines: [{ text: "But I wanted t" }], lengthSec: 60 }).problems.some((p) => p.startsWith("Line 1 looks cut off")));
+});
