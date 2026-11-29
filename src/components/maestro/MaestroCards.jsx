@@ -243,7 +243,7 @@ export function GenerateCard({ card, onAsk }) {
       setDraft(draft);
       const draftAt = draft.updated_at ?? null;
       trackCreate("video_started", { style: card.styleId, where: "zyvo", target: "maestro" });
-      if (card.how === "page") { navigate(handoffToZyvo(draft, style)); return; }
+      if (card.how === "page") { navigate(handoffToZyvo(draft, style, card.inputs ?? null)); return; }
       if (MAESTRO_MOCK) { save({ kind: card.how, runId: "mock", status: "making", pct: 0, startedAt: Date.now() }); return; }
       if (card.how === "town") {
         // ONE press (owner 2026-11-27): the plan's lines go to In This Town word for word (no rewrite), then it starts at
