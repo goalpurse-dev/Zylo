@@ -3,12 +3,15 @@ import { createPortal } from "react-dom";
 import { Check, Volume2, VolumeX, X } from "lucide-react";
 import { creditsFor, isWide, videosOf } from "../../data/styles";
 import { LoopVideo, ViewsTag } from "./StyleCard";
+import { useStudioV2 } from "../../lib/studioV2";
+import { isTownStyle } from "../../../supabase/functions/_shared/director/pace.js";
 
 /**
  * A template's preview popup: the main video, 2-3 more examples (swipe on mobile), one example prompt, what's included,
  * the price range and "Use this template" (closes, puts the template in the prompt bar, focuses the text box).
  */
 export default function StylePreviewModal({ style, onClose, onUse }) {
+  const v2 = useStudioV2();
   // the style's videos, then each version's preview (so picking a version can show it)
   const videos = [...videosOf(style), ...(style.variants ?? []).filter((v) => v.preview).map((v) => ({ src: v.preview, poster: v.poster }))]
     .filter((v, i, a) => a.findIndex((x) => x.src === v.src) === i);
@@ -109,7 +112,7 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
             <button type="button" onClick={() => onUse(style, variant)} className="mt-auto w-full rounded-xl bg-lime-300 px-4 py-3.5 text-[16px] font-black text-[#11150D] hover:bg-lime-200 active:scale-[.99] sm:mt-6" data-testid="use-template">
               Use this template
             </button>
-            <a href={style.engine.path} className="mt-2 text-center text-[12px] text-white/45 underline-offset-2 hover:text-white/70 hover:underline">Open the classic {style.name} page</a>
+            {!(v2.on && isTownStyle(style)) && <a href={style.engine.path} className="mt-2 text-center text-[12px] text-white/45 underline-offset-2 hover:text-white/70 hover:underline">Open the classic {style.name} page</a>}
           </div>
         </div>
       </section>

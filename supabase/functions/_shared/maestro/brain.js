@@ -8,7 +8,8 @@
 // calls the template's own start, which charges as it always does). Chatting is included in the plan: a daily number
 // of messages (MAESTRO.limits), the model by plan (Haiku on Free, Sonnet on paid plans).
 import { STYLES, TOWN_LENGTHS, creditsFor, styleById, townPrice, variantOf } from "../director/styles.js";
-import { totalSeconds } from "../director/storyboard.js";
+import { totalSeconds, narrationOf } from "../director/storyboard.js";
+import { isTownStyle, lengthFit, paceOf } from "../director/pace.js";
 import { CLAUDE_PRICES } from "../openaiBackup.js";
 import { PLAN_NAMES, PLAN_ORDER, accountLine, packFacts, planFacts, videoPrices, videosFor, zyvoKnowledge } from "./knowledge.js";
 import { PLAN_FIT, PLAN_LINES } from "../billingPolicy.js";
@@ -115,6 +116,7 @@ export function systemPrompt(styles = STYLES, live = LIVE) {
     "2. Ask that template's questions in ONE short message, each with a default so the user can just say \"go\": the idea (only if missing), the length (only its lengths), the version (only if it has versions), the shape (only if it has two). Skip questions the user already answered.",
     "3. Call make_plan. Then tell the user in one line what the plan is (the card shows every scene) and ask if they want anything changed.",
     "4. For any change (\"make the hook better\", \"change scene 2\", \"shorter\"), call change_plan with their words. Only what they asked changes.",
+    "   In This Town lengths: the plan's script_length says its words and the range for its length. A script over words_at_most must be shortened (or the video made longer); a script under words_needed is FINE (the engine adds lines and keeps every line as written): never cut or trim it to fix a length message. When a change was asked, say you changed it only after change_plan returned the new plan.",
     "5. When they are happy (or say make it / generate), call offer_generate. The card shows the price and a Generate now button. THE USER presses it; you never start, charge or promise anything yourself. Never say a video is being made or is done unless the chat shows it.",
     "",
     "SCRIPT AND PICTURES",
@@ -219,7 +221,11 @@ function planCard(d) {
   };
 }
 function planForClaude(d) {
-  return { draft_id: d.id, template: d.style_id, title: d.title, hook: d.hook, seconds: totalSeconds(d) || d.length_sec, scenes: (d.scenes ?? []).map((s, i) => ({ n: i + 1, says: s.narration, we_see: s.visual, seconds: s.seconds })) };
+  const style = styleById(d.style_id), seconds = totalSeconds(d) || d.length_sec;
+  // In This Town: the script's words against the engine's range for its length (pace.js), so a fix aims at real numbers
+  const fit = isTownStyle(style) ? lengthFit(narrationOf(d), seconds, paceOf(style)) : null;
+  return { draft_id: d.id, template: d.style_id, title: d.title, hook: d.hook, seconds, scenes: (d.scenes ?? []).map((s, i) => ({ n: i + 1, says: s.narration, we_see: s.visual, seconds: s.seconds })),
+    ...(fit ? { script_length: { words: fit.words, words_needed: fit.need, words_at_most: fit.most, runs_about_s: fit.runs, verdict: fit.status } } : {}) };
 }
 
 /** what a stored row becomes on the page */

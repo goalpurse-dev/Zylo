@@ -156,7 +156,7 @@ export default function ToolShell({ onClose }) {
   const pinLimitReached = pinnedIds.length >= 4;
 
   // the new nav (2026-11-26): Create (the studios) + AI Studio (image & video) + your Library (Creations + Recent) + Earn
-  const maestroChats = useMaestroChats(4);
+  const maestroChats = useMaestroChats(3);   // (owner 2026-11-29) the 3 latest; all of them in the Maestro page's own chats panel
   const aiStudioActive = !anyPanelOpen && (isActive(AI_STUDIO_PATH) || isActive("/workspace/image-generator") || isActive("/workspace/video-generator"));
 
   const maestroActive = !anyPanelOpen && location.pathname.startsWith(MAESTRO_PATH);
