@@ -80,7 +80,8 @@ export default function OnboardingGate() {
         if (previewSurvey) { navigate(FIRST_VIDEO_PATH); return; }
         fetchOnboardingStatus(userId, { fresh: true });
         // Long Form keeps its own free preview, already on its way: no tutorial on top of it.
-        if (!location.pathname.startsWith("/long-form")) navigate(FIRST_VIDEO_PATH);
+        // (2026-11-29) an account with the new UI and a free video lands in Maestro; everyone else: today's first-video page
+        if (!location.pathname.startsWith("/long-form")) import("../../lib/freeVideo").then((m) => m.freeVideoLanding(userId)).catch(() => null).then((to) => navigate(to ?? FIRST_VIDEO_PATH));
       }} />
     </Suspense>
   );

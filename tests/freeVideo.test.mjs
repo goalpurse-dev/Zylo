@@ -75,3 +75,16 @@ test("a paid account never gets the free video by default (the owner tests it on
   assert.match(card, /const canFreeTest = card\.how === "town" && !MAESTRO_MOCK && fvRaw\?\.owner === true/);
   assert.match(card, /data-testid="free-resume-test"/);
 });
+
+test("the survey lands an account with the new UI and a free video in Maestro; testers see the new UI as normal accounts", async () => {
+  const gate = src("src/components/onboarding/OnboardingGate.jsx");
+  assert.match(gate, /m\.freeVideoLanding\(userId\)\)\.catch\(\(\) => null\)\.then\(\(to\) => navigate\(to \?\? FIRST_VIDEO_PATH\)\)/);
+  const A = await import("../supabase/functions/_shared/studioV2/access.js");
+  const u = { id: "u1", email: "test@example.com", email_confirmed_at: "2026-11-29T00:00:00Z" };
+  assert.equal(A.studioV2Allowed({ mode: "owner", user: u, owners: [], testers: A.studioV2Testers("test@example.com") }), true);
+  assert.equal(A.studioV2Allowed({ mode: "owner", user: u, owners: [] }), false);
+  assert.equal(A.studioV2Allowed({ mode: "all", user: { id: "anyone" } }), true);
+  assert.equal(A.studioV2Allowed({ mode: "off", user: u, testers: ["test@example.com"] }), false);
+  assert.equal(A.studioV2Mode("ALL"), "all");
+  for (const fn of ["maestro-api", "director-api"]) assert.match(src(`supabase/functions/${fn}/index.ts`), /owners: OWNERS, testers: TESTERS/);
+});

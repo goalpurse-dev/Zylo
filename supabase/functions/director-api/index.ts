@@ -13,7 +13,9 @@ import { requireUser } from "../shared/auth.ts";
 import { DirectorError } from "../_shared/director/api.js";
 import { makeDirectorFor } from "../_shared/director/deno.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
-import { STUDIO_V2_CLOSED, studioV2Allowed } from "../_shared/studioV2/access.js";
+import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
+// (2026-11-29) testers see Studio v2 as normal accounts (the owner's fresh test account): STUDIO_V2_TESTERS
+const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const director = makeDirectorFor(admin);
@@ -28,7 +30,7 @@ Deno.serve(async (req) => {
   if (text.length > 60_000) return err(req, "That's too much text.", 413, { code: "BAD_INPUT" });
   let body: any = {};
   try { body = JSON.parse(text || "{}"); } catch { return err(req, "Bad request.", 400, { code: "BAD_INPUT" }); }
-  if (!studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS })) {
+  if (!studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS, testers: TESTERS })) {
     return new Response(JSON.stringify(STUDIO_V2_CLOSED), { status: 404, headers: { ...cors(req), "content-type": "application/json" } });
   }
   try {

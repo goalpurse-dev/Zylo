@@ -74,7 +74,7 @@ test("In This Town from the chat: the plan's lines word for word, no rewrite, on
   assert.deepEqual(p, { draftId: "d1", credits: 219, lengthSec: 60, problems: [] }, "the price on the button (TOWN_PRICES[60])");
   const card = read("src/components/maestro/MaestroCards.jsx");
   assert.doesNotMatch(card, /adaptStory/, "the chat never sends the plan through the rewriter");
-  assert.match(card, /prepareTown\(worldsCall, draft, card\.seconds\)/);
+  assert.match(card, /prepareTown\(worldsCall, draft, seconds\)/);   // (2026-11-29) the card's own length (Make it a 90 s video)
   assert.doesNotMatch(card, /second press/, "one press starts it");
 });
 
