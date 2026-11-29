@@ -3,6 +3,7 @@
 // ground, RAINING THINGS (falling copies + a pile), and WEATHER (rain streaks, snow, storm flashes). Pure functions of t.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { Reflector } from "three/addons/objects/Reflector.js";
 import { b2t, bEulerQuat } from "./coords.js";
 import { CAL } from "./lights.js";
 
@@ -28,6 +29,9 @@ export function recipeGroup(prims, state = null, k = 1) {
     if (p.t === "box") mesh = new THREE.Mesh(new THREE.BoxGeometry(p.s[0] * k, p.s[2] * k, p.s[1] * k), matOf(p));
     else if (p.t === "cyl") mesh = new THREE.Mesh(new THREE.CylinderGeometry((p.r2 ?? p.r) * k, p.r * k, p.h * k, p.v ?? 18), matOf(p));
     else if (p.t === "sph") { mesh = new THREE.Mesh(new THREE.SphereGeometry(p.r * k, 14, 10), matOf(p)); const sc = p.sc ?? [1, 1, 1]; mesh.scale.set(sc[0], sc[2], sc[1]); }
+    // (owner 2026-11-29: "a mirror shows the reflection of the person looking into it") a real planar mirror (it faces the
+    // recipe's front, -y in Blender = +z here, like a plane's own front)
+    else if (p.t === "mirror") { mesh = new Reflector(new THREE.PlaneGeometry((p.w ?? 1.2) * k, (p.h ?? 1.8) * k), { textureWidth: 512, textureHeight: 768, color: new THREE.Color(p.c ?? "#D8E2E8"), clipBias: 0.003 }); mesh.userData.noGate = true; }
     else if (p.t === "cone") mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0, p.r * k, p.h * k, p.v ?? 18), matOf(p));
     else if (p.t === "torus") mesh = new THREE.Mesh(new THREE.TorusGeometry(p.r * k, (p.r2 ?? 0.1) * k, 10, 28), matOf(p));
     else if (p.t === "text") {

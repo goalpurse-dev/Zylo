@@ -68,7 +68,7 @@ export function applyAct(P, u, actors, cam) {
     case "fly_across": { const [dx0, dx1] = a.across ?? [-7, 7], e = smooth(k); g.position.x = base.x + dx0 + (dx1 - dx0) * e; g.position.y = base.y + (a.lift ?? 1.5) + Math.sin(e * Math.PI) * (a.arc ?? 1.2); g.rotation.z = -0.25 * Math.sin(u * 6); break; }
     case "glow": {
       // the thing itself turns the colour and throws that light on what is around it (a red room, a green glow)
-      if (!P.glowMats) { P.glowMats = []; g.traverse((o) => { if (o.isMesh && o.material) { o.material = o.material.clone(); P.glowMats.push({ m: o.material, c0: o.material.color.clone() }); } }); P.glowLight = new THREE.PointLight(new THREE.Color(a.color ?? "#ff3b3b"), 0, 14, 1.4); g.add(P.glowLight); P.glowLight.position.set(0, 1.6, 0.6); }
+      if (!P.glowMats) { P.glowMats = []; g.traverse((o) => { if (o.isMesh && o.material?.color) { o.material = o.material.clone(); P.glowMats.push({ m: o.material, c0: o.material.color.clone() }); } }); P.glowLight = new THREE.PointLight(new THREE.Color(a.color ?? "#ff3b3b"), 0, 14, 1.4); g.add(P.glowLight); P.glowLight.position.set(0, 1.6, 0.6); }
       const on = u >= at, c = new THREE.Color(a.color ?? "#ff3b3b"), r = on ? Math.min(1, (u - at) / 0.12 + 0.2) : 0;
       for (const { m, c0 } of P.glowMats) { m.color.copy(c0).lerp(c, 0.6 * r); if (m.emissive) { m.emissive.copy(c); m.emissiveIntensity = (a.strength ?? 1.6) * r; } }
       P.glowLight.intensity = 14 * (a.strength ?? 1.6) * r;

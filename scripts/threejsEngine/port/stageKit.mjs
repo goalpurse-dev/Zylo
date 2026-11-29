@@ -106,7 +106,7 @@ export function homeMark(W, place, name) {
 
 // ---------------------------------------------------------------------------------------------- the recipes
 // Each recipe: the text the director reads, and the code that lays it out (marks, things on their homes, the camera).
-export const RECIPE_IDS = ["none", "show_main", "knock_fist", "knock_inside", "knock_from_street", "faces_at_windows", "knock_row", "sit_by_door", "under_bed", "unseen_effect"];
+export const RECIPE_IDS = ["none", "show_main", "mirror_look", "knock_fist", "knock_inside", "knock_from_street", "faces_at_windows", "knock_row", "sit_by_door", "under_bed", "unseen_effect"];
 export const RECIPE_TEXT = `STAGING RECIPES (each has a tested camera; set the shot's "recipe" and "target", the code lays out the marks and the camera):
 - knock_fist (target: a house id or our_house): the knock seen close: the door of that house, a fist (the knocker's hand) against it at hand height, the door shaking on the knock words. A side view at hand height.
 - knock_inside (target: "wall"): the knock from INSIDE the house: the inside of the front door on the room's wall, shaking on the knock words, light under it and a dark shadow in the light (something stands outside). Low camera from the room.
@@ -116,6 +116,7 @@ export const RECIPE_TEXT = `STAGING RECIPES (each has a tested camera; set the s
 - sit_by_door (target: "wall"): someone sitting on the floor beside their own front door, inside, the ear turned to it, listening. A low front camera, the door in frame.
 - under_bed (target: the bed piece, e.g. bed#1): someone (a person or the dog) hiding under the bed, only the head showing at floor level. A floor-level camera.
 - unseen_effect (target: "door" | "lights" | "window"): a thing we never see, shown by what it does: a door shaking, the lights flickering, a dark shape passing a lit window.
+- mirror_look (target: the mirror's id): someone looking into a mirror: they stand in front of it, filmed over their shoulder, so the mirror shows their face.
 - show_main (target: the main thing's id): the story's main thing BIG at its home (the town's middle): the school bell on its tower swinging when it rings, the town's big clock, seen from low so it towers. Use it in every line that names the main thing.
 - none: compose the staging yourself from marks (the general rule): put everyone on marks, give facings, moves on words, the camera follows from your plan.
 HOME MARKS (things have a home, never free-standing): <house>:door (the door of that house: a door thing goes ONLY here), <house>:window (its window: a face in it = a person on this mark), <house>:doorstep (where someone stands to knock), <house>:path (in front, on the path), <house>:street (across the street from it). our_house:* is the narrator's house. Inside a room: wall:door (the inside of the front door), wall:door_side (on the floor beside it), wall:door_front (in front of it). A held thing is in a person's hand (hold_by).`;
@@ -238,10 +239,37 @@ export function layRecipe(W, place, s, ctx = {}) {
     else { extra.push(helper("_belltower", [spot[0], spot[1], 0], rot), { ...helper("_bell_swing", [r2(spot[0]), r2(spot[1]), 12.45], rot), act: { kind: "swing", at: t0, dur: Math.max(0.6, dur - t0), amp: 0.5 } }); H = 15; }
     extra.push(helper("_towerlamp", [r2(spot[0] + dir[0] * 6), r2(spot[1] + dir[1] * 6), 7]), helper("_doorlamp", [r2(spot[0] + dir[0] * 3.2), r2(spot[1] + dir[1] * 3.2), 12.6]), helper("_doorlamp", [r2(spot[0] + dir[0] * 4), r2(spot[1] + dir[1] * 4), 4]));   // (the tower read as a black silhouette at night)
     const pc = th.big ? (() => { try { const x = JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/v2places", `${place}.json`), "utf8")), P = x.__payload ?? x; return P.cameras?.big_low ?? null; } catch { return null; } })() : null;
-    if (pc) return { pos, extra, things, camera: cam(pc.loc, pc.tgt, pc.lens ?? 18, "wide"), subjectAt: [spot[0], spot[1], 0], shows: th.id, notes };
+    const front = (d0) => { for (const [k, id] of (ctx.people ?? []).slice(0, 3).entries()) { const sd = [-d0[1], d0[0]], o = (k - ((ctx.people.length - 1) / 2)) * 1.7; const at = [r2(spot[0] + d0[0] * 8 + sd[0] * o), r2(spot[1] + d0[1] * 8 + sd[1] * o), 0]; pos[id] = { at, look: [spot[0] + d0[0] * 30, spot[1] + d0[1] * 30], pose: "stand", kind: "person" }; } };
+    // on the tested camera: the people where their heads land in the picture's upper middle (never in the captions)
+    if (pc && ctx.people?.length) { const c0 = { loc: pc.loc, tgt: pc.tgt, lens: pc.lens ?? 18 }; let f = 0.55; for (const q of [0.35, 0.42, 0.5, 0.58, 0.66, 0.74, 0.82]) { const at = [spot[0] + (pc.loc[0] - spot[0]) * q, spot[1] + (pc.loc[1] - spot[1]) * q, 3.0], p = project(c0, at); if (p.z > 1.5 && p.y > -0.45 && p.y < 0.05) { f = q; break; } }
+      const d0 = norm2([pc.loc[0] - spot[0], pc.loc[1] - spot[1]]), D0 = Math.hypot(pc.loc[0] - spot[0], pc.loc[1] - spot[1]) * f, sd = [-d0[1], d0[0]];
+      for (const [k, id] of ctx.people.slice(0, 3).entries()) { const o = (k - ((Math.min(3, ctx.people.length) - 1) / 2)) * 1.6; pos[id] = { at: [r2(spot[0] + d0[0] * D0 + sd[0] * o), r2(spot[1] + d0[1] * D0 + sd[1] * o), 0], look: pc.loc, pose: "stand", kind: "person" }; } }
+    if (pc) { if (!ctx.people?.length) front(norm2([pc.loc[0] - spot[0], pc.loc[1] - spot[1]])); return { pos, extra, things, camera: cam(pc.loc, pc.tgt, pc.lens ?? 18, "wide"), subjectAt: [spot[0], spot[1], 0], shows: th.id, notes }; }
+    front(dir);
     const tgt = [spot[0], spot[1], H * 0.62], cands = [16, 19, 22, 26].flatMap((d) => [0, 12, -12, 25, -25].map((a) => { const d2 = rot2(dir, a); return [r2(spot[0] + d2[0] * d), r2(spot[1] + d2[1] * d), 1.6]; }));
-    const loc = fitCam(W, place, cands, tgt, [{ at: [spot[0], spot[1], 0], h: H }], 22) ?? cands[1];
+    const see = [{ at: [spot[0], spot[1], 0], h: H }, ...Object.values(pos).map((q) => ({ at: q.at, h: 3.0 }))];
+    const loc = fitCam(W, place, ctx.people?.length ? cands.map((c) => [c[0], c[1], 2.4]) : cands, ctx.people?.length ? [tgt[0], tgt[1], H * 0.42] : tgt, see, 22) ?? cands[1];
     return { pos, extra, things, camera: cam(loc, tgt, 22, "wide"), subjectAt: [spot[0], spot[1], 0], shows: th.id, notes };
+  }
+  // (owner 2026-11-29: "school was tiny figures on empty grey ground") a new place opens on its OWN tested wide camera,
+  // so its building / room is in the picture; the line's people stand on their marks in it
+  // (owner 2026-11-29: "a mirror shows the reflection of the person looking into it") the person in front of the mirror,
+  // facing it; the camera over their shoulder, a little to the side, aimed at the glass (the reflector shows their face)
+  if (R === "mirror_look") {
+    const mir = W.things.find((t) => t.id === s.target || t.rid === "mirror") ?? null, who = W.byId[s.subject]?.kind === "person" ? s.subject : "me";
+    const map = W.MAPS[place], m0 = ctx.P?.[mir?.id]?.at ?? map?.marks?.two_b?.at ?? map?.marks?.center?.at ?? [0, 0, 0];
+    const mAt = [m0[0], m0[1], 0], n = [0, -1], at = [r2(mAt[0]), r2(mAt[1] - 1.5), 0];
+    if (mir) things.push({ id: mir.id, pos: mAt, rot: 0, state: "normal" });
+    pos[who] = { at, look: mAt, pose: s.act?.[0]?.pose ?? "stand", kind: "person" };
+    const loc = [r2(at[0] + 1.1), r2(at[1] - 2.9), 2.75], tgt = [mAt[0] - 0.2, mAt[1], 2.2];
+    return { pos, extra, things, camera: cam(loc, tgt, 30, "medium"), subjectAt: at, notes };
+  }
+  if (R === "establish") {
+    try { const x = JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/v2places", `${place}.json`), "utf8")), P = x.__payload ?? x;
+      const cs = Object.entries(P.cameras ?? {}).filter(([, c]) => c.loc && c.tgt && !c.keys && c.shot !== "top");
+      const pick = cs.find(([k, c]) => c.opener) ?? cs.find(([k, c]) => ["wide", "two"].includes(c.shot)) ?? cs[0];
+      if (pick) return { pos, extra, things, camera: cam(pick[1].loc, pick[1].tgt, pick[1].lens ?? 24, "wide"), notes }; } catch { /* no place file */ }
+    return null;
   }
   if (R === "under_bed") {
     const map = W.MAPS[place], bed = (map?.pieces ?? []).find((p) => p.id === s.target || p.alias === s.target) ?? (map?.pieces ?? []).find((p) => p.kind === "bed");
@@ -373,6 +401,7 @@ export function checkShot(W, place, s, P, cam, { recipe = null, words = [] } = {
   const out = [], name = (id) => W.byId[id]?.name ?? id, S = solidsOf(W, place);
   if (!cam) return [`no camera: the subject ${s.subject} has no mark`];
   if (S.some((x) => inBox(cam.loc, x, 0.4))) out.push(`the camera is inside a wall or building`);
+  { const f = [cam.tgt[0] - cam.loc[0], cam.tgt[1] - cam.loc[1], cam.tgt[2] - cam.loc[2]], L = Math.hypot(...f) || 1; if ([0.7, 1.1, 1.6].some((d) => d < L - 0.3 && S.some((x) => inBox([cam.loc[0] + (f[0] / L) * d, cam.loc[1] + (f[1] / L) * d, cam.loc[2] + (f[2] / L) * d], x, 0)))) out.push(`the camera faces a wall right in front of it (the picture would be all wall)`); }
   const sub = P[s.subject];
   if (!sub) out.push(`the subject ${s.subject} is not on any mark`);
   else {

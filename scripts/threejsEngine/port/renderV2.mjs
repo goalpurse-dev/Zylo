@@ -219,6 +219,9 @@ function onTheWord({ r, lineT, dur, wordT, props, actors, people, cam, move, ST,
   const verbIn = (re) => { const m = lt.match(re); return m ? new RegExp(`^${m[1].split(" ")[0].replace(/[^a-z]/g, "")}`) : null; };
   for (const pr of props) {
     if (String(pr.recipe).startsWith("_") || pr.act || pr.path || !named(pr)) continue;
+    // (owner 2026-11-29: "a big glowing 100" turned the room red through the mirror) a staged shot: only its own subject
+    // reacts to the line's thing-verbs
+    if (r._staged && ridOf(OBJ[r._subject] ?? {}) !== pr.recipe && r._subject !== pr.recipe) continue;
     const R = RECIPES[pr.recipe] ?? {}, states = R.states ?? [];
     // people WITH the thing first (a person in the shot holds / takes / eats it)
     for (const [re, kind] of WITH_VERBS) {
@@ -265,6 +268,30 @@ const tagClean = (x) => (x == null ? x : SAYS_PERCENT ? String(x) : String(x).re
 const tagParse0 = (t) => { const r = tagParse1(t); return r ? { ...r, text: tagClean(r.text), ...(r.then_text ? { then_text: tagClean(r.then_text) } : {}) } : r; };
 const tagParse = (t) => tagParse0(t);
 const tagParse1 = (t) => { if (!t) return null; if (typeof t === "object") return t.text ? t : null; const [text, icon, color, then_text, then_color] = String(t).split("|").map((x) => x.trim()); return text ? { text: text.slice(0, 10), icon: icon || "none", color: color || "green", then_text: then_text || null, then_color: then_color || null } : null; };
+// (owner 2026-11-29: "the voice said 101 and 102, the tag showed 100 and 103") the numbers a shot's words SAY, with the
+// index of their first word: "one hundred and one" -> 101, "a two" -> 2, "102" -> 102
+const NUMW = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+function spokenNumbers(ws) {
+  const out = [], w = ws.map((x) => String(x?.w ?? x).toLowerCase().replace(/[^a-z0-9-]/g, ""));
+  for (let i = 0; i < w.length; i++) {
+    if (/^\d+$/.test(w[i])) { out.push({ n: Number(w[i]), i }); continue; }
+    let j = i, n = 0, cur = 0, any = false;
+    while (j < w.length) {
+      const parts = w[j].split("-"); if (parts.every((p) => NUMW[p] != null)) { cur += parts.reduce((a, p) => a + NUMW[p], 0); any = true; j++; continue; }
+      if (w[j] === "hundred" && any) { cur = (cur || 1) * 100; j++; continue; }
+      if (w[j] === "thousand" && any) { n += (cur || 1) * 1000; cur = 0; j++; continue; }
+      if (w[j] === "and" && any && j + 1 < w.length && NUMW[w[j + 1].split("-")[0]] != null && cur >= 100) { j++; continue; }
+      break;
+    }
+    if (any) { out.push({ n: n + cur, i }); i = j - 1; }
+  }
+  return out;
+}
+const isNum = (x) => /^\d+$/.test(String(x ?? ""));
+// a story where several people carry a value: everyone on screen carries one (the extras a small one of the story's own)
+const TAG_PEOPLE = new Set((rows ?? []).flatMap((r) => (r.people ?? []).filter((p) => tagParse(p.tag)).map((p) => p.id)));
+const TAG_STORY = TAG_PEOPLE.size >= 2;
+const TAG_SMALL = (() => { const v = [...new Set((rows ?? []).flatMap((r) => (r.people ?? []).filter((p) => p.id !== "me").map((p) => tagParse(p.tag)?.text)).filter((x) => isNum(x) && Number(x) < 10))]; return v.length ? v : ["1", "2"]; })();
 function tagOf(id, i) {
   for (let k = i; k >= 0; k--) { const p = (rows[k]?.people ?? []).find((q) => q.id === id), t = tagParse(p?.tag); if (t) return k === i ? t : { text: t.then_text || t.text, icon: t.icon, color: t.then_color || t.color }; }
   return null;
@@ -312,7 +339,14 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
       const d = [cam.loc[0] - at[0], cam.loc[1] - at[1]], L = Math.hypot(...d) || 1;
       props.push({ recipe: "_cover", pos: [at[0] + (d[0] / L) * 1.3, at[1] + (d[1] / L) * 1.3, at[2] ?? 0], rot: faceTo(at, cam.loc) });
     }
-    const tg = tagOf(p.id, idx), tagA = tg ? { text: tg.text, icon: tg.icon ?? "none", color: tg.color ?? "green", changes: tg.then_text ? [[actionT ?? dur * 0.5, tg.then_text, tg.then_color || tg.color]] : [] } : null;
+    const tg0 = tagOf(p.id, idx);
+    // the change lands on the word that SAYS the new number, and shows the number said (the planner's value is corrected)
+    let tg = tg0, changeT = actionT ?? dur * 0.5;
+    if (tg0?.then_text && isNum(tg0.then_text)) {
+      const said = spokenNumbers(wordT ?? String(lineT).split(/\s+/)).filter((x) => x.n !== Number(tg0.text)), hit = said.find((x) => x.n === Number(tg0.then_text)) ?? said.find((x) => x.n > Number(tg0.text)) ?? null;
+      if (hit) { tg = { ...tg0, then_text: String(hit.n) }; if (wordT?.[hit.i]) changeT = wordT[hit.i].t; }
+    }
+    const tagA = tg ? { text: tg.text, icon: tg.icon ?? "none", color: tg.color ?? "green", changes: tg.then_text ? [[changeT, tg.then_text, tg.then_color || tg.color]] : [] } : null;
     actors.push({ ...(tagA ? { tag: tagA } : {}), fromSpot: !p.at && !!p.spot, id: p.id, asset: assetFor(p.id), at: at2, rot: rot2, clips: [[0, "move", { poses: p.pose === "hide" || p.pose === "crouch_hide" ? ["crouch2", "hide_low", "hide_low"] : poses, dur, travel: p.travel != null ? p.travel : LEARNED_MOVES[p.pose] ? LEARNED_MOVES[p.pose].travel ?? 0 : ["run", "sprint_look_back"].includes(p.pose) ? 0.45 : 0.25, ...(LEARNED_MOVES[p.pose]?.timing ?? {}) }]], faces: [[0, p.face ?? "neutral"]], gestures: [], lookAt: look });
     if (p.holds && RECIPES[p.holds]) props.push({ recipe: p.holds, who: p.id, at: "hand" });
     // (owner 2026-11-29, STAGE FIRST) the floor plan's move: from this mark to p.to, starting on its word (p.goWord: the
@@ -598,6 +632,10 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
   if (r.place === "control_room" && /\b(eyes|watch|watching|watched|faces?)\b/.test(lt)) r.states = { ...(r.states ?? {}), screens: "eyes" };
   // ACTIONS ON THEIR WORD (owner 2026-11-26): the move's key pose lands on the word that names the action
   if (actionT != null) for (const a of actors) if (a.clips?.[0]?.[1] === "move") a.clips[0][2] = { ...a.clips[0][2], dur: Math.max(0.4, actionT + 0.12) };
+  // (owner 2026-11-29: "when the story gives everyone a value, everyone on screen has a tag (the school crowd had none)")
+  if (TAG_STORY) { let k = 0; for (const a of actors) if (!a.tag) { a.tag = { text: TAG_SMALL[(k++ + idx) % TAG_SMALL.length], icon: "none", color: "white", changes: [] }; } }
+  // a hat on the head: its tag floats above the hat
+  for (const a of actors) if (a.tag) { const hats = props.filter((q) => q.who === a.id && q.at === "head").map((q) => RECIPES[q.recipe]?.h ?? 0.8); if (hats.length) a.tag.lift = Math.min(2.2, Math.max(...hats) * 0.9); }
   const read = Object.entries(texts).filter(([, v]) => lineText.toUpperCase().includes(String(v).toUpperCase().slice(0, 8))).map(([k]) => k);
   // THE CHECK THAT STOPS EMPTY SHOTS (owner 2026-11-26): a story thing the line names is IN this shot and must be visible
   // (the gate's object check); a held / worn thing goes to the first person, anything else on the ground in view
@@ -672,8 +710,9 @@ const keyOf = (s) => JSON.stringify([s.place.id, s.time, s.states]);
 const PODC = process.env.THREEJS_POD ? await import("../pod/client.mjs") : null;
 const POD = PODC ? await PODC.openPod(process.env.THREEJS_POD) : null;   // the pod's state file (pod/client.mjs savePod)
 /** THE LIVE FEED (owner 2026-11-27): one line per checked shot (the worker makes the thumbnail and writes the feed) */
+const FRAMES = [0.2, 0.75, 1.3], NF = FRAMES.length, MID = 1;
 const feedDir = (m, tag) => { if (!m) return; const f = path.join(m.dir, "gate_out.json"); if (!fs.existsSync(f)) return; const res = JSON.parse(fs.readFileSync(f, "utf8"));
-  m.G.forEach((x, k) => { const fl = [...(res[k]?.fails ?? []), ...(x.s.codeFails ?? [])]; console.log(`FEEDSHOT ${JSON.stringify({ n: x.i + 1, png: res[k]?.png ?? null, ok: !fl.length, fails: fl.slice(0, 2), repaired: tag === "fix1", safe: tag === "safe" })}`); }); };
+  m.G.forEach((x, k) => { const q = res.slice(k * NF, k * NF + NF), fl = [...(q[MID]?.fails ?? []), ...(x.s.codeFails ?? [])]; console.log(`FEEDSHOT ${JSON.stringify({ n: x.i + 1, png: q[MID]?.png ?? null, frames: q.map((y) => y?.png ?? null), ok: !fl.length, fails: fl.slice(0, 2), repaired: tag === "fix1", safe: tag === "safe" })}`); }); };
 /** progress for the page: the worker turns these lines into the run's stage + percent */
 const progress = (stage, pct, detail = "") => console.log(`PROGRESS ${JSON.stringify({ stage, pct: Math.round(pct * 10) / 10, detail })}`);
 const STRIPS = process.argv.includes("--strips");
@@ -692,7 +731,7 @@ async function renderStills(list, tag, band = null) {
     const mons = {}; for (const sh of shots) for (const m of sh.monsters ?? []) mons[m.id] = BM[m.id];
     const job = { width: 540, height: 960, fps: 30, duration: shots.length * 1.5, assets, things, recipes, monsters: mons, set: { kind: "place", payload: s0.place.rel, time: s0.time, states: s0.states, texts }, shots: shots.map((sh) => ({ ...sh, actors: sh.actors.map((a) => ({ ...a, id: a.id })) })), words: [], captions: false };
     fs.writeFileSync(path.join(dir, "job.json"), JSON.stringify(job));
-    fs.writeFileSync(path.join(dir, "gate.json"), JSON.stringify(STRIPS ? G.flatMap((x, k) => [0.2, 0.6, 1.0, 1.4].map((f) => ({ t: k * 1.5 + f, meta: x.s.meta }))) : G.map((x, k) => ({ t: k * 1.5 + 0.9, meta: x.s.meta }))));
+    fs.writeFileSync(path.join(dir, "gate.json"), JSON.stringify(G.flatMap((x, k) => FRAMES.map((f) => ({ t: k * 1.5 + f, meta: x.s.meta })))));
     made.push({ G, dir });
   }
   const t0 = Date.now();
@@ -710,8 +749,8 @@ async function renderStills(list, tag, band = null) {
     const f = path.join(dir, "gate_out.json");
     if (!fs.existsSync(f)) { const e = fs.existsSync(path.join(dir, "gate_error.txt")) ? fs.readFileSync(path.join(dir, "gate_error.txt"), "utf8").slice(-200) : "no stills came back"; for (const x of G) out.set(x.i, { ok: false, fails: [`render error: ${e}`] }); continue; }
     const res = JSON.parse(fs.readFileSync(f, "utf8"));
-    if (STRIPS) { G.forEach((x, k) => { const q = res.slice(k * 4, k * 4 + 4); out.set(x.i, { ok: !q[2].fails.length, fails: q[2].fails, png: q[2].png, strip: q.map((y) => y.png) }); }); continue; }
-    G.forEach((x, k) => { const fl = [...res[k].fails, ...(x.s.codeFails ?? [])], fr = flatShare(res[k].png), dk = darkShare(res[k].png); if (fr > 0.55) fl.push(`flat: ${Math.round(fr * 100)}% of the picture is one flat colour`); if (dk > 0.5) fl.push(`dark: ${Math.round(dk * 100)}% of the picture is too dark to read`); out.set(x.i, { ok: !fl.length, fails: fl, png: res[k].png }); });
+    if (STRIPS) { G.forEach((x, k) => { const q = res.slice(k * NF, k * NF + NF); out.set(x.i, { ok: !q[MID].fails.length, fails: q[MID].fails, png: q[MID].png, strip: q.map((y) => y.png), frames: q.map((y) => y.png) }); }); continue; }
+    G.forEach((x, k) => { const q = res.slice(k * NF, k * NF + NF), m0 = q[MID] ?? { fails: ["no still came back"], png: null }, fl = [...m0.fails, ...(x.s.codeFails ?? [])], fr = flatShare(m0.png), dk = darkShare(m0.png); if (fr > 0.55) fl.push(`flat: ${Math.round(fr * 100)}% of the picture is one flat colour`); if (dk > 0.5) fl.push(`dark: ${Math.round(dk * 100)}% of the picture is too dark to read`); out.set(x.i, { ok: !fl.length, fails: fl, png: m0.png, frames: q.map((y) => y?.png ?? null) }); });
   }
   renderS += (Date.now() - t0) / 1000;
   return { out, renderS };
@@ -790,7 +829,7 @@ if (RST) { rows = RST.rows; S = rows.map((r, i) => shotOf(r, DUR, { idx: i })); 
 let { out: G, renderS } = RST ? { out: new Map(RST.G), renderS: 0 } : await renderStills(S.map((s, i) => ({ s, i })), STRIPS ? `strip${Date.now() % 1e7}` : "a", ["previews", 42, 52]);
 // (owner 2026-11-29, STAGE FIRST: "the same strong model looks at each line's 4-frame strips") --strips: the four frames of
 // every shot for the stager's look, then stop (no repairs, no review)
-if (STRIPS) { fs.writeFileSync(path.join(DIR, "strips.json"), JSON.stringify(rows.map((r, i) => ({ n: i + 1, line: r.line, strip: G.get(i)?.strip ?? [], fails: G.get(i)?.fails ?? [] })))); say(`strips: ${rows.length} shots, 4 frames each (${renderS.toFixed(0)} s)`); process.exit(0); }
+if (STRIPS) { fs.writeFileSync(path.join(DIR, "strips.json"), JSON.stringify(rows.map((r, i) => ({ n: i + 1, line: r.line, strip: G.get(i)?.strip ?? [], fails: G.get(i)?.fails ?? [] })))); say(`strips: ${rows.length} shots, ${NF} frames each (${renderS.toFixed(0)} s)`); process.exit(0); }
 fs.writeFileSync(path.join(DIR, "stills_first.json"), JSON.stringify([...G.entries()].map(([i, g]) => ({ n: i + 1, ok: !!g.ok, fails: g.fails ?? [], png: g.png ?? null }))));   // the first round (stagingTest.mjs reads it)
 progress("checking", 52, "checking every frame");
 say(`stills: ${[...G.values()].filter((g) => g.ok).length}/${rows.length} pass the framing gate (${renderS.toFixed(0)} s)`);
@@ -885,7 +924,9 @@ const tryRows = async (list, tag) => {
   // a SAFE SHOT is the accepted fallback (owner 2026-11-26): the code gate checks it, the AI look does not judge it again
   for (const i of list) if (G.get(i).ok && !rows[i]._safe && actsOf(rows[i]).length && (rows[i].people ?? []).length) await aiLook(i);
 };
-let bad = failing();
+// (owner 2026-11-29, live run 4683064f: "45 re-planned, 26 wide fallbacks" undid the staging) a STAGED shot is never re-planned or
+// swapped for a fallback wide here: it stays as staged, flagged for the review (its fixes go through the stager)
+let bad = failing().filter((i) => !rows[i]._staged);
 if (bad.length && !has("no-repair") && !RST) {   // --no-repair: the staging test reads the first round only
   const SMALL_MAIN = MAINO && RECIPES[ridOf(MAINO)] && (RECIPES[ridOf(MAINO)].h ?? 9) <= 2.2 ? MAINO : null;
   for (const i of bad) {
@@ -1026,7 +1067,19 @@ async function directorReview() {
   const ctx = { rows, plan, objects, OBJ, ridOf, RECIPES, MV, CROWD, script, placeOf, camNo, BM, allPlaces, extraPeople };
   const stF = path.join(DIR, "review_state.json"), inF = path.join(DIR, "review_in.json"), KEY = has("yes") ? process.env.ANTHROPIC_API_KEY : null;
   const st = RST?.st ?? { fixes: { used: 0, max: SH.FIXES_MAX }, notes: [], seen: [], aiFix: null, usd: 0 };
-  const nameOf = (id) => (id === "me" ? "the narrator" : plan.cast.find((c) => c.id === id)?.name ?? String(OBJ[id]?.name ?? id).toLowerCase());
+  // (owner 2026-11-29) VERSIONS: every re-shoot is kept as a version of its shot (v1 = the original); the chosen one goes in
+  // the video; a fix the check didn't like is kept but not chosen
+  st.vers ??= {};
+  rows.forEach((r, i) => { if (!st.vers[i]) st.vers[i] = [{ v: 1, row: r, g: G.get(i) ?? null, chosen: true }]; });
+  const STAGED = rows.some((r) => r._staged);
+  // a fix of a staged shot goes through the stager (the same director, floor plan and free check), additive by default
+  const stagerFix = (i, note) => {
+    const r = spawnSync(process.execPath, [path.join(HERE, "stager.mjs"), "--dir", DIR, "--yes", "--continue", "--fix-row", String(i), "--note", String(note ?? "").slice(0, 400)], { encoding: "utf8", env: process.env, maxBuffer: 1 << 24, timeout: 240_000 });
+    try { const f = JSON.parse(fs.readFileSync(path.join(DIR, "fix_row.json"), "utf8")); fs.rmSync(path.join(DIR, "fix_row.json"), { force: true }); st.usd += Number(f.usd) || 0; return f; } catch { return { row: null, why: (r.stderr || r.stdout || "the staging didn't answer").split(/\r?\n/).find((l) => l.trim())?.slice(0, 140) }; }
+  };
+  const QUICK_NOTE = { closer: "move the camera closer", further: "move the camera further back so everyone shows whole", other_angle: "film it from a different angle", too_dark: "make it brighter: light the faces", bigger_thing: "show the thing the line names bigger, where it belongs", redo: "stage this shot again so it shows the line's picture", wrong_place: "stage it in the place the line says", wrong_character: "put the right person in it, the one the line is about" };
+  // (owner 2026-11-29: "The top_hat can't be seen") a name in plain words: the thing's own name, else its id made readable
+  const nameOf = (id) => (id === "me" ? "the narrator" : plan.cast.find((c) => c.id === id)?.name ?? String(OBJ[id]?.name ?? objects.find((o) => ridOf(o) === id)?.name ?? String(id).replace(/#\d+$/, "").replace(/[_-]+/g, " ")).toLowerCase());
   const flagOf = (i) => { const g = G.get(i); if (!g || g.ok) return null; const f = SH.plainFlag(g.fails ?? [], { nameOf }); return f ? { why: f.why, suggest: f.suggest } : null; };
   const flagged = () => rows.map((_, i) => i).filter((i) => G.get(i) && !G.get(i).ok);
   const b64 = (png) => (png && fs.existsSync(png) ? fs.readFileSync(png).toString("base64") : null);
@@ -1050,10 +1103,15 @@ async function directorReview() {
     if (words && KEY && g.png) { try { const c = await SH.checkStill({ apiKey: KEY, stillB64: b64(g.png), words, line: lineOf(i) }); st.usd += c.usd; check = { ok: c.ok, why: c.why }; } catch (e) { check = null; } }
     return { g, check, revert: () => { S[i] = keepS; G.set(i, keepG); } };
   };
-  const accept = (i, nr, g, check, change) => {
-    rows[i] = nr; G.set(i, { ...g, ok: !!g.ok && (check?.ok ?? true), fails: [...(g.fails ?? []), ...(check && !check.ok ? [`AI look: ${check.why ?? "it does not show what was asked"}`] : [])] });
-    console.log(`FEEDSHOT ${JSON.stringify({ n: i + 1, png: g.png ?? null, ok: G.get(i).ok, fails: G.get(i).fails.slice(0, 2), repaired: true, safe: false, change })}`);
+  const accept = (i, nr, g, check, change, note = null) => {
+    const g2 = { ...g, ok: !!g.ok && (check?.ok ?? true), fails: [...(g.fails ?? []), ...(check && !check.ok ? [`AI look: ${check.why ?? "it does not show what was asked"}`] : [])] };
+    const list = st.vers[i] ?? (st.vers[i] = []), v = (list.at(-1)?.v ?? 0) + 1, take = !(check && check.ok === false);
+    list.push({ v, row: nr, g: g2, note, chosen: take });
+    if (take) { for (const x of list) x.chosen = x.v === v; rows[i] = nr; G.set(i, g2); }
+    else { const ch = list.find((x) => x.chosen) ?? list[0]; rows[i] = ch.row; G.set(i, ch.g); S[i] = shotOf(ch.row, DUR, { idx: i }); }   // (the earlier version stays selected)
+    console.log(`FEEDSHOT ${JSON.stringify({ n: i + 1, png: g2.png ?? null, frames: g2.frames ?? null, ok: g2.ok, fails: g2.fails.slice(0, 2), repaired: true, safe: false, change, version: true, ver: v, note, chosen: take })}`);
     ctx.rows = rows;
+    return take;
   };
   let a = null; try { a = JSON.parse(fs.readFileSync(inF, "utf8")); } catch { /* nothing yet */ }
   let go = false;
@@ -1062,6 +1120,7 @@ async function directorReview() {
   for (const q of a?.actions ?? []) {
     if (!q?.id || st.seen.includes(q.id)) continue; st.seen.push(q.id);
     if (q.kind === "continue") { go = true; continue; }
+    if (q.kind === "pick") { const i = Number(q.n) - 1, list = st.vers[i] ?? [], ch = list.find((x) => x.v === Number(q.v)); if (ch) { for (const x of list) x.chosen = x === ch; rows[i] = ch.row; G.set(i, ch.g); S[i] = shotOf(ch.row, DUR, { idx: i }); ctx.rows = rows; console.log(`FEEDPICK ${JSON.stringify({ n: i + 1, v: ch.v })}`); } save(); continue; }
     if (q.kind === "autofix") {
       for (const k of flagged()) { const f = SH.plainFlag(G.get(k)?.fails ?? [], { nameOf }), r1 = f ? DM.applyQuick(k, f.quick, ctx) : null; if (!r1?.row) continue;
         emit(true, { what: "shooting", shots: [k + 1] }); const { g } = await reshoot(k, r1.row, null); if (g.png && g.ok) accept(k, r1.row, g, null, `Changed by itself after 3 days: ${r1.label}.`); }
@@ -1076,8 +1135,11 @@ async function directorReview() {
         let fixed = false, lastTry = null;
         for (let t = 0; t < SH.AI_FIX_TRIES && !fixed; t++) {
           try {
-            const why = (G.get(k)?.fails ?? []).join("; ").slice(0, 300), plan1 = await SH.planFix({ apiKey: KEY, menu: DM.menuFor(k, ctx), line: lineOf(k), why, stillB64: b64(G.get(k)?.png), lastTry }); st.usd += plan1.usd;
-            const { row: nr, cant } = DM.rowFromChoice(plan1.row, rows[k], ctx); if (!nr) { lastTry = (cant ?? []).join("; "); continue; }
+            const why = (G.get(k)?.fails ?? []).join("; ").slice(0, 300);
+            let nr = null, cant = [], plan1 = { shows: "a new staging" };
+            if (rows[k]._staged) { const f = stagerFix(k, `fix what is wrong: ${SH.plainFlag(G.get(k)?.fails ?? [], { nameOf })?.why ?? why}${lastTry ? `; the last try failed: ${lastTry}` : ""}`); nr = f.row; cant = f.row ? [] : [f.why ?? "no staging"]; plan1 = { shows: "a new staging of the shot" }; }
+            else { plan1 = await SH.planFix({ apiKey: KEY, menu: DM.menuFor(k, ctx), line: lineOf(k), why, stillB64: b64(G.get(k)?.png), lastTry }); st.usd += plan1.usd; ({ row: nr, cant } = DM.rowFromChoice(plan1.row, rows[k], ctx)); }
+            if (!nr) { lastTry = (cant ?? []).join("; "); continue; }
             const { g, check, revert } = await reshoot(k, nr, lineOf(k));
             if (g.ok && check?.ok !== false) { accept(k, nr, g, check, `Fixed by AI: ${plan1.shows}`); fixed = true; } else { revert(); lastTry = `${plan1.shows} -> ${(g.fails ?? []).slice(0, 2).join("; ")}${check?.why ? `; ${check.why}` : ""}`; }
           } catch (e) { lastTry = String(e?.message ?? e).slice(0, 160); }
@@ -1095,15 +1157,16 @@ async function directorReview() {
     st.fixes.used++; emit(true, { what: "shooting", shots: [i + 1] });
     try {
       let nr = null, change = null, words = null, cant = [];
-      if (q.kind === "quick") { const r1 = DM.applyQuick(i, q.quick, ctx); if (!r1.row) { x.state = "skipped"; x.why = r1.cant; x.offer = r1.offer; undo(); continue; } nr = r1.row; change = `Changed as you asked: ${r1.label}.`; }
+      if (rows[i]._staged && (q.kind !== "scene" || q.words)) { const f = stagerFix(i, q.kind === "quick" ? QUICK_NOTE[q.quick] ?? QUICK_LABEL(q.quick) : (q.words ?? q.note ?? x.note)); nr = f.row; cant = f.row ? [] : [f.why ?? "That change can't be made."]; words = q.kind === "quick" ? null : (q.words ?? q.note ?? x.note); change = `Changed as you asked: ${String(q.kind === "quick" ? QUICK_LABEL(q.quick) : words).slice(0, 120)}`; }
+      else if (q.kind === "quick") { const r1 = DM.applyQuick(i, q.quick, ctx); if (!r1.row) { x.state = "skipped"; x.why = r1.cant; x.offer = r1.offer; undo(); continue; } nr = r1.row; change = `Changed as you asked: ${r1.label}.`; }
       else if (q.kind === "scene" && q.scene) { const r1 = DM.rowFromChoice(q.scene, rows[i], ctx); nr = r1.row; cant = r1.cant ?? []; words = q.words; change = `Your new scene: ${q.shows ?? q.words}`; }
       else if (KEY) { const pf = await SH.planFix({ apiKey: KEY, menu: DM.menuFor(i, ctx), line: lineOf(i), why: (G.get(i)?.fails ?? []).join("; ") || "the customer wants a change", stillB64: b64(G.get(i)?.png), note: x.note }); st.usd += pf.usd; const r1 = DM.rowFromChoice(pf.row, rows[i], ctx); nr = r1.row; cant = r1.cant ?? []; words = x.note; change = `Shot again as you asked: ${pf.shows}`; }
       if (!nr) { x.state = "skipped"; x.why = cant.join("; ") || "That change can't be made."; undo(); continue; }
       const same = (a, b) => JSON.stringify({ p: a.place, c: a.cam, cm: a.camera, pp: (a.people ?? []).map((q) => [q.id, q.pose]), o: (a.objects ?? []).map((q) => q.id), e: a.entity?.id, cr: a.crowd }) === JSON.stringify({ p: b.place, c: b.cam, cm: b.camera, pp: (b.people ?? []).map((q) => [q.id, q.pose]), o: (b.objects ?? []).map((q) => q.id), e: b.entity?.id, cr: b.crowd });
-      if (q.kind !== "quick" && same(nr, rows[i])) { x.state = "skipped"; x.why = cant.length ? `I couldn't do that: ${cant.join("; ")}` : "I couldn't find a way to change this shot like that."; x.offer = x.offer ?? null; undo(); continue; }
+      if (q.kind !== "quick" && !rows[i]._staged && same(nr, rows[i])) { x.state = "skipped"; x.why = cant.length ? `I couldn't do that: ${cant.join("; ")}` : "I couldn't find a way to change this shot like that."; x.offer = x.offer ?? null; undo(); continue; }
       const { g, check } = await reshoot(i, nr, words);
       if (!g.png) { x.state = "skipped"; x.why = (g.fails ?? []).join("; ").slice(0, 140); undo(); continue; }
-      accept(i, nr, g, check, change); x.state = "done"; if (check) x.check = check; if (cant.length) x.why = `Couldn't do: ${cant.join("; ")}`;
+      const took = accept(i, nr, g, check, change, x.note); x.state = "done"; if (check) x.check = check; if (!took) x.why = "The new version isn't what you asked, so the earlier one stays chosen. You can still pick it."; else if (cant.length) x.why = `Couldn't do: ${cant.join("; ")}`;
     } catch (e) { x.state = "skipped"; x.why = String(e?.message ?? e).slice(0, 140); undo(); }
     save();
   }

@@ -17,6 +17,12 @@ export const PROPS_EXTRA = {
     box([0, -0.9, 1.45], [0.14, 0.14, 0.9], "#E0302F"), box([0, -0.9, 1.92], [1.0, 0.14, 0.14], "#9AA4B0"),
     box([0, 0.05, 0.62], [0.5, 0.22, 0.08], "#555555") ] },
   // (2026-11-28, c1 "everyone goes to work": the main thing "phone" had no recipe in any shot)
+  // (owner 2026-11-29) the mirror really mirrors: the oval frame on its stand, its glass a planar reflector
+  mirror: { what: "a tall mirror on a stand that really reflects", h: 3.2, attach: ["ground"], states: ["normal", "glowing", "eyes"], prims: [
+    { t: "box", at: [0, 0.2, 0.06], s: [1.4, 0.8, 0.12], c: "#6B4A32", solid: false }, { t: "box", at: [0, 0.06, 1.85], s: [1.5, 0.12, 2.3], c: "#C9A24A" },
+    { t: "mirror", at: [0, -0.03, 1.85], w: 1.25, h: 2.05, only: "normal|" },
+    { t: "box", at: [0, -0.04, 1.85], s: [1.25, 0.04, 2.05], c: "#C8F0FF", solid: false, e: "#9FE7FF", es: 4, only: "glowing" },
+    { t: "box", at: [0, -0.04, 1.85], s: [1.25, 0.04, 2.05], c: "#0B0D14", solid: false, only: "eyes" }, { t: "sph", at: [-0.22, -0.1, 2], r: 0.1, c: "#FFF6B0", solid: false, e: "#FFF06A", es: 9, only: "eyes" }, { t: "sph", at: [0.22, -0.1, 2], r: 0.1, c: "#FFF6B0", solid: false, e: "#FFF06A", es: 9, only: "eyes" }] },
   phone: { what: "a smartphone", h: 0.75, attach: ["hand", "ground", "table"], states: ["plain", "lit"],
     prims: [box([0, 0, 0.375], [0.4, 0.06, 0.75], "#222222", { bev: 0.04, rough: 0.4 }), box([0, -0.032, 0.39], [0.34, 0.01, 0.62], "#2F6FD0", { e: "#7AB8FF", es: 0.6 }), box([0, -0.032, 0.39], [0.34, 0.01, 0.62], "#BFE3FF", { e: "#BFE3FF", es: 2.5, only: "lit" }), sph([0, -0.034, 0.05], 0.03, "#555555")] },
   key: { what: "a big golden key", h: 0.9, attach: ["hand", "ground", "place"], states: ["plain", "glowing"],

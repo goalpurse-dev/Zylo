@@ -52,7 +52,7 @@ const run = (node, args, env, log, onLine = null, onFeed = null) => new Promise(
   let err = "", buf = "";
   const p = spawn(node, args, { env, stdio: ["ignore", "pipe", "pipe"] });
   p.stdout.on("data", (b) => { buf += String(b); const parts = buf.split("\n"); buf = parts.pop(); parts.filter(Boolean).forEach((l) => {
-    const fm = l.match(/^(FEEDSHOTS|FEEDSHOT|REVIEW) (.*)$/); if (fm) { try { onFeed?.(fm[1], JSON.parse(fm[2])); } catch { /* */ } return; }
+    const fm = l.match(/^(FEEDSHOTS|FEEDSHOT|FEEDPICK|REVIEW) (.*)$/); if (fm) { try { onFeed?.(fm[1], JSON.parse(fm[2])); } catch { /* */ } return; }
     const pr = progressOf(l); if (pr) onLine?.(pr); if (!/^PROGRESS /.test(l)) log(`threejs: ${l}`); }); });
   p.stderr.on("data", (b) => { err = (err + String(b)).slice(-6000); });
   p.on("close", (code) => resolve({ code, err }));
@@ -129,22 +129,37 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
   const parkPod = async (dir, L, log) => {
     const p = PODS.get(dir); if (!p || !(WARM_MIN > 0)) return endPod(dir, L, log);
     PODS.delete(dir); let pod; try { pod = await p; } catch { return 0; }
-    const timer = setTimeout(async () => { if (WARM.get(dir)?.pod !== pod) return; WARM.delete(dir); try { const C = await client(); await C.terminate(pod, log); log(`threejs: the warm GPU ${pod.id} was not needed in ${WARM_MIN} min: stopped`); } catch { /* the sweeper ends it */ } }, WARM_MIN * 60_000);
+    const timer = setTimeout(async () => { if (WARM.get(dir)?.pod !== pod) return; WARM.delete(dir); const w = await warmGet(dir); if (w?.adoptedBy && w.podId === pod.id) { log(`threejs: the warm GPU ${pod.id} was taken over by ${w.adoptedBy}: left running`); return; } try { const C = await client(); await C.terminate(pod, log); log(`threejs: the warm GPU ${pod.id} was not needed in ${WARM_MIN} min: stopped`); } catch { /* the sweeper ends it */ } }, WARM_MIN * 60_000);
     timer.unref?.();
     WARM.set(dir, { pod, timer });
+    await warmPut(dir, { podId: pod.id, machine: ME, until: new Date(Date.now() + WARM_MIN * 60_000).toISOString() });
     log(`threejs: the GPU ${pod.id} stays warm for ${WARM_MIN} min for the review`);
     return 0;
   };
+  // the warm marker in the run's live folder: { podId, machine, until, adoptedBy } (a resume on the OTHER machine takes the
+  // parked pod over instead of waiting for a new one; the parking machine's timer then leaves it running)
+  const ME = env.FLY_MACHINE_ID ?? "here";
+  const warmUrl = (dir) => `${env.SUPABASE_URL}/storage/v1/object/blocky-worlds-renders/threejs-live/${path.basename(dir)}/warm.json`, WH = { Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: env.SUPABASE_SERVICE_ROLE_KEY };
+  const warmGet = async (dir) => { try { const r = await fetch(`${warmUrl(dir)}?t=${Date.now()}`, { headers: { ...WH, "cache-control": "no-cache" } }); return r.ok ? await r.json() : null; } catch { return null; } };
+  const warmPut = async (dir, x) => { try { await fetch(warmUrl(dir), { method: "POST", headers: { ...WH, "Content-Type": "application/json", "x-upsert": "true" }, body: JSON.stringify(x) }); } catch { /* the timer still ends it */ } };
+  const adoptWarm = async (dir, log) => {
+    const w = await warmGet(dir), pf = path.join(threejsDir(dir), "pod.json");
+    if (!w?.podId || w.adoptedBy || w.machine === ME || Date.parse(w.until) < Date.now() + 20_000 || !fs.existsSync(pf)) return null;
+    const C = await client(); if (!(await C.podAlive(w.podId))) return null;
+    await warmPut(dir, { ...w, adoptedBy: ME, at: new Date().toISOString() });
+    const pod = await C.openPod(pf); if (pod.id !== w.podId) return null;
+    log(`threejs: the warm GPU ${pod.id} parked by ${w.machine} is taken over (no new pod)`); return pod;
+  };
+  // (owner 2026-11-29: "Make my video showed Making your video now and nothing moved": the GPU took 6 minutes to start)
+  // while a review waits on the GPU, the review's busy line says what is happening (the chat shows busy.text)
+  const podLogOf = (dir, log) => (m) => { log(m); try { const F = FEEDS.get(dir), mm = String(m).match(/render pod (\d+)\/(\d+):/), slow = /not ready in (\d+) s/.exec(String(m));
+    if (F?.feed?.review && (mm || slow)) { F.feed.review.busy = { ...(F.feed.review.busy ?? { what: "starting", shots: [] }), text: mm ? `Starting the video machine (try ${mm[1]} of ${mm[2]})` : `The video machine didn't start in ${slow[1]} s: trying another one`, at: new Date().toISOString() }; Promise.resolve(F.review({ ...F.feed.review })).catch(() => {}); } } catch { /* never fatal */ } };
   const ensurePod = (dir, L, log) => {
     if (finalOn !== "pod") return null;
     if (!PODS.has(dir) && WARM.has(dir)) { const w = WARM.get(dir); clearTimeout(w.timer); WARM.delete(dir); if (!w.pod.gone) { PODS.set(dir, Promise.resolve(w.pod)); log(`threejs: the warm GPU ${w.pod.id} is used again (no new pod)`); } }
     if (!PODS.has(dir)) {
       L?.check?.("threejs render pod", cfg.threejsPodWorstUsd ?? 0.2);   // the spend guard before paying for a GPU
-      // (owner 2026-11-29: "Make my video showed Making your video now and nothing moved": the GPU took 6 minutes to start)
-      // while a review waits on the GPU, the review's busy line says what is happening (the chat shows busy.text)
-      const podLog = (m) => { log(m); try { const F = FEEDS.get(dir), mm = String(m).match(/render pod (\d+)\/(\d+):/), slow = /not ready in (\d+) s/.exec(String(m));
-        if (F?.feed?.review && (mm || slow)) { F.feed.review.busy = { ...(F.feed.review.busy ?? { what: "starting", shots: [] }), text: mm ? `Starting the video machine (try ${mm[1]} of ${mm[2]})` : `The video machine didn't start in ${slow[1]} s: trying another one`, at: new Date().toISOString() }; Promise.resolve(F.review({ ...F.feed.review })).catch(() => {}); } } catch { /* never fatal */ } };
-      const p = client().then((C) => C.startPod({ log: podLog, label: path.basename(dir).slice(0, 12) }));
+      const p = adoptWarm(dir, log).catch(() => null).then((pod) => pod ?? client().then((C) => C.startPod({ log: podLogOf(dir, log), label: path.basename(dir).slice(0, 12) })));
       p.catch(() => {});   // read by direct / final
       PODS.set(dir, p);
     }
@@ -265,6 +280,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       const reviewCopy = async () => { try { const r = await fetch(`${reviewUrl}?t=${Date.now()}`, { headers: { ...SK, "cache-control": "no-cache" } }); if (r.ok) fs.writeFileSync(path.join(D, "review_in.json"), await r.text()); } catch { /* next tick */ } };
       const onFeed = (kind, x) => { try {
         if (kind === "FEEDSHOTS") F?.shots(x);
+        else if (kind === "FEEDPICK") F?.pick(x.n, x.v);
         else if (kind === "REVIEW") {
           F?.review(x);
           if (x.open && !x.wait && !reviewPoll) { reviewPoll = "starting"; fs.rmSync(path.join(D, "review_in.json"), { force: true }); fetch(reviewUrl, { method: "DELETE", headers: SK }).catch(() => {}).finally(() => { reviewPoll = setInterval(reviewCopy, 2000); }); }   // a stale answer from an earlier try never counts

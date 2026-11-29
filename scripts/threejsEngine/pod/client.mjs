@@ -78,6 +78,8 @@ async function mailbox(label) {
 
 // THE POD'S STATE IN A FILE: the planner and the renderer run as their own processes; each opens the pod from this file,
 // uses the next job slot and records what it sent (the steps run one after another: one writer at a time)
+/** (owner 2026-11-29, the warm GPU handed between machines) is this pod still running? */
+export async function podAlive(id) { try { const { E } = await lib(); const r = await gql(E, `query($input: PodFilter) { pod(input: $input) { id desiredStatus runtime { uptimeInSeconds } } }`, { input: { podId: id } }); const p = r?.data?.pod; return !!p && p.desiredStatus === "RUNNING" && p.runtime != null; } catch { return false; } }
 export function savePod(pod, file = pod.file) {
   if (!file) return;
   fs.writeFileSync(file, JSON.stringify({ id: pod.id, costPerHr: pod.costPerHr, gpu: pod.gpu, createdAt: pod.createdAt, readyS: pod.readyS, prefix: pod.box.prefix, next: pod.box.next, sent: [...pod.box.sent], seen: pod.box.seen }));

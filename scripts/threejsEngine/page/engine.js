@@ -181,7 +181,7 @@ const E = (window.ENGINE = {
       const A = this.actors[ac.id]; if (!ac.tag || !A) continue;
       let T = this.tagSprites[ac.id]; if (!T) { T = makeTag(); this.tagSprites[ac.id] = T; this.scene.add(T.sp); }
       A.group.updateMatrixWorld(true); const g = A.J.head.geometry; if (!g.boundingBox) g.computeBoundingBox();
-      const top = new THREE.Vector3(0, g.boundingBox.max.y, 0).applyMatrix4(A.J.head.matrixWorld);
+      const top = new THREE.Vector3(0, g.boundingBox.max.y, 0).applyMatrix4(A.J.head.matrixWorld); top.y += ac.tag.lift ?? 0;   // (a hat on the head: the tag floats above the hat)
       updateTag(T, ac.tag, u, top, (A.meta.spec.height ?? 3.04) * (A.scaleNow ?? 1)); T.sp.visible = true;
     }
     for (const [k, R] of Object.entries(this.rains ?? {})) { R.visible = s.rain?.kind === k; if (R.group.visible) R.update(t, cs); }
