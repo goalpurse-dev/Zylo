@@ -7,12 +7,37 @@ import TopPromoBanner from "../workspace/TopPromoBanner.jsx";
 import { trackLaunch } from "./launch";
 import { BLOCKY_WORLDS_NAME, BLOCKY_WORLDS_PATH, showBlockyWorlds } from "../../data/blockyWorlds";
 import useBlockyWorldsAccess from "../viral-tools/blocky-worlds/api/blockyWorldsAccess";
+import { useStudioV2 } from "../../lib/studioV2";
+import { OFFER_TITLE } from "../create/SignUpOffer";
 
 // One slim bar at a time: the highest-priority announcement not yet dismissed.
 // Dismissals are stored per id on the profile (profiles.seen_announcements,
 // key "bar:<id>"), so once the launch bar is closed the Free Credits bar
 // comes back. Signed-out visitors keep the dismissal for the session only.
 function InThisTownLaunchBar({ onDismiss }) {
+  // (owner 2026-11-29) with the new UI: a visitor sees the free-video offer, and every link goes to Maestro
+  const { user } = useAuth();
+  const v2 = useStudioV2();
+  if (v2.on) {
+    const offer = !user;
+    return (
+      <div className="relative w-full overflow-hidden border-b border-white/[0.08] bg-[#090A0A]" data-testid="launch-bar" data-offer={offer ? "1" : undefined}>
+        <div className="relative mx-auto flex min-h-9 items-center justify-center gap-2.5 px-3 py-1.5 pr-10 sm:gap-3 sm:pr-12">
+          <p className="min-w-0 truncate text-[12px] text-white/85 sm:text-[13px]">
+            <span className="font-black tracking-wide text-[#ffcf89]">{offer ? "FREE" : "NEW"}</span>
+            <span className="text-white/35"> — </span>
+            <span>{offer ? OFFER_TITLE : BLOCKY_WORLDS_NAME}</span>
+            {!offer && <span className="hidden sm:inline"> is here. Turn one strange rule into a blocky story video.</span>}
+          </p>
+          <Link to="/maestro" onClick={() => trackLaunch("try_in_this_town", { placement: "launch_bar", target: offer ? "free_offer" : "maestro" })}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#ffcf89] px-3 py-1 text-[11px] font-bold text-[#241821] transition hover:bg-[#ffdfa9] sm:text-xs" data-testid="launch-bar-cta">
+            {offer ? "Start free" : "Make a video"} <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <button type="button" onClick={onDismiss} aria-label="Dismiss announcement" className="absolute right-1.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-sm text-white/45 transition hover:bg-white/5 hover:text-white sm:right-3">✕</button>
+      </div>
+    );
+  }
   return (
     <div className="relative w-full overflow-hidden border-b border-white/[0.08] bg-[#090A0A]" data-testid="launch-bar">
       <div className="relative mx-auto flex min-h-9 items-center justify-center gap-2.5 px-3 py-1.5 pr-10 sm:gap-3 sm:pr-12">

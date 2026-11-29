@@ -33,3 +33,10 @@ export function studioV2Allowed({ mode, user, owners = [], testers = [] }) {
 }
 
 export const STUDIO_V2_CLOSED = Object.freeze({ code: "NOT_FOUND", message: "Requested function was not found" });
+
+/**
+ * (owner 2026-11-29: "the new interface for everyone, logged out too") may a SIGNED-OUT visitor see Studio v2's pages?
+ * Only in "all": the same switch, so "owner" or "off" puts every visitor back on today's site in one step. A visitor can
+ * look (the menu, Home, Maestro's page); anything that writes, plans or makes asks them to sign up first.
+ */
+export const studioV2ForGuests = (mode) => studioV2Mode(mode) === "all";

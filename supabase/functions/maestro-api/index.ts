@@ -19,7 +19,7 @@ import { MAESTRO, MaestroError, THINKING_BETA, makeMaestro } from "../_shared/ma
 import { makeDirectorFor } from "../_shared/director/deno.ts";
 import { canWrite } from "../_shared/blockyWorlds/access.js";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
-import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
+import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2ForGuests, studioV2Testers } from "../_shared/studioV2/access.js";
 // (2026-11-29) testers see Studio v2 as normal accounts (the owner's fresh test account): STUDIO_V2_TESTERS
 const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
 
@@ -99,12 +99,14 @@ const maestro = makeMaestro({ store, claude, director: makeDirectorFor(admin), u
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   if (req.method !== "POST") return err(req, "Method not allowed", 405);
-  const { user: u, authError } = await requireUser(req);
-  if (authError || !u) return err(req, "Sign in to chat with Maestro.", 401, { code: "SIGN_IN" });
   const text = await req.text();
   if (text.length > 20_000) return err(req, "That's too much text.", 413, { code: "BAD_INPUT" });
   let body: any = {};
   try { body = JSON.parse(text || "{}"); } catch { return err(req, "Bad request.", 400, { code: "BAD_INPUT" }); }
+  const { user: u, authError } = await requireUser(req);
+  // (owner 2026-11-29) a signed-out visitor may only ask "is the new UI on?": yes only when the switch is "all"
+  if ((authError || !u) && body?.action === "access") return ok(req, { studioV2: studioV2ForGuests(Deno.env.get("STUDIO_V2_ACCESS")), guest: true });
+  if (authError || !u) return err(req, "Sign in to chat with Maestro.", 401, { code: "SIGN_IN" });
   // the owner-only switch, before anything is read, written or sent to a model
   const allowed = studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS, testers: TESTERS });
   if (body?.action === "access") return ok(req, { studioV2: allowed });

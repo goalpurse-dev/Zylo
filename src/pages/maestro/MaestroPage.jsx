@@ -8,8 +8,8 @@ import { useReferenceScan } from "../../components/reference/useReferenceScan";
 import { REFERENCE_IMAGES_UI, REFERENCE_MOCK, REFERENCE_UI, uploadReferenceImage } from "../../lib/references";
 import { REFERENCE as REF_LIMITS, referenceLink } from "../../../supabase/functions/_shared/reference/breakdown.js";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
-import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
-import AuthModal from "../../components/AuthModal";
+import { clearPendingPrompt, peekPendingPrompt, savePendingPrompt } from "../../lib/pendingPrompt";
+import SignUpOffer from "../../components/create/SignUpOffer";
 import { useAuth } from "../../context/AuthContext";
 import { MAESTRO_AVATAR } from "../../components/maestro/avatar";
 import { MAESTRO_PATH, maestroChatPath, styleById } from "../../data/styles";
@@ -170,7 +170,8 @@ export default function MaestroPage() {
   const send = useCallback(async (raw, templateId = tag) => {
     const t = String(raw ?? "").trim();
     if (!t || sending) return;
-    if (!signedIn) { setSignIn(true); return; }
+    // a visitor: the offer, and what they typed waits through sign-up (back in this box after it)
+    if (!signedIn) { savePendingPrompt("maestro", t); setSignIn(true); return; }
     setError(null);
     setSending({ text: t, templateId });
     setText(""); setTag(null);
@@ -415,7 +416,7 @@ export default function MaestroPage() {
           {composer}
         </>
       )}
-      {signIn && <AuthModal mode="signup" title="Chat with Maestro" subtitle="A free Zyvo account is all you need." returnTo={MAESTRO_PATH} onClose={() => setSignIn(false)} />}
+      {signIn && <SignUpOffer where="maestro" returnTo={`${location.pathname}${location.search}`} onClose={() => setSignIn(false)} />}
       </div>
     </div>
   );
