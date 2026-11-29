@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import RunReview from "../../components/maestro/RunReview";
 import { ArrowUp, Coins, FileText, Film, ImagePlus, Loader2, Menu, PanelLeftClose, PanelLeftOpen, Plus, Trash2, X } from "lucide-react";
 import { BreakdownCard, ScanProgress } from "../../components/reference/ReferenceInputs";
 import { useReferenceScan } from "../../components/reference/useReferenceScan";
@@ -77,6 +78,9 @@ function Answer({ m, reveal, onAsk, onShown }) {
 const PANEL_KEY = "zyvo:maestro-chats-panel";
 export default function MaestroPage() {
   const { chatId } = useParams();
+  // (2026-11-29) /maestro?review=<runId>: that video's review (the reminder bar opens it from anywhere)
+  const [search] = useSearchParams();
+  const reviewRun = /^[0-9a-f-]{36}$/i.test(search.get("review") ?? "") ? search.get("review") : null;
   const navigate = useNavigate();
   const { user } = useAuth() ?? {};
   const styles = useVisibleStyles();
@@ -358,7 +362,7 @@ export default function MaestroPage() {
         </div>
       )}
       <div className="relative flex min-w-0 flex-1 flex-col">
-      {empty ? (
+      {reviewRun && signedIn ? <RunReview runId={reviewRun} /> : empty ? (
         <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col px-4 pb-10 pt-3">
           {openers && <div className="-ml-1">{openers}</div>}
           <div className="h-[7vh]" aria-hidden="true" />

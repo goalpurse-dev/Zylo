@@ -7,7 +7,27 @@ import { supabase } from "../../lib/supabaseClient";
 import { saveMediaToDevice } from "../../lib/downloadMedia";
 import { FULL_VIDEO_TOOL_KEY } from "../../lib/jobs";
 import { DIRECTOR_MOCK, listDrafts } from "../../lib/director";
-import { AI_STUDIO_PATH, CREATE_PATH, directorPath, styleById } from "../../data/styles";
+import { AI_STUDIO_PATH, CREATE_PATH, directorPath, maestroChatPath, styleById } from "../../data/styles";
+import { worldsCall } from "../viral-tools/blocky-worlds/api/blockyWorldsApi";
+import { chatOfDraft } from "../../lib/maestro";
+import { titleFilename } from "../../lib/townLive";
+import { reviewPath } from "../maestro/TownReviewReminder";
+
+/** which plan (director draft) a video came from: the chat's own record on this device, else the same title */
+function planOf(run, drafts) {
+  for (const d of drafts) { try { if (JSON.parse(localStorage.getItem(`zyvo:maestro-run:${d.id}`) ?? "null")?.runId === run.id) return d; } catch { /* none */ } }
+  const t = String(run.title ?? "").trim().toLowerCase();
+  return t ? drafts.find((d) => String(d.title ?? "").trim().toLowerCase() === t) ?? null : null;
+}
+/** (owner 2026-11-29) In This Town videos in the Library: each with its own frame; finished ones under Finished videos */
+function townRows(runs, drafts) {
+  return (runs ?? []).filter((r) => r?.id && r.status !== "failed").map((r) => {
+    const plan = planOf(r, drafts), done = r.status === "done";
+    return { id: `town:${r.id}`, shelf: done ? ["finished", "video"] : ["video"], kind: "video", town: true, runId: r.id, planId: plan?.id ?? null,
+      url: done ? r.finalUrl ?? r.downloadUrl ?? null : null, download: r.downloadUrl ?? r.finalUrl ?? null, poster: r.poster ?? r.thumbUrl ?? null,
+      title: r.title || "In This Town video", at: r.doneAt ?? r.createdAt ?? new Date().toISOString(), state: done ? "done" : "making", ...(done ? {} : { to: reviewPath(r.id) }) };
+  });
+}
 import AuthModal from "../AuthModal";
 import { Lime, PageGlow } from "../create/PageGlow";
 import Reveal from "../create/Reveal";
@@ -38,20 +58,24 @@ async function loadAll(userId) {
     ];
   }
   const base = () => supabase.from("jobs").select("id, created_at, status, result_url, prompt, type, tool_key, input").eq("user_id", userId);
-  const [videos, images, making, lf, drafts] = await Promise.all([
+  const [videos, images, making, lf, drafts, town] = await Promise.all([
     base().eq("type", "video").eq("status", "succeeded").not("result_url", "is", null).order("created_at", { ascending: false }).limit(60),
     base().eq("type", "image").eq("status", "succeeded").is("settings->>long_form_internal", null).not("result_url", "is", null).order("created_at", { ascending: false }).limit(60),
     base().in("status", ["queued", "running", "processing"]).is("settings->>long_form_internal", null).gte("created_at", new Date(Date.now() - 86_400_000).toISOString()).order("created_at", { ascending: false }).limit(12),
     supabase.functions.invoke("long-form-render", { body: { action: "list_done" } }).catch(() => null),
     listDrafts().then((r) => r.drafts ?? []).catch(() => []),
+    worldsCall("list", {}).then((r) => r?.runs ?? []).catch(() => []),
   ]);
   const title = (j, fb) => String(j.input?.subject ?? j.prompt ?? fb).slice(0, 90);
+  const townItems = townRows(town, drafts), madePlans = new Set(townItems.map((t) => t.planId).filter(Boolean));
   return [
     ...(making.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: [j.type === "image" ? "image" : "video"], kind: j.type, url: null, title: title(j, "Making…"), at: j.created_at, state: "making" })),
     ...(videos.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: [j.tool_key === FULL_VIDEO_TOOL_KEY ? "finished" : "video"], kind: "video", url: j.result_url, title: title(j, "Video"), at: j.created_at, state: "done" })),
     ...(images.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: ["image"], kind: "image", url: j.result_url, title: title(j, "Image"), at: j.created_at, state: "done" })),
     ...((lf?.data?.videos ?? []).map((v) => ({ id: `lf:${v.id}`, shelf: ["long", "finished"], kind: "video", url: v.videoUrl, poster: null, title: `${v.title} · ${v.resolution}`, at: v.finishedAt, state: "done" }))),
-    ...drafts.map(planRow),
+    ...townItems,
+    // a plan that became a video is that video now (never a "Plan" next to it)
+    ...drafts.filter((d) => !madePlans.has(d.id)).map(planRow),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 }
 function planRow(d) {
@@ -157,8 +181,12 @@ export default function LibraryV2() {
             </div>
             <div className="min-h-0 flex-1 bg-black"><Media item={open} controls className="mx-auto max-h-[70dvh] w-full object-contain" /></div>
             <div className="flex flex-wrap gap-2 p-3">
-              <button type="button" onClick={() => saveMediaToDevice({ url: open.url, filename: open.kind === "image" ? "zyvo-image.png" : "zyvo-video.mp4", title: open.title }).catch(() => window.open(open.url, "_blank"))}
+              <button type="button" onClick={() => saveMediaToDevice({ url: open.download ?? open.url, filename: open.town ? titleFilename(open.title) : open.kind === "image" ? "zyvo-image.png" : "zyvo-video.mp4", title: open.title }).catch(() => window.open(open.download ?? open.url, "_blank"))}
                 className="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-black text-[#11150D]"><Download className="h-4 w-4" />Download</button>
+              {open.town && open.planId && (
+                <button type="button" onClick={async () => { let chatId = null; try { chatId = (await chatOfDraft(open.planId))?.chatId ?? null; } catch { /* none */ } navigate(chatId ? maestroChatPath(chatId) : directorPath(open.planId)); }}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-[14px] font-bold text-white" data-testid="library-open-chat">Open its chat</button>
+              )}
               {open.kind === "image" && (
                 <button type="button" onClick={() => navigate(AI_STUDIO_PATH, { state: { mode: "video", refImage: { id: open.id, url: open.url } } })}
                   className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-[14px] font-bold text-white"><Clapperboard className="h-4 w-4" />Make a video from this</button>

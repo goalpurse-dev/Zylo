@@ -35,6 +35,8 @@ const store = {
   async listMessages(chatId: string) { return (await admin.from("maestro_messages").select("*").eq("chat_id", chatId).order("id", { ascending: true }).limit(MAESTRO.turnsPerChat + 2)).data ?? []; },
   async insertMessage(row: any) { return must(await admin.from("maestro_messages").insert(row).select("*").single()); },
   async deleteMessage(id: number) { await admin.from("maestro_messages").delete().eq("id", id); },
+  // (2026-11-29) the chat a plan came from (its message's cards carry the draft id): the Library's "Open its chat"
+  async chatOfDraft(userId: string, draftId: string) { return (await admin.from("maestro_messages").select("chat_id").eq("user_id", userId).contains("cards", [{ draftId }]).order("id", { ascending: false }).limit(1)).data?.[0]?.chat_id ?? null; },
   // only answers that worked count toward the day
   async countUsage(userId: string, since: string) { const { count } = await admin.from("maestro_usage").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("ok", true).gte("created_at", since); return count ?? 0; },
   async logUsage(row: any) { return must(await admin.from("maestro_usage").insert(row).select("id").single()).id; },
@@ -44,9 +46,11 @@ const store = {
 // a subscription that still bills (the same rule as the pricing page: src/hooks/usePlanCode.js)
 const LIVE_SUB = ["active", "paid", "trialing", "past_due"];
 async function user(userId: string) {
-  const [{ data: u }, { data: p }] = await Promise.all([admin.auth.admin.getUserById(userId), admin.from("profiles").select("plan_code, credit_balance, stripe_subscription_id, subscription_status").eq("id", userId).maybeSingle()]);
+  const [{ data: u }, { data: p }] = await Promise.all([admin.auth.admin.getUserById(userId), admin.from("profiles").select("plan_code, credit_balance, stripe_subscription_id, stripe_subscription_status").eq("id", userId).maybeSingle()]);
   const plan = String(p?.plan_code ?? "free").toLowerCase();
-  const status = p?.subscription_status ? String(p.subscription_status) : null;
+  // (2026-11-29) the column is stripe_subscription_status (as usePlanCode.js reads it): asking for "subscription_status" failed the
+  // whole profile read, so Maestro saw "Free" and no balance
+  const status = p?.stripe_subscription_status ? String(p.stripe_subscription_status) : null;
   return {
     plan, paid: canWrite(plan), owner: OWNERS.includes(String(u?.user?.email ?? "").toLowerCase()),
     credits: Number.isFinite(Number(p?.credit_balance)) ? Number(p.credit_balance) : null,

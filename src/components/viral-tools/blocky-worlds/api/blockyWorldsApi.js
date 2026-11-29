@@ -10,6 +10,7 @@ export { ERRORS, FAILED_MESSAGE, STATUSES, STATUS_LABELS };
 // localhost talks to the REAL server by default (owner, 2026-11-05); ?mock=1 runs the free in-browser mock instead (fake
 // ideas, fake video, nothing charged; the page shows a big TEST MODE bar). Read once when this module loads, so the
 // mode stays put while the app navigates. import.meta.env.DEV is false in every build, so the mock never ships.
+import { LOCAL_TEST } from "../../../../lib/localTest";
 export const DEV_MOCK = Boolean(import.meta.env.DEV) && new URLSearchParams(window.location.search).get("mock") === "1";
 
 /** An error from blocky-worlds-api, with the contract's code and the extras some codes carry. */
@@ -23,6 +24,8 @@ export class BlockyWorldsError extends Error {
     this.problems = Array.isArray(extra.problems) ? extra.problems : [];
     this.retryAfterSec = Number.isFinite(extra.retryAfterSec) ? extra.retryAfterSec : null;
     this.debug = extra.debug && typeof extra.debug === "object" ? extra.debug : null; // the owner only
+    // (2026-11-29) the live API refused a start from a localhost page (code OFF, localPage): only an explicit choice re-sends it
+    this.localPage = extra.localPage === true;
   }
 }
 
@@ -41,7 +44,7 @@ function codeFrom(status, message = "") {
 export function errorFromReply(body, status = 0) {
   const message = typeof body?.error === "string" ? body.error : typeof body?.message === "string" ? body.message : "";
   const code = typeof body?.code === "string" && ERRORS[body.code] ? body.code : codeFrom(status, message);
-  return new BlockyWorldsError(code, message || ERRORS[code].message, { status, credits: Number(body?.credits), problems: body?.problems, retryAfterSec: Number(body?.retryAfterSec), debug: body?.debug });
+  return new BlockyWorldsError(code, message || ERRORS[code].message, { status, credits: Number(body?.credits), problems: body?.problems, retryAfterSec: Number(body?.retryAfterSec), debug: body?.debug, localPage: body?.localPage === true || body?.extra?.localPage === true });
 }
 
 // LOCAL DEV ONLY: when the blocky-worlds-api runs on this laptop (scripts/blockyWorlds/localApi.mjs, http://localhost:8000)
@@ -73,8 +76,25 @@ async function localCall(action, body) {
   return reply;
 }
 
+/** LOCAL TEST: the engine chat's local test API only (never the live one; down = a plain error, nothing sent live) */
+async function localTestCall(action, body) {
+  const { LOCAL_URLS, LOCAL_ENGINE_DOWN } = await import("../../../../lib/localTest");
+  const { supabase } = await import("../../../../lib/supabaseClient");
+  const { data } = await supabase.auth.getSession();
+  let res, reply;
+  try {
+    res = await fetch(LOCAL_URLS.worlds, { method: "POST", headers: { "content-type": "application/json", Authorization: `Bearer ${data?.session?.access_token ?? ""}` }, body: JSON.stringify({ action, ...body, localTest: true }) });
+    reply = await res.json().catch(() => ({}));
+  } catch {
+    throw new BlockyWorldsError("SERVER", LOCAL_ENGINE_DOWN);
+  }
+  if (!res.ok || (reply?.error && reply?.code)) throw errorFromReply(reply ?? {}, res.status);
+  return reply;
+}
+
 /** One blocky-worlds-api action. Throws BlockyWorldsError. */
 export async function worldsCall(action, body = {}) {
+  if (LOCAL_TEST) return localTestCall(action, body);
   if (DEV_MOCK) {
     const { devCall } = await import("../dev/devApi");
     return devCall(action, body);

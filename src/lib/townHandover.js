@@ -48,4 +48,6 @@ export async function prepareTown(call, draft, seconds) {
 }
 
 /** start the saved draft (charged now; the server refunds it if the video can't be made) */
-export const startTown = (call, draftId) => call("start", { draftId });
+// (2026-11-29) confirmLive: ONLY when the owner chose "Order on the live site" on a localhost page (the live API refuses a
+// localhost start without it); never sent anywhere else
+export const startTown = (call, draftId, { confirmLive = false } = {}) => call("start", { draftId, ...(confirmLive ? { confirmLive: true } : {}) });

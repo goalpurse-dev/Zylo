@@ -372,6 +372,13 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
     async status(userId) { return status(userId); },
 
     async chats(userId) { return { chats: (await store.listChats(userId, MAESTRO.chatsListed)).map(chatView) }; },
+    // the chat a plan came from (the Library's "Open its chat"); null when it was planned elsewhere
+    async chatOf(userId, b) {
+      if (!UUID.test(String(b?.draftId ?? ""))) throw new MaestroError("BAD_INPUT", "draftId");
+      const id = store.chatOfDraft ? await store.chatOfDraft(userId, String(b.draftId)) : null;
+      const c = id ? await store.getChat(userId, id) : null;
+      return { chatId: c?.id ?? null };
+    },
 
     async chat(userId, b) {
       const c = await mine(userId, b.chatId);

@@ -10,6 +10,11 @@
  * about how long an In This Town video takes, in minutes (owner 2026-11-27: "about 10 minutes" on the making card).
  * From the owner's first chat run: 60 s finished in 8.4 min (planning ~3 min + ~5.5 min per minute of video).
  */
+// (the engine, 2026-11-29, owner path v36 stage-first directing: ~18-20 min from the order to the review; after "Make my video"
+// 6-9 min, or 2-3 min when pressed within 10 min while the GPU stays warm)
+export const TOWN_ETA = "About 20 minutes to your review, then 3-9 minutes after Make my video.";
+/** when nothing has moved for this long after "Make my video", the card says so and offers it again */
+export const STALL_MS = 30 * 1000;
 export const townMinutes = (seconds) => Math.max(5, Math.round(3 + (5.5 * (Number(seconds) || 60)) / 60));
 
 /** keep a still's signed link while it is fresh (the server re-signs every answer; reloading 38 images every 8 s is waste) */
@@ -32,6 +37,24 @@ const STAGE_OF = { queued: "voice", voice: "voice", plan: "directing", render: "
  * merges one status answer's `live` into what the chat shows. prev = the last merged feed (or null), now = Date.now().
  * Returns null while there is no feed (a customer run, the old engine, or the planner hasn't started).
  */
+const urlOf = (x) => (typeof x === "string" && /^(https?:|\/|blob:|data:)/.test(x) ? x : null);
+/** { start, mid, end } image links (the status answer signs them; a plain path or a *Url field both work), or null */
+export function framesOf(f) {
+  if (!f || typeof f !== "object") return null;
+  const pick = (k) => urlOf(f[`${k}Url`] ?? f[k]);
+  const out = { start: pick("start"), mid: pick("mid"), end: pick("end") };
+  return out.start || out.mid || out.end ? out : null;
+}
+/** a shot's versions: [{ v, label, stillUrl, thumbUrl, frames, ok, why, note }] (the original is always first) */
+export function versionsOf(list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((x) => Number.isInteger(Number(x?.v)) && Number(x.v) > 0).map((x) => ({
+    v: Number(x.v), label: String(x.label ?? (Number(x.v) === 1 ? "Original" : `Fix ${Number(x.v) - 1}`)).slice(0, 30),
+    stillUrl: urlOf(x.stillUrl ?? x.still), thumbUrl: urlOf(x.thumbUrl ?? x.thumb) ?? urlOf(x.stillUrl ?? x.still), frames: framesOf(x.frames),
+    ok: x.ok !== false, why: x.why ? String(x.why).slice(0, 200) : null, note: x.note ? String(x.note).slice(0, 200) : null,
+  })).sort((a, b) => a.v - b.v);
+}
+
 export function mergeLive(prev, live, now = Date.now()) {
   if (!live || live.v !== 1 || !Array.isArray(live.shots)) return prev ?? null;
   const old = new Map((prev?.shots ?? []).map((s) => [s.n, s]));
@@ -58,6 +81,11 @@ export function mergeLive(prev, live, now = Date.now()) {
       // the quick fixes that fit this shot (e.g. "Wrong character" only with people in it); else review.quick
       quick: quickOf(s.quick),
       thumbUrl: keepLink ? o.thumbUrl : (s.thumbUrl ?? null),
+      // (2026-11-29) the shot's start / middle / end frames (the movement) and its versions (Original, Fix 1 ...): the
+      // chosen one goes in the video; picking another is free (reviewPick)
+      frames: framesOf(s.frames),
+      versions: versionsOf(s.versions),
+      chosen: Number.isInteger(Number(s.chosen)) && Number(s.chosen) > 0 ? Number(s.chosen) : null,
       linkAt: keepLink ? o.linkAt : now,
       // a repair that arrived in THIS answer: the tile shows it with a short flash
       replacedAt: o && v > o.v && o.v > 0 ? now : (o?.replacedAt ?? null),
@@ -102,7 +130,9 @@ export function reviewOf(r) {
     help: r.help ? String(r.help).slice(0, 200) : null,
     quick: quickOf(r.quick),
     // the machine stops while the customer reviews: a fix or "Make my video" first starts it again (~30-60 s)
-    busy: r.busy && ["starting", "shooting", "checking"].includes(r.busy.what) ? { what: r.busy.what, shots: nums(r.busy.shots) } : null,
+    // (2026-11-29) the engine's own plain line and its time ("Starting the video machine (try 2 of 3)", busy.at), kept for
+    // any step: "Make my video" shows it, and a busy that stops changing for 30 s is said (TownLiveFeed)
+    busy: r.busy && (["starting", "shooting", "checking"].includes(r.busy.what) || r.busy.text) ? { what: ["starting", "shooting", "checking"].includes(r.busy.what) ? r.busy.what : "working", shots: nums(r.busy.shots), text: r.busy.text ? String(r.busy.text).slice(0, 160) : null, at: r.busy.at ? String(r.busy.at) : null } : null,
     aiFix: ai ? {
       credits: Number(ai.credits), shots: nums(ai.shots), state: ["ready", "running", "done"].includes(ai.state) ? ai.state : "ready",
       fixing: nums(ai.fixing), fixed: nums(ai.fixed), failed: nums(ai.failed), refunded: Math.max(0, Number(ai.refunded) || 0),
@@ -122,6 +152,7 @@ function quickOf(list) {
 /** what the engine is doing during the review, in plain words (null when idle) */
 export function busyWords(busy) {
   if (!busy) return null;
+  if (busy.text) return busy.text;   // the engine's own plain line wins
   const which = busy.shots.length ? ` ${busy.shots.length === 1 ? "shot" : "shots"} ${busy.shots.join(", ")}` : "";
   return busy.what === "starting" ? "Getting the camera ready…" : busy.what === "shooting" ? `Shooting${which || " your change"}…` : `Checking${which || " the new shot"}…`;
 }
