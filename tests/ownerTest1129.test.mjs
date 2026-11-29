@@ -1,0 +1,78 @@
+// The owner's test 2026-11-29: the spelling check before Generate (only typo swaps, nothing else changes), the engine's
+// status line after "Make my video" (the 30-second note only with no status at all), every new sign-up lands in Maestro.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { applyFixes, cleanFixes, isTypoSwap, spellLines, spellRequest } from "../supabase/functions/_shared/director/spelling.js";
+import { makeDirector } from "../supabase/functions/_shared/director/api.js";
+
+const src = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+const scenes = [
+  { narration: "In this town, you never walk trough the park at night.", seconds: 4 },
+  { narration: "But tonight I had to tlook ouside.", seconds: 3 },
+  { narration: "Grandma says the Glimmerfolk are real.", seconds: 3 },
+];
+
+test("only real typo swaps found in that line count; a rewrite or a made-up line is dropped", () => {
+  const lines = spellLines(scenes);
+  const fixes = cleanFixes(lines, { fixes: [
+    { line: 1, from: "trough", to: "through" },
+    { line: 2, from: "tlook ouside", to: "look outside" },
+    { line: 3, from: "Glimmerfolk are real", to: "monsters exist" },   // a rewrite, not a typo
+    { line: 1, from: "forest", to: "forrest" },                          // not in the line
+    { line: 9, from: "x", to: "y" },                                     // no such line
+    { line: 1, from: "at", to: "at" },                                   // no change
+  ] });
+  assert.deepEqual(fixes, [{ line: 0, from: "trough", to: "through" }, { line: 1, from: "tlook ouside", to: "look outside" }]);
+  assert.equal(isTypoSwap("the", "a dark and stormy"), false);
+  assert.equal(cleanFixes(["I was at the throughway"], { fixes: [{ line: 1, from: "through", to: "trough" }] }).length, 0, "never inside another word");
+});
+
+test("applying changes those words only: every other character stays", () => {
+  const { scenes: next, applied } = applyFixes(scenes, [{ line: 0, from: "trough", to: "through" }, { line: 1, from: "tlook ouside", to: "look outside" }]);
+  assert.equal(applied.length, 2);
+  assert.equal(next[0].narration, "In this town, you never walk through the park at night.");
+  assert.equal(next[1].narration, "But tonight I had to look outside.");
+  assert.equal(next[2].narration, scenes[2].narration);
+  assert.deepEqual(next.map((s) => s.seconds), [4, 3, 3]);
+  assert.equal(scenes[0].narration.includes("trough"), true, "the input isn't changed");
+  assert.match(spellRequest(spellLines(scenes)).user, /^The script, one line per number:\n1\. In this town/);
+});
+
+test("the director's spellcheck / spellfix: checked once per plan version, a fix re-checked against the plan as it is now", async () => {
+  let d = { id: "11111111-1111-4111-8111-111111111111", user_id: "u", style_id: "in-this-town", scenes, updated_at: "a" };
+  let calls = 0;
+  const store = { getDraft: async () => d, updateDraft: async (_u, _id, patch) => (d = { ...d, ...patch, updated_at: "b" }) };
+  const spell = async () => { calls++; return { fixes: [{ line: 1, from: "trough", to: "through" }, { line: 3, from: "Glimmerfolk", to: "Shimmerfolk" }] }; };
+  const dir = makeDirector({ store, llm: null, user: async () => ({ plan: "free", paid: false }), spell });
+  const a = await dir.handle("u", { action: "spellcheck", draftId: d.id });
+  assert.deepEqual(a.fixes.map((x) => x.to), ["through", "Shimmerfolk"]);
+  await dir.handle("u", { action: "spellcheck", draftId: d.id });
+  assert.equal(calls, 1, "the same plan version is checked once");
+  const f = await dir.handle("u", { action: "spellfix", draftId: d.id, fixes: [a.fixes[0], { line: 1, from: "park", to: "a whole new place" }] });
+  assert.deepEqual(f.applied, [{ line: 0, from: "trough", to: "through" }], "a non-typo sent by hand is refused");
+  assert.equal(d.scenes[0].narration, "In this town, you never walk through the park at night.");
+  const off = makeDirector({ store, llm: null, user: async () => ({}), spell: async () => { throw new Error("down"); } });
+  d = { ...d, updated_at: "c" };
+  assert.deepEqual(await off.handle("u", { action: "spellcheck", draftId: d.id }), { fixes: [], checked: false }, "a failed check shows nothing and never blocks");
+});
+
+test("the plan card shows the typos above Generate with Fix them / Leave as is", () => {
+  const card = src("src/components/maestro/MaestroCards.jsx");
+  assert.match(card, /data-testid="plan-spelling"/);
+  assert.match(card, /Only these words change\. Everything else stays as you wrote it\./);
+  assert.match(card, /data-testid="plan-spelling-fix">\{spell\.busy && <Loader2 className="h-3\.5 w-3\.5 animate-spin" \/>\}Fix them</);
+  assert.match(card, /spell\.fixes\.length > 0 && !generate &&/);
+  assert.match(src("supabase/functions/_shared/director/deno.ts"), /spell: spellLlm/);
+});
+
+test("after Make my video: the engine's line shows at once; the 30-second note only with no status at all", async () => {
+  const feed = src("src/components/maestro/TownLiveFeed.jsx");
+  assert.match(feed, /const stalled = Boolean\(continued\) && !status && /);
+  assert.match(feed, /data-testid="town-making-line">.*\{status\}/);
+});
+
+test("every new sign-up with the new UI lands in Maestro (no 50/50, never the Cutaway first-video page)", () => {
+  const fv = src("src/lib/freeVideo.js");
+  assert.match(fv, /if \(!\(await askStudioV2\(userId\)\)\) return null;\s*\/\/[^\n]*\n(\s*\/\/[^\n]*\n)*\s*return "\/maestro";/);
+});

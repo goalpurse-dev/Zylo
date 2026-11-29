@@ -26,6 +26,8 @@ export function browserId() {
 }
 
 /**
+ * (owner 2026-11-29: no 50/50 at the release, every new sign-up gets the free video; the engine's switch decides who, the
+ * site never splits. Kept only for a later test.)
  * THE A/B SPLIT (plan: 50/50 against today's flow): one fixed half of new accounts by their id (FNV-1a), the same answer
  * on the site and on any server that imports this (the engine's switch can use the same rule). "free" = the free first
  * video; "today" = today's onboarding.
@@ -78,8 +80,10 @@ export async function freeVideoLanding(userId) {
   try {
     const { askStudioV2 } = await import("./studioV2");
     if (!(await askStudioV2(userId))) return null;
-    const a = await worldsCall("access");
-    return a?.freeVideo?.available && !a.freeVideo.used ? "/maestro" : null;
+    // (owner 2026-11-29) Cutaway's free preview is being switched off and every new sign-up goes to the In This Town free
+    // video, no 50/50: an account with the new UI always lands in Maestro (which offers the free video when the engine
+    // has one for it, else the plans); never today's first-video page
+    return "/maestro";
   } catch { return null; }
 }
 /** the account has a free video it can still start */

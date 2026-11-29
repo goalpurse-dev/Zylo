@@ -6,6 +6,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { openaiFetch } from "../openaiBackup.js";
 import { makeDirector } from "./api.js";
+import { SPELL } from "./spelling.js";
 import { canWrite } from "../blockyWorlds/access.js";
 
 export const PLANNER_MODEL = "claude-sonnet-5-5";
@@ -78,4 +79,14 @@ const directorReferences = (admin: any) => ({
     return data?.breakdown ?? null;
   },
 });
-export const makeDirectorFor = (admin: any) => makeDirector({ store: directorStore(admin), llm: plannerLlm, user: directorUser(admin), references: directorReferences(admin) });
+// (owner 2026-11-29) the spelling check before Generate: Claude Haiku 5.5, JSON only (spelling.js checks every swap)
+async function spellLlm(r: any) {
+  if (!anthropic) throw new Error("no Anthropic key");
+  const res: any = await anthropic.messages.create({
+    model: SPELL.model, max_tokens: SPELL.maxTokens, system: r.system, messages: [{ role: "user", content: r.user }],
+    output_config: { format: { type: "json_schema", schema: r.schema } },
+  } as any);
+  if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") throw new Error(`spell ${res.stop_reason}`);
+  return JSON.parse((res.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join(""));
+}
+export const makeDirectorFor = (admin: any) => makeDirector({ store: directorStore(admin), llm: plannerLlm, user: directorUser(admin), references: directorReferences(admin), spell: spellLlm });
