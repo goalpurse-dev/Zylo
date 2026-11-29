@@ -4,6 +4,7 @@
 // ONE switch, the function secret STUDIO_V2_ACCESS on maestro-api AND director-api:
 //   owner  (the default, also for a missing or misspelled value) only the owner: a signed-in user whose VERIFIED email
 //          is in the Blocky owner list (_shared/blockyWorlds/gate.js blockyOwners, the list Maestro already used)
+//   all    every signed-in account (the stage 3 release, 2026-11-29: one step, and "owner" again is the rollback)
 //   off    nobody, the owner included: the one-step rollback. Every page shows today's site again on its next load
 //          (the browser's answer is kept at most 10 minutes), and both functions refuse every request.
 //
@@ -12,17 +13,23 @@
 // anything is read, written or sent to a model.
 import { isAdmin } from "../contentMachine/adminGuard.js";
 
-export const STUDIO_V2_MODES = Object.freeze(["owner", "off"]);
+export const STUDIO_V2_MODES = Object.freeze(["owner", "all", "off"]);
 
-/** the switch's value; anything but "off" is "owner" (the gate fails closed to the owner list) */
+/** the switch's value; anything but "off" or "all" is "owner" (the gate fails closed to the owner list) */
 export function studioV2Mode(raw) {
-  return String(raw ?? "").trim().toLowerCase() === "off" ? "off" : "owner";
+  const v = String(raw ?? "").trim().toLowerCase();
+  return v === "off" ? "off" : v === "all" ? "all" : "owner";
 }
+/** STUDIO_V2_TESTERS (comma / space separated emails): accounts that see Studio v2 in "owner" mode as NORMAL accounts
+ *  (not owners: their plan, limits and the free video are their own), e.g. the owner's fresh test account */
+export const studioV2Testers = (raw) => String(raw ?? "").split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e));
 
 /** may this signed-in user (supabase-js user: email + email_confirmed_at) see and use Studio v2? */
-export function studioV2Allowed({ mode, user, owners = [] }) {
-  if (studioV2Mode(mode) === "off") return false;
-  return isAdmin(user, owners);
+export function studioV2Allowed({ mode, user, owners = [], testers = [] }) {
+  const m = studioV2Mode(mode);
+  if (m === "off") return false;
+  if (m === "all") return Boolean(user?.id);
+  return isAdmin(user, [...owners, ...testers]);
 }
 
 export const STUDIO_V2_CLOSED = Object.freeze({ code: "NOT_FOUND", message: "Requested function was not found" });

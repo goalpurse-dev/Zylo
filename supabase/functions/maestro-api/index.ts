@@ -19,7 +19,9 @@ import { MAESTRO, MaestroError, THINKING_BETA, makeMaestro } from "../_shared/ma
 import { makeDirectorFor } from "../_shared/director/deno.ts";
 import { canWrite } from "../_shared/blockyWorlds/access.js";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
-import { STUDIO_V2_CLOSED, studioV2Allowed } from "../_shared/studioV2/access.js";
+import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
+// (2026-11-29) testers see Studio v2 as normal accounts (the owner's fresh test account): STUDIO_V2_TESTERS
+const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
@@ -104,7 +106,7 @@ Deno.serve(async (req) => {
   let body: any = {};
   try { body = JSON.parse(text || "{}"); } catch { return err(req, "Bad request.", 400, { code: "BAD_INPUT" }); }
   // the owner-only switch, before anything is read, written or sent to a model
-  const allowed = studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS });
+  const allowed = studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS, testers: TESTERS });
   if (body?.action === "access") return ok(req, { studioV2: allowed });
   if (!allowed) return new Response(JSON.stringify(STUDIO_V2_CLOSED), { status: 404, headers: { ...cors(req), "content-type": "application/json" } });
   try {
