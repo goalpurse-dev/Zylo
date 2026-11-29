@@ -203,7 +203,8 @@ function rowsOfLine(B, ST) {
       const q = Ps[id], mv = (s.moves ?? []).find((m) => m.who === id && m.toAt);
       if (q.atWindow && ["peek", "peek_corner", "lean_in", "lean_in_villain", "look_up", "look_up_slowly"].includes(q.pose)) q.pose = "stand";   // (at a window: upright, the face square in the glass)
       const floorSit = q.pose === "sit" && !(q.at[2] > 0.3) && !/:[1-3abcd]$/.test(String(q.mark ?? "")), pose = floorSit ? "crouch" : q.pose ?? "stand";
-      return { id, at: q.at, pose, ...(["sit", "crouch", "crouch_hide", "lie", "hide_under_bed", "sleep"].includes(pose) && !(s.act ?? []).some((a) => a.who === id) ? { hold: true } : {}), face: faceOf[id] ?? q.face ?? "neutral", ...(q.look ? { look: q.look } : { facing: "camera" }), ...(mv ? { to: mv.toAt, goWord: Math.max(0, mv.word - s.word), speed: mv.speed, endPose: "stand" } : {}) };
+      const tag = (OLD ?? []).filter((r) => r.line === B.line).flatMap((r) => r.people ?? []).find((p) => p.id === id && p.tag)?.tag;
+      return { id, at: q.at, pose, ...(tag ? { tag } : {}), ...(["sit", "crouch", "crouch_hide", "lie", "hide_under_bed", "sleep"].includes(pose) && !(s.act ?? []).some((a) => a.who === id) ? { hold: true } : {}), face: faceOf[id] ?? q.face ?? "neutral", ...(q.look ? { look: q.look } : { facing: "camera" }), ...(mv ? { to: mv.toAt, goWord: Math.max(0, mv.word - s.word), speed: mv.speed, endPose: "stand" } : {}) };
     });
     const ent = [...shown].find((id) => ["creature", "animal"].includes(W.byId[id]?.kind) && !Ps[id].pseudo);
     const objects = [];
@@ -352,5 +353,5 @@ for (let round = LOOKED + 1; round <= LOOK_ROUNDS && KEY && !has("no-look"); rou
   await fixPass(`round ${round}`);
   looked = round; save(`re-staged (round ${round})`);
 }
-if (KEY && !has("no-look")) { const last = strips("final"); if (last) fs.writeFileSync(path.join(DIR, "stage_sheets", "final.json"), JSON.stringify(last)); }
+if (KEY && !has("no-look") && !has("no-final-strips")) { const last = strips("final"); if (last) fs.writeFileSync(path.join(DIR, "stage_sheets", "final.json"), JSON.stringify(last)); }
 say(`STAGER DONE: ${rows.length} shots; directing $${directing().toFixed(3)} (stage $${COST.stage.toFixed(3)}, look $${COST.look.toFixed(3)}); the video so far $${total().toFixed(3)} of $${CAP.total.toFixed(2)}`);

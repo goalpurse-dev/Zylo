@@ -123,8 +123,21 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
   const client = async () => podClient ?? (await import("../pod/client.mjs"));
   // ONE pod per run folder: started with the voice, used by direct and final, terminated at the end or on a failure
   const PODS = new Map(), PROG = new Map(), FEEDS = new Map();
+  // (owner 2026-11-29) THE GPU STAYS WARM FOR 10 MINUTES after a review opens: a fix or "Make my video" in that time (on
+  // this worker) uses the same pod at once instead of waiting 2-6 minutes for a new one; untouched, it stops on its own
+  const WARM = new Map(), WARM_MIN = Number(env.THREEJS_WARM_MIN ?? 10);
+  const parkPod = async (dir, L, log) => {
+    const p = PODS.get(dir); if (!p || !(WARM_MIN > 0)) return endPod(dir, L, log);
+    PODS.delete(dir); let pod; try { pod = await p; } catch { return 0; }
+    const timer = setTimeout(async () => { if (WARM.get(dir)?.pod !== pod) return; WARM.delete(dir); try { const C = await client(); await C.terminate(pod, log); log(`threejs: the warm GPU ${pod.id} was not needed in ${WARM_MIN} min: stopped`); } catch { /* the sweeper ends it */ } }, WARM_MIN * 60_000);
+    timer.unref?.();
+    WARM.set(dir, { pod, timer });
+    log(`threejs: the GPU ${pod.id} stays warm for ${WARM_MIN} min for the review`);
+    return 0;
+  };
   const ensurePod = (dir, L, log) => {
     if (finalOn !== "pod") return null;
+    if (!PODS.has(dir) && WARM.has(dir)) { const w = WARM.get(dir); clearTimeout(w.timer); WARM.delete(dir); if (!w.pod.gone) { PODS.set(dir, Promise.resolve(w.pod)); log(`threejs: the warm GPU ${w.pod.id} is used again (no new pod)`); } }
     if (!PODS.has(dir)) {
       L?.check?.("threejs render pod", cfg.threejsPodWorstUsd ?? 0.2);   // the spend guard before paying for a GPU
       // (owner 2026-11-29: "Make my video showed Making your video now and nothing moved": the GPU took 6 minutes to start)
@@ -301,13 +314,13 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       // (owner 2026-11-29) STAGE FIRST, THEN FILM: the stager (port/stager.mjs) directs every line again (the picture, the
       // floor plan, the camera, the parts), checks it in code, looks at the 4-frame strips and re-stages; the planner's rows
       // are kept when it fails. Owner only, switched on by THREEJS_STAGER=1 (local test mode). At most $1.00 of the $1.50.
-      const staged = !reviewResume && env.THREEJS_STAGER === "1";
+      const staged = !reviewResume && env.THREEJS_STAGER !== "0";   // (owner 2026-11-29: the new directing on the owner path; THREEJS_STAGER=0 turns it off)
       if (staged) {
         L.check?.("threejs stager", 1.0, { agent: true });
         prog({ stage: "directing", pct: 40, detail: "staging every line" });
         // (local test) a staging saved for this script before is continued: only its missing lines are staged again
         if (PLC && fs.existsSync(path.join(PLC, "stage_board.json")) && !fs.existsSync(path.join(D, "stage_board.json"))) { fs.copyFileSync(path.join(PLC, "stage_board.json"), path.join(D, "stage_board.json")); log("threejs: local cache: a saved staging for this script is continued"); }
-        const st = await run(node, [path.join(PORT, "stager.mjs"), "--dir", D, "--yes", "--continue", "--costs", path.join(dir, "costs.json")], childEnv(pod), log, prog);
+        const st = await run(node, [path.join(PORT, "stager.mjs"), "--dir", D, "--yes", "--continue", "--no-final-strips", "--costs", path.join(dir, "costs.json")], childEnv(pod), log, prog);
         if (PLC && fs.existsSync(path.join(D, "stage_board.json"))) try { fs.copyFileSync(path.join(D, "stage_board.json"), path.join(PLC, "stage_board.json")); } catch { /* */ }
         try { book(dir, L, "threejs_stager", Number(JSON.parse(fs.readFileSync(path.join(D, "stage_cost.json"), "utf8")).directing) || 0); } catch { /* nothing was spent */ }
         if (st.code !== 0) { log(`threejs: the stager failed (${String(st.err ?? "").split(/\r?\n/).find((l) => l.trim()) ?? ""}): the planner's rows are used`); if (fs.existsSync(path.join(D, "rows_before_stager.json"))) fs.copyFileSync(path.join(D, "rows_before_stager.json"), path.join(D, "rows.json")); }
@@ -361,8 +374,8 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         try { await fetch(`${env.SUPABASE_URL}/storage/v1/object/blocky-worlds-renders/threejs-live/${path.basename(dir)}/review_menu.json`, { method: "POST", headers: { ...SK, "Content-Type": "application/json", "x-upsert": "true" }, body: fs.readFileSync(path.join(D, "review_menu.json")) }); } catch (e) { log(`threejs: review menu upload failed: ${e?.message ?? e}`); }
         // the engine's folder is kept INSIDE the run's folder, so the pack the runner uploads has it (stills, rows, state)
         try { fs.rmSync(BK, { recursive: true, force: true }); fs.cpSync(D, BK, { recursive: true, filter: (src) => !/[\\/]final([\\/]|$)/.test(path.relative(D, src)) }); } catch (e) { log(`threejs: backing up the review failed: ${e?.message ?? e}`); throw Object.assign(new Error("the review could not be saved"), { code: "REVIEW_SAVE" }); }
-        await endPod(dir, L, log);
-        log(`threejs: THE REVIEW WAITS for the customer (the pod is stopped)${owed ? `; ${owed} credit(s) to give back` : ""}`);
+        await parkPod(dir, L, log);
+        log(`threejs: THE REVIEW WAITS for the customer (the pod ${WARM.has(dir) ? `stays warm ${WARM_MIN} min` : "is stopped"})${owed ? `; ${owed} credit(s) to give back` : ""}`);
         return { plan: null, pause: true, owed, report: { finished: { reason: "review paused" } } };
       }
       const R = fs.existsSync(path.join(D, "render_result.json")) ? JSON.parse(fs.readFileSync(path.join(D, "render_result.json"), "utf8")) : null;

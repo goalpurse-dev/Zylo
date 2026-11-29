@@ -43,6 +43,9 @@ let rows = J("rows.json");
 const BUILT = fs.existsSync(path.join(DIR, "built_props.json")) ? J("built_props.json") : {};
 const BM = fs.existsSync(path.join(DIR, "built_monsters.json")) ? J("built_monsters.json") : {};   // the story's own creatures (storyBuild.mjs)
 const RECIPES = { ...allProps(), ...PROPS_EXTRA, ...BUILT };
+// (owner 2026-11-29: "a 100% label stamped on a red button on the ground and in front of a door") a thing that only stands
+// for a head tag (a floating number, a badge, a label, a counter over someone's head) is the tag itself: never drawn
+const TAG_THING = (o) => !!o && ["worn", "object"].includes(o.kind) && (o.attach === "head" || /\b(above|over|floating)\b/i.test(`${o.name} ${o.does ?? ""}`)) && /\b(number|numbers|badge|label|tag|counter|count|score|percent|digits?)\b/i.test(`${o.id} ${o.name}`);
 const logC0 = [];
 { const SIGNISH = /\b(sign|signs|poster|notice|board|placard|banner)\b/i;
   for (const o of objects ?? []) { if (!SIGNISH.test(String(o.name)) || o.kind === "place") continue; const rid = o.resolve === "build" ? o.id : o.catalogue_id; if (!rid) continue;
@@ -256,7 +259,12 @@ function onTheWord({ r, lineT, dur, wordT, props, actors, people, cam, move, ST,
 }
 /** (owner 2026-11-29) a person's head tag in row i: its own, else the last one an earlier row gave (after its change) */
 // a tag is "text|icon|color[|then text|then color]" (the planner's one string) or the older object
-const tagParse = (t) => { if (!t) return null; if (typeof t === "object") return t.text ? t : null; const [text, icon, color, then_text, then_color] = String(t).split("|").map((x) => x.trim()); return text ? { text: text.slice(0, 10), icon: icon || "none", color: color || "green", then_text: then_text || null, then_color: then_color || null } : null; };
+// (owner 2026-11-29: "every tag reads 100%") a tag shows the script's own value: no "%" (or other unit) the script never says
+const SAYS_PERCENT = /\bpercent\b|%/i.test((script?.lines ?? []).map((l) => l.text ?? l).join(" "));
+const tagClean = (x) => (x == null ? x : SAYS_PERCENT ? String(x) : String(x).replace(/\s*%/g, "").trim());
+const tagParse0 = (t) => { const r = tagParse1(t); return r ? { ...r, text: tagClean(r.text), ...(r.then_text ? { then_text: tagClean(r.then_text) } : {}) } : r; };
+const tagParse = (t) => tagParse0(t);
+const tagParse1 = (t) => { if (!t) return null; if (typeof t === "object") return t.text ? t : null; const [text, icon, color, then_text, then_color] = String(t).split("|").map((x) => x.trim()); return text ? { text: text.slice(0, 10), icon: icon || "none", color: color || "green", then_text: then_text || null, then_color: then_color || null } : null; };
 function tagOf(id, i) {
   for (let k = i; k >= 0; k--) { const p = (rows[k]?.people ?? []).find((q) => q.id === id), t = tagParse(p?.tag); if (t) return k === i ? t : { text: t.then_text || t.text, icon: t.icon, color: t.then_color || t.color }; }
   return null;
@@ -322,7 +330,7 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
   if (ST) for (const pr of ST.props) { if (!RECIPES[pr.recipe]) { missing.push(pr.recipe); continue; } props.push({ ...pr }); if (!String(pr.recipe).startsWith("_")) { need.push(pr.recipe); mainAt = pr.path ? (pr.stop ? pr.path[1] : [(pr.path[0][0] + pr.path[1][0]) / 2, (pr.path[0][1] + pr.path[1][1]) / 2, 0]) : pr.pos ?? mainAt; } }
   let gk = 0;   // the k-th thing on the ground in this shot (side by side)
   for (const o of r.objects ?? []) {
-    const O = OBJ[o.id]; if (!O || O.resolve === "partof" || isEffectObj(O)) continue;   // a part of the vehicle is drawn with it; an effect is an effect
+    const O = OBJ[o.id]; if (!O || O.resolve === "partof" || isEffectObj(O) || TAG_THING(O)) continue;   // a part of the vehicle is drawn with it; an effect is an effect
     const rid = ridOf(O);
     if (ST && (ST.props.some((pr) => pr.recipe === rid) || !["hand", "head", "back", "face", "neck", "feet"].includes(o.at))) continue;
     if (o.pos) { if (!RECIPES[rid]) { missing.push(rid); continue; } props.push({ recipe: rid, pos: o.pos, rot: o.rot ?? faceTo(o.pos, cam.loc), state: o.state, ...(o.act ? { act: o.act } : {}) }); need.push(rid); continue; }   // (the board planner) on its mark
@@ -594,7 +602,7 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
   // THE CHECK THAT STOPS EMPTY SHOTS (owner 2026-11-26): a story thing the line names is IN this shot and must be visible
   // (the gate's object check); a held / worn thing goes to the first person, anything else on the ground in view
   for (const O of r._staged ? [] : objects) {   // (a staged shot: the stager put every named thing on its home)
-    if (O.resolve === "rewrite" || O.resolve === "partof" || isEffectObj(O) || O.build_failed || !["object", "worn"].includes(O.kind)) continue;
+    if (O.resolve === "rewrite" || O.resolve === "partof" || isEffectObj(O) || TAG_THING(O) || O.build_failed || !["object", "worn"].includes(O.kind)) continue;
     const rid = ridOf(O); if (!RECIPES[rid] || need.includes(rid) || (r.objects ?? []).some((x) => x.id === O.id)) continue;
     const named = (O.words ?? []).some((w) => new RegExp(`\\b${String(w).toLowerCase().replace(/[^a-z0-9 ]/g, "")}\\b`).test(lt.replace(/[^a-z0-9 ]/g, " ")));
     if (!named) continue;

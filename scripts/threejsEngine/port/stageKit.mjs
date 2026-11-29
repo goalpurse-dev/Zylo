@@ -50,7 +50,8 @@ export function loadWorld(DIR) {
   const things = objects.filter((o) => ["object", "worn"].includes(o.kind) && !["rewrite", "partof"].includes(o.resolve) && !o.build_failed).map((o) => {
     const rid = ridOf(o), words = thingWords(o), big = rid === plan.big_thing;
     return { id: o.id, name: o.name, does: o.does ?? "", rid, words, big, home: HOME_KIND[rid] ?? HOME_KIND[o.id] ?? null, h: BP[rid]?.h ?? RECIPES[rid]?.h ?? 1.2, drawable: big || !!RECIPES[rid], held: o.attach === "hand", main: !!o.main };
-  }).filter((t) => t.words.length);   // a time of day is not a thing
+  }).filter((t) => t.words.length)   // a time of day is not a thing
+    .filter((t) => { const o = objects.find((x) => x.id === t.id); return !(["worn", "object"].includes(o?.kind) && (o?.attach === "head" || /\b(above|over|floating)\b/i.test(`${o?.name} ${o?.does ?? ""}`)) && /\b(number|numbers|badge|label|tag|counter|count|score|percent|digits?)\b/i.test(`${o?.id} ${o?.name}`)); });   // a head tag's thing is the tag
   const byId = Object.fromEntries([...people, ...animals, ...creatures, ...things].map((x) => [x.id, x]));
   // what each line names (the creature only where the line names it; the main thing only in lines that name it)
   const named = lines.map((t) => ({ things: things.filter((x) => lineHas(t, x.words)).map((x) => x.id), creatures: creatures.filter((c) => c.words.length && lineHas(t, c.words)).map((c) => c.id), animals: animals.filter((a) => lineHas(t, [a.name.toLowerCase().replace(/^the /, ""), a.id])).map((a) => a.id), exceptMe: /\bexcept me\b/i.test(t) }));
