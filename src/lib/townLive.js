@@ -10,9 +10,9 @@
  * about how long an In This Town video takes, in minutes (owner 2026-11-27: "about 10 minutes" on the making card).
  * From the owner's first chat run: 60 s finished in 8.4 min (planning ~3 min + ~5.5 min per minute of video).
  */
-// (the engine, 2026-11-29, measured on live, 60 s, owner path: ~11 min from the order to the review; after "Make my video"
-// a new GPU pod start 2-3 min (up to 6 when one fails and is replaced) + the render)
-export const TOWN_ETA = "About 11 minutes to your review, then 6-9 minutes after Make my video.";
+// (the engine, 2026-11-29, owner path v36 stage-first directing: ~18-20 min from the order to the review; after "Make my video"
+// 6-9 min, or 2-3 min when pressed within 10 min while the GPU stays warm)
+export const TOWN_ETA = "About 20 minutes to your review, then 3-9 minutes after Make my video.";
 /** when nothing has moved for this long after "Make my video", the card says so and offers it again */
 export const STALL_MS = 30 * 1000;
 export const townMinutes = (seconds) => Math.max(5, Math.round(3 + (5.5 * (Number(seconds) || 60)) / 60));

@@ -84,7 +84,7 @@ test("Make my video: the engine's own line shows; 30 s without a change is said,
   assert.equal(busyWords(r.busy), "Starting the video machine (try 2 of 3)");
   assert.equal(r.busy.at, "2026-11-29T18:00:00Z");
   assert.equal(STALL_MS, 30000);
-  assert.equal(TOWN_ETA, "About 11 minutes to your review, then 6-9 minutes after Make my video.");
+  assert.equal(TOWN_ETA, "About 20 minutes to your review, then 3-9 minutes after Make my video.");
   const feed = readFileSync(new URL("../src/components/maestro/TownLiveFeed.jsx", import.meta.url), "utf8");
   assert.match(feed, /data-testid="town-making-line"/);
   assert.match(feed, /Nothing has moved for 30 seconds\./);
