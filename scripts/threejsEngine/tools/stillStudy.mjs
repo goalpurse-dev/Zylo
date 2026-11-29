@@ -16,6 +16,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(H
 const argv = process.argv.slice(2), arg = (k, d = null) => (argv.includes(`--${k}`) ? argv[argv.indexOf(`--${k}`) + 1] : d);
 const DIR = path.resolve(argv[0]), ROUNDS = Number(arg("rounds", 4)), BAR = Number(arg("bar", 85)), ONLY = arg("only");
 const C2 = "/reference/blocky-worlds/threejs/cast2", V2 = "/reference/blocky-worlds/threejs/v2places";
+const MOVES = (await import("../v2src/moves.mjs")).readMoves().moves;
 const LIBP = JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/library/props.json"), "utf8"));
 
 const rel = (p) => path.relative(ROOT, p).split(path.sep).join("/");
@@ -27,7 +28,7 @@ function jobOf(R, cams) {
   const things = {}; for (const a of animals) things[a.asset] = { glb: `${C2}/${a.asset}.glb` };
   const recipes = {}; for (const p of R.props ?? []) if (LIBP[p.recipe]) recipes[p.recipe] = LIBP[p.recipe];
   const shots = cams.map((c, k) => ({ t0: k * 1.5, t1: k * 1.5 + 1.5, size: R.size ?? "medium", light: "lit", cam: { loc: c.loc, tgt: c.tgt, lens: c.lens, move: "locked" },
-    actors: people.map((a) => ({ id: a.id, asset: a.asset, at: a.at, rot: a.rot ?? 0, clips: [[0, a.clip ?? "idle"]], faces: [[0, a.face ?? "neutral"]], gestures: [], ...(a.lookAt ? { lookAt: a.lookAt } : {}) })),
+    actors: people.map((a) => ({ id: a.id, asset: a.asset, at: a.at, rot: a.rot ?? 0, clips: a.pose ? [[0, "move", { poses: MOVES[a.pose] ?? [a.pose, a.pose, a.pose], dur: 1.5, travel: 0 }]] : [[0, a.clip ?? "idle"]], faces: [[0, a.face ?? "neutral"]], gestures: [], ...(a.lookAt ? { lookAt: a.lookAt } : {}), ...(a.tag ? { tag: a.tag } : {}) })),
     props: R.props ?? [], things: animals.map((a) => ({ id: a.asset, at: a.at, rot: a.rot ?? 0 })), monsters: [] }));
   return { width: 540, height: 960, fps: 30, duration: cams.length * 1.5, assets, things, recipes, monsters: {}, set: { kind: "place", payload: `${V2}/${R.place}.json`, time: R.time ?? "day", states: {}, texts: R.texts ?? {} }, shots, words: [], captions: false };
 }

@@ -91,7 +91,7 @@ export function buildPlace(renderer, scene, P, set) {
     S.shadow.mapSize.set(4096, 4096); Object.assign(S.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 400 });
     S.shadow.bias = -0.0003; S.shadow.normalBias = 0.03; S.shadow.radius = 4; S.shadow.blurSamples = 12;   // soft shadows
     scene.add(S, S.target);
-    const g = new THREE.Mesh(new THREE.BoxGeometry(600, 0.2, 600), new THREE.MeshStandardMaterial({ color: new THREE.Color((P.ground ?? {}).c ?? "#8DBF63").offsetHSL(0, 0.12, -0.03), roughness: 0.9 }));
+    const g = new THREE.Mesh(new THREE.BoxGeometry(600, 0.2, 600), new THREE.MeshStandardMaterial({ color: (() => { const c0 = new THREE.Color((P.ground ?? {}).c ?? "#8DBF63"), o = {}; c0.getHSL(o); if (!night && o.h > 0.04 && o.h < 0.16 && o.l < 0.8) c0.setHSL(o.h, Math.min(o.s, 0.22), 0.84); return c0; })().offsetHSL(0, 0.12, -0.03), roughness: 0.9 }));
     g.position.copy(b2t([0, 0, -0.2])); g.receiveShadow = true; root.add(g);
     if (LK?.clouds) {
       // the look's clouds: n puffs in a band (low = a heavy storm deck in the upper frame), their own colour and glow
@@ -122,8 +122,38 @@ export function buildPlace(renderer, scene, P, set) {
     }
     return mats.get(key);
   };
+  // (owner 2026-11-29) BRIGHTER, MORE COLOURFUL DAYTIME: a big upright beige / brown box (a wall, a house front) gets a bright
+  // colour (white, mint, sky, butter, coral, lilac: picked by where it stands, so a street varies); a lawn gets greener.
+  // Doors, furniture and small pieces keep theirs; the night look is unchanged.
+  const BRIGHT = ["#FFFFFF", "#A8E6CF", "#9ED8F0", "#FFE08A", "#FFB3A7", "#C9B6F2", "#F7F3EA"];
+  const hsl = (c) => { const o = {}; new THREE.Color(c).getHSL(o); return o; };
+  const brighten = (p) => {
+    if (night || p.t !== "box" || !p.s || p.e || p.win || p.part) return p;
+    const H = hsl(p.c ?? "#CCCCCC"), [sx, sy, sz] = p.s, face = Math.max(sx, sy) * sz;
+    if (sz >= 1.5 && face >= 6 && H.h > 0.04 && H.h < 0.16 && H.s > 0.12 && H.s < 0.75 && H.l > 0.25 && H.l < 0.9) { const n = Math.abs(Math.round((p.at?.[0] ?? 0) * 0.37 + (p.at?.[1] ?? 0) * 0.61)) % BRIGHT.length; return { ...p, c: BRIGHT[n] }; }
+    if (sz < 0.5 && Math.max(sx, sy) > 4 && H.h > 0.2 && H.h < 0.42 && H.s > 0.15) { const c = new THREE.Color(p.c); c.setHSL(H.h, Math.min(0.75, H.s + 0.18), Math.max(0.48, H.l)); return { ...p, c: `#${c.getHexString()}` }; }
+    return p;
+  };
+  const PUBLIC = /townhall|town_hall|school|library|museum|police|hospital|bank|castle/;
+  if (PUBLIC.test(String(P.id ?? "")) || PUBLIC.test(String(P.name ?? "").toLowerCase().replace(/ /g, "_"))) {
+    // bunting across the front of the biggest building (its top edge, facing the street)
+    const bx = (P.prims ?? []).filter((q) => q.t === "box" && q.s && q.at && q.s[2] > 3 && q.at[1] > -2).sort((a, b) => b.s[0] * b.s[2] - a.s[0] * a.s[2])[0];
+    if (bx) {
+      const cols = ["#E74C3C", "#F1C40F", "#3498DB", "#2ECC71", "#FFFFFF", "#FF7AB6"], w = bx.s[0], y = bx.at[1] - bx.s[1] / 2 - 0.15;
+      for (const [row, z] of [[0, bx.at[2] + bx.s[2] / 2 - 0.5], [1, bx.at[2] + bx.s[2] / 2 - 1.6]]) {
+        const n = Math.max(6, Math.round(w / 0.9));
+        const line = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, w, 6), new THREE.MeshStandardMaterial({ color: 0x555555 })); line.rotation.z = Math.PI / 2; line.position.copy(b2t([bx.at[0], y, z])); line.userData.noGate = true; root.add(line);
+        for (let i = 0; i < n; i++) {
+          const x = bx.at[0] - w / 2 + ((i + 0.5) / n) * w, sag = Math.sin(((i + 0.5) / n) * Math.PI) * 0.35;
+          const f = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.62, 3), new THREE.MeshStandardMaterial({ color: new THREE.Color(cols[(i + row * 3) % cols.length]), roughness: 0.8 }));
+          f.rotation.x = Math.PI; f.scale.set(1, 1, 0.18); f.position.copy(b2t([x, y, z - sag - 0.3])); f.userData.noGate = true; root.add(f);
+        }
+      }
+    }
+  }
   let lights = 0;
-  for (const [k, p] of (P.prims ?? []).entries()) {
+  for (const [k, p0] of (P.prims ?? []).entries()) {
+    const p = brighten(p0);
     if ((p.when === "night" && !night) || (p.when === "day" && night)) continue;
     if (p.only) { const [nm, vals] = p.only.split("="); if (!vals.split("|").includes(states[nm] ?? "")) continue; }
     const rot = [p.rx ?? 0, p.ry ?? 0, p.rz ?? 0];

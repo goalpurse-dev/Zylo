@@ -81,7 +81,7 @@ const load = (f) => (fs.existsSync(path.join(OUT, f)) ? JSON.parse(fs.readFileSy
 
 const C = await buildCatalogue();
 C.moves = [...new Set([...(C.moves ?? []), ...Object.keys(PORT_MOVES)])];
-const EXTRA_LINES = [...Object.entries(PROPS_EXTRA).map(([k, v]) => `STORY PROP ${k}: ${v.what} (goes ${v.attach.join(" / ")}; states ${v.states.join(" / ")})`),
+const EXTRA_LINES = ["HEAD TAGS: a bubble above any person's head showing a value the story gives people (a score, a percentage, a price, a timer, a name, a rank); it can change on a word (it drops to zero).",...Object.entries(PROPS_EXTRA).map(([k, v]) => `STORY PROP ${k}: ${v.what} (goes ${v.attach.join(" / ")}; states ${v.states.join(" / ")})`),
   "PERSON me_girl: the narrator as a GIRL (use instead of me when the narrator is a girl: the script says she / her / a sister / a girl's name for I)",
   "PERSON brother: the little brother (a small boy)"];
 let MENU = [...catalogueLines(C), ...EXTRA_LINES].join("\n");
@@ -729,6 +729,7 @@ const ROWS = `You plan the shot rows of an "In This Town" video. Each line is a 
 - FRAMING: a text the viewer must read (a sign, a button label) gets an insert camera; never hide a person behind furniture.
 - At most 2 people per row. An entity only on a camera with an entity spot. Inserts and aerials have no people (except crowd / rain). Never the same camera twice in a row.
 - holds: a prop id (key, phone ...) in the right hand; label = its tag text.
+- HEAD TAGS: whenever the story gives people a VISIBLE VALUE (a score, a percentage, a price, a timer, a name, a rank, a level), each person it is about gets tag { text (at most 8 characters: "100%", "$5", "10:00", "MAYOR", "#1"), icon (heart star coin clock crown bolt skull none), color } in the rows they are in: a bubble above the head. When the line CHANGES the value ("it drops to zero"), give then_text (+ then_color): it switches mid-shot. A person keeps the same tag in later rows until a line changes it (the code carries it). Several people can each have one. Never a tag for a value the story does not give.
 - STORY OBJECTS (checked in code AND in the render: an object its line names must be VISIBLE in that shot): row.objects [{ id, at, who, state }]: at "place" = the place's own one (PLACE OBJECTS, or the big thing in the town) on a camera that sees it; head / hand / back / feet need who = a person in that row; ground = on the floor in front of the camera. The MAIN object is in at least a third of ALL rows. Show its states from the lines (the mailbox open, the letter sticking out, glowing).
 - ACTING (checked): every person in every row does a MOVE from the acting library (pose = a move name: run, sprint_look_back, crouch_hide, peek_corner, back_away, look_up_slowly ...), never just standing; crowds use a crowd move.
 - A GIANT (building-sized) is row.giant { id (its cast id), state }: only on a camera with an entity spot or a REVEAL / eye-level / window camera; window_out shows its eye at the window (state peek_window).
@@ -757,7 +758,8 @@ const STAGE_TEXT = Object.keys(STAGE_MENU).length ? `STAGED MOMENTS (TOWN STREET
 const rowSchema = { type: "object", additionalProperties: false, required: ["rows"], properties: { rows: A_({ type: "object", additionalProperties: false, required: ["line", "place", "cam", "people", "stage"], properties: {
   line: I_, from_word: I_, place: { type: "string", enum: usedPlaces }, cam: S_, weather: { type: "string", enum: C.weathers.map((t) => t.id) },
   stage: { type: "string", enum: ["none", ...STAGE_PAIRS] },
-  people: A_({ type: "object", additionalProperties: false, required: ["id", "spot"], properties: { id: S_, spot: S_, pose: { type: "string", enum: POSE_ENUM }, face: { type: "string", enum: FACES_OK }, facing: S_, holds: S_, label: S_, grow: A_({ type: "number" }) } }),
+  people: A_({ type: "object", additionalProperties: false, required: ["id", "spot"], properties: { id: S_, spot: S_, pose: { type: "string", enum: POSE_ENUM }, face: { type: "string", enum: FACES_OK }, facing: S_, holds: S_, label: S_, grow: A_({ type: "number" }),
+    tag: { type: "object", additionalProperties: false, required: ["text", "icon", "color"], properties: { text: S_, icon: { type: "string", enum: ["heart", "star", "coin", "clock", "crown", "bolt", "skull", "none"] }, color: { type: "string", enum: ["green", "red", "orange", "yellow", "blue", "purple", "pink", "grey", "gold"] }, then_text: S_, then_color: { type: "string", enum: ["green", "red", "orange", "yellow", "blue", "purple", "pink", "grey", "gold"] } } } } }),
   entity: { type: "object", additionalProperties: false, required: ["id"], properties: { id: S_, state: { type: "string", enum: ["stand", "walk", "reach", "peek", "loom", "eyes"] }, show: { type: "string", enum: ["full", "silhouette", "eyes"] } } },
   rain: { type: "object", additionalProperties: false, required: ["kind"], properties: { kind: S_, amount: { type: "number" }, pile: { type: "number" }, falling: { type: "boolean" } } },
   states: { type: "object", additionalProperties: false, properties: { key: { type: "string", enum: ["none", "in", "turned"] }, red: { type: "string", enum: ["covered", "open", "pressed"] } } },

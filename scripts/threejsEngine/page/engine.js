@@ -23,6 +23,7 @@ import { BLOCKED_CAST } from "./blocked.js";
 import { Monster } from "./monsters.js";
 import { Thing, loadThing, loadParts, recipeGroup, Rain, Weather, Effects } from "./things.js";
 import { gate, darkness } from "./gate.js";
+import { makeTag, updateTag } from "./tags.js";
 
 const E = (window.ENGINE = {
   async load(job) {
@@ -164,6 +165,16 @@ const E = (window.ENGINE = {
         P.g.position.copy(b2t([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * e]));
         P.g.rotation.set(0, (pr.rot ?? 0) * Math.PI / 180, 0);
       } else if (pr.pos) { P.g.position.copy(b2t(pr.pos)); P.g.rotation.set(0, (pr.rot ?? 0) * Math.PI / 180, 0); }
+    }
+    // HEAD TAGS (owner 2026-11-29, tags.js): a bubble above the head of each actor whose shot entry has a tag
+    this.tagSprites ??= {};
+    for (const T of Object.values(this.tagSprites)) T.sp.visible = false;
+    for (const ac of s.actors ?? []) {
+      const A = this.actors[ac.id]; if (!ac.tag || !A) continue;
+      let T = this.tagSprites[ac.id]; if (!T) { T = makeTag(); this.tagSprites[ac.id] = T; this.scene.add(T.sp); }
+      A.group.updateMatrixWorld(true); const g = A.J.head.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      const top = new THREE.Vector3(0, g.boundingBox.max.y, 0).applyMatrix4(A.J.head.matrixWorld);
+      updateTag(T, ac.tag, u, top, (A.meta.spec.height ?? 3.04) * (A.scaleNow ?? 1)); T.sp.visible = true;
     }
     for (const [k, R] of Object.entries(this.rains ?? {})) { R.visible = s.rain?.kind === k; if (R.group.visible) R.update(t, cs); }
     if (this.weather) { const wx = this.weather.update(t, s.weather, cs); this.flash = wx.flash ?? 0; }

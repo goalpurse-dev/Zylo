@@ -36,6 +36,8 @@ export function gate(E, meta) {
   // the people
   for (const id of meta.subjects ?? []) {
     const A = E.actors[id]; if (!A || !A.group.visible) continue;
+    // (owner 2026-11-29) over the shoulder: the near person is a shoulder and the back of a head (cut by the frame, on purpose)
+    if (meta.size === "over_shoulder" && meta.facing && id !== meta.facing) continue;
     const sp = spanOf(cam, groupPts(A.group));
     if (!sp) { fails.push(`${id}: out_of_frame (behind the lens)`); continue; }
     const [u0, u1, v0, v1] = sp;
@@ -43,11 +45,18 @@ export function gate(E, meta) {
     if (v1 - v0 < 0.12 && !meta.reveal) fails.push(`${id}: small (body ${(v1 - v0).toFixed(2)} of the frame height)`);
     // (owner 2026-11-26) a medium / two shot: the main body at least a quarter of the frame height, not a tiny figure
     else if (id === meta.subjects[0] && ["medium", "two", "over_shoulder"].includes(meta.size) && !meta.reveal && !meta.grow && Math.min(1, v1) - Math.max(0, v0) < 0.24) fails.push(`${id}: small for a ${meta.size} (body ${(Math.min(1, v1) - Math.max(0, v0)).toFixed(2)} of the frame height; 0.25 wanted)`);
+    // (owner 2026-11-29) no tiny figure on a big empty floor: the subject of a wide is at least a sixth of the frame height
+    else if (id === meta.subjects[0] && ["wide", "low"].includes(meta.size) && !meta.reveal && !meta.grow && !meta.opener && !meta.crowd && !(meta.bigProps ?? []).length && !(meta.need ?? []).length && !meta.entity && Math.min(1, v1) - Math.max(0, v0) < 0.16) fails.push(`${id}: small for a ${meta.size} (body ${(Math.min(1, v1) - Math.max(0, v0)).toFixed(2)} of the frame height; 0.16 wanted)`);
     const hs = spanOf(cam, boxPts(A.J.head));
-    if (hs && !meta.hand && (hs[0] < 0 || hs[1] > 1 || hs[2] < 0 || hs[3] > CAP)) {   // (pass A: a hand close-up frames the hands; its head is meant to be cut)
+    // (owner 2026-11-29) a close-up: the face big with the eyes near the middle, so the chin may touch the captions' top
+    const capH = meta.size === "close" ? 0.68 : CAP;
+    if (hs && !meta.hand && (hs[0] < 0 || hs[1] > 1 || hs[2] < 0 || hs[3] > capH)) {   // (pass A: a hand close-up frames the hands; its head is meant to be cut)
       if (hs[3] < 0 || hs[2] > 1 || hs[1] < 0 || hs[0] > 1) { if (["medium", "close", "two"].includes(meta.size)) fails.push(`${id}: legs_only (the head is out of the picture)`); else fails.push(`${id}: head_cut`); }
-      else fails.push(`${id}: head_cut (head v ${hs[2].toFixed(2)}-${hs[3].toFixed(2)}, captions below ${CAP})`);
+      else fails.push(`${id}: head_cut (head v ${hs[2].toFixed(2)}-${hs[3].toFixed(2)}, captions below ${capH})`);
     }
+    // (owner 2026-11-29) a head tag must read: its top inside the picture
+    const TG = E.tagSprites?.[id];
+    if (TG?.sp.visible) { const tt = spanOf(cam, [TG.sp.position.clone().add(new THREE.Vector3(0, TG.sp.scale.y * 0.95, 0))]); if (tt && (tt[2] < 0 || tt[0] < 0 || tt[0] > 1)) fails.push(`${id}: tag_cut (the tag above the head is out of the picture)`); }
     const g = A.J.head.geometry; if (!g.boundingBox) g.computeBoundingBox();
     const hc = g.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(A.J.head.matrixWorld);
     const h = firstHit(hc, o.distanceTo(hc) - 0.5);
@@ -58,7 +67,7 @@ export function gate(E, meta) {
     const tw = new THREE.Vector3(); A.J.torso.getWorldPosition(tw);
     const chest = tw.clone().add(new THREE.Vector3(0, 0.6 * (A.meta.spec.body?.torso_h ?? 1.8) * A.k * (A.scaleNow ?? 1), 0));
     const cs = spanOf(cam, [chest]);
-    if (cs && cs[0] > 0 && cs[0] < 1 && cs[2] > 0 && cs[2] < 1) { const hh = firstHit(chest, o.distanceTo(chest) - 0.4); if (hh && !ownedBy(hh.object, id) && !hh.object.userData.prop) fails.push(`${id}: chest_hidden (${hh.object.name.slice(0, 24)})`); }
+    if (cs && cs[0] > 0 && cs[0] < 1 && cs[2] > 0 && cs[2] < 1) { const hh = firstHit(chest, o.distanceTo(chest) - 0.4); if (hh && !ownedBy(hh.object, id) && !hh.object.userData.prop && meta.size !== "over_shoulder") fails.push(`${id}: chest_hidden (${hh.object.name.slice(0, 24)})`); }
     const b2 = spanOf(cam, [...boxPts(A.J.head), ...boxPts(A.J.torso)]);
     if (b2) boxes.push([Math.max(0, b2[0]), Math.min(1, b2[1]), Math.max(0, b2[2]), Math.min(1, b2[3])]);
   }
@@ -117,7 +126,7 @@ export function gate(E, meta) {
     if (empty / n > 0.36) fails.push(`frame: empty (${Math.round((100 * empty) / n)}% of the picture is empty wall or void)`);
     // (owner 2026-11-26) no frame filled by a leg or a wall (test 3's shots 19 and 45): one thing over half the picture
     for (const [k, c] of by) {
-      const own = meta.subjects?.[0] && k === `${meta.subjects[0]}'s body`, lim = /'s body$/.test(k) ? (own && meta.size === "close" ? 0.7 : 0.45) : 0.55;
+      const own = meta.subjects?.[0] && k === `${meta.subjects[0]}'s body`, lim = /'s body$/.test(k) ? (own && meta.size === "close" ? 0.7 : meta.size === "over_shoulder" ? 0.6 : 0.45) : 0.55;
       if (c / n > lim && !/ground|floor|zw_lawn|sky|road|grass|backdrop/.test(k)) fails.push(`frame: filled by ${k.slice(0, 30)} (${Math.round((100 * c) / n)}%)`);
     }
   }

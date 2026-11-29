@@ -18,6 +18,21 @@ import { sizeOf, isBig, fitDist, placeBoxes, propBox, turnedSize, clearCamera, p
 import { TOWNS } from "../v2src/places/towns.mjs";
 import { stageShot, STREETS, BROKEN_CAMS, testedCams, placeCamOk, timeOf, withTestedSpots } from "./staging.mjs";
 import { kindOf, cannotBe, KINDS, isVehicle } from "./things.mjs";
+import { placeMap } from "./placeMap.mjs";
+// (owner 2026-11-29) NOBODY STANDS STRAIGHT IN THE CENTRE: a person with no pose takes one from the line's verb (the
+// line's first person); everyone else leans. A speaker stands at what fits them (behind a counter / podium / desk, at a board)
+const VERB_POSES = [[/\b(run|runs|ran|running|chas\w*|flee\w*|fled|rush\w*|sprint\w*)\b/, "run"], [/\b(carr\w+|bring\w*|brought|hold\w*|held)\b/, "hold_box"], [/\b(hug\w*)\b/, "hug"], [/\b(hid|hide|hides|hiding)\b/, "hide"], [/\b(pull\w*|drag\w*)\b/, "pull"], [/\b(push\w*|shov\w*)\b/, "push"],
+  [/\b(reach\w*|grab\w*|take|takes|took|pick\w*)\b/, "reach"], [/\b(point\w*|show\w*)\b/, "point"], [/\b(said|say|says|ask\w*|told|tell\w*|shout\w*|yell\w*|whisper\w*|explain\w*|promis\w*|offer\w*|announc\w*|answer\w*|repl\w*)\b/, "talk"],
+  [/\b(scared|afraid|scream\w*|shock\w*|gasp\w*|terrif\w*)\b/, "flinch"], [/\b(walk\w*|went|go|goes|came|comes|leave|leaves|left|arriv\w*|follow\w*|step\w*)\b/, "walk"],
+  [/\b(look\w*|watch\w*|star(e|es|ed|ing)|saw|see|sees|notic\w*)\b/, "lean_in"], [/\b(think\w*|wonder\w*|realiz\w*|decid\w*|investigat\w*|strange|weird)\b/, "head_tilt"]];
+// (no verb: a head tilt for the line's first person, a turn for everyone else: "lean" read as tipping over in a still)
+const verbPose = (text, first) => { const t = String(text ?? "").toLowerCase(); if (first) for (const [re, pose] of VERB_POSES) if (re.test(t)) return pose; return first ? "head_tilt" : "stand"; };
+const SPEAK_AT = [["podium", "back"], ["lectern", "back"], ["counter", "back"], ["desk", "back"], ["board", "front"]], _speak = new Map();
+function speakerMark(id) {
+  if (_speak.has(id)) return _speak.get(id);
+  let at = null; try { const m = placeMap(id); for (const [k, side] of SPEAK_AT) { const mk = m.marks[`${k}:${side}`] ?? m.marks[`${k}#1:${side}`]; if (mk && !mk.blocked) { at = [mk.at[0], mk.at[1], mk.at[2] ?? 0]; break; } } } catch { /* a place without a map */ }
+  _speak.set(id, at); return at;
+}
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.resolve(HERE, "..", "..", "..");
 const argv = process.argv.slice(2), has = (k) => argv.includes(`--${k}`), arg = (k, d = null) => (has(k) ? argv[argv.indexOf(`--${k}`) + 1] : d);
@@ -167,6 +182,11 @@ if (CREATURE_O && !DIRECTED) {
     CREATURE_ROWS.add(wide ?? idxs[0]);
   }
 }
+/** (owner 2026-11-29) a person's head tag in row i: its own, else the last one an earlier row gave (after its change) */
+function tagOf(id, i) {
+  for (let k = i; k >= 0; k--) { const p = (rows[k]?.people ?? []).find((q) => q.id === id); if (p?.tag?.text) { const t = p.tag; return k === i ? t : { text: t.then_text || t.text, icon: t.icon, color: t.then_color || t.color }; } }
+  return null;
+}
 function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   const place = placeOf(r), P = place.P, sc = sceneOf(r.line);
   // A STAGED MOMENT (staging.mjs, owner 2026-11-27): the recipe gives the people's places and facings, the crowd, the
@@ -180,9 +200,13 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
   if (!cam) cam = P.cameras.medium ?? Object.values(P.cameras)[0];
   const actors = [], props = [], things = [];
   const big = P.big?.at, ent = r.entity ? castOf[r.entity.id] : null, entAt = r.entity?.at ?? (cam.creature ? spotAt(cam.creature) : null);
-  for (const p of people) {
+  const lineT = String(script.lines[r.line - 1]?.text ?? "");
+  for (const [pi, p0] of people.entries()) {
+    let p = p0;
+    if (!ST && !DIRECTED && !r._safe && (!p.pose || p.pose === "stand")) p = { ...p, pose: verbPose(lineT, pi === 0) };
+    if (!ST && !DIRECTED && p.pose === "talk" && pi === 0 && people.length === 1 && !p.at && ["medium", "wide", "low"].includes(cam.shot)) { const sm = P.spots?.podium?.at ?? speakerMark(r.place); if (sm) p = { ...p, at: sm, facing: "camera" }; }
     const at = p.at ?? spotAt(p.spot); if (!at) continue;
-    const other = people.find((q) => q !== p), f = p.facing;
+    const other = people.find((q) => q !== p0), f = p.facing;
     const look = p.look ? p.look : f === "camera" || !f ? cam.loc : f === "away" ? [2 * at[0] - cam.loc[0], 2 * at[1] - cam.loc[1], 0] : f === "big" && big ? big : (f === r.entity?.id || f === "entity") && entAt ? entAt : people.find((q) => q.id === f) ? spotAt(people.find((q) => q.id === f).spot) : spotAt(f) ?? (other ? spotAt(other.spot) : cam.loc);
     // THREE-QUARTER TO THE CAMERA (v2): a body turned at most 55 degrees from the lens, unless the row says away
     let rot = faceTo(at, look);
@@ -203,7 +227,8 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       const d = [cam.loc[0] - at[0], cam.loc[1] - at[1]], L = Math.hypot(...d) || 1;
       props.push({ recipe: "_cover", pos: [at[0] + (d[0] / L) * 1.3, at[1] + (d[1] / L) * 1.3, at[2] ?? 0], rot: faceTo(at, cam.loc) });
     }
-    actors.push({ fromSpot: !p.at && !!p.spot, id: p.id, asset: assetFor(p.id), at: at2, rot: rot2, clips: [[0, "move", { poses: p.pose === "hide" || p.pose === "crouch_hide" ? ["crouch2", "hide_low", "hide_low"] : poses, dur, travel: p.travel != null ? p.travel : ["run", "sprint_look_back"].includes(p.pose) ? 0.45 : 0.25 }]], faces: [[0, p.face ?? "neutral"]], gestures: [], lookAt: look });
+    const tg = tagOf(p.id, idx), tagA = tg ? { text: tg.text, icon: tg.icon ?? "none", color: tg.color ?? "green", changes: tg.then_text ? [[actionT ?? dur * 0.5, tg.then_text, tg.then_color || tg.color]] : [] } : null;
+    actors.push({ ...(tagA ? { tag: tagA } : {}), fromSpot: !p.at && !!p.spot, id: p.id, asset: assetFor(p.id), at: at2, rot: rot2, clips: [[0, "move", { poses: p.pose === "hide" || p.pose === "crouch_hide" ? ["crouch2", "hide_low", "hide_low"] : poses, dur, travel: p.travel != null ? p.travel : ["run", "sprint_look_back"].includes(p.pose) ? 0.45 : 0.25 }]], faces: [[0, p.face ?? "neutral"]], gestures: [], lookAt: look });
     if (p.holds && RECIPES[p.holds]) props.push({ recipe: p.holds, who: p.id, at: "hand" });
     const grow = p.grow ?? null; if (grow) actors.at(-1).scale = [[0, grow[0]], [dur * 0.8, grow[1]]];
   }
@@ -358,15 +383,21 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     actors.length = 0; viewNote = { size: "insert", what: "the thing he looks at" };
   } else if (!ST && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale) {
     const A0 = actors[0], H = /^(me|me_girl|cm\d|nb4|sister|brother|baby)$/.test(A0.asset) ? 3.04 : 3.45;
-    const d = [cam.loc[0] - A0.at[0], cam.loc[1] - A0.at[1]], L = Math.hypot(...d) || 1, D = 6.2 * H / 3.04;
+    // (owner 2026-11-29: "close-ups: the whole face big, eyes at about the middle") 4.4 units at lens 40, the lens at eye
+    // height (calibrated on the kid: the head fills v 0.27-0.64, the eyes ~0.47)
+    const d = [cam.loc[0] - A0.at[0], cam.loc[1] - A0.at[1]], L = Math.hypot(...d) || 1, D = (A0.tag ? 5.2 : 4.4) * H / 3.04;   // a head tag: a step back so it fits
     const side = closeK % 2 ? 1 : -1, ang = (side * (15 + ((closeK * 11) % 26)) * Math.PI) / 180;
     const f2 = [(d[0] / L) * Math.cos(ang) - (d[1] / L) * Math.sin(ang), (d[0] / L) * Math.sin(ang) + (d[1] / L) * Math.cos(ang)];
-    const hk = [0.42, 0.37, 0.48][closeK % 3];   // chest / a little lower / a little higher (wider swings cut the head)
-    // (the head ~v 0.24-0.47: the upper part of the frame, the chest in it, clear of the captions)
-    camLoc = [A0.at[0] + f2[0] * D, A0.at[1] + f2[1] * D, (A0.at[2] ?? 0) + hk * H];
-    camTgt = [A0.at[0], A0.at[1], (A0.at[2] ?? 0) + (hk < 0.4 ? 0.56 : hk > 0.45 ? 0.55 : 0.55) * H]; camLens = 40;
+    const hk = A0.tag ? 0.68 : [0.70, 0.68, 0.71][closeK % 3];   // eye height, a touch lower / higher (bigger swings cut the head)
+    camLoc = [A0.at[0] + f2[0] * D, A0.at[1] + f2[1] * D, (A0.at[2] ?? 0) + hk * H - 0.05];
+    camTgt = [A0.at[0], A0.at[1], (A0.at[2] ?? 0) + hk * H]; camLens = 40;
     dof = { focus: D, k: 1.4, maxR: 10 };
     A0.rot = faceTo(A0.at, camLoc) + 18 * side;   // three-quarter to the lens
+    // (2026-11-29) a close-up is the face: a body move (walk, talk, tilt, lean) swings the head out of the frame, so only a
+    // reaction move stays (flinch, hands on the head, covering the mouth or eyes, shiver); the rest stand, turned
+    if (A0.tag) A0.tag = { ...A0.tag, size: 0.62 };   // a head tag in a close-up: smaller, so it fits above the face
+    const REACT = new Set(["flinch", "hands_head", "cover_mouth", "cover_eyes", "shiver", "cover_head"]);
+    if (A0.clips?.[0]?.[1] === "move" && !(A0.clips[0][2]?.poses ?? []).some((q) => REACT.has(q))) A0.clips[0][2] = { ...A0.clips[0][2], poses: ["stand", "stand", "stand"], travel: 0 };
     viewNote = { size: "close", side: side > 0 ? "right" : "left", height: ["chest", "low", "high"][closeK % 3] };
   }
   if (mainAt && TIE.test(lt0) && cam.shot !== "close" && !viewNote) {   // never moves the person out of his own close-up
@@ -389,7 +420,8 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       const H = Math.max(...subj.map((a) => (/^(me|me_girl|cm\d|nb4|sister|brother|baby)$/.test(a.asset) ? 3.04 : 3.45) * (a.scale ? a.scale.at(-1)[1] : 1)));
       const spread = subj.length > 1 ? Math.hypot(subj[0].at[0] - subj[1].at[0], subj[0].at[1] - subj[1].at[1]) : 0;
       const size = cam.shot === "wide" ? "wide" : cam.shot === "low" ? "full" : subj.length > 1 ? "two" : (hsh % 3 === 0 ? "full" : "medium");
-      const D = { medium: 8.4, full: 12.5, two: 9.5 + spread * 1.6, wide: 20 }[size] * H / 3.04 + (mainAt && mainD < 25 ? mainD * 0.9 : 0);
+      // (owner 2026-11-29) closer: a medium / two shot may crop at the shoulders and the frame edges; a wide keeps the subject readable
+      const D = { medium: 7.4, full: 10.5, two: 7.6 + spread * 1.2, wide: 15 }[size] * H / 3.04 + (mainAt && mainD < 25 ? mainD * 0.9 : 0);
       const side = (idx + (r._flip ? 1 : 0)) % 2 ? 1 : -1, ang = side * (22 + (hsh % 18));   // alternate sides, 22-40 degrees off the tested camera's line
       const base = Math.atan2(cam.loc[0] - cx, -(cam.loc[1] - cy)) * 180 / Math.PI + ang, b = (base * Math.PI) / 180;
       const height = hsh % 7 === 1 ? "low" : hsh % 7 === 4 ? "high" : "eye";
@@ -397,6 +429,19 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       camLoc = [cx + Math.sin(b) * D, cy - Math.cos(b) * D, z];
       camTgt = [cx, cy, cz + (size === "wide" ? 0.45 : 0.6) * H]; camLens = size === "wide" ? 22 : size === "full" ? 28 : 32;
       viewNote = { size, side: side > 0 ? "right" : "left", height };
+      // (owner 2026-11-29) PEOPLE TALKING: over a shoulder, close together (A faces the lens, B's shoulder in front)
+      const talkL = /\b(said|say|says|ask\w*|told|tell\w*|shout\w*|yell\w*|whisper\w*|explain\w*|promis\w*|offer\w*|answer\w*|repl\w*)\b|[?"]/.test(lineT);
+      if (size === "two" && talkL && subj.length === 2 && !(mainAt && mainD < 25)) {
+        const [A, B] = (idx + (r._flip ? 1 : 0)) % 2 ? [subj[1], subj[0]] : subj;
+        const m = [(A.at[0] + B.at[0]) / 2, (A.at[1] + B.at[1]) / 2], u0 = [A.at[0] - B.at[0], A.at[1] - B.at[1]], uL = Math.hypot(...u0) || 1;
+        // their line turned to point away from the tested camera (B nearer the lens)
+        let u = [u0[0] / uL, u0[1] / uL]; const toCam = [cam.loc[0] - m[0], cam.loc[1] - m[1]]; if (u[0] * toCam[0] + u[1] * toCam[1] > 0) u = [-u[0], -u[1]];
+        const gap = Math.min(uL, 2.4) / 2; A.at = [m[0] + u[0] * gap, m[1] + u[1] * gap, A.at[2] ?? 0]; B.at = [m[0] - u[0] * gap, m[1] - u[1] * gap, B.at[2] ?? 0];
+        const s = [-u[1] * side, u[0] * side], zH = cz + 0.66 * H;
+        camLoc = [B.at[0] - u[0] * 2.4 + s[0] * 1.4, B.at[1] - u[1] * 2.4 + s[1] * 1.4, zH];   // far enough to the side that B's head clears A's camTgt = [A.at[0], A.at[1], cz + 0.7 * H]; camLens = 32;
+        A.rot = faceTo(A.at, B.at); B.rot = faceTo(B.at, A.at); A.lookAt = [B.at[0], B.at[1], zH]; B.lookAt = [A.at[0], A.at[1], zH];
+        viewNote = { size: "over_shoulder", side: side > 0 ? "right" : "left", height: "eye", facing: A.id };
+      }
     }
   }
   // (owner 2026-11-28, rule 10) NO PROP COVERS THE SUBJECT: a thing standing between the lens and a person (or the
@@ -498,7 +543,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     place, time: sc.time, weather: wx, states: r.states ?? {},
     shot: { size: creatureView ? "wide" : cam.shot === "top" ? "wide" : cam.shot, light: ["night", "dusk", "storm"].includes(sc.time) ? "night" : "lit", cam: { loc: camLoc, tgt: camTgt, lens: camLens, move, ...(move === "push_in" ? { rate: pushRate } : {}), ...(move === "handheld" ? { shake: 0.05 } : {}), ...(cam.reveal === "low" ? { rate: 4 } : {}), ...(growing ? { rate: 45 } : {}), ...(cam.keys ? { keys: cam.keys, move: "locked" } : {}) }, actors, props, things, monsters, rain, weather: wx, ...(fxKind ? { effect: fxKind } : {}), ...(darkAt != null ? { darkAt } : {}), ...(tint ? { tint } : {}), words: lineText, visual: describe(r, place, cam), ...(dof ? { fx: { dof } } : {}) },
     codeFails, mainAt,
-    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: creatureMode === "face" ? "reveal_face" : creatureMode === "legs" ? "legs" : r._text ? "text" : r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)].filter((rid) => cam.shot !== "top" || isBig(sizeOf(RECIPES[rid], PIDX))), hand: r.cam === "hand_close", size: creatureView ? "wide" : cam.shot, dark: darkAt != null, bigProps: [...new Set(props.filter((p) => !String(p.recipe).startsWith("_") && p.size && isBig(p.size)).map((p) => p.recipe))], ...((r.crowd || ST?.crowd) && cam.shot !== "top" && !cam.opener ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd?.n ?? ST?.crowd?.at?.length ?? 6), action: ST?.crowd?.action ?? r.crowd?.action } } : {}) }, autoAdded,
+    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: creatureMode === "face" ? "reveal_face" : creatureMode === "legs" ? "legs" : r._text ? "text" : r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)].filter((rid) => cam.shot !== "top" || isBig(sizeOf(RECIPES[rid], PIDX))), hand: r.cam === "hand_close", size: creatureView ? "wide" : viewNote?.size === "over_shoulder" ? "over_shoulder" : cam.shot, facing: viewNote?.facing ?? null, opener: !!cam.opener, dark: darkAt != null, bigProps: [...new Set(props.filter((p) => !String(p.recipe).startsWith("_") && p.size && isBig(p.size)).map((p) => p.recipe))], ...((r.crowd || ST?.crowd) && cam.shot !== "top" && !cam.opener ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd?.n ?? ST?.crowd?.at?.length ?? 6), action: ST?.crowd?.action ?? r.crowd?.action } } : {}) }, autoAdded,
   };
 }
 /** the shot description from the row itself (it can only promise what the row shows) */
