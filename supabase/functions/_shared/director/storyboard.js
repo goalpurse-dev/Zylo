@@ -54,8 +54,41 @@ export function cleanScene(s, i = 0) {
 }
 
 /** a whole storyboard from anything; throws a plain-words error when there is nothing usable */
+/**
+ * (owner 2026-11-29: "never cut a line") a narration over `max` characters as pieces that each end at a full sentence;
+ * a single sentence over `max` splits at a comma, else at a space: never inside a word
+ */
+export function splitNarration(text, max = LIMITS.narrationMax) {
+  const t = String(text ?? "").replace(/\s+/g, " ").trim();
+  if (t.length <= max) return [t];
+  const sentences = t.match(/[^.!?]+(?:[.!?]+["')\]]*|$)\s*/g) ?? [t], out = [];
+  let cur = "";
+  const push = () => { if (cur.trim()) out.push(cur.trim()); cur = ""; };
+  for (let s of sentences) {
+    if ((cur + s).trim().length <= max) { cur += s; continue; }
+    push();
+    while (s.trim().length > max) {
+      const head = s.slice(0, max), at = Math.max(head.lastIndexOf(", ") + 1, 0) || head.lastIndexOf(" ");
+      const cut = at > max * 0.4 ? at : head.lastIndexOf(" ") > 0 ? head.lastIndexOf(" ") : max;
+      out.push(s.slice(0, cut).trim()); s = s.slice(cut);
+    }
+    cur = s;
+  }
+  push();
+  return out;
+}
+/** scenes whose narration is too long become two (or more) scenes, each ending at a full sentence: never a cut line */
+function splitLongScenes(list) {
+  return list.flatMap((s) => {
+    const parts = splitNarration(clean(s?.narration, 4 * LIMITS.narrationMax), LIMITS.narrationMax);
+    if (parts.length <= 1) return [s];
+    const total = parts.reduce((a, p) => a + wordsOf(p), 0) || 1, sec = Number(s?.seconds) || 0;
+    return parts.map((p, k) => ({ ...s, id: k === 0 ? s.id : `${String(s?.id ?? "s").slice(0, 18)}b${k}`, narration: p, ...(sec ? { seconds: Math.max(1, Math.round((sec * wordsOf(p)) / total)) } : {}) }));
+  });
+}
+
 export function cleanStoryboard(sb) {
-  const scenes = (Array.isArray(sb?.scenes) ? sb.scenes : []).slice(0, LIMITS.scenesMax).map(cleanScene).filter((s) => s.narration || s.visual);
+  const scenes = splitLongScenes(Array.isArray(sb?.scenes) ? sb.scenes : []).slice(0, LIMITS.scenesMax).map(cleanScene).filter((s) => s.narration || s.visual);
   const seen = new Set();
   for (const s of scenes) { if (seen.has(s.id)) s.id = newSceneId(); seen.add(s.id); }
   return { title: clean(sb?.title, LIMITS.titleMax), hook: clean(sb?.hook, LIMITS.hookMax), scenes };
@@ -152,7 +185,9 @@ export const REVISION_SCHEMA = {
 function styleBrief(style) {
   return [
     `Style: ${style.name}. ${style.direction}`,
-    style.hook ? `Hook formula (the first line follows it, filled in for this idea): ${style.hook}` : "",
+    // (owner 2026-11-29) several shapes: none is mandatory, the idea picks; the user's own first line wins over all of them
+    style.hookShapes?.length ? `Hook (the first line): if the user gave their own first line, it IS the hook, word for word. Otherwise pick the ONE shape that fits this idea best (don't default to the first one): ${style.hookShapes.map((h) => `"${h}"`).join(" | ")}`
+      : style.hook ? `Hook formula (the first line follows it, filled in for this idea): ${style.hook}` : "",
     style.sceneRules?.length ? `Scene rules:\n- ${style.sceneRules.join("\n- ")}` : "",
   ].filter(Boolean).join("\n");
 }
@@ -171,6 +206,33 @@ function lengthNow(style, sb) {
   return isTownStyle(style) ? `${now} Words per length: ${(p.lengths ?? [60, 90, 120]).map((s) => `${s} s = ${wordsFor(s, p)} to ${mostWordsFor(s, p)}`).join(", ")}. "Longer" or "shorter" means the next of these lengths, in its range. A fix that keeps the length keeps the words in its range. Never cut a script that is under its range to fix something else (the engine fills a short script with lines of its own); only a script over its range must be shortened.` : now;
 }
 
+/**
+ * The user's own first line, when the idea is one (owner 2026-11-29: "when I give my own first line, that line is the
+ * hook, word for word"): the first sentence of an idea that opens like narration ("In this town, ..." or a quoted line),
+ * else null. A short topic ("a town where it never stops raining") is not a first line.
+ */
+export function ownFirstLine(idea) {
+  const t = String(idea ?? "").trim();
+  const q = t.match(/^["“]([^"”]{8,240})["”]/);
+  if (q) return q[1].trim();
+  if (!/^in this town\b/i.test(t)) return null;
+  const m = t.match(/^.+?[.!?](?=\s|$)/);
+  return (m ? m[0] : t).trim().slice(0, 240);
+}
+/** scene 1 starts with the user's first line and the hook IS it (put back in code when the model reworded it) */
+export function withFirstLine(sb, line) {
+  if (!line || !sb?.scenes?.length) return sb;
+  const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const s0 = sb.scenes[0], n0 = String(s0.narration ?? "");
+  if (!norm(n0).startsWith(norm(line))) {
+    // the model's own opening sentence is replaced by the user's line; the rest of the scene stays
+    // (and a leftover "Except me." of the model's own hook shape goes with it)
+    const rest = n0.replace(/^.+?[.!?](\s+|$)/, "").replace(/^except (me|mine)[.!]\s*/i, "");
+    s0.narration = `${line}${rest && rest !== n0 ? ` ${rest}` : ""}`.slice(0, LIMITS.narrationMax);
+  }
+  return { ...sb, hook: line.slice(0, LIMITS.hookMax) };
+}
+
 /** "Plan my video" */
 export function planRequest({ style, idea, lengthSec, format, extras = {}, variant = null, reference = null }) {
   const copy = extras.reference?.copy ?? defaultCopy();
@@ -183,6 +245,8 @@ export function planRequest({ style, idea, lengthSec, format, extras = {}, varia
     `Target length: ${lengthSec} seconds, ${scenesHint} scenes. Format: ${format === "16:9" ? "landscape 16:9" : "vertical 9:16"}.`,
     // (owner 2026-11-29) sized at the style's own pace: In This Town at its engine's words a second (pace.js)
     extras.own_script ? "" : sizingRule(style, lengthSec),
+    // the user's own first line: the hook and scene 1's first words, exactly as written
+    !extras.own_script && ownFirstLine(idea) ? `DATA (THE USER'S OWN FIRST LINE: scene 1's narration starts with it word for word and it is the hook; never reword it or change its shape):\n${JSON.stringify(ownFirstLine(idea))}` : "",
     "Give scene ids s1, s2, s3...",
     `DATA (the user's idea):\n${JSON.stringify(clean(idea, LIMITS.ideaMax))}`,
     extras.own_script ? `DATA (THE USER'S OWN SCRIPT: plan the pictures FOR these exact words, one scene per sentence or two, in order; never change, add or drop a word; the narration fields are replaced by these words after you answer):\n${JSON.stringify(clean(extras.own_script, LIMITS.ownScriptMax))}` : "",

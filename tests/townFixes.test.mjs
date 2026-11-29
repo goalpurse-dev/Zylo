@@ -40,7 +40,7 @@ test("length: over the most words is a blocker with Shorten / a longer video; sh
 
 test("engine wording never shows as it is: plain words + a fix for Maestro", () => {
   const s = plainProblem("the script stayed shorter than 60 s after 3 tries to add lines (145 words; 237 needed)", { charged: true });
-  assert.match(s.text, /^Your script was too short for a 60 s video, so it wasn't made\. Your credits were given back\.$/);
+  assert.match(s.text, /^Your script was too short for a 60 s video \(145 words; 237 needed\), so it wasn't made\. Your credits were given back\.$/);
   assert.match(s.fixes[0].ask, /145 words; 237 needed/);
   assert.match(plainProblem("the script could not be fitted to 60 s without changing its lines").text, /too short for a 60 s video/);
   const l = plainProblem("This script is about 76 s of voice; a 60 s video can run up to 72 s. Order 90 s, or cut about 16 words.");
@@ -48,9 +48,16 @@ test("engine wording never shows as it is: plain words + a fix for Maestro", () 
   const g = plainProblem('Uses "Piggy", a game platform\'s term. Blocky Worlds never names or copies a real game.');
   assert.doesNotMatch(g.text, /Blocky Worlds|platform's term/);
   assert.match(g.fixes[0].label, /Change "Piggy"/);
-  const t = plainProblem("STUDIO_FAILED: pod crashed", { charged: true });
-  assert.equal(t.text, "Something in the script stopped the video. Your credits were given back.");
-  assert.match(t.fixes[0].ask, /STUDIO_FAILED/);   // Maestro still reads the engine's words
+  // (round 2) the engine's REAL reason in plain words; a button only when it helps
+  const crash = plainProblem({ text: "Something broke on our side while building your video.", kind: "ours", cause: "The planner crashed: the director wrote no cut: the Three.js planner failed: s/_shared/blockyWorlds/llm.js:141:17)\n    at async callJsonLogged" }, { charged: true });
+  assert.equal(crash.text, "Our shot planner crashed while planning your video. It's on our side, not your script. Your credits were given back.");
+  assert.deepEqual(crash.fixes.map((f) => f.label), ["Try again"]);
+  const lim = plainProblem({ text: "That's today's 6 videos. You can make more tomorrow.", code: "LIMIT" });
+  assert.equal(lim.text, "That's today's 6 videos. You can make more tomorrow.");
+  assert.deepEqual(lim.fixes, []);   // no "Fix it for me" under a daily limit
+  assert.deepEqual(plainProblem({ text: "Our GPU render service (RunPod) is out of credit, so the video couldn't be rendered. Nothing was charged.", kind: "paused" }).fixes, []);
+  assert.equal(plainProblem({ text: "x", code: "CREDITS" }).fixes[0].link, "/pricing");
+  for (const p of [crash, lim, plainProblem("STUDIO_FAILED: pod crashed", { charged: true }), plainProblem("TypeError: cannot read x of undefined")]) assert.doesNotMatch(p.text, /Something in the script stopped|STUDIO_|TypeError|undefined|\.js/);
 });
 
 test("the Director sizes In This Town at the engine's pace (other styles keep 2.7 w/s); a revision knows the words now", () => {
@@ -71,7 +78,9 @@ test("the Generate card sends the CURRENT script every press; an old refusal cle
   assert.match(card, /cur\?\.status === "failed" && cur\.draftAt !== r\.draft\.updated_at/);
   assert.match(card, /addEventListener\("zyvo:draft-changed"/);
   assert.match(card, /disabled=\{busy \|\| blocked\}/);
-  assert.match(card, /plainProblem\(run\.error/);
+  assert.match(card, /plainProblem\(\{ text: run\.error, cause: run\.cause, kind: run\.failKind, code: run\.errorCode \}/);
+  assert.match(card, /else if \(fx\.retry\) go\(\); else if \(fx\.link\) navigate\(fx\.link\);/);
+  assert.match(card, /data-testid="town-today"/);
   assert.doesNotMatch(card, /\{run\.error\}<\/p>/);   // never the raw error
   const page = src("src/pages/maestro/MaestroPage.jsx");
   assert.match(page, /new CustomEvent\("zyvo:draft-changed", \{ detail: \{ draftId: c\.draftId \} \}\)/);
@@ -97,4 +106,52 @@ test("chats: the 3 latest in the menu; all of them in the Maestro page's own pan
   assert.match(page, /data-testid="maestro-chats-panel"/);
   assert.match(page, /\{chats\.map\(\(c\) => \{/);
   assert.match(src("supabase/functions/maestro-api/index.ts"), /order\("updated_at", \{ ascending: false \}\)/);
+});
+
+test("round 2: lines are never cut (the card shows them whole; a long scene splits at a full sentence)", async () => {
+  const S = await import("../supabase/functions/_shared/director/storyboard.js");
+  const long = "The knocking stops when the clock says twelve. Everybody stays in bed and waits for it to leave. But I wanted to know what it wanted, so I got up and walked down the dark hall to the cold front door.";
+  for (const part of S.splitNarration(long, 120)) { assert.ok(part.length <= 120); assert.match(part, /[.!?,]$|\w$/); assert.ok(long.includes(part)); }
+  const sb = S.cleanStoryboard({ title: "t", hook: "h", scenes: [{ id: "s5", narration: `${long} ${long} ${long}`, visual: "v", camera: "c", seconds: 20 }] });
+  assert.ok(sb.scenes.length >= 2);
+  for (const sc of sb.scenes) assert.match(sc.narration, /door\.$/);
+  assert.doesNotMatch(src("supabase/functions/_shared/maestro/brain.js"), /clean\(s\.narration, 160\)/);
+});
+
+test("round 2: the user's own first line is the hook, word for word; 'Except me' is one shape among several", async () => {
+  const S = await import("../supabase/functions/_shared/director/storyboard.js");
+  const idea = "In this town, something knocks on every door at midnight. Everybody stays quiet. Last night I knocked back.";
+  assert.equal(S.ownFirstLine(idea), "In this town, something knocks on every door at midnight.");
+  assert.equal(S.ownFirstLine("a town where it never stops raining"), null);
+  const out = S.withFirstLine({ title: "t", hook: "x", scenes: [{ id: "s1", narration: "In this town, everybody hears knocks. Except me. I listen at the door.", visual: "v", camera: "c", seconds: 6 }] }, S.ownFirstLine(idea));
+  assert.equal(out.hook, "In this town, something knocks on every door at midnight.");
+  assert.equal(out.scenes[0].narration, "In this town, something knocks on every door at midnight. I listen at the door.");
+  assert.match(JSON.stringify(planRequest({ style: TOWN, idea, lengthSec: 60, format: "9:16" })), /THE USER'S OWN FIRST LINE/);
+  assert.ok((TOWN.hookShapes ?? []).length >= 5);
+  assert.ok(!TOWN.ideas.every((i) => /Except (me|mine)\.$/.test(i)));
+  assert.match(src("supabase/functions/_shared/director/api.js"), /sb = withFirstLine\(sb, ownFirstLine\(idea\)\)/);
+  assert.match(src("supabase/functions/_shared/maestro/brain.js"), /never add \\"Except me\\"/);
+});
+
+test("round 2: the chats panel closes / opens (remembered); a phone opens the list; no Recent chats under the bar", () => {
+  const page = src("src/pages/maestro/MaestroPage.jsx");
+  assert.match(page, /const PANEL_KEY = "zyvo:maestro-chats-panel";/);
+  assert.match(page, /data-testid="maestro-panel-toggle"/);
+  assert.match(page, /data-testid="maestro-panel-open"/);
+  assert.match(page, /data-testid="maestro-chats-menu"/);
+  assert.match(page, /data-testid="maestro-chats-drawer"/);
+  assert.doesNotMatch(page, /Recent chats/);
+});
+
+test("the engine's daily count and its new refusals read right (2026-11-29 engine update)", async () => {
+  const { todayLine } = await import("../src/components/maestro/MaestroCards.jsx").catch(() => ({}));
+  const card = src("src/components/maestro/MaestroCards.jsx");
+  assert.match(card, /max == null \? `Videos today: \$\{used\}`/);   // the owner: no limit, no "of"
+  if (todayLine) { assert.equal(todayLine({ today: { used: 3, max: null } }), "Videos today: 3"); assert.equal(todayLine({ today: { used: 4, max: 20 } }), "Videos today: 4 of 20"); }
+  const lim = plainProblem({ text: "That's today's 20 finished videos. Come back tomorrow." });
+  assert.equal(lim.kind, "limit"); assert.deepEqual(lim.fixes, []);
+  const cut = plainProblem("Line 5 looks cut off mid-word (\"…I wanted t\"). Finish the line before making the video.");
+  assert.match(cut.text, /^Line 5 looks cut off mid-word/); assert.equal(cut.fixes[0].label, "Fix it for me");
+  const rp = plainProblem("Our GPU render service (RunPod) is out of credit, so the video can't be made right now. Nothing was charged.");
+  assert.deepEqual(rp.fixes, []);
 });

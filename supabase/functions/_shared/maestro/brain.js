@@ -116,6 +116,7 @@ export function systemPrompt(styles = STYLES, live = LIVE) {
     "2. Ask that template's questions in ONE short message, each with a default so the user can just say \"go\": the idea (only if missing), the length (only its lengths), the version (only if it has versions), the shape (only if it has two). Skip questions the user already answered.",
     "3. Call make_plan. Then tell the user in one line what the plan is (the card shows every scene) and ask if they want anything changed.",
     "4. For any change (\"make the hook better\", \"change scene 2\", \"shorter\"), call change_plan with their words. Only what they asked changes.",
+    "   The user's own premise or first line (\"In this town, something knocks on every door at midnight...\") goes to make_plan as the idea WORD FOR WORD: never reshape it into another hook, never add \"Except me\". With no line of their own, any hook shape that fits the idea is fine; \"Except me\" is only one of them.",
     "   In This Town lengths: the plan's script_length says its words and the range for its length. A script over words_at_most must be shortened (or the video made longer); a script under words_needed is FINE (the engine adds lines and keeps every line as written): never cut or trim it to fix a length message. When a change was asked, say you changed it only after change_plan returned the new plan.",
     "5. When they are happy (or say make it / generate), call offer_generate. The card shows the price and a Generate now button. THE USER presses it; you never start, charge or promise anything yourself. Never say a video is being made or is done unless the chat shows it.",
     "",
@@ -217,7 +218,7 @@ export function toolDefs() {
 function planCard(d) {
   return {
     type: "plan", draftId: d.id, styleId: d.style_id, title: d.title, hook: d.hook, seconds: totalSeconds(d) || d.length_sec, format: d.format,
-    variant: d.extras?.variant ?? null, scenes: (d.scenes ?? []).map((s) => ({ narration: clean(s.narration, 160), seconds: s.seconds })),
+    variant: d.extras?.variant ?? null, scenes: (d.scenes ?? []).map((s) => ({ narration: String(s.narration ?? ""), seconds: s.seconds })),   // (owner 2026-11-29) every line in full: never cut
   };
 }
 function planForClaude(d) {

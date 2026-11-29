@@ -5,7 +5,7 @@
 //   user   (userId) -> { plan, paid }
 // Planning costs no credits, so it is capped per user per day (LIMITS.plansPerDay / revisionsPerDay).
 import { creditsFor, studioById, styleById, variantOf } from "./styles.js";
-import { applyRevision, cleanStoryboard, fitToLength, formatOk, LIMITS, monthStart, planRequest, reviseRequest, totalSeconds, withOwnScript } from "./storyboard.js";
+import { applyRevision, cleanStoryboard, fitToLength, formatOk, LIMITS, monthStart, ownFirstLine, planRequest, reviseRequest, totalSeconds, withFirstLine, withOwnScript } from "./storyboard.js";
 import { COPY_PARTS, REFERENCE, cardSummary, defaultCopy, engineSettings, townNote } from "../reference/breakdown.js";
 
 export class DirectorError extends Error {
@@ -110,6 +110,8 @@ export function makeDirector({ store, llm, user, references = null, now = () => 
         sb = cleanStoryboard(raw);
         // their own script: every word kept (the scenes' pictures stay the planner's); its length is the script's own
         sb = extras.own_script ? withOwnScript(sb, extras.own_script) : fitToLength(sb, lengthSec);
+        // (owner 2026-11-29) their own first line is the hook and opens scene 1, word for word
+        if (!extras.own_script) sb = withFirstLine(sb, ownFirstLine(idea));
         if (!sb.scenes.length) throw new Error("no scenes");
       } catch (e) {
         console.error("[director] plan failed:", e?.message ?? e);

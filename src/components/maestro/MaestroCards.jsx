@@ -13,7 +13,7 @@ import { useQuickGenerate, useQuickPrice } from "../create/useQuickGenerate";
 import { refreshRecent } from "../create/useRecent";
 import { trackCreate } from "../create/useCatalog";
 import { prepareTown, startTown, townLines } from "../../lib/townHandover";
-import { failWords, mergeLive, noteReview, readReviews, stepLine, titleFilename, townMinutes, warningsOf, writeReviews } from "../../lib/townLive";
+import { mergeLive, noteReview, readReviews, stepLine, titleFilename, townMinutes, warningsOf, writeReviews } from "../../lib/townLive";
 import { creditsFor, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
 import { narrationOf } from "../../../supabase/functions/_shared/director/storyboard.js";
 import { lengthProblem, plainProblem } from "../../lib/townProblems";
@@ -24,8 +24,16 @@ import { LIVE } from "../../../supabase/functions/_shared/liveFeatures.js";
 const fmt = (s) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 const runKey = (draftId) => `zyvo:maestro-run:${draftId}`;
 // the engine's pace, asked once per page load (blocky-worlds-api access: owner only; anyone else gets null = our copy)
-let paceAsk = null;
-const enginePace = () => (paceAsk ??= worldsCall("access").then((a) => a?.pace ?? null).catch(() => { paceAsk = null; return null; }));
+let accessAsk = null;
+const engineAccess = () => (accessAsk ??= worldsCall("access").catch(() => { accessAsk = null; return null; }));
+/** today's count, when the engine publishes it ({ used, max } or { count, limit }) -> "Videos today: 4 of 20" */
+// (the engine, 2026-11-29: access.today = { used, max }; used = finished videos in the last 24 h; max null = no limit)
+export const todayLine = (a) => {
+  const d = a?.today ?? a?.daily ?? a?.videosToday ?? null; if (!d) return null;
+  const used = Number(d.used ?? d.count), rawMax = d.max ?? d.limit, max = rawMax == null ? null : Number(rawMax);
+  if (!Number.isFinite(used)) return null;
+  return max == null ? `Videos today: ${used}` : Number.isFinite(max) && max > 0 ? `Videos today: ${used} of ${max}` : null;
+};
 const readRun = (draftId) => { try { return JSON.parse(localStorage.getItem(runKey(draftId)) ?? "null"); } catch { return null; } };
 const writeRun = (draftId, run) => { try { localStorage.setItem(runKey(draftId), JSON.stringify(run)); } catch { /* full */ } };
 
@@ -136,10 +144,11 @@ export function GenerateCard({ card, onAsk }) {
   useEffect(() => { if (card.how === "town") { setCredits(townPrice(seconds)); setExact(true); } }, [card.how, seconds]);
   // the script against the chosen length, in plain words with its fixes (before anything is charged)
   const [pace, setPace] = useState(null);   // the engine's own numbers (blocky-worlds-api access.pace, owner)
-  useEffect(() => { if (card.how === "town" && !MAESTRO_MOCK) enginePace().then(setPace).catch(() => {}); }, [card.how]);
+  const [today, setToday] = useState(null); // "Videos today: 4 of 20", once the engine publishes the count
+  useEffect(() => { if (card.how === "town" && !MAESTRO_MOCK) engineAccess().then((a) => { setPace(a?.pace ?? null); setToday(todayLine(a)); }).catch(() => {}); }, [card.how, run?.status]);
   const lenProblem = card.how === "town" && draft ? lengthProblem(narrationOf(draft), seconds, style, pace) : null;
   const blocked = Boolean(lenProblem?.blocks);
-  const fixNow = (fx) => { if (fx.seconds) setSeconds(fx.seconds); else if (fx.ask && onAsk) onAsk(fx.ask); };
+  const fixNow = (fx) => { if (fx.seconds) setSeconds(fx.seconds); else if (fx.retry) go(); else if (fx.link) navigate(fx.link); else if (fx.ask && onAsk) onAsk(fx.ask); };
 
   const save = (next) => { setRun(next); writeRun(card.draftId, next); };
   // the director review's actions (docs/in-this-town-live-feed.md "The director review"): reviewContinue ("Make my
@@ -162,7 +171,7 @@ export function GenerateCard({ card, onAsk }) {
           writeReviews(noteReview(readReviews(), run.runId, v?.live?.review?.open === true, { openedAt: v?.live?.review?.openedAt, path: window.location.pathname, title: card.title }));
         }
         const done = v?.status === "done", failed = v?.status === "failed";
-        save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, dl: v?.downloadUrl ?? null, error: failed ? failWords(v) : null });
+        save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, dl: v?.downloadUrl ?? null, error: failed ? v?.reason ?? null : null, cause: failed ? v?.cause ?? null : null, failKind: failed ? v?.failKind ?? null : null });
         if (done) refreshRecent();
       } catch { /* keep trying */ }
     };
@@ -216,7 +225,7 @@ export function GenerateCard({ card, onAsk }) {
       }
       refreshRecent();
     } catch (e) {
-      save({ status: "failed", error: e?.code === "UPGRADE" ? "This template needs a paid plan." : e?.message || "It didn't start.", draftAt: draft?.updated_at ?? null });
+      save({ status: "failed", error: e?.message || "It didn't start.", errorCode: e?.code ?? null, draftAt: draft?.updated_at ?? null });
     } finally { setBusy(false); }
   };
 
@@ -237,16 +246,16 @@ export function GenerateCard({ card, onAsk }) {
       {!run || run.status === "failed" ? (
         <>
           {(() => {
-            const fail = run?.status === "failed" ? plainProblem(run.error, { seconds: run.seconds ?? seconds, charged: Boolean(run.runId) }) : null;
+            const fail = run?.status === "failed" ? plainProblem({ text: run.error, cause: run.cause, kind: run.failKind, code: run.errorCode }, { seconds: run.seconds ?? seconds, charged: Boolean(run.runId) }) : null;
             const len = lenProblem && !(fail && fail.kind === lenProblem.kind) ? lenProblem : null;
             // a failure about the length takes the length problem's exact fixes (words now, words needed, the length that fits)
             const failFixes = fail && lenProblem && fail.kind === lenProblem.kind ? lenProblem.fixes : fail?.fixes ?? [];
             const box = (key, cls, text, fixes, tid) => (
               <div key={key} className={`mt-2.5 rounded-xl border p-2.5 text-[13px] ${cls}`} data-testid={tid}>
                 <p>{text}</p>
-                {fixes.length > 0 && (onAsk || fixes.some((x) => x.seconds)) && (
+                {fixes.some((x) => !x.ask || onAsk) && (
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {fixes.filter((x) => x.seconds || onAsk).map((x) => <button key={x.label} type="button" onClick={() => fixNow(x)} className="rounded-full border border-current/30 px-3 py-1 text-[12.5px] font-bold hover:bg-white/[0.06]" data-testid="town-fix">{x.label}{x.credits ? ` · ${x.credits} credits` : ""}</button>)}
+                    {fixes.filter((x) => !x.ask || onAsk).map((x) => <button key={x.label} type="button" onClick={() => fixNow(x)} className="rounded-full border border-current/30 px-3 py-1 text-[12.5px] font-bold hover:bg-white/[0.06]" data-testid="town-fix">{x.label}{x.credits ? ` · ${x.credits} credits` : ""}</button>)}
                   </div>
                 )}
               </div>
@@ -266,6 +275,7 @@ export function GenerateCard({ card, onAsk }) {
               )}
             </div>
           )}
+          {today && card.how === "town" && <p className="mt-2.5 text-[12.5px] font-semibold text-white/70" data-testid="town-today">{today}</p>}
           {short ? (
             <div className="mt-3 text-[13.5px] text-white/90">
               This costs <b>{credits} credits</b>, you have <b>{balance}</b>. Nothing was charged.
