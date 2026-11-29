@@ -3,7 +3,7 @@
 // the engine always knows how to do. The shared rules / calls: supabase/functions/_shared/blockyWorlds/director.js.
 import { QUICK } from "../../../supabase/functions/_shared/blockyWorlds/director.js";
 
-export const FACES = ["neutral", "happy", "big_smile", "worried", "scared", "terrified", "sad", "angry", "smug", "thinking"];
+export const FACES = ["neutral", "happy", "big_smile", "worried", "scared", "terrified", "sad", "angry", "smug", "thinking", "neutral_white", "shocked", "terrified_white", "suspicious", "crying_white", "angry_white", "smug_white", "sleepy_white", "dizzy"];
 const nameOf = (ctx, id) => (id === "me" ? "me (the narrator)" : ctx.plan.cast.find((c) => c.id === id)?.name ?? id);
 /** the places this shot may use: its own, the town, the plan's side sets */
 // (owner 2026-11-28: "put this scene in a classroom" did nothing: only the story's own places were offered) the story's

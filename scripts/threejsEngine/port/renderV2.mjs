@@ -70,6 +70,9 @@ for (const o of objects ?? []) { const R0 = o.animal ? RECIPES[o.id] : null; if 
 const MV = readMoves();
 const { PORT_MOVES } = { PORT_MOVES: { press: ["stand", "lean_in", "press"], reach: ["stand", "reach", "reach_up"], flinch: ["stand", "flinch", "flinch"], peek: ["stand", "peek", "peek_side"], hide: ["crouch2", "hide_low", "hide_low"], look_up: ["stand", "look_up", "look_up"], hold_up: ["stand", "hold_up", "hold_up2"], catch: ["stand", "reach", "catch"] } };
 Object.assign(MV.moves, PORT_MOVES);
+// (owner 2026-11-29) LEARNED MOVES from the reference videos (/reference movement stage): tested on our characters
+const LEARNED_MOVES = (() => { try { const L = JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/learned/moves.json"), "utf8")); return Object.fromEntries(Object.entries(L.moves ?? {}).filter(([, m]) => m.status === "tested" && Array.isArray(m.poses))); } catch { return {}; } })();
+for (const [k, m] of Object.entries(LEARNED_MOVES)) MV.moves[k] = m.poses;
 // (owner 2026-11-27: "Mom waves at the bus shows Mom, her arm up") a wave has the arm UP the whole shot (the v2 move started
 // from standing: a still caught the arm on its way up and the AI look saw nobody waving)
 MV.moves.wave = ["wave", "wave2", "wave"];
@@ -228,7 +231,7 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
       props.push({ recipe: "_cover", pos: [at[0] + (d[0] / L) * 1.3, at[1] + (d[1] / L) * 1.3, at[2] ?? 0], rot: faceTo(at, cam.loc) });
     }
     const tg = tagOf(p.id, idx), tagA = tg ? { text: tg.text, icon: tg.icon ?? "none", color: tg.color ?? "green", changes: tg.then_text ? [[actionT ?? dur * 0.5, tg.then_text, tg.then_color || tg.color]] : [] } : null;
-    actors.push({ ...(tagA ? { tag: tagA } : {}), fromSpot: !p.at && !!p.spot, id: p.id, asset: assetFor(p.id), at: at2, rot: rot2, clips: [[0, "move", { poses: p.pose === "hide" || p.pose === "crouch_hide" ? ["crouch2", "hide_low", "hide_low"] : poses, dur, travel: p.travel != null ? p.travel : ["run", "sprint_look_back"].includes(p.pose) ? 0.45 : 0.25 }]], faces: [[0, p.face ?? "neutral"]], gestures: [], lookAt: look });
+    actors.push({ ...(tagA ? { tag: tagA } : {}), fromSpot: !p.at && !!p.spot, id: p.id, asset: assetFor(p.id), at: at2, rot: rot2, clips: [[0, "move", { poses: p.pose === "hide" || p.pose === "crouch_hide" ? ["crouch2", "hide_low", "hide_low"] : poses, dur, travel: p.travel != null ? p.travel : LEARNED_MOVES[p.pose] ? LEARNED_MOVES[p.pose].travel ?? 0 : ["run", "sprint_look_back"].includes(p.pose) ? 0.45 : 0.25, ...(LEARNED_MOVES[p.pose]?.timing ?? {}) }]], faces: [[0, p.face ?? "neutral"]], gestures: [], lookAt: look });
     if (p.holds && RECIPES[p.holds]) props.push({ recipe: p.holds, who: p.id, at: "hand" });
     const grow = p.grow ?? null; if (grow) actors.at(-1).scale = [[0, grow[0]], [dur * 0.8, grow[1]]];
   }

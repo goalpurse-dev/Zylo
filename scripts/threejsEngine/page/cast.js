@@ -9,7 +9,21 @@ const D2R = Math.PI / 180;
 const srgbLin = (h) => { const c = new THREE.Color(h); return c; }; // THREE.Color(hex) is already linear in r152+
 const JOINTS = ["torso", "neck", "thighL", "thighR", "kneeL", "kneeR", "shoulderL", "shoulderR", "elbowL", "elbowR"];
 // expression names used by the engine -> the v2 table's names (the v2 face set has no "shocked": terrified is it)
-export const FACE_ALIAS = { shocked: "terrified" };
+export const FACE_ALIAS = {};
+// (owner 2026-11-29) EXPRESSIONS WITH WHITE EYES, in our own style: each black eye becomes a pupil in front of a white
+// eyeball (sclera, its size; pupil, its size; look, where the pupils point; cross, each pupil its own way). The black-eye
+// faces above stay as they were. The strongest ones are for the big moments (planner rule).
+export const WHITE_EXPR = {
+  neutral_white: { brow_z: 0, brow_tilt: 0, lid: 0.05, lid_tilt: 0, low: 0, mouth: "line", white: { sclera: 1.22, pupil: 0.62 } },
+  shocked: { brow_z: 0.22, brow_tilt: 16, lid: 0.0001, lid_tilt: 0, low: 0, mouth: "big_o", white: { sclera: 1.5, tall: 1.12, pupil: 0.3 } },
+  terrified_white: { brow_z: 0.24, brow_tilt: 32, lid: 0.0001, lid_tilt: 0, low: 0, mouth: "frown_open", white: { sclera: 1.48, tall: 1.08, pupil: 0.24, shake: true } },
+  suspicious: { brow_z: -0.06, brow_tilt: -12, lid: 0.46, lid_tilt: 6, low: 0, mouth: "side_line", look: [0.08, 0], asym: { L: { brow_z: 0.1, brow_tilt: 8, lid: -0.1 } }, white: { sclera: 1.18, pupil: 0.55 } },
+  crying_white: { brow_z: 0.02, brow_tilt: 26, lid: 0.36, lid_tilt: -16, low: 0, mouth: "frown_open", tears: true, white: { sclera: 1.2, pupil: 0.5, look: [0, -0.03] } },
+  angry_white: { brow_z: -0.12, brow_tilt: -32, lid: 0.3, lid_tilt: 24, low: 0, mouth: "grit", white: { sclera: 1.22, pupil: 0.4 } },
+  smug_white: { brow_z: 0, brow_tilt: -6, lid: 0.38, lid_tilt: 4, low: 0, mouth: "smirk", look: [0.05, 0], asym: { L: { brow_z: 0.12, brow_tilt: 10 } }, white: { sclera: 1.16, pupil: 0.5 } },
+  sleepy_white: { brow_z: -0.05, brow_tilt: 0, lid: 0.6, lid_tilt: 0, low: 0, mouth: "small_line", white: { sclera: 1.12, pupil: 0.55, look: [0, -0.04] } },
+  dizzy: { brow_z: 0.06, brow_tilt: 10, lid: 0.12, lid_tilt: 0, low: 0, mouth: "wavy", asym: { L: { brow_z: 0.08, brow_tilt: -14 } }, white: { sclera: 1.32, pupil: 0.36, cross: { L: [0.07, 0.06], R: [0.07, -0.06] } } },
+};
 
 export async function loadCharacter(url, metaUrl) {
   const [gltf, meta] = await Promise.all([new GLTFLoader().loadAsync(url), fetch(metaUrl).then((r) => r.json())]);
@@ -49,6 +63,7 @@ export class Actor {
     });
     this._hairRamp(by);
     this._materials();
+    this._whiteEyes();
     if (this.variant) this._variant();
     this._glowHalos();
   }
@@ -78,6 +93,21 @@ export class Actor {
       if (a.kind === "glasses") for (const sx of [-1, 1]) add(H, new THREE.TorusGeometry(hw * 0.13, hw * 0.022, 8, 20), mat(c, 0.3), [sx * hw * 0.2, hh * 0.04, hd * 0.52]);
       if (a.kind === "backpack" && T) add(T, new THREE.BoxGeometry(hw * 0.75, hh * 0.8, hd * 0.35), mat(c, 0.8), [0, hh * 0.15, -hd * 0.5]);
       if (a.kind === "tophat") { add(H, new THREE.CylinderGeometry(hw * 0.38, hw * 0.38, hh * 0.6, 20), mat(c), [0, hh * 0.85, 0]); add(H, new THREE.CylinderGeometry(hw * 0.6, hw * 0.6, hh * 0.04, 20), mat(c), [0, hh * 0.56, 0]); }
+    }
+  }
+
+  /** a white eyeball behind each eye (hidden until a white-eye face): the eye's own shape, white, a soft coat */
+  _whiteEyes() {
+    this.W = {};
+    const mat = new THREE.MeshPhysicalMaterial({ color: 0xfbfbf8, roughness: 0.28, clearcoat: 0.5, clearcoatRoughness: 0.15 });
+    for (const side of ["L", "R"]) {
+      const E = this.F.eyes[side]; if (!E) continue;
+      let mesh = E.isMesh ? E : null; if (!mesh) E.traverse((o) => { if (!mesh && o.isMesh && /_eye$/.test(o.material?.name ?? "")) mesh = o; });
+      if (!mesh || !E.parent) continue;
+      const sc = new THREE.Mesh(mesh.geometry, mat); sc.name = `${side}_sclera`; sc.castShadow = false; sc.frustumCulled = false; sc.visible = false;
+      if (mesh !== E) { sc.position.copy(mesh.position); sc.quaternion.copy(mesh.quaternion); sc.scale.copy(mesh.scale); const g = new THREE.Group(); g.add(sc); E.parent.add(g); this.W[side] = { sc, holder: g, inner: true }; }
+      else { E.parent.add(sc); this.W[side] = { sc, inner: false }; }
+      this.W[side].baseScale = E.scale.clone();
     }
   }
 
@@ -171,7 +201,7 @@ export class Actor {
 
   // ------------------------------------------------------------------ char_v2.py ZChar.express (same numbers)
   express(name, blink = 0) {
-    const X = this.meta.expr[FACE_ALIAS[name] ?? name] ?? this.meta.expr.neutral, hs = this.hs, e0 = this.meta.eye0;
+    const X = WHITE_EXPR[name] ?? this.meta.expr[FACE_ALIAS[name] ?? name] ?? this.meta.expr.neutral, hs = this.hs, e0 = this.meta.eye0, Wx = X.white ?? null;
     for (const [s, side] of [[1, "L"], [-1, "R"]]) {
       const as = (X.asym ?? {})[side] ?? {};
       const b = this.F.brow[side], r = this.browRest[side];
@@ -179,14 +209,24 @@ export class Actor {
       b.quaternion.copy(bEulerQuat(0, s * (X.brow_tilt + (as.brow_tilt ?? 0)) * D2R, 0));
       const lid = this.F.lid[side];
       const lv = Math.max(0.0001, Math.min(1, X.lid + (as.lid ?? 0)));
-      setScaleB(lid, [1, 1, Math.max(lv, blink)]);
+      // (a white-eye face: the lid as wide as the white eyeball and just in front of it, so it closes over it, not a bump)
+      setScaleB(lid, Wx ? [Wx.sclera * 1.04, 1.12, Math.max(lv, blink) * (Wx.tall ?? 1)] : [1, 1, Math.max(lv, blink)]);
       lid.quaternion.copy(bEulerQuat(0, -s * X.lid_tilt * D2R, 0));
       const [ex0, ey0, ez0] = e0[side];
       setLocB(this.F.low[side], [ex0, ey0 + 0.06 - 0.1 * Math.min(1, X.low * 2.5), ez0 - 0.2 * 1.28 * hs - 0.08 * hs + X.low * 0.36 * hs]);
       const [dx, dz] = X.look ?? [0, 0];
-      setLocB(this.F.eyes[side], [ex0 + dx * hs, ey0, ez0 + dz * hs]);
-      const es = X.eye_scale ?? 1;
-      setScaleB(this.F.eyes[side], [es, 1, es]);
+      const es = X.eye_scale ?? 1, Wd = this.W?.[side];
+      if (Wx && Wd) {
+        // the white eyeball where the eye was (a touch behind), the black eye in front of it as the pupil
+        const [px, pz] = Wx.cross?.[side] ?? Wx.look ?? [0, 0], jit = Wx.shake ? 0.012 * Math.sin(performance.now() * 0.09 + (side === "L" ? 0 : 2)) : 0;
+        const T = Wd.inner ? Wd.holder : Wd.sc; setLocB(T, [ex0 + dx * hs * 0.4, ey0 + 0.025, ez0 + dz * hs * 0.4]); setScaleB(T, [Wx.sclera, 0.92, Wx.sclera * (Wx.tall ?? 1)]); Wd.sc.visible = true;
+        setLocB(this.F.eyes[side], [ex0 + (dx * 0.4 + px) * hs + jit, ey0 - 0.035, ez0 + (dz * 0.4 + pz) * hs]);
+        setScaleB(this.F.eyes[side], [Wx.pupil, 1, Wx.pupil]);
+      } else {
+        if (Wd) Wd.sc.visible = false;
+        setLocB(this.F.eyes[side], [ex0 + dx * hs, ey0, ez0 + dz * hs]);
+        setScaleB(this.F.eyes[side], [es, 1, es]);
+      }
     }
     for (const [k, e] of Object.entries(this.F.mouth)) { const v = k === (this._mouthOverride ?? X.mouth) ? 1 : 0.0001; e.scale.setScalar(v); }
     for (const o of this.F.blush) { const v = X.blush ? 1 : 0.0001; setScaleB(o, [1.3 * v, 0.2 * v, 0.75 * v]); }
@@ -242,8 +282,11 @@ export const CLIPS = {
   // PORT (v2 acting library, acting_v2.py ZV_MOVES): a move = 3 pose tables played across the shot (o.poses, o.dur);
   // walk / run / sprint / stalk poses become the real gait and move the body; idle breathing on top
   move: (a, t, o = {}) => {
-    const ps = o.poses ?? ["stand", "stand", "stand"], dur = Math.max(0.4, o.dur ?? 1.5), f = Math.min(1, t / dur);
-    const seg = f < 0.35 ? 0 : 1, k = seg === 0 ? smooth(f / 0.35) : smooth((f - 0.35) / 0.65);
+    // (2026-11-29, learned moves) optional timing from the reference videos: at = when the move starts (part of the shot),
+    // split = when its first change is done, snap = a sudden change (else it eases); none given = as before
+    const ps = o.poses ?? ["stand", "stand", "stand"], dur = Math.max(0.4, o.dur ?? 1.5), f0 = Math.min(1, t / dur), st0 = Math.max(0, Math.min(0.7, o.at ?? 0));
+    const f = st0 > 0 ? Math.max(0, (f0 - st0) / (1 - st0)) : f0, sp = Math.max(0.1, Math.min(0.8, o.split ?? 0.35));
+    const seg = f < sp ? 0 : 1, raw = seg === 0 ? f / sp : (f - sp) / (1 - sp), k = smooth(o.snap ? Math.min(1, raw * 3.5) : raw);
     const nm = ps[seg + 1] ?? ps[seg], gaitK = { walk: [false, 2.2], run: [true, 5.0], sprint: [true, 6.0], sprint_back: [true, 5.0], stalk: [false, 1.4] }[nm];
     const has = (n) => a.meta.poses?.[n] != null;
     const A = a.poseTable(has(ps[seg]) ? ps[seg] : "stand"), B = a.poseTable(has(nm) ? nm : "stand");

@@ -80,6 +80,9 @@ const save = (f, v) => fs.writeFileSync(path.join(OUT, f), JSON.stringify(v, nul
 const load = (f) => (fs.existsSync(path.join(OUT, f)) ? JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8")) : null);
 
 const C = await buildCatalogue();
+// (owner 2026-11-29) LEARNED MOVES (reference videos, tested on our characters) join the acting moves
+const LEARNED_MOVES = (() => { try { const L = JSON.parse(fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../reference/blocky-worlds/threejs/learned/moves.json"), "utf8")); return Object.fromEntries(Object.entries(L.moves ?? {}).filter(([, m]) => m.status === "tested" && Array.isArray(m.poses))); } catch { return {}; } })();
+for (const [k, m] of Object.entries(LEARNED_MOVES)) { MV.moves[k] = m.poses; if (!(C.moves ?? []).includes(k)) (C.moves ??= []).push(k); }
 C.moves = [...new Set([...(C.moves ?? []), ...Object.keys(PORT_MOVES)])];
 const EXTRA_LINES = ["HEAD TAGS: a bubble above any person's head showing a value the story gives people (a score, a percentage, a price, a timer, a name, a rank); it can change on a word (it drops to zero).",...Object.entries(PROPS_EXTRA).map(([k, v]) => `STORY PROP ${k}: ${v.what} (goes ${v.attach.join(" / ")}; states ${v.states.join(" / ")})`),
   "PERSON me_girl: the narrator as a GIRL (use instead of me when the narrator is a girl: the script says she / her / a sister / a girl's name for I)",
@@ -725,6 +728,7 @@ const ROWS = `You plan the shot rows of an "In This Town" video. Each line is a 
 - THE OPENING: row 1 = line 1 on an AERIAL of the town that SHOWS WHERE ROW 2 HAPPENS (same time + weather as row 2: one place, one look; aerials and the spots they show are listed), no people, with the story's weather / raining things if the first lines name them. Row 2 = line 1 again (from_word 3): "me" with the rule visible.
 - SHOW WHAT IS SAID (checked in code): every line's NEEDS listed below must be in one of that line's rows: a raining object = row.rain {kind, amount, pile, falling} (a quick shot per object when a line lists several days: frogs, pillows ...); a weather = row.weather; an action = a person's pose from the line (run, reach / catch, press, crouch2 / cover_head to hide, point) or the prop state (row.states: key in / turned, red open / pressed) with its close camera; a creature = row.entity; "everyone" = row.crowd {n >= 6, action run / reach / point} (the town's people in action, never standing in a row).
 - GROW (port): when a line says someone grows or shrinks, give that person grow: [start size, end size] (1 = normal, up to 4; it happens during the shot) on a wide or low camera.
+- STRONG FACES (white eyes, owner 2026-11-29): for the BIG MOMENTS (the reveal, the twist, the scare, the moment a value drops, the ending) use the strongest: shocked (huge round eyes, tiny pupils, open mouth), terrified_white, crying_white, angry_white, dizzy (after a fall or a spin); suspicious / smug_white for a sneaky look, sleepy_white when tired; neutral_white in a close-up instead of neutral. At most one strong face per line, never the same strong face twice in a row.
 - ACTING: "me" never stands facing the camera shot after shot: give a pose and a facing (another person's id, a spot, "big" for the big thing) from the line; reactions: flinch, lean_in, catch, reach_up, hands_head. Faces: neutral, happy, big_smile, worried, scared, terrified, sad, angry, smug, thinking (terrified at most twice; sleepy only for sleep).
 - FRAMING: a text the viewer must read (a sign, a button label) gets an insert camera; never hide a person behind furniture.
 - At most 2 people per row. An entity only on a camera with an entity spot. Inserts and aerials have no people (except crowd / rain). Never the same camera twice in a row.
@@ -742,7 +746,7 @@ const POSES_OK = ["stand", "walk", "run", "point", "hold_up", "hold_up2", "hold_
 const MOVES_OK = (C.moves ?? []).length ? C.moves : [];
 const POSE_ENUM = MOVES_OK.length ? MOVES_OK : POSES_OK;
 const GIANT_IDS = (C.giants ?? []).map((g) => g.id), SCARE_IDS = (C.scares ?? []).map((s) => s.id), CAMMOVE_IDS = C.cam_moves ?? [];
-const FACES_OK = ["neutral", "happy", "big_smile", "worried", "scared", "terrified", "sad", "angry", "smug", "thinking", "sleepy"];
+const FACES_OK = ["neutral", "happy", "big_smile", "worried", "scared", "terrified", "sad", "angry", "smug", "thinking", "sleepy", "neutral_white", "shocked", "terrified_white", "suspicious", "crying_white", "angry_white", "smug_white", "sleepy_white", "dizzy"];
 let rows = load("rows_planner.json");   // (port: the planner's own rows; rows.json = after the code repairs)
 // STAGING RECIPES (staging.mjs, owner 2026-11-27): the planner picks a tested recipe for the common moments; only the
 // cameras that passed the framing gate at this story's time are offered (staging_tested.json from stagingTest.mjs)
