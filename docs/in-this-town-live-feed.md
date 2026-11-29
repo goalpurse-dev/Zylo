@@ -261,3 +261,15 @@ How it runs (engine, `port/renderV2.mjs`):
 **Larger still:** `shots[].stillUrl` (405 × 720) is signed with `thumbUrl`.
 
 **Errors used:** `CREDITS` (with `credits`), `LIMIT` (more than 10 "describe the scene" calls on one video), `BAD_INPUT` (plain message).
+
+## Local test mode (built 2026-11-29 by the engine chat; owner only, this laptop)
+
+Orders tested on the laptop before anything is deployed. Nothing here touches the live database, storage or the live workers.
+
+- **Start / stop** (Zylo-threejs folder): `node scripts/threejsEngine/local/local.mjs start` / `... stop` / `... status`. Logs and costs: `reference/blocky-worlds/threejs/local_runs/` (server.log, worker.log, costs.jsonl).
+- **The API**: `http://127.0.0.1:8787/functions/v1/blocky-worlds-api`, the same POST bodies and answers as blocky-worlds-api, every answer carries `local: true`. `GET` on that URL answers `{ ok, local, engine: "local", worker }` (the badge's ping); `OPTIONS` is 204 with CORS for any `http://localhost:*` / `http://127.0.0.1:*` (5173 and 5174 included).
+- **Auth**: the owner's real session token (`Authorization: Bearer`), checked once against Supabase auth, read only; any other account is refused ("Local test mode is for the owner only.").
+- **Served locally** (local code): `access` (the live answer + `local: true`, `today: { used, max: null }`), `saveScript`, `drafts` (local first, then live), `quote`, `start`, `list`, `status`, `reviewContinue`, `reviewChange`, `reviewScene`, `reviewAiFix`, `event`. **Passed to the live API unchanged** (they make no order): `showCheck`, the writer actions (ideas, writeScript, fixLines, adaptStory ...). A `start` with a live draft id reads that draft (read only) and makes a LOCAL order.
+- **Orders**: no credits, no daily limit, `credits: 0`; each run's real AI and voice cost is in `status.costUsd` and costs.jsonl. A repeat of the same script reuses its saved fitted lines, voice and plan (no writer, voice or planner call).
+- **Stills and the video**: `stillUrl` / `thumbUrl` / `finalUrl` / `downloadUrl` are `http://127.0.0.1:8787/files/blocky-worlds-renders/...` (CORS on).
+- **What local mode does NOT test**: the live worker machines and their container (the laptop GPU draws instead of the RunPod pod), the live API's own code for the actions listed as local above (a local copy of the same rules), credits and the daily limit, emails and the 24 h / 72 h sweeper, other users.
