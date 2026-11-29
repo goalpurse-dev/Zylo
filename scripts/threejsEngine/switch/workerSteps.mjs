@@ -222,6 +222,50 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
     fs.writeFileSync(path.join(dir, "voice-record.json"), JSON.stringify({ narrator: { voice: narrator.voiceName, model: narrator.model }, chunks: made.chunks.map((c) => ({ lines: c.lines, chars: c.chars, model: c.model, tries: c.tries.length, cut: c.cut })), retakes: made.retakes, duration: v.duration }));
     return { wav: v.wav, words: v.words, duration: v.duration, chars: script.lines.map((l) => String(l.text).trim()).join("\n").length, retakes: made.retakes, fallbacks: 0, chunks: made.chunks.length };
   }
+  /** the cut of a free preview inside the whole take: the last word ending by `max` s, preferably one in the middle of a
+   *  sentence (so the line hangs), at least `min` s in. Words are matched to lines by their order (whitespace words). */
+  function previewCut(words, lines, { max = 10, min = 6 } = {}) {
+    const toks = lines.map((l) => String(l.text ?? "").trim().split(/\s+/).filter(Boolean));
+    const lineOf = [], posOf = []; toks.forEach((t, li) => t.forEach((_, k) => { lineOf.push(li); posOf.push(k); }));
+    const n = Math.min(words.length, lineOf.length), ends = (w) => /[.!?…]["')\]]*$/.test(String(w ?? "").trim());
+    let pick = -1;
+    for (let i = n - 2; i >= 0; i--) if (words[i].end <= max && words[i].end >= min && !ends(toks[lineOf[i]][posOf[i]])) { pick = i; break; }
+    if (pick < 0) for (let i = n - 1; i >= 0; i--) if (words[i].end <= max) { pick = i; break; }
+    if (pick < 0) pick = 0;
+    const li = lineOf[pick], k = posOf[pick] + 1, all = toks[li];
+    return { t: words[pick].end, line: li, word: all[k - 1], head: all.slice(0, k).join(" "), rest: all.slice(k).join(" ") };
+  }
+  /** does this run's page show the director review? Read fresh (the API marks card.review_ui right after the charge, which
+   *  can be after the claim). Unknown -> no (the video is made without a pause, never stuck behind a review nobody sees) */
+  async function wantsReview(runId, card, log) {
+    if (card?.review_ui) return true;
+    try {
+      const r = await fetch(`${env.SUPABASE_URL}/rest/v1/blocky_worlds_runs?id=eq.${encodeURIComponent(runId)}&select=card,render`, { headers: LH() });
+      const j = r.ok ? (await r.json())?.[0] : null;
+      const yes = Boolean(j?.card?.review_ui || j?.render?.fromPreview || j?.render?.review);
+      log(`threejs: the review ${yes ? "is shown on this run's page: it pauses for it" : "is not on this run's page (old page): the video is made without the pause"}`);
+      return yes;
+    } catch (e) { log(`threejs: the review check failed (${e?.message ?? e}): no pause`); return false; }
+  }
+  /** the preview's whole voice take, kept in the run's live folder for the full video (never fatal) */
+  async function keepTake(runId, dir, v, log) {
+    try {
+      for (const [name, body, type] of [["take_voice.wav", fs.readFileSync(v.wav), "audio/wav"], ["take_words.json", JSON.stringify({ words: v.words, duration: v.duration }), "application/json"]])
+        await fetch(liveUrl(runId, name), { method: "POST", headers: { ...LH(), "Content-Type": type, "x-upsert": "true" }, body });
+      log(`threejs: the whole voice take (${Number(v.duration).toFixed(1)} s) is kept for the full video`);
+    } catch (e) { log(`threejs: the voice take was not kept (${e?.message ?? e}): the full video will voice again`); }
+  }
+  /** the kept take of preview run `pvId`, put in this run's voice folder: { wav, words, duration } or null */
+  async function takeOf(pvId, dir, log) {
+    try {
+      const w = await fetch(`${liveUrl(pvId, "take_words.json")}?t=${Date.now()}`, { headers: LH() }); if (!w.ok) return null;
+      const j = await w.json(), a = await fetch(`${liveUrl(pvId, "take_voice.wav")}?t=${Date.now()}`, { headers: LH() }); if (!a.ok || !Array.isArray(j.words)) return null;
+      const out = path.join(dir, "voice"); fs.mkdirSync(out, { recursive: true });
+      const wav = path.join(out, "voice.wav"); fs.writeFileSync(wav, Buffer.from(await a.arrayBuffer()));
+      fs.writeFileSync(path.join(out, "words.json"), JSON.stringify(j.words));
+      return { wav, words: j.words, duration: Number(j.duration), chars: 0, retakes: 0, fallbacks: 0, chunks: 1, reused: pvId };
+    } catch (e) { log(`threejs: the preview's voice take could not be read (${e?.message ?? e}): a new voice`); return null; }
+  }
   function prog0(a, stage, detail) { try { a.onProgress?.({ stage, pct: 8, detail }); } catch { /* */ } }
   // a resumed run reuses the voice take (runner.mjs), so the lines that take reads are put back before the plan
   function restoreFitted(script, dir, log = console.log) {
@@ -255,19 +299,32 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         await fitScript(a.script, want, a.L, log);   // the whole script, text only: the lock shows the paid video's real next line
         const full = a.script.lines.map((l) => ({ ...l }));
         fs.writeFileSync(path.join(a.dir, "script-full.json"), JSON.stringify(full));
-        let k = 0, w = 0; for (let i = 0; i < full.length; i++) { const n = wordsOf2([full[i]]); if (i > 0 && w + n > 10 * LENGTH.wps) break; w += n; k = i; }
-        a.script.lines.splice(0, a.script.lines.length, ...full.slice(0, k + 1));
-        PREVIEWS.set(runId, { lines: Array.from({ length: k + 1 }, (_, i) => i), nextLine: String(full[k + 1]?.text ?? "").slice(0, 300) || null, linesTotal: full.length });
+        // (owner 2026-11-29: "the preview must be the START of the real full video ... exactly the first 10 seconds of that
+        // script, the same voice ... it cuts mid-story on a hanging line ... after the purchase, the full video begins with those
+        // same seconds") the WHOLE script is voiced once now; that take is kept for the full video (which pays no new voice);
+        // the preview plays its first ~10 s, cut after a word in the middle of a sentence
+        prog0(a, "voice", "voicing the whole script");
+        const vAll = await (voiceImpl ?? oneVoice)(a);
+        await keepTake(runId, a.dir, vAll, log);
+        const cut = previewCut(vAll.words, full);
+        const pvWav = path.join(a.dir, "voice", "voice_preview.wav"), endT = +(cut.t + 0.2).toFixed(3);
+        spawnSync("ffmpeg", ["-v", "error", "-y", "-i", vAll.wav, "-t", endT.toFixed(3), "-af", `afade=t=out:st=${Math.max(0, cut.t - 0.05).toFixed(3)}:d=0.25`, "-c:a", "pcm_s16le", pvWav]);
+        const j = cut.line, head = cut.head ? `${cut.head.replace(/[,;:]$/, "")}…` : null;
+        a.script.lines.splice(0, a.script.lines.length, ...full.slice(0, j), ...(head ? [{ ...full[j], text: head }] : []));
+        const nextLine = (cut.rest ? `…${cut.rest}` : String(full[cut.rest ? j : j + 1]?.text ?? "")).slice(0, 300) || null;
+        PREVIEWS.set(runId, { lines: Array.from({ length: a.script.lines.length }, (_, i) => i), nextLine, linesTotal: full.length, cutAt: cut.t, partialLine: cut.rest ? j : null });
         PVDIR.set(a.dir, "preview");
-        log(`threejs: FREE PREVIEW: lines 1-${k + 1} of ${full.length} (${w} words, about ${(w / LENGTH.wps).toFixed(1)} s); nothing after them is voiced, planned or drawn`);
-        const v = await (voiceImpl ?? oneVoice)(a);
+        log(`threejs: FREE PREVIEW = the first ${cut.t.toFixed(1)} s of the full take (${Number(vAll.duration).toFixed(1)} s, ${full.length} lines): lines 1-${j + 1}, cut after "${cut.word}"${cut.rest ? " mid-line" : ""}; the lock shows "${String(nextLine).slice(0, 60)}"`);
         try { fs.writeFileSync(path.join(a.dir, "script-fitted.json"), JSON.stringify(a.script.lines)); } catch { /* */ }
-        return v;
+        return { ...vAll, wav: pvWav, words: vAll.words.filter((x) => x.end <= cut.t + 0.01), duration: endT };
       }
       if (FP) {
         // the full video of a bought preview: the same fitted script (no new fit), its staging of the first lines reused
         try { const r = await fetch(`${liveUrl(FP, "preview-keep.json")}?t=${Date.now()}`, { headers: LH() }); const keep = r.ok ? await r.json() : null;
-          if (keep?.full?.length) { a.script.lines.splice(0, a.script.lines.length, ...keep.full); PVDIR.set(a.dir, { from: FP, keep }); log(`threejs: the full video of free preview ${FP.slice(0, 8)}: its fitted script (${keep.full.length} lines) and its staging of lines 1-${keep.lines?.length ?? "?"} reused`); } }
+          if (keep?.full?.length) { a.script.lines.splice(0, a.script.lines.length, ...keep.full); PVDIR.set(a.dir, { from: FP, keep });
+            // (owner 2026-11-29) the same voice take the preview played: the full video opens with exactly those seconds
+            const tk = await takeOf(FP, a.dir, log);
+            if (tk) { try { fs.writeFileSync(path.join(a.dir, "script-fitted.json"), JSON.stringify(a.script.lines)); } catch { /* */ } log(`threejs: the full video uses the free preview's own voice take (${tk.duration.toFixed(1)} s): no new voice`); return tk; } log(`threejs: the full video of free preview ${FP.slice(0, 8)}: its fitted script (${keep.full.length} lines) and its staging of lines 1-${keep.lines?.length ?? "?"} reused`); } }
         catch (e) { log(`threejs: the free preview's kept work was not found (${e?.message ?? e}): a fresh fit`); }
       }
       if (!PVDIR.has(a.dir)) await fitScript(a.script, want, a.L, log);
@@ -371,7 +428,8 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         // (the free preview) one light staging pass, no look rounds, its own small budget; the full video of a bought preview
         // starts from the preview's staging of the first lines
         const isPV = PVDIR.get(dir) === "preview", fromPV = typeof PVDIR.get(dir) === "object" ? PVDIR.get(dir) : null;
-        if (fromPV?.keep?.board && !fs.existsSync(path.join(D, "stage_board.json"))) { fs.writeFileSync(path.join(D, "stage_board.json"), JSON.stringify({ lines: fromPV.keep.board, looked: 0 })); log(`threejs: the free preview's staging of ${fromPV.keep.board.length} line(s) is continued`); }
+        if (fromPV?.keep?.board && fromPV.keep.partialLine != null) fromPV.keep.board = fromPV.keep.board.filter((b) => Number(b?.line) <= Number(fromPV.keep.partialLine));   // (board lines count from 1: the cut line is partialLine + 1)
+        if (fromPV?.keep?.board?.length && !fs.existsSync(path.join(D, "stage_board.json"))) { fs.writeFileSync(path.join(D, "stage_board.json"), JSON.stringify({ lines: fromPV.keep.board, looked: 0 })); log(`threejs: the free preview's staging of ${fromPV.keep.board.length} line(s) is continued`); }
         // (local test) a staging saved for this script before is continued: only its missing lines are staged again
         if (PLC && fs.existsSync(path.join(PLC, "stage_board.json")) && !fs.existsSync(path.join(D, "stage_board.json"))) { fs.copyFileSync(path.join(PLC, "stage_board.json"), path.join(D, "stage_board.json")); log("threejs: local cache: a saved staging for this script is continued"); }
         const st = await run(node, [path.join(PORT, "stager.mjs"), "--dir", D, "--yes", "--continue", "--no-final-strips", "--costs", path.join(dir, "costs.json"), ...(isPV ? ["--look", "0", "--model", "claude-sonnet-5-5", "--effort", "low", "--cap", "0.3", "--directing", "0.07", "--stage-cap", "0.07"] : [])], childEnv(pod), log, prog);
@@ -384,7 +442,9 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       // renderer pauses after the stills (exit 10): the review waits for the customer, the pod stops. A resumed review
       // applies the customer's actions (threejs-live/<runId>/review_in.json) and pauses again, or makes the video on
       // "Make my video". Actions sent while it worked are taken in the same visit (no new pod start).
-      const director = !!F && !!env.SUPABASE_URL;
+      // (owner 2026-11-29) only a run whose page shows the review pauses for it (card.review_ui from the API, a bought free
+      // preview, a review already open); an order from the old page goes straight on to its video, as before the review
+      const director = !!F && !!env.SUPABASE_URL && (reviewResume || await wantsReview(path.basename(dir), card, log));
       const seenOf = () => { try { return JSON.parse(fs.readFileSync(path.join(D, "review_state.json"), "utf8")).st?.seen ?? []; } catch { return []; } };
       const unseen = () => { try { const a = JSON.parse(fs.readFileSync(path.join(D, "review_in.json"), "utf8")); const seen = new Set(seenOf()); return (a.actions ?? []).some((q) => q?.id && !seen.has(q.id)); } catch { return false; } };
       let b = null;
@@ -392,7 +452,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         const resume = reviewResume || k > 0;
         if (resume) await reviewCopy();
         // (on the pod path the same run also writes the final's segment jobs: the stills + repairs are not done twice)
-        b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", resume || staged || PVDIR.get(dir) === "preview" ? "0" : "5", "--yes", ...(PVDIR.get(dir) === "preview" ? ["--made", "--no-stills"] : director ? ["--director", ...(resume ? ["--resume"] : [])] : []), ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
+        b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", resume || staged || PVDIR.get(dir) === "preview" ? "0" : "5", "--yes", ...(PVDIR.get(dir) === "preview" ? ["--made", "--no-stills"] : director ? ["--director", ...(resume ? ["--resume"] : [])] : ["--made"]), ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
         try { book(dir, L, "threejs_ai_look", JSON.parse(fs.readFileSync(path.join(D, "review_usd.json"), "utf8")).usd ?? 0); fs.rmSync(path.join(D, "review_usd.json"), { force: true }); } catch { /* none */ }
         // A VISIT THAT BREAKS (owner 2026-11-28: "if a re-shoot fails, only that shot fails"): the folder goes back to the
         // last pause, the actions of this visit are marked "couldn't be done" (a paid one is given back), the review waits again
@@ -492,7 +552,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
           let board = null; try { board = JSON.parse(fs.readFileSync(path.join(D, "stage_board.json"), "utf8")).lines; } catch { /* */ }
           const dur = (() => { try { return Number(String(spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f], { encoding: "utf8" }).stdout).trim()) || null; } catch { return null; } })();
           PREVIEWS.set(runId, { ...info, stoppedAt: dur != null ? +Math.min(10, dur).toFixed(1) : 10 });
-          try { await fetch(liveUrl(runId, "preview-keep.json"), { method: "POST", headers: { ...LH(), "Content-Type": "application/json", "x-upsert": "true" }, body: JSON.stringify({ full, lines: info.lines ?? null, board, at: new Date().toISOString() }) }); log(`threejs: the free preview's work is kept (the whole script, the staging of ${board?.length ?? 0} line(s))`); } catch (e) { log(`threejs: the preview's work was not kept: ${e?.message ?? e}`); }
+          try { await fetch(liveUrl(runId, "preview-keep.json"), { method: "POST", headers: { ...LH(), "Content-Type": "application/json", "x-upsert": "true" }, body: JSON.stringify({ full, lines: info.lines ?? null, board, partialLine: info.partialLine ?? null, cutAt: info.cutAt ?? null, at: new Date().toISOString() }) }); log(`threejs: the free preview's work is kept (the whole script, the staging of ${board?.length ?? 0} line(s))`); } catch (e) { log(`threejs: the preview's work was not kept: ${e?.message ?? e}`); }
         }
         prog({ stage: "finishing", pct: 93, detail: "finishing up" });
         try { await FEEDS.get(dir)?.video(); } catch { /* never fatal */ }
