@@ -45,7 +45,7 @@ export default function BlockyWorldsStudio({ access: pageAccess, onSignUp, onUpg
     if (write && pageAccess === "free" && !flow.access?.canWrite) { onUpgrade?.(); return; }
     setNotice(null);
     const r = await fn();
-    if (r && !r.ok) handleError(r.error);
+    if (r && !r.ok && !r.inFlight) handleError(r.error);
   };
   const handleGenerate = async () => {
     const price = flow.access?.prices?.[flow.lengthSec] ?? 0;

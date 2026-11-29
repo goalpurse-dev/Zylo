@@ -289,7 +289,7 @@ function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting
         {ai?.state === "ready" && ai.shots.length > 0 && (
           <button type="button" onClick={() => call("ai", "reviewAiFix", {}, () => { onSent(ai.shots); setAnswer({ text: `Fixing ${plural(ai.shots.length, "shot", "shots")}. You can watch each one below.` }); })} disabled={Boolean(busy) || waiting}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-lime-300/40 px-4 py-3 text-[13.5px] font-bold text-lime-100 hover:bg-lime-300/10 disabled:opacity-60" data-testid="town-aifix-button">
-            {busy === "ai" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Let AI fix the flagged shots · {ai.credits} credits
+            {busy === "ai" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Let AI fix the flagged shots · {ai.credits} credits{ai.full > ai.credits ? <span className="ml-1 font-semibold text-lime-200/70" data-testid="town-aifix-capped">(capped, was {ai.full})</span> : null}
           </button>
         )}
       </div>

@@ -187,6 +187,8 @@ export function PlanCard({ card, onAsk }) {
 }
 
 /** GENERATE NOW: the price on the button; pressing it charges the balance and starts the template (here or its page) */
+/** the plans whose start is on its way right now (this page): another tap waits for the first answer */
+const STARTING = new Set();
 export function GenerateCard({ card, onAsk }) {
   const navigate = useNavigate();
   const balance = useProfileCredits();
@@ -328,6 +330,12 @@ export function GenerateCard({ card, onAsk }) {
   useEffect(() => { if (run?.status === "done") requestAnimationFrame(fitDone); }, [run?.status]);
 
   const go = async () => {
+    // (2026-11-29: three runs of one story within a minute) ONE start per plan at a time, locked at the first tap and kept
+    // across the card opening again (a double tap, the auto start, a retry); a run already on its way is followed, never doubled
+    if (STARTING.has(card.draftId)) return;
+    const cur = readRun(card.draftId);
+    if (cur?.runId && !["failed", "done"].includes(cur.status)) { setRun(cur); return; }
+    STARTING.add(card.draftId);
     setBusy(true);
     try {
       const { draft } = await getDraft(card.draftId);
@@ -367,7 +375,7 @@ export function GenerateCard({ card, onAsk }) {
       refreshRecent();
     } catch (e) {
       save({ status: "failed", error: e?.message || "It didn't start.", errorCode: e?.code ?? null, draftAt: draft?.updated_at ?? null });
-    } finally { setBusy(false); }
+    } finally { STARTING.delete(card.draftId); setBusy(false); }
   };
 
   return (

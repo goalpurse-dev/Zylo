@@ -98,9 +98,13 @@ export default function useBlockyWorlds({ enabled = true } = {}) {
     return () => { stopped = true; clearTimeout(poll.current); document.removeEventListener("visibilitychange", wake); window.removeEventListener("focus", wake); };
   }, [runId, working]);
 
+  // (2026-11-29: three runs of one story started within a minute) one action at a time, locked at the first tap: a
+  // double tap or a retry while the first is still on its way is dropped (the button's `busy` only updates on the next render)
+  const inFlight = useRef(null);
   const attempt = useCallback(async (label, fn) => {
-    setBusy(label);
-    try { return { ok: true, value: await fn() }; } catch (error) { return { ok: false, error }; } finally { setBusy(null); }
+    if (inFlight.current) return { ok: false, inFlight: inFlight.current };
+    inFlight.current = label; setBusy(label);
+    try { return { ok: true, value: await fn() }; } catch (error) { return { ok: false, error }; } finally { inFlight.current = null; setBusy(null); }
   }, []);
 
   // Ideas pile up as the user scrolls ("More ideas" adds a batch below); the mood chips filter what's loaded at once.

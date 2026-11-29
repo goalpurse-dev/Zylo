@@ -93,3 +93,28 @@ test("In This Town offers only 60, 90 and 120 s everywhere: no 30 / 45 s, no 124
   assert.match(hook, /const c = townChoices\(a\); setAccess\(\{ \.\.\.a, \.\.\.c \}\); setLengthSec\(c\.defaultLength\);/);
   assert.match(src("supabase/functions/_shared/zyvoMcp/tools.js"), /enum: \[60, 90, 120\]/);
 });
+
+test("the engine's live answers: signed frames per shot and version, the capped AI fix price, busy.text after Make my video", async () => {
+  const { mergeLive, busyWords } = await import("../src/lib/townLive.js");
+  const u = (k) => `https://x.supabase.co/storage/v1/object/sign/b/shot_1_v1_${k}.jpg?token=t`;
+  const live = { v: 1, step: { stage: "review" }, shots: [{ n: 1, v: 1, state: "pass", thumbUrl: u("mid"), frames: { start: u("start"), mid: u("mid"), end: u("end") },
+    versions: [{ v: 1, label: "Original", stillUrl: u("big"), thumbUrl: u("mid"), frames: { start: u("start"), mid: u("mid"), end: u("end") }, ok: true }], chosen: 1 }],
+    review: { open: true, aiFix: { credits: 60, full: 245, cap: 60, shots: [1], state: "ready" }, busy: { what: "making", text: "Making your video: starting the video machine", at: "2026-11-29T19:40:00Z" } } };
+  const f = mergeLive(null, live, 1);
+  assert.deepEqual(f.shots[0].frames, { start: u("start"), mid: u("mid"), end: u("end") });
+  assert.equal(f.shots[0].versions[0].frames.end, u("end"));
+  assert.equal(f.review.aiFix.credits, 60);
+  assert.equal(f.review.aiFix.full, 245);
+  assert.equal(busyWords(f.review.busy), "Making your video: starting the video machine");
+  assert.match(src("src/components/maestro/TownLiveFeed.jsx"), /\{ai\.credits\} credits\{ai\.full > ai\.credits \?/);
+});
+
+test("one start per plan: Maestro's Generate and the In This Town page drop a second press while the first is on its way", () => {
+  const card = src("src/components/maestro/MaestroCards.jsx");
+  assert.match(card, /const STARTING = new Set\(\);/);
+  assert.match(card, /if \(STARTING\.has\(card\.draftId\)\) return;\s*const cur = readRun\(card\.draftId\);\s*if \(cur\?\.runId && !\["failed", "done"\]\.includes\(cur\.status\)\) \{ setRun\(cur\); return; \}\s*STARTING\.add\(card\.draftId\);/);
+  assert.match(card, /\} finally \{ STARTING\.delete\(card\.draftId\); setBusy\(false\); \}/);
+  const hook = src("src/components/viral-tools/blocky-worlds/hooks/useBlockyWorlds.js");
+  assert.match(hook, /if \(inFlight\.current\) return \{ ok: false, inFlight: inFlight\.current \};/);
+  assert.match(src("src/components/viral-tools/blocky-worlds/BlockyWorldsStudio.jsx"), /if \(r && !r\.ok && !r\.inFlight\) handleError\(r\.error\);/);
+});

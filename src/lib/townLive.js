@@ -146,7 +146,8 @@ export function reviewOf(r) {
     // any step: "Make my video" shows it, and a busy that stops changing for 30 s is said (TownLiveFeed)
     busy: r.busy && (["starting", "shooting", "checking"].includes(r.busy.what) || r.busy.text) ? { what: ["starting", "shooting", "checking"].includes(r.busy.what) ? r.busy.what : "working", shots: nums(r.busy.shots), text: r.busy.text ? String(r.busy.text).slice(0, 160) : null, at: r.busy.at ? String(r.busy.at) : null } : null,
     aiFix: ai ? {
-      credits: Number(ai.credits), shots: nums(ai.shots), state: ["ready", "running", "done"].includes(ai.state) ? ai.state : "ready",
+      // (2026-11-29) credits = the engine's capped price (min(cap, 5 x flagged)), the one shown and charged; full = uncapped
+      credits: Number(ai.credits), ...(Number(ai.full) > 0 ? { full: Number(ai.full) } : {}), ...(Number(ai.cap) > 0 ? { cap: Number(ai.cap) } : {}), shots: nums(ai.shots), state: ["ready", "running", "done"].includes(ai.state) ? ai.state : "ready",
       fixing: nums(ai.fixing), fixed: nums(ai.fixed), failed: nums(ai.failed), refunded: Math.max(0, Number(ai.refunded) || 0),
     } : null,
     // check: the new still checked against the customer's own words; ok:false = it still doesn't show what they asked
