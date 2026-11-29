@@ -49,7 +49,48 @@ test("the reminder: an open review is remembered from its first sighting, due af
   assert.ok(layout.includes("<TownReviewReminder />"));
   const rem = readFileSync(new URL("../src/components/maestro/TownReviewReminder.jsx", import.meta.url), "utf8");
   assert.ok(rem.includes("Your video is waiting for your review"));
-  assert.ok(rem.includes(`worldsCall("status", { runId: r.runId })`), "checks it's still waiting before it shows");
+  // (2026-11-29) from the server, signed in only, and it opens THAT review
+  assert.ok(rem.includes(`call("status", { runId: r.id })`), "checks each run's review on the server before it shows");
+  assert.ok(rem.includes("if (!user?.id) return undefined;   // signed out: never a bar"));
+  assert.ok(rem.includes("to={reviewPath(due.runId)}"));
+});
+
+test("the reminder (2026-11-29): only the account's own open reviews, 24 h or older, oldest first; errors = no bar", async () => {
+  const { dueReview, reviewPath } = await import("../src/components/maestro/TownReviewReminder.jsx").catch(() => ({}));
+  if (!dueReview) return;   // (JSX under node: the source checks above cover it)
+  const now = Date.parse("2026-11-29T18:00:00Z"), day = 24 * 3600 * 1000;
+  const runs = [{ id: "a", status: "plan", title: "A", createdAt: new Date(now - 3 * day).toISOString() }, { id: "b", status: "plan", title: "B" }, { id: "c", status: "done", title: "C" }];
+  const status = { a: { live: { review: { open: true, openedAt: new Date(now - 2 * day).toISOString() } } }, b: { live: { review: { open: true, openedAt: new Date(now - 3600e3).toISOString() } } } };
+  const call = async (action, body) => (action === "list" ? { runs } : status[body.runId]);
+  assert.deepEqual(await dueReview(call, now), { runId: "a", title: "A", at: now - 2 * day });
+  assert.equal(reviewPath("a"), "/maestro?review=a");
+  await assert.rejects(() => dueReview(async () => { throw new Error("SIGN_IN"); }, now));
+});
+
+test("a localhost page never orders on the live engine without the owner's clear choice; LOCAL / LIVE marker", () => {
+  const card = readFileSync(new URL("../src/components/maestro/MaestroCards.jsx", import.meta.url), "utf8");
+  assert.match(card, /if \(e\?\.localPage && !LOCAL_TEST\) \{ setLiveAsk\(/);
+  assert.match(card, /startTown\(worldsCall, a\.draftId, \{ confirmLive: true \}\)/);
+  assert.equal((card.match(/confirmLive: true/g) ?? []).length, 1);   // only from the "Order on the live site" button
+  assert.match(card, /data-testid="town-order-live">Order on the live site</);
+  assert.match(card, /data-testid="town-order-where">LIVE · this order uses real credits/);
+  const hand = readFileSync(new URL("../src/lib/townHandover.js", import.meta.url), "utf8");
+  assert.match(hand, /\.\.\.\(confirmLive \? \{ confirmLive: true \} : \{\}\)/);
+});
+
+test("Make my video: the engine's own line shows; 30 s without a change is said, with Make my video again", async () => {
+  const { reviewOf, busyWords, TOWN_ETA, STALL_MS } = await import("../src/lib/townLive.js");
+  const r = reviewOf({ open: true, busy: { what: "rendering", text: "Starting the video machine (try 2 of 3)", at: "2026-11-29T18:00:00Z" } });
+  assert.equal(busyWords(r.busy), "Starting the video machine (try 2 of 3)");
+  assert.equal(r.busy.at, "2026-11-29T18:00:00Z");
+  assert.equal(STALL_MS, 30000);
+  assert.equal(TOWN_ETA, "About 11 minutes to your review, then 6-9 minutes after Make my video.");
+  const feed = readFileSync(new URL("../src/components/maestro/TownLiveFeed.jsx", import.meta.url), "utf8");
+  assert.match(feed, /data-testid="town-making-line"/);
+  assert.match(feed, /Nothing has moved for 30 seconds\./);
+  assert.match(feed, /onReview\?\.\("reviewContinue", \{\}\)/);
+  const brainIndex = readFileSync(new URL("../supabase/functions/maestro-api/index.ts", import.meta.url), "utf8");
+  assert.match(brainIndex, /select\("plan_code, credit_balance, stripe_subscription_id, stripe_subscription_status"\)/);
 });
 
 test("the engine's round 2: the words said over each shot, a shot's own busy, fixes past 15 at 1 credit", async () => {

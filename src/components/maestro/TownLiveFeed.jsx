@@ -8,7 +8,7 @@
 // button: "Make my video".
 import { useEffect, useRef, useState } from "react";
 import { Clapperboard, Loader2, Send, Sparkles, Wand2 } from "lucide-react";
-import { REVIEW_HELP, REVIEW_HINT, REVIEW_NOTE_MAX, REVIEW_TUTORIAL, busyWords, fixesWords, flaggedWords } from "../../lib/townLive";
+import { REVIEW_HELP, REVIEW_HINT, REVIEW_NOTE_MAX, REVIEW_TUTORIAL, STALL_MS, TOWN_ETA, busyWords, fixesWords, flaggedWords } from "../../lib/townLive";
 
 const KEY_STEPS = [
   { id: "directing", label: "Plan" },
@@ -82,7 +82,7 @@ function ReviewHeader({ review }) {
 }
 
 /** the review itself, under the grid: the opened shot, the prompt bar, quick fixes, the whole scene, the two buttons */
-function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting, onSent }) {
+function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting, onSent, onContinued }) {
   const shot = shots.find((s) => s.n === picked) ?? null;
   const [note, setNote] = useState("");
   const [mode, setMode] = useState("fix"); // "fix" | "scene"
@@ -236,7 +236,7 @@ function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting
       )}
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <button type="button" onClick={() => call("continue", "reviewContinue", {}, () => setAnswer({ text: "Making your video now." }))} disabled={Boolean(busy) || waiting}
+        <button type="button" onClick={() => call("continue", "reviewContinue", {}, () => { setAnswer({ text: "Making your video now." }); onContinued?.(); })} disabled={Boolean(busy) || waiting}
           className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-3 text-[15px] font-black text-[#11150D] shadow-[0_0_26px_rgba(190,242,100,.3)] hover:bg-lime-200 disabled:opacity-60" data-testid="town-review-continue">
           {busy === "continue" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Clapperboard className="h-4 w-4" />}Make my video
         </button>
@@ -260,6 +260,19 @@ export default function TownLiveFeed({ feed, line, pct, minutes = null, now = Da
   useEffect(() => { if (!reviewing) { setPicked(null); setSent({}); } }, [reviewing]);
   const reshooting = reviewing ? reshootingOf(feed.review, feed.shots, sent) : new Set();
   const onSent = (ns) => setSent((prev) => { const next = { ...prev }; for (const n of ns) next[n] = feed.shots.find((s) => s.n === n)?.v ?? 0; return next; });
+  // AFTER "MAKE MY VIDEO" (2026-11-29): the engine's own line (review.busy.text, e.g. "Starting the video machine (try 2
+  // of 3)"); when nothing moves for 30 s (no new line, no new busy.at, no progress) it's said, with Make my video again
+  const [continued, setContinued] = useState(null);
+  const [tick, setTick] = useState(0);
+  const moved = useRef({ sig: "", at: 0 });
+  const busy = feed?.review?.busy ?? null;
+  const sig = `${busy?.text ?? ""}|${busy?.at ?? ""}|${pct ?? ""}|${line?.words ?? ""}|${line?.detail ?? ""}|${feed?.stage ?? ""}`;
+  if (sig !== moved.current.sig) moved.current = { sig, at: Date.now() };
+  useEffect(() => { if (!continued) return undefined; const t = setInterval(() => setTick((x) => x + 1), 5000); return () => clearInterval(t); }, [continued]);
+  const stalled = Boolean(continued) && Date.now() - Math.max(moved.current.at, continued) > STALL_MS;
+  const [retrying, setRetrying] = useState(false);
+  const again = async () => { setRetrying(true); try { await onReview?.("reviewContinue", {}); setContinued(Date.now()); } catch { /* the line below stays */ } finally { setRetrying(false); } };
+  void tick;
   return (
     <div className="mt-3" data-testid="town-live">
       <div className="flex items-center gap-2 text-[13.5px]">
@@ -287,10 +300,22 @@ export default function TownLiveFeed({ feed, line, pct, minutes = null, now = Da
               {feed.shots.filter((s) => s.change && !s.flag).map((s) => <li key={s.n}><b className="text-white/85">Shot {s.n}:</b> {s.change}</li>)}
             </ul>
           )}
-          {reviewing && <DirectorReview review={feed.review} shots={feed.shots} picked={picked} setPicked={setPicked} onReview={onReview} reshooting={reshooting} onSent={onSent} />}
+          {reviewing && <DirectorReview review={feed.review} shots={feed.shots} picked={picked} setPicked={setPicked} onReview={onReview} reshooting={reshooting} onSent={onSent} onContinued={() => setContinued(Date.now())} />}
+          {continued && (
+            <div className="mt-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[12.5px]" data-testid="town-making">
+              <p className="font-bold text-white">Making your video now.</p>
+              {busyWords(busy) && <p className="mt-0.5 text-amber-100" data-testid="town-making-line">{busyWords(busy)}</p>}
+              {stalled && (
+                <div className="mt-1.5 text-white/80" data-testid="town-stalled">
+                  <p>Nothing has moved for 30 seconds.</p>
+                  {onReview && <button type="button" onClick={again} disabled={retrying} className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-lime-300/40 px-3 py-1 text-[12.5px] font-bold text-lime-100 hover:bg-lime-300/10 disabled:opacity-60" data-testid="town-continue-again">{retrying ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Clapperboard className="h-3.5 w-3.5" />}Make my video again</button>}
+                </div>
+              )}
+            </div>
+          )}
         </>
       )}
-      {!reviewing && <p className="mt-2 text-[11.5px] text-white/55" data-testid="town-eta">{minutes ? `About ${minutes} minutes in all. ` : ""}You can leave this page. The video keeps going and shows up in your Library.</p>}
+      {!reviewing && <p className="mt-2 text-[11.5px] text-white/55" data-testid="town-eta">{minutes ? `${TOWN_ETA} ` : ""}You can leave this page. The video keeps going and shows up in your Library.</p>}
     </div>
   );
 }

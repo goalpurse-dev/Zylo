@@ -13,10 +13,15 @@ import { useQuickGenerate, useQuickPrice } from "../create/useQuickGenerate";
 import { refreshRecent } from "../create/useRecent";
 import { trackCreate } from "../create/useCatalog";
 import { prepareTown, startTown, townLines } from "../../lib/townHandover";
-import { mergeLive, noteReview, readReviews, stepLine, titleFilename, townMinutes, warningsOf, writeReviews } from "../../lib/townLive";
+import { TOWN_ETA, mergeLive, noteReview, readReviews, stepLine, titleFilename, townMinutes, warningsOf, writeReviews } from "../../lib/townLive";
 import { creditsFor, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
 import { narrationOf } from "../../../supabase/functions/_shared/director/storyboard.js";
 import { lengthProblem, plainProblem } from "../../lib/townProblems";
+import { LOCAL_TEST } from "../../lib/localTest";
+
+// the page is on this laptop (a dev server): an order from here is LOCAL TEST (the engine on the laptop) or LIVE (real
+// credits); production pages never show the marker
+const ON_LAPTOP = typeof window !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.location.hostname);
 import { mcpTemplatePath } from "../../data/studioKit";
 import TownLiveFeed from "./TownLiveFeed";
 import { LIVE } from "../../../supabase/functions/_shared/liveFeatures.js";
@@ -93,6 +98,13 @@ export function GenerateCard({ card, onAsk }) {
   // (owner 2026-11-29) no cached In This Town draft: every press saves the plan's CURRENT lines (a fixed script was sent
   // as the old one three times). The length lives here so "Make it a 90 s video" changes it (and the price) in place.
   const [seconds, setSeconds] = useState(card.seconds);
+  const [liveAsk, setLiveAsk] = useState(null);   // { draftId, credits }: a localhost order waiting for "Order on the live site"
+  const orderLive = async () => {
+    const a = liveAsk; setLiveAsk(null); setBusy(true);
+    try { const r = await startTown(worldsCall, a.draftId, { confirmLive: true }); save({ kind: "town", runId: r.id, status: "making", pct: 0, startedAt: Date.now(), draftAt: a.draftAt, seconds }); refreshRecent(); }
+    catch (e) { save({ status: "failed", error: e?.message || "It didn't start.", errorCode: e?.code ?? null, draftAt: a.draftAt }); }
+    finally { setBusy(false); }
+  };
   const [draft, setDraft] = useState(null);
   // In This Town's live feed (docs/in-this-town-live-feed.md): the stills as they come, and the last step line
   const [feed, setFeed] = useState(null);
@@ -217,7 +229,12 @@ export function GenerateCard({ card, onAsk }) {
         if (t.problems?.length) { save({ status: "failed", error: String(t.problems[0]), draftAt }); return; }
         // the press is the moment to ask for notifications (the review reminder after 24 hours); asked once by the browser
         try { if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {}); } catch { /* none */ }
-        const r = await startTown(worldsCall, t.draftId);
+        let r;
+        try { r = await startTown(worldsCall, t.draftId); } catch (e) {
+          // the live API refused a start from this laptop's page: ask, and only a clear "Order on the live site" sends it
+          if (e?.localPage && !LOCAL_TEST) { setLiveAsk({ draftId: t.draftId, credits: t.credits, draftAt }); return; }
+          throw e;
+        }
         save({ kind: "town", runId: r.id, status: "making", pct: 0, startedAt: Date.now(), draftAt, seconds });
       } else {
         const r = await cutawayServer.start({ topic: String(draft.idea || draft.title).slice(0, 80), lengthSec: cutawayLen });
@@ -276,6 +293,19 @@ export function GenerateCard({ card, onAsk }) {
             </div>
           )}
           {today && card.how === "town" && <p className="mt-2.5 text-[12.5px] font-semibold text-white/70" data-testid="town-today">{today}</p>}
+          {ON_LAPTOP && card.how === "town" && (LOCAL_TEST
+            ? <p className="mt-2.5 inline-flex rounded-full bg-amber-300 px-2.5 py-0.5 text-[11.5px] font-black text-[#11150D]" data-testid="town-order-where">LOCAL TEST · the engine on this laptop · no credits</p>
+            : <p className="mt-2.5 inline-flex rounded-full bg-rose-600 px-2.5 py-0.5 text-[11.5px] font-black text-white" data-testid="town-order-where">LIVE · this order uses real credits on the live engine</p>)}
+          {liveAsk && (
+            <div className="mt-2.5 rounded-xl border-2 border-rose-400/60 bg-rose-500/10 p-3 text-[13px] text-rose-50" role="alertdialog" aria-label="Order on the live site?" data-testid="town-live-confirm">
+              <p className="font-bold">This page runs on your laptop, but the order would go to the LIVE engine.</p>
+              <p className="mt-1">It uses {liveAsk.credits ?? credits} real credits. For a free test, start local test mode (npm run dev:local) instead.</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" onClick={orderLive} className="rounded-lg bg-rose-500 px-3 py-1.5 text-[12.5px] font-black text-white hover:bg-rose-400" data-testid="town-order-live">Order on the live site</button>
+                <button type="button" onClick={() => setLiveAsk(null)} className="rounded-lg border border-white/20 px-3 py-1.5 text-[12.5px] font-bold text-white">Cancel</button>
+              </div>
+            </div>
+          )}
           {short ? (
             <div className="mt-3 text-[13.5px] text-white/90">
               This costs <b>{credits} credits</b>, you have <b>{balance}</b>. Nothing was charged.
@@ -288,7 +318,7 @@ export function GenerateCard({ card, onAsk }) {
             </button>
           )}
           <p className="mt-1.5 text-center text-[11.5px] text-white/55">
-            {card.how === "town" ? `Takes about ${townMinutes(seconds)} minutes. If the video fails, every credit comes back.` : card.how === "page" ? `About ${credits} credits. You see the exact price on the next screen before anything is charged.` : exact ? "Taken from your balance when you press it. If the video fails, every credit comes back." : `About ${credits} credits.`}
+            {card.how === "town" ? `${TOWN_ETA} If the video fails, every credit comes back.` : card.how === "page" ? `About ${credits} credits. You see the exact price on the next screen before anything is charged.` : exact ? "Taken from your balance when you press it. If the video fails, every credit comes back." : `About ${credits} credits.`}
           </p>
         </>
       ) : run.status === "done" ? (

@@ -10,6 +10,11 @@
  * about how long an In This Town video takes, in minutes (owner 2026-11-27: "about 10 minutes" on the making card).
  * From the owner's first chat run: 60 s finished in 8.4 min (planning ~3 min + ~5.5 min per minute of video).
  */
+// (the engine, 2026-11-29, measured on live, 60 s, owner path: ~11 min from the order to the review; after "Make my video"
+// a new GPU pod start 2-3 min (up to 6 when one fails and is replaced) + the render)
+export const TOWN_ETA = "About 11 minutes to your review, then 6-9 minutes after Make my video.";
+/** when nothing has moved for this long after "Make my video", the card says so and offers it again */
+export const STALL_MS = 30 * 1000;
 export const townMinutes = (seconds) => Math.max(5, Math.round(3 + (5.5 * (Number(seconds) || 60)) / 60));
 
 /** keep a still's signed link while it is fresh (the server re-signs every answer; reloading 38 images every 8 s is waste) */
@@ -102,7 +107,9 @@ export function reviewOf(r) {
     help: r.help ? String(r.help).slice(0, 200) : null,
     quick: quickOf(r.quick),
     // the machine stops while the customer reviews: a fix or "Make my video" first starts it again (~30-60 s)
-    busy: r.busy && ["starting", "shooting", "checking"].includes(r.busy.what) ? { what: r.busy.what, shots: nums(r.busy.shots) } : null,
+    // (2026-11-29) the engine's own plain line and its time ("Starting the video machine (try 2 of 3)", busy.at), kept for
+    // any step: "Make my video" shows it, and a busy that stops changing for 30 s is said (TownLiveFeed)
+    busy: r.busy && (["starting", "shooting", "checking"].includes(r.busy.what) || r.busy.text) ? { what: ["starting", "shooting", "checking"].includes(r.busy.what) ? r.busy.what : "working", shots: nums(r.busy.shots), text: r.busy.text ? String(r.busy.text).slice(0, 160) : null, at: r.busy.at ? String(r.busy.at) : null } : null,
     aiFix: ai ? {
       credits: Number(ai.credits), shots: nums(ai.shots), state: ["ready", "running", "done"].includes(ai.state) ? ai.state : "ready",
       fixing: nums(ai.fixing), fixed: nums(ai.fixed), failed: nums(ai.failed), refunded: Math.max(0, Number(ai.refunded) || 0),
@@ -122,6 +129,7 @@ function quickOf(list) {
 /** what the engine is doing during the review, in plain words (null when idle) */
 export function busyWords(busy) {
   if (!busy) return null;
+  if (busy.text) return busy.text;   // the engine's own plain line wins
   const which = busy.shots.length ? ` ${busy.shots.length === 1 ? "shot" : "shots"} ${busy.shots.join(", ")}` : "";
   return busy.what === "starting" ? "Getting the camera ready…" : busy.what === "shooting" ? `Shooting${which || " your change"}…` : `Checking${which || " the new shot"}…`;
 }

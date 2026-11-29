@@ -44,9 +44,11 @@ const store = {
 // a subscription that still bills (the same rule as the pricing page: src/hooks/usePlanCode.js)
 const LIVE_SUB = ["active", "paid", "trialing", "past_due"];
 async function user(userId: string) {
-  const [{ data: u }, { data: p }] = await Promise.all([admin.auth.admin.getUserById(userId), admin.from("profiles").select("plan_code, credit_balance, stripe_subscription_id, subscription_status").eq("id", userId).maybeSingle()]);
+  const [{ data: u }, { data: p }] = await Promise.all([admin.auth.admin.getUserById(userId), admin.from("profiles").select("plan_code, credit_balance, stripe_subscription_id, stripe_subscription_status").eq("id", userId).maybeSingle()]);
   const plan = String(p?.plan_code ?? "free").toLowerCase();
-  const status = p?.subscription_status ? String(p.subscription_status) : null;
+  // (2026-11-29) the column is stripe_subscription_status (as usePlanCode.js reads it): asking for "subscription_status" failed the
+  // whole profile read, so Maestro saw "Free" and no balance
+  const status = p?.stripe_subscription_status ? String(p.stripe_subscription_status) : null;
   return {
     plan, paid: canWrite(plan), owner: OWNERS.includes(String(u?.user?.email ?? "").toLowerCase()),
     credits: Number.isFinite(Number(p?.credit_balance)) ? Number(p.credit_balance) : null,

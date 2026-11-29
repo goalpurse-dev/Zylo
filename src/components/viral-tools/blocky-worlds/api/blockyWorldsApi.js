@@ -24,6 +24,8 @@ export class BlockyWorldsError extends Error {
     this.problems = Array.isArray(extra.problems) ? extra.problems : [];
     this.retryAfterSec = Number.isFinite(extra.retryAfterSec) ? extra.retryAfterSec : null;
     this.debug = extra.debug && typeof extra.debug === "object" ? extra.debug : null; // the owner only
+    // (2026-11-29) the live API refused a start from a localhost page (code OFF, localPage): only an explicit choice re-sends it
+    this.localPage = extra.localPage === true;
   }
 }
 
@@ -42,7 +44,7 @@ function codeFrom(status, message = "") {
 export function errorFromReply(body, status = 0) {
   const message = typeof body?.error === "string" ? body.error : typeof body?.message === "string" ? body.message : "";
   const code = typeof body?.code === "string" && ERRORS[body.code] ? body.code : codeFrom(status, message);
-  return new BlockyWorldsError(code, message || ERRORS[code].message, { status, credits: Number(body?.credits), problems: body?.problems, retryAfterSec: Number(body?.retryAfterSec), debug: body?.debug });
+  return new BlockyWorldsError(code, message || ERRORS[code].message, { status, credits: Number(body?.credits), problems: body?.problems, retryAfterSec: Number(body?.retryAfterSec), debug: body?.debug, localPage: body?.localPage === true || body?.extra?.localPage === true });
 }
 
 // LOCAL DEV ONLY: when the blocky-worlds-api runs on this laptop (scripts/blockyWorlds/localApi.mjs, http://localhost:8000)
