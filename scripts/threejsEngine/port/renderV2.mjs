@@ -927,7 +927,13 @@ const tryRows = async (list, tag) => {
 };
 // (owner 2026-11-29, live run 4683064f: "45 re-planned, 26 wide fallbacks" undid the staging) a STAGED shot is never re-planned or
 // swapped for a fallback wide here: it stays as staged, flagged for the review (its fixes go through the stager)
-let bad = has("no-stills") ? [] : failing().filter((i) => !rows[i]._staged);   // (the free preview: no stills round, so no repairs)
+// (owner 2026-11-29: "the preview I watched had mostly black scenes and shots from inside things") --preview-check: the free
+// preview's stills are checked by the free code checks (no AI look) and a shot with a REAL picture problem (black / too dark,
+// one flat colour, the camera inside or behind something, out of frame, a render error) is re-shot ONCE; nothing more
+const PVC = has("preview-check");
+const HARD_PIC = (i) => (G.get(i)?.fails ?? []).some((f) => /^dark|^flat|blocked|filled by|fills .* of the picture|out_of_frame|render error|no still/.test(String(f)));
+let bad = has("no-stills") ? [] : PVC ? failing().filter(HARD_PIC) : failing().filter((i) => !rows[i]._staged);   // (the free preview without --preview-check: no stills round, so no repairs)
+if (PVC) say(`preview check: ${G.size} still(s), ${bad.length} with a picture problem${bad.length ? ` (${bad.map((i) => i + 1).join(", ")}): one re-shoot each` : ""}`);
 if (bad.length && !has("no-repair") && !RST) {   // --no-repair: the staging test reads the first round only
   const SMALL_MAIN = MAINO && RECIPES[ridOf(MAINO)] && (RECIPES[ridOf(MAINO)].h ?? 9) <= 2.2 ? MAINO : null;
   for (const i of bad) {
@@ -991,12 +997,12 @@ if (bad.length && !has("no-repair") && !RST) {   // --no-repair: the staging tes
     const close = cams.find(([, c]) => c.shot === "close" && (c.people ?? []).length) ?? cams.find(([, c]) => c.shot === "medium" && (c.people ?? []).length);
     return close ? { _safe: "face", line: r.line, from_word: r.from_word, place: r.place, cam: close[0], people: [{ id: "me", spot: close[1].people[0], pose: "head_tilt", face, facing: "camera" }] } : null;
   };
-  bad = failing();
+  bad = PVC ? [] : failing();   // (the preview: one re-shoot only, no fallbacks)
   const asWide = [];
   for (const i of bad) { const nr = wideOf(i); if (!nr) continue; const was = G.get(i).fails.join("; ").slice(0, 140); rows[i] = nr; asWide.push(i); repairs.push({ row: i + 1, line: nr.line, step: "safe shot", was, now: nr.stage ? `a wide of the ${MAINO?.name ?? "main thing"} on the street (${nr.stage.cam})` : `a wide of the place with ${MAINO?.name ?? "it"} (${nr.cam})` }); }
   if (asWide.length) { await tryRows(asWide, "safe"); say(`repair (b): ${asWide.length} wide fallback(s), ${asWide.filter((i) => G.get(i).ok).length} pass`); }
   let faces = 0; const asFace = [];
-  for (const i of failing()) { if (faces >= 2) break; if (lineNamed(rows[i].line).length) continue; const nr = faceOf(i); if (!nr) continue; const was = G.get(i).fails.join("; ").slice(0, 140); rows[i] = nr; asFace.push(i); faces++; repairs.push({ row: i + 1, line: nr.line, step: "safe shot", was, now: `the narrator's face reacting (${nr.cam}, ${nr.people[0].face}; ${faces} of 2 allowed)` }); }
+  for (const i of PVC ? [] : failing()) { if (faces >= 2) break; if (lineNamed(rows[i].line).length) continue; const nr = faceOf(i); if (!nr) continue; const was = G.get(i).fails.join("; ").slice(0, 140); rows[i] = nr; asFace.push(i); faces++; repairs.push({ row: i + 1, line: nr.line, step: "safe shot", was, now: `the narrator's face reacting (${nr.cam}, ${nr.people[0].face}; ${faces} of 2 allowed)` }); }
   if (asFace.length) { await tryRows(asFace, "safe"); say(`repair (c): ${asFace.length} face fallback(s) (at most 2), ${asFace.filter((i) => G.get(i).ok).length} pass`); }
 }
 // ---------------------------------------------------------------- THE REVIEW PAUSE (owner 2026-11-27, --review <s>)

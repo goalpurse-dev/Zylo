@@ -441,7 +441,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         const resume = reviewResume || k > 0;
         if (resume) await reviewCopy();
         // (on the pod path the same run also writes the final's segment jobs: the stills + repairs are not done twice)
-        b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", resume || staged || PVDIR.get(dir) === "preview" ? "0" : "5", "--yes", ...(PVDIR.get(dir) === "preview" ? ["--made", "--no-stills"] : director ? ["--director", ...(resume ? ["--resume"] : [])] : ["--made"]), ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
+        b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", resume || staged || PVDIR.get(dir) === "preview" ? "0" : "5", "--yes", ...(PVDIR.get(dir) === "preview" ? ["--made", "--preview-check"] : director ? ["--director", ...(resume ? ["--resume"] : [])] : ["--made"]), ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
         try { book(dir, L, "threejs_ai_look", JSON.parse(fs.readFileSync(path.join(D, "review_usd.json"), "utf8")).usd ?? 0); fs.rmSync(path.join(D, "review_usd.json"), { force: true }); } catch { /* none */ }
         // A VISIT THAT BREAKS (owner 2026-11-28: "if a re-shoot fails, only that shot fails"): the folder goes back to the
         // last pause, the actions of this visit are marked "couldn't be done" (a paid one is given back), the review waits again
