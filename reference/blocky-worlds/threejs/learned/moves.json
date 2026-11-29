@@ -490,8 +490,8 @@
    ],
    "poses": [
     "stand",
-    "head_tilt",
-    "head_tilt"
+    "nod_down",
+    "nod_down"
    ],
    "travel": 0,
    "timing": {
@@ -1964,8 +1964,8 @@
    ],
    "poses": [
     "stand",
-    "point",
-    "point"
+    "point_out",
+    "point_out"
    ],
    "travel": 0,
    "timing": {
@@ -2003,8 +2003,8 @@
    ],
    "poses": [
     "stand",
-    "hands_head",
-    "hands_head"
+    "hands_on_head",
+    "hands_on_head"
    ],
    "travel": 0,
    "timing": {

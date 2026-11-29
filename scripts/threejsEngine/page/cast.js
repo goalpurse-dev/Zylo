@@ -12,8 +12,15 @@ const JOINTS = ["torso", "neck", "thighL", "thighR", "kneeL", "kneeR", "shoulder
 export const FACE_ALIAS = {};
 // (owner 2026-11-29) poses the v2 table lacks, for gestures that read in a medium shot: a shrug (palms out, shoulders up,
 // head tilted) and one arm straight up (a hand raised in class); same joint numbers as the table (degrees, Blender axes)
+// (owner 2026-11-29: "point, hands on head still read as standing") the table's weak ones draw the new poses
+export const POSE_SWAP = { point: "point_out", hands_head: "hands_on_head" };
 export const EXTRA_POSES = {
-  shrug: { shoulderL: [-38, -55, 0], shoulderR: [-38, 55, 0], elbowL: [-95, 0, 0], elbowR: [-95, 0, 0], neck: [0, 0, 10], torso: [0, 0, 0] },
+  // (owner 2026-11-29, measured on the kid) point = a straight arm at shoulder height, out and a little forward; hands on
+  // head = both hands at the temples (the arms are short: the top of the head is out of reach); look down = a nod forward
+  point_out: { shoulderR: [-30, 85, 0], elbowR: [0, 0, 0], neck: [0, 0, -6] },
+  hands_on_head: { shoulderL: [0, -165, 0], shoulderR: [0, 165, 0], elbowL: [-75, 0, 0], elbowR: [-75, 0, 0] },
+  nod_down: { neck: [22, 0, 0] },
+  shrug: { shoulderL: [-10, -62, 0], shoulderR: [-10, 62, 0], elbowL: [-95, 0, 0], elbowR: [-95, 0, 0], neck: [0, 0, 14], torso: [0, 0, 0] },
   // (the shoulder's 2nd number lifts the arm out to the side: measured, 2026-11-29)
   arm_up: { shoulderR: [-10, 168, 0], elbowR: [-4, 0, 0], shoulderL: [0, -7, 0], elbowL: [-6, 0, 0], neck: [-6, 0, 0] },
   both_up: { shoulderL: [-8, -158, 0], shoulderR: [-8, 158, 0], elbowL: [-4, 0, 0], elbowR: [-4, 0, 0], neck: [-12, 0, 0], torso: [4, 0, 0] },
@@ -247,7 +254,8 @@ export class Actor {
 
   // ------------------------------------------------------------------ char_v2.py ZChar.pose (degrees, Blender axes)
   poseTable(name) {
-    return { ...this.meta.poses.stand, ...(this.meta.poses[name] ?? EXTRA_POSES[name] ?? {}) };
+    const nm = POSE_SWAP[name] ?? name;
+    return { ...this.meta.poses.stand, ...(POSE_SWAP[name] ? EXTRA_POSES[nm] : this.meta.poses[nm] ?? EXTRA_POSES[nm] ?? {}) };
   }
   applyPose(P) {
     for (const j of JOINTS) {

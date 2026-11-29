@@ -38,10 +38,12 @@ function autoCam(actors, props) {
   const z0 = Math.min(...pts.map((p) => p[2] ?? 0)), D = 9.5 + spread * 1.6;
   return { loc: [cx + 1.6, cy - D, z0 + 2.6], tgt: [cx, cy + 0.4, z0 + 1.6], lens: 28 };
 }
-const add = (id, group, pl, o) => { const ac = o.actors ?? [], pr = o.props ?? []; CASES.push({ id, group, pl, size: o.size ?? "medium", dur: o.dur ?? D, actors: ac, props: pr, cam: { ...(o.cam?.loc ? {} : autoCam(ac, pr)), move: "locked", ...(o.cam ?? {}) }, frames: o.frames ?? [0.08, 0.4, 0.75, 0.97], label: o.label ?? id }); };
+const add = (id, group, pl, o) => { const ac = o.actors ?? [], pr = o.props ?? []; CASES.push({ id, group, pl, size: o.size ?? "medium", dur: o.dur ?? D, actors: ac, props: pr, cam: { ...(o.cam?.loc ? {} : autoCam(ac, pr)), move: "locked", ...(o.cam ?? {}) }, frames: o.frames ?? [0.08, 0.4, 0.75, 0.97], label: o.label ?? id, minChange: o.minChange ?? 1.0 }); };
 // ---- 2. the kept and rebuilt moves (the classroom)
 for (const k of ["walk_ease", "run_ease", "turn_ease", "flinch_snap", "lean_in_toward_camera_ease", "look_down_down_ease", "gesture_point", "gesture_hands_head", "gesture_arm_up", "gesture_both_up", "gesture_shrug"])
   if (MOVES[k]) add(`move_${k}`, "moves", "classroom", { actors: [kid("classroom", { ...mv(k), rot: k.startsWith("walk") || k.startsWith("run") ? 100 : undefined })], label: k.replace(/_/g, " ") });
+// the point at a thing: the body turned so the straight arm aims at it (two turns tried)
+add("move_point_at_a", "moves", "classroom", { actors: [kid("classroom", { rot: faceTo([-2.6, -0.2], [0.4, 1.2]) + 75, poses: ["stand", "point_out", "point_out"] })], props: [{ recipe: "box", pos: [0.4, 1.2, 0], rot: 0 }], cam: { loc: [-1.4, -9.0, 2.6], tgt: [-1.6, 0.4, 1.6], lens: 26 }, minChange: 0.6, label: "point at the box" });
 // ---- 3a. things that move on the word
 const K = PL.street.kid, Kc = PL.classroom.kid, Kk = PL.kitchen.kid;
 add("thing_fall", "things", "classroom", { actors: [kid("classroom", { faces: [[0, "neutral"], [0.75, "shocked"]] })], props: [{ recipe: "book", pos: [-0.9, 0.2, 0], rot: 0, act: { kind: "fall", at: 0.35, dur: 0.45, h: 3.5 } }], label: "a book falls on fall" });
@@ -49,9 +51,9 @@ add("thing_drop_bounce", "things", "street", { actors: [kid("street", { at: [-1.
 add("thing_slide", "things", "kitchen", { actors: [kid("kitchen", { at: [-1.6, -1.8, 0] })], props: [{ recipe: "box", pos: [1.4, -1.4, 0], rot: 0, act: { kind: "slide", at: 0.2, dur: 0.9, from: [-3.5, 0] } }], label: "a box slides across" });
 add("thing_open_door", "things", "street", { actors: [kid("street", { at: [-1.6, 8, 0.3] })], props: [{ recipe: "door", pos: [1.3, 9.6, 0.3], rot: 0, state: "closed", act: { kind: "open", at: 0.6, to: "open" } }], label: "a door opens on open" });
 add("thing_close_door", "things", "street", { actors: [kid("street", { at: [-1.6, 8, 0.3] })], props: [{ recipe: "door", pos: [1.3, 9.6, 0.3], rot: 0, state: "open", act: { kind: "close", at: 0.6, to: "closed" } }], label: "a door slams shut" });
-add("thing_bus_doors", "things", "street", { actors: [kid("street", { at: [-1.5, 7.2, 0.3], rot: 160 })], props: [{ recipe: "bus", pos: [3, 2.4, 0.02], rot: 90, state: "closed", act: { kind: "open", at: 0.7, to: "open" } }], cam: { loc: [-5.6, 14.0, 3.8], tgt: [1, 3.5, 2.2], lens: 22 }, size: "wide", label: "the bus doors open" });
+add("thing_bus_doors", "things", "street", { actors: [kid("street", { at: [0.2, 7.2, 0.3], rot: 160 })], props: [{ recipe: "bus", pos: [-6, 2.4, 0.02], rot: 90, state: "closed", act: { kind: "open", at: 0.7, to: "open" } }], cam: { loc: [-5.2, 13.4, 4.2], tgt: [2.4, 4.4, 2.2], lens: 19 }, size: "wide", label: "the bus doors open (the door in frame)" });
 add("thing_drive_in", "things", "street", { actors: [kid("street", { at: [-1.5, 7.2, 0.3], rot: 160 })], props: [{ recipe: "bus", path: [[-30, 2.4, 0.02], [9, 2.4, 0.02]], rot: 90, stop: true }], cam: { loc: [-5.6, 14.0, 3.8], tgt: [1, 3.5, 2.2], lens: 20, move: "pan", rate: 5 }, size: "wide", label: "the bus drives in and stops (pan)" });
-add("thing_spin_clock", "things", "classroom", { actors: [kid("classroom", { faces: [[0, "neutral"], [0.6, "worried"]] })], props: [{ recipe: "clock", pos: [-0.9, 0.4, 2.6], rot: 0, act: { kind: "spin", at: 0.15, dur: 1.2, turns: 3, axis: "face" } }], label: "the clock spins" });
+add("thing_spin_clock", "things", "classroom", { actors: [kid("classroom", { faces: [[0, "neutral"], [0.6, "worried"]] })], props: [{ recipe: "clock", pos: [-0.9, 0.4, 2.6], rot: 0, act: { kind: "spin", at: 0.15, dur: 1.2, turns: 3, axis: "face" } }], minChange: 0.5, label: "the clock's hands spin (small: a lower bar)" });
 add("thing_grow", "things", "kitchen", { actors: [kid("kitchen", { at: [-1.6, -1.8, 0], faces: [[0, "neutral"], [0.5, "shocked"]] })], props: [{ recipe: "cake", pos: [1.2, -1.4, 0], rot: 0, act: { kind: "grow", at: 0.2, dur: 1.0, from: 0.5, to: 2.2 } }], label: "the cake grows" });
 add("thing_shrink", "things", "street", { actors: [kid("street", { at: [-1.4, 8, 0.3] })], props: [{ recipe: "balloon", pos: [1.2, 7.8, 0.3], rot: 0, act: { kind: "shrink", at: 0.2, dur: 1.0, from: 1.4, to: 0.3 } }], label: "the balloon shrinks" });
 add("thing_pop_in", "things", "classroom", { actors: [kid("classroom", { faces: [[0, "neutral"], [0.7, "shocked"]] })], props: [{ recipe: "box", pos: [-0.9, 0.3, 0], rot: 0, act: { kind: "pop_in", at: 0.6 } }], label: "a box pops in" });
@@ -110,7 +112,7 @@ for (const pl of [...new Set(cases.map((c) => c.pl))]) {
     const rows = gate.map((g, i) => ({ ...g, ...G[i] })).filter((g) => g.id === c.id);
     const fails = rows.slice(1, 3).flatMap((g) => g.fails ?? []);
     const a = grey(rows[0].png), b = grey(rows.at(-1).png); let d = 0; for (let i = 0; i < a.length; i++) d += Math.abs(a[i] - b[i]); d /= a.length;
-    const why = [...(fails.length ? [fails[0]] : []), ...(d < 1.0 ? [`nothing visibly changes (${d.toFixed(1)})`] : [])];
+    const why = [...(fails.length ? [fails[0]] : []), ...(d < c.minChange ? [`nothing visibly changes (${d.toFixed(1)})`] : [])];
     const strip = path.join(OUT, "strips", `${c.id}.jpg`), txt = path.join(OUT, "strips", `${c.id}.txt`);
     fs.writeFileSync(txt, `${why.length ? "FAIL " : "OK "}${c.label}`.replace(/[:'\\%]/g, " ").slice(0, 80));
     spawnSync("ffmpeg", ["-v", "error", "-y", ...rows.flatMap((g) => ["-i", g.png]), "-filter_complex", `${rows.map((_, i) => `[${i}]scale=180:320[v${i}]`).join(";")};${rows.map((_, i) => `[v${i}]`).join("")}hstack=${rows.length},pad=iw:ih+28:0:0:black,drawtext=fontfile=font.ttf:textfile=strips/${c.id}.txt:x=6:y=325:fontsize=15:fontcolor=${why.length ? "red" : "yellow"}`, strip], { cwd: OUT });

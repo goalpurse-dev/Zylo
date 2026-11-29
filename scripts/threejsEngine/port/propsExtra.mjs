@@ -9,11 +9,13 @@ const sph = (at, r, c, o) => ({ t: "sph", at, r, c, ...n(o) });
 const lit = (at, w, c, o) => ({ t: "light", at, w, c, ...n(o) });
 export const PROPS_EXTRA = {
   // (owner 2026-11-29: "ride a bike" had no model) a kid's bike in our toy style: two black wheels, a red frame
-  bike: { what: "a bicycle", h: 1.5, attach: ["ground"], states: ["plain"], prims: [
-    cyl([0, 0.8, 0.55], 0.55, 0.14, "#222222", { ry: 90 }), cyl([0, -0.8, 0.55], 0.55, 0.14, "#222222", { ry: 90 }),
-    cyl([0, 0.8, 0.55], 0.2, 0.16, "#BBBBBB", { ry: 90 }), cyl([0, -0.8, 0.55], 0.2, 0.16, "#BBBBBB", { ry: 90 }),
-    box([0, 0, 0.9], [0.12, 1.5, 0.12], "#D63B3B"), box([0, 0.38, 1.1], [0.1, 0.1, 0.45], "#D63B3B"), box([0, 0.38, 1.34], [0.3, 0.5, 0.09], "#222222"),
-    box([0, -0.72, 1.12], [0.1, 0.1, 0.66], "#D63B3B"), box([0, -0.72, 1.46], [0.8, 0.09, 0.09], "#9AA4B0") ] },
+  bike: { what: "a bicycle", h: 1.9, attach: ["ground"], states: ["plain"], prims: [
+    cyl([0, 1.0, 0.7], 0.7, 0.16, "#222222", { ry: 90 }), cyl([0, -1.0, 0.7], 0.7, 0.16, "#222222", { ry: 90 }),
+    cyl([0, 1.0, 0.7], 0.22, 0.2, "#C8CCD2", { ry: 90 }), cyl([0, -1.0, 0.7], 0.22, 0.2, "#C8CCD2", { ry: 90 }),
+    box([0, 0, 1.3], [0.16, 1.6, 0.16], "#E0302F"), box([0, -0.35, 0.98], [0.16, 1.3, 0.16], "#E0302F", { rx: 30 }),
+    box([0, 0.55, 1.25], [0.14, 0.14, 0.9], "#E0302F"), box([0, 0.55, 1.78], [0.42, 0.7, 0.14], "#1B1B1B"),
+    box([0, -0.9, 1.45], [0.14, 0.14, 0.9], "#E0302F"), box([0, -0.9, 1.92], [1.0, 0.14, 0.14], "#9AA4B0"),
+    box([0, 0.05, 0.62], [0.5, 0.22, 0.08], "#555555") ] },
   // (2026-11-28, c1 "everyone goes to work": the main thing "phone" had no recipe in any shot)
   phone: { what: "a smartphone", h: 0.75, attach: ["hand", "ground", "table"], states: ["plain", "lit"],
     prims: [box([0, 0, 0.375], [0.4, 0.06, 0.75], "#222222", { bev: 0.04, rough: 0.4 }), box([0, -0.032, 0.39], [0.34, 0.01, 0.62], "#2F6FD0", { e: "#7AB8FF", es: 0.6 }), box([0, -0.032, 0.39], [0.34, 0.01, 0.62], "#BFE3FF", { e: "#BFE3FF", es: 2.5, only: "lit" }), sph([0, -0.034, 0.05], 0.03, "#555555")] },

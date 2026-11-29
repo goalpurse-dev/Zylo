@@ -97,7 +97,7 @@ const blenderSteps = makeBlenderSteps({ base: steps, anthropicKey: cfg.anthropic
 let threejsSteps = null, stepsForRun = null;
 try {
   const T = await import("../../threejsEngine/switch/workerSteps.mjs");
-  threejsSteps = T.makeThreejsSteps({ base: steps, anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, cfg: STUDIO });
+  threejsSteps = T.makeThreejsSteps({ base: steps, anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, cfg: STUDIO, ...(process.env.THREEJS_FINAL_ON === "local" ? { finalOn: "local" } : {}) });   // (local test mode: the laptop GPU)
   stepsForRun = T.stepsForRun;
   if (T.threejsOwners().length) say(`Three.js engine ON for ${T.threejsOwners().length} owner id(s) only`);
 } catch (e) { say(`Three.js engine not loaded (everyone keeps today's engine): ${e?.message ?? e}`); }

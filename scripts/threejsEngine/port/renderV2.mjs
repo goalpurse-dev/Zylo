@@ -287,6 +287,9 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
     if (f !== "away" && (!p.look || p.cheat)) { const toCam = faceTo(at, cam.loc); let d = ((rot - toCam + 540) % 360) - 180; d = Math.max(-55, Math.min(55, d === 0 && f === "camera" ? 22 : d)); rot = toCam + d; }
     const poses = MV.moves[p.pose] ?? [p.pose ?? "stand", p.pose ?? "stand", p.pose ?? "stand"];
     let at2 = at, rot2 = rot;
+    // (owner 2026-11-29: "point is a straight arm at shoulder height toward the thing") the arm goes out to the side, so
+    // the body turns 75 degrees from what it points at (measured on the kid)
+    if (["point", "point_out", "gesture_point"].includes(p.pose) && f && f !== "camera" && f !== "away" && look) rot2 = faceTo(at, look) + 75;
     // POSES THAT READ IN A STILL (owner 2026-11-26): the press = the hand ON the object (stand at arm's length, face it);
     // the hide = a deep crouch BEHIND cover (a low box between the person and the lens)
     if (p.pose === "press") {

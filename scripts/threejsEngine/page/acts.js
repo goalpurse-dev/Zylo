@@ -9,6 +9,7 @@
 import * as THREE from "three";
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
+const HELD = new Set(["carry", "hold_up", "eat", "pickup", "hand_over", "hide_under"]);
 const easeIn = (k) => k * k, easeOut = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k);
 export const ACT_KINDS = ["shake", "fall", "drop_bounce", "slide", "spin", "grow", "shrink", "pop_in", "fly_across", "glow", "open", "close", "drive_in", "page",
   "pickup", "hand_over", "hide_under", "eat", "hold_up", "push_with", "bounce_ball", "carry", "ride"];
@@ -17,6 +18,7 @@ export const ACT_KINDS = ["shake", "fall", "drop_bounce", "slide", "spin", "grow
 export function bodyPoint(A, where) {
   A.group.updateMatrixWorld(true);
   const v = new THREE.Vector3();
+  if (where === "mouth") { const g = A.J.head.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; v.set(0, b.min.y + (b.max.y - b.min.y) * 0.22, b.max.z + 0.12).applyMatrix4(A.J.head.matrixWorld); return v; }
   if (where === "head") { const g = A.J.head.geometry; if (!g.boundingBox) g.computeBoundingBox(); v.set(0, (g.boundingBox.min.y + g.boundingBox.max.y) * 0.4, g.boundingBox.max.z).applyMatrix4(A.J.head.matrixWorld); return v; }
   if (where === "torso") { A.J.torso.getWorldPosition(v); v.y += 0.5; v.x += Math.sin(A.yaw) * 0.45; v.z += Math.cos(A.yaw) * 0.45; return v; }
   if (where === "front") { A.root.getWorldPosition(v); v.x += Math.sin(A.yaw) * 1.1; v.z += Math.cos(A.yaw) * 1.1; v.y = 0.02; return v; }
@@ -27,7 +29,10 @@ export function bodyPoint(A, where) {
 export function applyAct(P, u, actors, cam) {
   const a = P.pr.act; if (!a) return;
   const g = P.g, at = a.at ?? 0, dur = Math.max(0.15, a.dur ?? 0.6), k = clamp01((u - at) / dur), base = g.position.clone();
-  if (P.base0 == null) P.base0 = { s: g.scale.clone(), r: g.rotation.clone() };
+  if (P.base0 == null) {
+    P.base0 = { s: g.scale.clone(), r: g.rotation.clone() };
+    if (HELD.has(a.kind) && a.handSize !== false) { const bb = new THREE.Box3().setFromObject(g), sz = bb.getSize(new THREE.Vector3()), m = Math.max(sz.x, sz.y, sz.z); if (m > (a.maxSize ?? 0.9)) P.base0.s.multiplyScalar((a.maxSize ?? 0.9) / m); }
+  }
   g.scale.copy(P.base0.s); g.visible = true;
   const A = (id) => actors?.[id] ?? null;
   switch (a.kind) {
@@ -41,7 +46,22 @@ export function applyAct(P, u, actors, cam) {
     }
     case "shake": { if (u >= at && u < at + dur) { const q = (u - at) / dur, amp = (a.amp ?? 0.06) * (1 - q); g.rotation.z = P.base0.r.z + Math.sin(u * 70) * amp; g.position.x = base.x + Math.sin(u * 53) * amp * 0.6; } break; }   // a door rattling on a knock
     case "slide": { const [dx, dz] = a.from ?? [-3.5, 0]; const e = easeOut(k); g.position.x = base.x + dx * (1 - e); g.position.z = base.z + dz * (1 - e); break; }
-    case "spin": { const turns = a.turns ?? 2, ang = turns * Math.PI * 2 * smooth(k); if (a.axis === "face") g.rotation.z = P.base0.r.z - ang; else g.rotation.y = P.base0.r.y + ang; break; }
+    case "spin": {
+      const turns = a.turns ?? 2, ang = turns * Math.PI * 2 * smooth(k);
+      if (a.axis === "face") {
+        // (owner 2026-11-29: "the clock jumps around the wall") the clock stays; two hands on its face turn
+        if (!P.hands) {
+          const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), r = Math.min(sz.x, sz.y) * 0.4, inv = g.matrixWorld.clone().invert();
+          const front = c.clone(); front.z = bb.max.z + 0.03;
+          const hub = new THREE.Group(); hub.position.copy(front.applyMatrix4(inv)); g.add(hub);
+          const mat = new THREE.MeshStandardMaterial({ color: 0x1b1b1b, roughness: 0.5 });
+          const mk = (len, w) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.04), mat); m.position.y = len / 2; const p = new THREE.Group(); p.add(m); hub.add(p); return p; };
+          P.hands = { min: mk(r * 0.95, r * 0.09), hr: mk(r * 0.6, r * 0.13) };
+        }
+        P.hands.min.rotation.z = -ang; P.hands.hr.rotation.z = -ang / 12;
+      } else g.rotation.y = P.base0.r.y + ang;
+      break;
+    }
     case "grow": case "shrink": { const s0 = a.from ?? (a.kind === "grow" ? 0.45 : 1), s1 = a.to ?? (a.kind === "grow" ? 1.7 : 0.35), s = s0 + (s1 - s0) * smooth(k); g.scale.copy(P.base0.s).multiplyScalar(s); break; }
     case "pop_in": { if (u < at) { g.visible = false; break; } const q = clamp01((u - at) / 0.3), s = q < 0.7 ? (q / 0.7) * 1.18 : 1.18 - 0.18 * ((q - 0.7) / 0.3); g.scale.copy(P.base0.s).multiplyScalar(Math.max(0.001, s)); break; }
     case "fly_across": { const [dx0, dx1] = a.across ?? [-7, 7], e = smooth(k); g.position.x = base.x + dx0 + (dx1 - dx0) * e; g.position.y = base.y + (a.lift ?? 1.5) + Math.sin(e * Math.PI) * (a.arc ?? 1.2); g.rotation.z = -0.25 * Math.sin(u * 6); break; }
@@ -51,6 +71,10 @@ export function applyAct(P, u, actors, cam) {
       const on = u >= at, c = new THREE.Color(a.color ?? "#ff3b3b"), r = on ? Math.min(1, (u - at) / 0.12 + 0.2) : 0;
       for (const { m, c0 } of P.glowMats) { m.color.copy(c0).lerp(c, 0.6 * r); if (m.emissive) { m.emissive.copy(c); m.emissiveIntensity = (a.strength ?? 1.6) * r; } }
       P.glowLight.intensity = 14 * (a.strength ?? 1.6) * r;
+      // (owner 2026-11-29: "the light in the room turns red") the place's OWN lights take the colour (brighter would wash the
+      // room out): each light's colour and the sky / ambient fill lerp toward it
+      if (!P.roomLights) { let sc = g; while (sc.parent) sc = sc.parent; P.roomLights = []; sc.traverse((o) => { if (o.isLight && o !== P.glowLight) P.roomLights.push({ L: o, c0: o.color.clone(), g0: o.groundColor?.clone?.() ?? null }); }); }
+      for (const x of P.roomLights) { x.L.color.copy(x.c0).lerp(c, 0.8 * r); if (x.g0) x.L.groundColor.copy(x.g0).lerp(c, 0.6 * r); }
       break;
     }
     case "open": case "close": { if (P.g2) { const after = u >= at; g.visible = !after; P.g2.visible = after; P.g2.position.copy(g.position); P.g2.rotation.copy(g.rotation); } break; }
@@ -59,7 +83,7 @@ export function applyAct(P, u, actors, cam) {
     case "pickup": { const B = A(a.who); if (!B) break; if (u >= at) { const h = bodyPoint(B, "hand"), e = smooth(clamp01((u - at) / 0.3)); g.position.lerpVectors(base, h, e); } break; }
     case "hand_over": { const F = A(a.from), T = A(a.to); if (!F || !T) break; const p0 = bodyPoint(F, "hand"), p1 = bodyPoint(T, "hand"), e = smooth(clamp01((u - at) / dur)); g.position.lerpVectors(p0, p1, u < at ? 0 : e); break; }
     case "hide_under": { const B = A(a.who); if (!B) break; const h = bodyPoint(B, "hand"), t = bodyPoint(B, "torso"), e = smooth(k); g.position.lerpVectors(h, t, u < at ? 0 : e); g.scale.copy(P.base0.s).multiplyScalar(u < at ? 1 : Math.max(0.001, 1 - e * 0.95)); break; }
-    case "eat": { const B = A(a.who); if (!B) break; const h = bodyPoint(B, "hand"), m = bodyPoint(B, "head"), lift = u < at ? 0 : smooth(clamp01((u - at) / 0.35)); g.position.lerpVectors(h, m, lift * 0.75); const bites = u < at ? 0 : Math.min(3, Math.floor((u - at) / 0.45)); g.scale.copy(P.base0.s).multiplyScalar(1 - bites * 0.18); break; }
+    case "eat": { const B = A(a.who); if (!B) break; const h = bodyPoint(B, "hand"), m = bodyPoint(B, "mouth"), lift = u < at ? 0 : smooth(clamp01((u - at) / 0.35)); g.position.lerpVectors(h, m, lift); g.position.y -= 0.18 * lift; const bites = u < at ? 0 : Math.min(3, Math.floor((u - at) / 0.45)); g.scale.copy(P.base0.s).multiplyScalar(1 - bites * 0.18); break; }
     case "hold_up": { const B = A(a.who); if (!B) break; const h = bodyPoint(B, "hand"); g.position.set(h.x, h.y + 0.25, h.z); break; }
     case "push_with": { const B = A(a.who); if (!B) break; g.position.copy(bodyPoint(B, "front")); g.rotation.y = B.yaw; break; }
     case "bounce_ball": { const B = A(a.who); if (!B) break; const p = bodyPoint(B, "side"); g.position.set(p.x, 0.25 + Math.abs(Math.sin(u * Math.PI * (a.rate ?? 2.6))) * (a.h ?? 1.3), p.z); break; }

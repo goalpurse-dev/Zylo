@@ -106,6 +106,11 @@ export function badFrames(file, { black = 22, blown = 235, run = 3, dark = 32, d
   if (cur && cur.n >= (cur.kind === "too dark" ? darkRun : run)) out.push(cur);
   return out;
 }
+// LOCAL TEST MODE (owner 2026-11-29; scripts/threejsEngine/local/): with THREEJS_LOCAL_CACHE set, a script run before
+// gets its saved fitted lines + voice and its saved plan back (a repeat test costs almost nothing). Never set on the
+// live workers: there the steps are exactly as before.
+import { createHash } from "node:crypto";
+const cacheKey = (parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 20);
 export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, env = process.env, node = process.execPath, finalOn = "pod", podClient = null, voiceImpl = null }) {
   const childEnv = (pod = null) => ({ PATH: env.PATH, SystemRoot: env.SystemRoot, HOME: env.HOME, TMPDIR: env.TMPDIR, ANTHROPIC_API_KEY: anthropicKey, RUNPOD_API_KEY: env.RUNPOD_API_KEY,
     THREEJS_GPU: env.THREEJS_GPU, PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH,
@@ -191,6 +196,14 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       if (finalOn === "pod") { const C = await client(), bal = await C.podBalance?.(); if (bal != null && bal < 0.1) throw Object.assign(new Error(`the GPU service (RunPod) account is out of credit (balance $${bal.toFixed(2)})`), { code: "PROVIDER_BALANCE" }); }
       try { ensurePod(a.dir, a.L, log); } catch (e) { log(`threejs: the render pod was not started: ${e?.message ?? e}`); }
       const want = targetSec(a.run);
+      // (local test mode) the same script before: its fitted lines + voice, copied back (no writer call, no voice paid)
+      const LC = env.THREEJS_LOCAL_CACHE, vkey = LC ? cacheKey(["voice", a.script.title ?? "", a.script.lines.map((l) => String(l.text ?? l).trim()), want, cfg.narrator ?? null]) : null, VC = LC ? path.join(LC, "voice", vkey) : null;
+      if (VC && fs.existsSync(path.join(VC, "v.json"))) {
+        const c = JSON.parse(fs.readFileSync(path.join(VC, "v.json"), "utf8"));
+        a.script.lines.splice(0, a.script.lines.length, ...c.lines); fs.cpSync(path.join(VC, "files"), a.dir, { recursive: true });
+        log(`threejs: local cache: the saved fitted lines and voice for this script (${vkey}), no writer call, no voice paid`);
+        return { ...c.v, wav: c.v.wav ? path.join(a.dir, c.v.wav) : c.v.wav };
+      }
       await fitScript(a.script, want, a.L, log);
       let v = await (voiceImpl ?? oneVoice)(a);
       // still short after the voice (it read faster): the lines are extended once more by what is missing, voiced again
@@ -202,6 +215,11 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       if (Number(v.duration) < LENGTH.minSec - 0.5) throw Object.assign(new Error(`the voice is ${Number(v.duration).toFixed(1)} s: under the ${LENGTH.minSec} s minimum`), { code: "VOICE_SHORT" });
       // the fitted lines are kept next to the take: a resumed run reuses the take, so it must get the same lines back
       try { fs.writeFileSync(path.join(a.dir, "script-fitted.json"), JSON.stringify(a.script.lines)); } catch (e) { log(`threejs: the fitted lines were not saved: ${e?.message ?? e}`); }
+      if (VC) { try {
+        fs.mkdirSync(path.join(VC, "files"), { recursive: true });
+        for (const f of ["voice", "voice-record.json", "script-fitted.json", "mix.m4a"]) if (fs.existsSync(path.join(a.dir, f))) fs.cpSync(path.join(a.dir, f), path.join(VC, "files", f), { recursive: true });
+        fs.writeFileSync(path.join(VC, "v.json"), JSON.stringify({ lines: a.script.lines, v: { ...v, wav: v.wav ? path.relative(a.dir, v.wav) : v.wav } }));
+      } catch (e) { log(`threejs: local cache: the voice was not saved (${e?.message ?? e})`); } }
       return v;
     },
     /** the Three.js port: the v2 planner (one round, repairs in code) + stills through the framing gate + repairs */
@@ -258,13 +276,19 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         } catch (e) { log(`threejs: cast preload skipped (${String(e?.message ?? e).slice(0, 120)})`); }
       }
       const cap = Math.min(cfg.runCapUsd ?? 1, Number(card?.cap_usd) > 0 ? Number(card.cap_usd) : Infinity);
-      if (!reviewResume) {
+      // (local test mode) the same fitted script before: its plan, copied back (no planner call)
+      const PLC = env.THREEJS_LOCAL_CACHE ? path.join(env.THREEJS_LOCAL_CACHE, "plan", cacheKey(["plan", script.title ?? "", script.lines.map((l) => String(l.text ?? l).trim())])) : null;
+      const PLAN_FILES = ["plan.json", "objects.json", "rows.json", "rows_planner.json", "script.json", "checks.json", "built_props.json", "built_monsters.json", "built_places.json", "dress_prims.json", "dressed.json", "places"];
+      let planCached = false;
+      if (!reviewResume && PLC && fs.existsSync(path.join(PLC, "rows.json"))) { for (const f of PLAN_FILES) if (fs.existsSync(path.join(PLC, f))) fs.cpSync(path.join(PLC, f), path.join(D, f), { recursive: true }); planCached = true; log("threejs: local cache: the saved plan for this script, no planner call"); }
+      if (!reviewResume && !planCached) {
         L.check?.("threejs planner", 0.35, { agent: true });   // the worst case of one planner round, before it is sent
         const a = await run(node, [path.join(PORT, "storyV2.mjs"), "--name", "run", "--out", D, "--lines-file", path.join(D, "lines_in.json"), "--cap", String(Math.min(0.35, cap)), "--yes"], childEnv(pod), log, prog);
         const calls = fs.existsSync(path.join(D, "calls.json")) ? JSON.parse(fs.readFileSync(path.join(D, "calls.json"), "utf8")) : [];
         book(dir, L, "threejs_planner", calls.reduce((s, c) => s + (Number(c.usd) || 0), 0));
         // (2026-11-29) the REASON is the error's first line, not the end of its stack trace
         if (a.code !== 0) { const why = String(a.err ?? "").split(/\r?\n/).find((l) => /error|refus|invalid|limit|cap|credit/i.test(l) && !/^\s+at /.test(l)) ?? String(a.err ?? "").slice(-300); return stop(`the Three.js planner failed: ${why.trim().slice(0, 400)}`); }
+        if (PLC) { try { fs.mkdirSync(PLC, { recursive: true }); for (const f of PLAN_FILES) if (fs.existsSync(path.join(D, f))) fs.cpSync(path.join(D, f), path.join(PLC, f), { recursive: true }); } catch (e) { log(`threejs: local cache: the plan was not saved (${e?.message ?? e})`); } }
       }
       L.check?.("threejs ai look", reviewResume ? 0.6 : 0.2);   // the AI look; a resumed review: up to 15 AI-fixed shots at $0.036
       // THE DIRECTOR REVIEW (owner 2026-11-28; docs/in-this-town-live-feed.md "The director review"): with the live feed the
