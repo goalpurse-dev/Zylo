@@ -10,6 +10,7 @@
 import { STYLES, TOWN_LENGTHS, creditsFor, styleById, townPrice, variantOf } from "../director/styles.js";
 import { totalSeconds, narrationOf } from "../director/storyboard.js";
 import { isTownStyle, lengthFit, paceOf } from "../director/pace.js";
+import { cleanInputs, missingInputs, questionsLine, TEMPLATE_INPUTS } from "../director/templateInputs.js";
 import { CLAUDE_PRICES } from "../openaiBackup.js";
 import { PLAN_NAMES, PLAN_ORDER, accountLine, packFacts, planFacts, videoPrices, videosFor, zyvoKnowledge } from "./knowledge.js";
 import { PLAN_FIT, PLAN_LINES } from "../billingPolicy.js";
@@ -95,7 +96,7 @@ function templateLine(s) {
   const lo = creditsFor(s, Math.min(...s.lengths)), hi = creditsFor(s, Math.max(...s.lengths));
   const price = howMade(s) === "town" ? `exactly ${TOWN_LENGTHS.map((l) => `${l} s ${townPrice(l)} credits`).join(", ")}` : lo === hi ? `about ${lo} credits` : `about ${lo}-${hi} credits`;
   const where = howMade(s) === "page" ? "Opens its own page to make it." : "Can be made right here in the chat.";
-  return `- ${s.id} · ${s.name} [${s.category}${s.tier === "paid" ? ", paid plans" : ", free plan too"}]: ${s.direction} Hook formula: "${s.hook}".${versions} Lengths: ${lengths}. Shape: ${shape}. Voice: ${s.included?.voice ? "yes" : "no"}. ${price}. ${where}`;
+  return `- ${s.id} · ${s.name} [${s.category}${s.tier === "paid" ? ", paid plans" : ", free plan too"}]: ${s.direction} Hook formula: "${s.hook}".${versions} Lengths: ${lengths}. Shape: ${shape}. Voice: ${s.included?.voice ? "yes" : "no"}. ${price}. ${where} ${questionsLine(s.id)}`.trim();
 }
 
 export function systemPrompt(styles = STYLES, live = LIVE) {
@@ -115,6 +116,7 @@ export function systemPrompt(styles = STYLES, live = LIVE) {
     "1. Find the template. If the user named one or a message starts with [Template: ...], use it. If it's unclear, suggest the 1-3 best templates with one line each and ask which.",
     "2. Ask that template's questions in ONE short message, each with a default so the user can just say \"go\": the idea (only if missing), the length (only its lengths), the version (only if it has versions), the shape (only if it has two). Skip questions the user already answered.",
     "3. Call make_plan. Then tell the user in one line what the plan is (the card shows every scene) and ask if they want anything changed.",
+    "   And that template's own questions from its 'Ask:' list (the same ones its own page asks), each with its default. Pass the answers to make_plan and offer_generate as inputs, by the [name] in brackets; a default the user accepted with \"go\" is passed too. Questions its page asks ('Its page asks:') are answered on that page: say so in one line when you offer it.",
     "4. For any change (\"make the hook better\", \"change scene 2\", \"shorter\"), call change_plan with their words. Only what they asked changes.",
     "   The user's own premise or first line (\"In this town, something knocks on every door at midnight...\") goes to make_plan as the idea WORD FOR WORD: never reshape it into another hook, never add \"Except me\". With no line of their own, any hook shape that fits the idea is fine; \"Except me\" is only one of them.",
     "   In This Town lengths: the plan's script_length says its words and the range for its length. A script over words_at_most must be shortened (or the video made longer); a script under words_needed is FINE (the engine adds lines and keeps every line as written): never cut or trim it to fix a length message. When a change was asked, say you changed it only after change_plan returned the new plan.",
@@ -165,6 +167,7 @@ export function toolDefs() {
           length_sec: { type: "integer", description: "one of the template's lengths, in seconds" },
           format: { type: "string", enum: ["9:16", "16:9"], description: "the shape, if the template has two" },
           reference_id: { type: "string", description: "the id from [Reference video ...], when the user attached one" },
+          inputs: { type: "object", description: "the answers to the template's Ask questions, by their [name]", additionalProperties: { type: ["string", "number"] } },
         },
       },
     },
@@ -176,7 +179,7 @@ export function toolDefs() {
     {
       name: "offer_generate",
       description: "Show the Generate now card for a plan, with its price. The user presses the button; nothing is charged until then.",
-      input_schema: { type: "object", additionalProperties: false, required: ["draft_id"], properties: { draft_id: { type: "string" } } },
+      input_schema: { type: "object", additionalProperties: false, required: ["draft_id"], properties: { draft_id: { type: "string" }, inputs: { type: "object", description: "the answers to the template's Ask questions, by their [name]", additionalProperties: { type: ["string", "number"] } } } },
     },
     {
       name: "offer_quick",
@@ -334,7 +337,8 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
         const variant = variantOf(style, String(a.variant_id ?? ""));
         // the reference this chat attached (its copy choices), or one the model names from an earlier turn (default choices)
         const ref = !live.referenceScan ? null : ctx.reference && (!a.reference_id || a.reference_id === ctx.reference.id) ? ctx.reference : UUID.test(String(a.reference_id ?? "")) ? { id: a.reference_id, copy: defaultCopy() } : null;
-        const extras = { where: "zyvo", ...(ref ? { reference: ref } : {}), ...(ctx.referenceImages?.length ? { reference_images: ctx.referenceImages } : {}), ...(ctx.ownScript ? { own_script: ctx.ownScript } : {}) };
+        const answers = cleanInputs(style.id, a.inputs ?? {});
+        const extras = { where: "zyvo", ...(Object.keys(answers).length ? { inputs: answers } : {}), ...(ref ? { reference: ref } : {}), ...(ctx.referenceImages?.length ? { reference_images: ctx.referenceImages } : {}), ...(ctx.ownScript ? { own_script: ctx.ownScript } : {}) };
         const r = await director.handle(userId, { action: "plan", styleId: style.id, variantId: variant?.id ?? null, idea: clean(a.idea, 600), lengthSec: Number(a.length_sec), format: a.format, extras });
         cards.push(planCard(r.draft));
         return { ok: true, plan: planForClaude(r.draft) };
@@ -350,8 +354,12 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
         const { draft } = await director.handle(userId, { action: "get", draftId: a.draft_id });
         const style = styleById(draft.style_id);
         const seconds = totalSeconds(draft) || draft.length_sec;
+        // (owner 2026-11-29) every required question of the template answered first (the same ones as its own page)
+        const answers = { ...(draft.extras?.inputs ?? {}), ...cleanInputs(style.id, a.inputs ?? {}) };
+        const missing = missingInputs(style.id, answers);
+        if (missing.length) return { ok: false, missing: missing.map((q) => ({ name: q.id, question: q.label, options: q.labels ?? q.options ?? null, default: q.default ?? null })), note: "Ask the user these in ONE short message (with the defaults), then call offer_generate again with inputs." };
         const price = generatePrice(style, seconds);
-        cards.push({ type: "generate", draftId: draft.id, styleId: style.id, title: draft.title, credits: price.credits, exact: price.exact, how: howMade(style), seconds });
+        cards.push({ type: "generate", draftId: draft.id, styleId: style.id, title: draft.title, credits: price.credits, exact: price.exact, how: howMade(style), seconds, ...(Object.keys(answers).length ? { inputs: answers } : {}) });
         return { ok: true, shown: "the Generate now card", price_credits: price.credits, price_is_estimate: !price.exact, made: howMade(style) === "page" ? "on the template's own page" : "right here in the chat" };
       }
       if (block.name === "offer_quick") {

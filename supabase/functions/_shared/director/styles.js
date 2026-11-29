@@ -140,7 +140,7 @@ export const STYLES = Object.freeze([
     examplePrompt: "My friend tried to tame a dragon with cookies",
     sceneRules: ["One action per scene.", "Big, clear reactions.", "Short lines, fast pace."],
     voice: NARRATOR, engine: { path: "/workspace/blocky-stories", handoff: "prompt-stash" }, inputKind: "script",
-    formats: ["9:16", "16:9"], lengths: [15, 30, 45, 60], price: [[15, 85], [30, 166], [60, 330]], included: ALL_VOICE,
+    formats: ["9:16"], lengths: [15, 30, 45, 60], price: [[15, 85], [30, 166], [60, 330]], included: ALL_VOICE,   // (2026-11-29) the page is tall only
     tier: "paid", worksInClaude: true,
     claude: { honest: "Your Claude builds simple block characters in a browser animation, simpler than ours.", sample: null },
     gate: "blocky-stories", sort: 3, badge: null,
@@ -190,7 +190,7 @@ export const STYLES = Object.freeze([
     examplePrompt: "A face made of honey",
     sceneRules: ["One material per scene.", "Very close camera."],
     voice: "No voice (sounds only)", engine: { path: "/workspace/face-asmr", handoff: "prompt-stash" }, inputKind: "scenes",
-    formats: ["9:16"], lengths: [15, 30], price: [[15, 57], [30, 114]], included: { voice: false, captions: false, music: false },
+    formats: ["9:16"], lengths: [15, 30, 45], price: [[15, 57], [30, 114]], included: { voice: false, captions: false, music: false },   // (2026-11-29) the page also has 45 s
     tier: "paid", worksInClaude: false, sort: 7, badge: null,
   },
   {
@@ -202,7 +202,7 @@ export const STYLES = Object.freeze([
     examplePrompt: "A kitten stuck up a clay tree",
     sceneRules: ["Each scene: the problem, then the fix.", "Soft clay look, warm light."],
     voice: "No voice (sounds only)", engine: { path: "/workspace/clay-rescue", handoff: "prompt-stash" }, inputKind: "scenes",
-    formats: ["9:16"], lengths: [15, 30], price: [[15, 60], [30, 120]], included: { voice: false, captions: false, music: true },
+    formats: ["9:16"], lengths: [30, 45], price: [[30, 120], [45, 180]], included: { voice: false, captions: false, music: true },   // (2026-11-29) the page is 30 or 45 s
     tier: "paid", worksInClaude: false, sort: 8, badge: null,
   },
   {

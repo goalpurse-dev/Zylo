@@ -8,11 +8,18 @@
 // which engines should take the scenes directly later.
 import { stashFruitStory, stashPrompt, stashTownTopic } from "./promptHandoff";
 import { narrationOf, scriptWithNotes } from "../../supabase/functions/_shared/director/storyboard.js";
+import { TEMPLATE_INPUTS } from "../../supabase/functions/_shared/director/templateInputs.js";
+
+/** the chat's answers in plain words ("One video or a series: A series", "Episodes in the series: 8") */
+export function choicesOf(styleId, inputs) {
+  const qs = TEMPLATE_INPUTS[styleId]?.questions ?? [];
+  return Object.entries(inputs ?? {}).map(([k, v]) => { const q = qs.find((x) => x.id === k); if (!q) return null; const i = q.options?.findIndex((o) => String(o) === String(v)) ?? -1; return `${q.label}: ${i >= 0 && q.labels ? q.labels[i] : v}`; }).filter(Boolean).slice(0, 8);
+}
 
 const KEY = "zyvo:director-handoff";
 
 /** stash the plan for the template page and return where to go */
-export function handoffToZyvo(draft, style) {
+export function handoffToZyvo(draft, style, inputs = null) {
   const topic = String(draft.idea || draft.title || "").trim();
   let to = style.engine.path;
   if (style.engine.handoff === "cutaway-topic") to = `${to}?topic=${encodeURIComponent(topic.slice(0, 80))}`;
@@ -23,6 +30,8 @@ export function handoffToZyvo(draft, style) {
     localStorage.setItem(KEY, JSON.stringify({
       draftId: draft.id, styleId: style.id, styleName: style.name, path: style.engine.path, title: draft.title, topic,
       script: narrationOf(draft), notes: scriptWithNotes(draft), inputKind: style.inputKind, at: Date.now(),
+      // (2026-11-29) the answers to the template's own questions in the chat (templateInputs.js), shown on its page
+      choices: choicesOf(style.id, inputs ?? draft.extras?.inputs ?? {}),
     }));
   } catch { /* storage unavailable: the page still opens */ }
   return to;

@@ -25,6 +25,8 @@ function cleanExtras(e, userId) {
   // the user's own script: its words become the narration, unchanged (withOwnScript)
   const own = text(e?.own_script, LIMITS.ownScriptMax); if (own) out.own_script = own;
   const avoid = text(e?.avoid, LIMITS.avoidMax); if (avoid) out.avoid = avoid;
+  // (2026-11-29) the template's own questions answered in the chat (templateInputs.js: cleaned there; here only sized)
+  if (e?.inputs && typeof e.inputs === "object") { const ins = Object.fromEntries(Object.entries(e.inputs).filter(([k, v]) => /^[a-zA-Z]{1,30}$/.test(k) && ["string", "number"].includes(typeof v)).slice(0, 12).map(([k, v]) => [k, typeof v === "string" ? v.slice(0, 200) : v])); if (Object.keys(ins).length) out.inputs = ins; }
   // where the user said they want it made (the choice screen opens on it)
   if (e?.where === "claude" || e?.where === "zyvo") out.where = e.where;
   // a scanned reference video (its id) and what to copy from it (owner 2026-11-26)

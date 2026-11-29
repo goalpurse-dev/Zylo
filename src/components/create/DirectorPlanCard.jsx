@@ -51,6 +51,12 @@ export default function DirectorPlanCard() {
           <p className="text-[12px] leading-snug text-white/60">
             {h.inputKind === "topic" ? "Your idea is filled in. Want the plan's exact words? Copy them in." : "Paste the script into this page's script box to use your plan's exact words."}
           </p>
+          {h.choices?.length > 0 && (
+            <div className="mt-2 rounded-lg bg-white/[0.04] px-2.5 py-1.5 text-[12px] text-white/80" data-testid="plan-choices">
+              <p className="font-bold text-white/90">Your choices in the chat (pick the same here):</p>
+              <ul className="mt-0.5 list-disc pl-4">{h.choices.map((c) => <li key={c}>{c}</li>)}</ul>
+            </div>
+          )}
           <div className="mt-2 flex flex-wrap gap-2">
             <CopyButton text={h.script} label="Copy script" />
             <CopyButton text={h.notes} label="Copy script + scene notes" />
