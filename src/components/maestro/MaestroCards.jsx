@@ -39,6 +39,8 @@ function FreePaywall({ run, onClose, onResumeTest = null }) {
   const navigate = useNavigate();
   const [locked, setLocked] = useState(false);
   const next = run.previewInfo?.nextLine ? String(run.previewInfo.nextLine) : null;
+  // (owner 2026-11-29) the engine's own line about the preview ("made with our quick v2 engine ..."), shown as written
+  const engineNote = run.previewInfo?.engineNote ? String(run.previewInfo.engineNote).slice(0, 200) : null;
   useEffect(() => { freeFunnel("stop_seen"); }, []);
   return (
     <div className="mt-3" data-testid="free-paywall">
@@ -48,11 +50,13 @@ function FreePaywall({ run, onClose, onResumeTest = null }) {
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-black/80 p-4 text-center" data-testid="free-lock">
             <p className="text-[12px] font-bold uppercase tracking-wide text-lime-200">That was your free 10 seconds</p>
             {next && <p className="max-w-[280px] text-[14px] font-semibold text-white">Next: “{next}”</p>}
+            {engineNote && <p className="max-w-[280px] text-[12px] text-white/75" data-testid="free-engine-note-lock">{engineNote}</p>}
             <button type="button" onClick={() => { freeFunnel("plan_clicked"); navigate("/pricing?from=free-video"); }} className="rounded-xl bg-lime-300 px-4 py-2 text-[14px] font-black text-[#11150D]" data-testid="free-plans">Pick a plan to finish it, free</button>
             <button type="button" onClick={() => { setLocked(false); onClose?.(); }} className="text-[12.5px] font-semibold text-white/70 hover:text-white" data-testid="free-close">Close</button>
           </div>
         )}
       </div>
+      {engineNote && <p className="mt-1.5 text-[12px] font-semibold text-white/80" data-testid="free-engine-note">{engineNote}</p>}
       <p className="mt-1.5 text-[12px] text-white/65">The rest of this video is made for free as soon as you're on a plan, from the same script.</p>
       {onResumeTest && <button type="button" onClick={onResumeTest} className="mt-1.5 rounded-lg border border-lime-300/40 px-3 py-1 text-[12.5px] font-bold text-lime-100" data-testid="free-resume-test">Owner test: finish it as after a purchase</button>}
     </div>
