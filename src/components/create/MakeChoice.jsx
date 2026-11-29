@@ -5,9 +5,35 @@ import { creditsFor, totalSeconds } from "../../data/styles";
 import { markSent } from "../../lib/director";
 import { handoffToZyvo } from "../../lib/directorHandoff";
 import { trackCreate } from "./useCatalog";
+import { useStudioV2 } from "../../lib/studioV2";
+import { isTownStyle } from "../../../supabase/functions/_shared/director/pace.js";
+import { townLengthOf, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
+import { GenerateCard } from "../maestro/MaestroCards";
+
+/**
+ * (owner 2026-11-29, owner only) In This Town with the new UI on: made right here in the NEW flow (the edited script as
+ * saved, the new engine, the 219 / 313 / 407 price for its length, live stills and the director review): the same card
+ * as Maestro's. Never the old In This Town page with only the topic.
+ */
+function TownHere({ draft, style }) {
+  const seconds = townLengthOf(totalSeconds(draft) || draft.length_sec);
+  const card = { type: "generate", draftId: draft.id, styleId: style.id, title: draft.title, seconds, how: "town", credits: townPrice(seconds), exact: true };
+  return (
+    <div className="flex flex-col rounded-2xl border border-white/10 bg-white/[0.03] p-4" data-testid="choice-zyvo-town">
+      <p className="flex items-center gap-2 text-[17px] font-black text-white"><Zap className="h-5 w-5 text-lime-300" />Make it on Zyvo</p>
+      <p className="mt-1 text-[14px] text-white/65">Your script as you edited it: we make the whole video right here, and you review every shot before it's final.</p>
+      <GenerateCard card={card} />
+    </div>
+  );
+}
 
 /** "Make it on Zyvo": one click, the style's own template page with the plan handed over */
 export function ZyvoOption({ draft, style, navigate }) {
+  const v2 = useStudioV2();
+  if (v2.on && isTownStyle(style)) return <TownHere draft={draft} style={style} />;
+  return <ZyvoPage draft={draft} style={style} navigate={navigate} />;
+}
+function ZyvoPage({ draft, style, navigate }) {
   const [busy, setBusy] = useState(false);
   const credits = creditsFor(style, totalSeconds(draft) || draft.length_sec);
   const go = async () => {

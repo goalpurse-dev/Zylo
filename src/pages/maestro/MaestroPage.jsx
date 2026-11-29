@@ -179,6 +179,8 @@ export default function MaestroPage() {
       setScript(""); setScriptOpen(false);
       setMessages((list) => [...list, ...r.messages]);
       setNewest(r.messages[1]?.id ?? null);
+      // (owner 2026-11-29) a plan Maestro changed: its open Generate cards load the new lines (they never send the old ones)
+      for (const m of r.messages ?? []) for (const c of m.cards ?? []) if (c?.type === "plan" && c.draftId) window.dispatchEvent(new CustomEvent("zyvo:draft-changed", { detail: { draftId: c.draftId } }));
       setLeft(r.left);
       if (!chat && !chatId) { created.current = r.chat.id; setChat(r.chat); navigate(maestroChatPath(r.chat.id), { replace: true }); refreshMaestroChats(); }
       trackCreate("maestro_message", { target: templateId ?? null });
@@ -305,8 +307,29 @@ export default function MaestroPage() {
   );
 
   return (
-    <div className="relative isolate flex min-h-full flex-col overflow-x-clip">
+    <div className="relative isolate flex min-h-full overflow-x-clip">
       <PageGlow />
+      {/* (owner 2026-11-29) every chat, newest first, beside the main menu (the menu itself shows only the 3 latest) */}
+      {signedIn && chats.length > 0 && (
+        <aside className="sticky top-0 z-10 hidden max-h-[100dvh] w-[244px] shrink-0 flex-col self-start border-r border-white/[0.07] bg-black/25 lg:flex" aria-label="Your chats" data-testid="maestro-chats-panel">
+          <div className="flex items-center justify-between px-3 pb-2 pt-4">
+            <h2 className="text-[12px] font-bold uppercase tracking-[0.12em] text-white/55">Your chats</h2>
+            <Link to={MAESTRO_PATH} className="inline-flex items-center gap-1 rounded-lg border border-white/12 px-2 py-1 text-[12px] font-semibold text-white/85 hover:border-white/30" data-testid="maestro-panel-new"><Plus className="h-3.5 w-3.5" />New chat</Link>
+          </div>
+          <ul className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-4">
+            {chats.map((c) => {
+              const on = c.id === (chat?.id ?? chatId);
+              return (
+                <li key={c.id} className="group flex items-center">
+                  <Link to={maestroChatPath(c.id)} aria-current={on ? "page" : undefined} className={`min-w-0 flex-1 truncate rounded-lg px-2.5 py-1.5 text-[13px] transition ${on ? "bg-white/[0.08] font-semibold text-lime-200" : "text-white/75 hover:bg-white/[0.04] hover:text-white"}`} data-testid="maestro-panel-chat">{c.title || "New chat"}</Link>
+                  <button type="button" onClick={() => remove(c.id)} aria-label={`Delete ${c.title || "this chat"}`} className="ml-0.5 shrink-0 rounded-md p-1 text-white/0 transition hover:text-rose-300 group-hover:text-white/40 focus:text-white/60"><Trash2 className="h-3.5 w-3.5" /></button>
+                </li>
+              );
+            })}
+          </ul>
+        </aside>
+      )}
+      <div className="relative flex min-w-0 flex-1 flex-col">
       {empty ? (
         <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col px-4 pb-10 pt-[8vh]">
           <h1 className="flex items-center justify-center gap-3 text-center text-[30px] font-black tracking-[-0.02em] text-white sm:text-[44px]">
@@ -365,6 +388,7 @@ export default function MaestroPage() {
         </>
       )}
       {signIn && <AuthModal mode="signup" title="Chat with Maestro" subtitle="A free Zyvo account is all you need." returnTo={MAESTRO_PATH} onClose={() => setSignIn(false)} />}
+      </div>
     </div>
   );
 }

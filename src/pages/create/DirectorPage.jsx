@@ -8,6 +8,8 @@ import { getDraft, reviseDraft, saveDraft } from "../../lib/director";
 import { trackCreate } from "../../components/create/useCatalog";
 import MakeChoice from "../../components/create/MakeChoice";
 import ClaudeOption from "../../components/create/ClaudeOption";
+import { useStudioV2 } from "../../lib/studioV2";
+import { isTownStyle, paceOf } from "../../../supabase/functions/_shared/director/pace.js";
 
 const fmt = (s) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 const field = "w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[14px] text-white placeholder:text-white/30 focus:border-lime-300/40 focus:outline-none";
@@ -32,6 +34,7 @@ export default function DirectorPage() {
   const [pending, setPending] = useState(null); // the change being asked right now (shown as your message)
   const [editing, setEditing] = useState(false);
   const [choose, setChoose] = useState(false);
+  const v2 = useStudioV2();
   const timer = useRef(null);
   const latest = useRef(null);
   const editedOnce = useRef(false);
@@ -109,7 +112,7 @@ export default function DirectorPage() {
               <input type="number" min={1} max={DIRECTOR_LIMITS.sceneSecMax} value={s.seconds} onChange={(e) => setScene(i, { seconds: Math.max(1, Math.min(DIRECTOR_LIMITS.sceneSecMax, Number(e.target.value) || 1)) })} className="w-12 rounded-md border border-white/10 bg-black/30 px-1.5 py-0.5 text-center text-[12px] text-white" aria-label={`Scene ${i + 1} seconds`} />
               seconds
             </label>
-            {s.narration && speakSeconds(s.narration) > s.seconds + 1 && <span className="text-[11px] text-amber-300">a bit long to say in {s.seconds}s</span>}
+            {s.narration && (isTownStyle(style) ? Math.round(s.narration.split(/\s+/).filter(Boolean).length / paceOf(style).wps) : speakSeconds(s.narration)) > s.seconds + 1 && <span className="text-[11px] text-amber-300">a bit long to say in {s.seconds}s</span>}
             <div className="ml-auto flex items-center gap-1">
               <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-white/75 hover:bg-white/[0.08] disabled:opacity-30"><ArrowUp className="h-3.5 w-3.5" />Up</button>
               <button type="button" disabled={i === draft.scenes.length - 1} onClick={() => move(i, 1)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-white/75 hover:bg-white/[0.08] disabled:opacity-30"><ArrowDown className="h-3.5 w-3.5" />Down</button>
@@ -203,7 +206,7 @@ export default function DirectorPage() {
             </div>
           )}
           {draft.status === "sent_claude" && <ZyvoBubble>You took this plan to your Claude. Paste the prompt into a new Claude chat; the finished video lands in your Library.</ZyvoBubble>}
-          {draft.status === "sent_zyvo" && <ZyvoBubble>This plan was sent to {style?.name ?? "its template"} on Zyvo. <Link to={draft.result_url || style?.engine.path || CREATE_PATH} className="font-bold text-lime-300 hover:underline">Open it</Link></ZyvoBubble>}
+          {draft.status === "sent_zyvo" && !(v2.on && isTownStyle(style)) && <ZyvoBubble>This plan was sent to {style?.name ?? "its template"} on Zyvo. <Link to={draft.result_url || style?.engine.path || CREATE_PATH} className="font-bold text-lime-300 hover:underline">Open it</Link></ZyvoBubble>}
           {error && <ZyvoBubble><span className="text-rose-300">{error}</span></ZyvoBubble>}
         </ChatScroll>
       </div>

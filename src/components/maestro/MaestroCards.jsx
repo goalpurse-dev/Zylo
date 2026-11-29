@@ -15,12 +15,17 @@ import { trackCreate } from "../create/useCatalog";
 import { prepareTown, startTown, townLines } from "../../lib/townHandover";
 import { failWords, mergeLive, noteReview, readReviews, stepLine, titleFilename, townMinutes, warningsOf, writeReviews } from "../../lib/townLive";
 import { creditsFor, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
+import { narrationOf } from "../../../supabase/functions/_shared/director/storyboard.js";
+import { lengthProblem, plainProblem } from "../../lib/townProblems";
 import { mcpTemplatePath } from "../../data/studioKit";
 import TownLiveFeed from "./TownLiveFeed";
 import { LIVE } from "../../../supabase/functions/_shared/liveFeatures.js";
 
 const fmt = (s) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`);
 const runKey = (draftId) => `zyvo:maestro-run:${draftId}`;
+// the engine's pace, asked once per page load (blocky-worlds-api access: owner only; anyone else gets null = our copy)
+let paceAsk = null;
+const enginePace = () => (paceAsk ??= worldsCall("access").then((a) => a?.pace ?? null).catch(() => { paceAsk = null; return null; }));
 const readRun = (draftId) => { try { return JSON.parse(localStorage.getItem(runKey(draftId)) ?? "null"); } catch { return null; } };
 const writeRun = (draftId, run) => { try { localStorage.setItem(runKey(draftId), JSON.stringify(run)); } catch { /* full */ } };
 
@@ -77,12 +82,15 @@ export function GenerateCard({ card, onAsk }) {
   const [exact, setExact] = useState(card.exact);
   const [busy, setBusy] = useState(false);
   // In This Town: the lines saved as written + the exact price for that length (nothing charged yet)
-  const [town, setTown] = useState(null); // { draftId, credits }
+  // (owner 2026-11-29) no cached In This Town draft: every press saves the plan's CURRENT lines (a fixed script was sent
+  // as the old one three times). The length lives here so "Make it a 90 s video" changes it (and the price) in place.
+  const [seconds, setSeconds] = useState(card.seconds);
+  const [draft, setDraft] = useState(null);
   // In This Town's live feed (docs/in-this-town-live-feed.md): the stills as they come, and the last step line
   const [feed, setFeed] = useState(null);
   const [lastStatus, setLastStatus] = useState(null);
   const timer = useRef(null);
-  const cutawayLen = card.seconds > 45 ? 60 : 30;
+  const cutawayLen = seconds > 45 ? 60 : 30;
 
   // Cutaway: the server's exact price for this topic + length
   useEffect(() => {
@@ -103,13 +111,35 @@ export function GenerateCard({ card, onAsk }) {
     worldsCall("list", {}).then((v) => { if (live) setWarnings(warningsOf(v)); }).catch(() => {});
     return () => { live = false; };
   }, [card.how]);
+  const [planV, setPlanV] = useState(0);
   useEffect(() => {
-    if (card.how !== "town" || MAESTRO_MOCK || readRun(card.draftId)) return undefined;
-    let live = true;
-    getDraft(card.draftId).then((r) => worldsCall("showCheck", { lines: townLines(r.draft) }))
-      .then((c) => { if (live && c?.checked !== false && c?.ok === false && c?.problems?.length) setCheck(c); }).catch(() => {});
-    return () => { live = false; };
+    if (card.how !== "town") return undefined;
+    const on = (e) => { if (!e.detail?.draftId || e.detail.draftId === card.draftId) setPlanV((v) => v + 1); };
+    window.addEventListener("zyvo:draft-changed", on);
+    return () => window.removeEventListener("zyvo:draft-changed", on);
   }, [card.how, card.draftId]);
+  useEffect(() => {
+    if (card.how !== "town" || MAESTRO_MOCK) return undefined;
+    let live = true;
+    getDraft(card.draftId).then((r) => {
+      if (!live || !r?.draft) return;
+      setDraft(r.draft);
+      // a refusal from before the plan last changed is old news: the card starts fresh
+      const cur = readRun(card.draftId);
+      if (cur?.status === "failed" && cur.draftAt !== r.draft.updated_at) { setRun(null); writeRun(card.draftId, null); }
+      if (cur && cur.status !== "failed") return;
+      setCheck(null);
+      worldsCall("showCheck", { lines: townLines(r.draft) }).then((c) => { if (live && c?.checked !== false && c?.ok === false && c?.problems?.length) setCheck(c); }).catch(() => {});
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [card.how, card.draftId, planV]);
+  useEffect(() => { if (card.how === "town") { setCredits(townPrice(seconds)); setExact(true); } }, [card.how, seconds]);
+  // the script against the chosen length, in plain words with its fixes (before anything is charged)
+  const [pace, setPace] = useState(null);   // the engine's own numbers (blocky-worlds-api access.pace, owner)
+  useEffect(() => { if (card.how === "town" && !MAESTRO_MOCK) enginePace().then(setPace).catch(() => {}); }, [card.how]);
+  const lenProblem = card.how === "town" && draft ? lengthProblem(narrationOf(draft), seconds, style, pace) : null;
+  const blocked = Boolean(lenProblem?.blocks);
+  const fixNow = (fx) => { if (fx.seconds) setSeconds(fx.seconds); else if (fx.ask && onAsk) onAsk(fx.ask); };
 
   const save = (next) => { setRun(next); writeRun(card.draftId, next); };
   // the director review's actions (docs/in-this-town-live-feed.md "The director review"): reviewContinue ("Make my
@@ -166,26 +196,27 @@ export function GenerateCard({ card, onAsk }) {
     setBusy(true);
     try {
       const { draft } = await getDraft(card.draftId);
+      setDraft(draft);
+      const draftAt = draft.updated_at ?? null;
       trackCreate("video_started", { style: card.styleId, where: "zyvo", target: "maestro" });
       if (card.how === "page") { navigate(handoffToZyvo(draft, style)); return; }
       if (MAESTRO_MOCK) { save({ kind: card.how, runId: "mock", status: "making", pct: 0, startedAt: Date.now() }); return; }
       if (card.how === "town") {
         // ONE press (owner 2026-11-27): the plan's lines go to In This Town word for word (no rewrite), then it starts at
         // the price on the button (townPrice = the server's row for that length)
-        const t = town ?? (await prepareTown(worldsCall, draft, card.seconds));
-        if (t.problems?.length) { save({ status: "failed", error: `${t.problems[0]} Nothing was charged.` }); return; }
-        setTown(t);
+        const t = await prepareTown(worldsCall, draft, seconds);
+        if (t.problems?.length) { save({ status: "failed", error: String(t.problems[0]), draftAt }); return; }
         // the press is the moment to ask for notifications (the review reminder after 24 hours); asked once by the browser
         try { if (typeof Notification !== "undefined" && Notification.permission === "default") Notification.requestPermission().catch(() => {}); } catch { /* none */ }
         const r = await startTown(worldsCall, t.draftId);
-        save({ kind: "town", runId: r.id, status: "making", pct: 0, startedAt: Date.now() });
+        save({ kind: "town", runId: r.id, status: "making", pct: 0, startedAt: Date.now(), draftAt, seconds });
       } else {
         const r = await cutawayServer.start({ topic: String(draft.idea || draft.title).slice(0, 80), lengthSec: cutawayLen });
         save({ kind: "cutaway", runId: r.id, status: "making", pct: 0, startedAt: Date.now() });
       }
       refreshRecent();
     } catch (e) {
-      save({ status: "failed", error: e?.code === "UPGRADE" ? "This template needs a paid plan." : e?.message || "It didn't start. Nothing was charged." });
+      save({ status: "failed", error: e?.code === "UPGRADE" ? "This template needs a paid plan." : e?.message || "It didn't start.", draftAt: draft?.updated_at ?? null });
     } finally { setBusy(false); }
   };
 
@@ -195,7 +226,7 @@ export function GenerateCard({ card, onAsk }) {
         {style && <img src={style.poster} alt="" className="h-10 w-10 rounded-xl object-cover" />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14.5px] font-black text-white">{card.title}</p>
-          <p className="text-[12px] text-white/70">{style?.name} · {fmt(card.seconds)}{card.how === "page" ? " · made on its own page" : " · made right here"}</p>
+          <p className="text-[12px] text-white/70">{style?.name} · {fmt(seconds)}{card.how === "page" ? " · made on its own page" : " · made right here"}</p>
         </div>
       </div>
       {warnings.length > 0 && (
@@ -205,7 +236,26 @@ export function GenerateCard({ card, onAsk }) {
       )}
       {!run || run.status === "failed" ? (
         <>
-          {run?.status === "failed" && <p className="mt-2.5 text-[13px] text-rose-200" data-testid="town-failed">{run.error}</p>}
+          {(() => {
+            const fail = run?.status === "failed" ? plainProblem(run.error, { seconds: run.seconds ?? seconds, charged: Boolean(run.runId) }) : null;
+            const len = lenProblem && !(fail && fail.kind === lenProblem.kind) ? lenProblem : null;
+            // a failure about the length takes the length problem's exact fixes (words now, words needed, the length that fits)
+            const failFixes = fail && lenProblem && fail.kind === lenProblem.kind ? lenProblem.fixes : fail?.fixes ?? [];
+            const box = (key, cls, text, fixes, tid) => (
+              <div key={key} className={`mt-2.5 rounded-xl border p-2.5 text-[13px] ${cls}`} data-testid={tid}>
+                <p>{text}</p>
+                {fixes.length > 0 && (onAsk || fixes.some((x) => x.seconds)) && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {fixes.filter((x) => x.seconds || onAsk).map((x) => <button key={x.label} type="button" onClick={() => fixNow(x)} className="rounded-full border border-current/30 px-3 py-1 text-[12.5px] font-bold hover:bg-white/[0.06]" data-testid="town-fix">{x.label}{x.credits ? ` · ${x.credits} credits` : ""}</button>)}
+                  </div>
+                )}
+              </div>
+            );
+            return <>
+              {fail && box("fail", "border-rose-300/30 bg-rose-400/[0.07] text-rose-50", fail.text, failFixes, "town-failed")}
+              {len && box("len", "border-amber-300/30 bg-amber-300/[0.07] text-amber-50", len.text, len.fixes, "town-length")}
+            </>;
+          })()}
           {check && !run && (
             <div className="mt-2.5 rounded-xl border border-amber-300/30 bg-amber-300/[0.07] p-2.5 text-[13px] text-amber-50" data-testid="town-check">
               {check.problems.map((p, i) => <p key={i}>{p.plain}{p.tweak ? <> Try: <b>{p.tweak}</b></> : null}</p>)}
@@ -222,13 +272,13 @@ export function GenerateCard({ card, onAsk }) {
               <div className="mt-2 flex gap-2"><Link to="/pricing" className="rounded-lg bg-lime-300 px-3 py-1.5 text-[13px] font-black text-[#11150D]">Get credits</Link>{LIVE.rewards && <Link to="/rewards" className="rounded-lg border border-white/15 px-3 py-1.5 text-[13px] font-bold text-white">Free credits</Link>}</div>
             </div>
           ) : (
-            <button type="button" onClick={go} disabled={busy} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-3 text-[15px] font-black text-[#11150D] shadow-[0_0_26px_rgba(190,242,100,.3)] hover:bg-lime-200 disabled:opacity-70" data-testid="generate-now">
+            <button type="button" onClick={go} disabled={busy || blocked} title={blocked ? "Fix the length first" : undefined} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-3 text-[15px] font-black text-[#11150D] shadow-[0_0_26px_rgba(190,242,100,.3)] hover:bg-lime-200 disabled:opacity-70" data-testid="generate-now">
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               {card.how === "page" ? `Open ${style?.name ?? "the template"} with this plan` : `Generate now · ${credits} credits`}
             </button>
           )}
           <p className="mt-1.5 text-center text-[11.5px] text-white/55">
-            {card.how === "town" ? `Takes about ${townMinutes(card.seconds)} minutes. If the video fails, every credit comes back.` : card.how === "page" ? `About ${credits} credits. You see the exact price on the next screen before anything is charged.` : exact ? "Taken from your balance when you press it. If the video fails, every credit comes back." : `About ${credits} credits.`}
+            {card.how === "town" ? `Takes about ${townMinutes(seconds)} minutes. If the video fails, every credit comes back.` : card.how === "page" ? `About ${credits} credits. You see the exact price on the next screen before anything is charged.` : exact ? "Taken from your balance when you press it. If the video fails, every credit comes back." : `About ${credits} credits.`}
           </p>
         </>
       ) : run.status === "done" ? (
@@ -242,7 +292,7 @@ export function GenerateCard({ card, onAsk }) {
           {card.how === "town" && <Link to={mcpTemplatePath("in-this-town")} className="mt-2 block text-[12.5px] font-semibold text-lime-200 hover:underline" data-testid="free-way">Can't afford a plan? There's a free way to make these</Link>}
         </div>
       ) : (
-        card.how === "town" ? <TownLiveFeed feed={feed} line={stepLine(lastStatus, feed)} pct={run.pct} minutes={townMinutes(card.seconds)}
+        card.how === "town" ? <TownLiveFeed feed={feed} line={stepLine(lastStatus, feed)} pct={run.pct} minutes={townMinutes(seconds)}
           onReview={reviewCall} /> : <div className="mt-3">
           <p className="flex items-center gap-2 text-[13.5px] font-semibold text-amber-100"><Loader2 className="h-4 w-4 animate-spin" />Making your video… {card.how === "town" ? "usually 10-25 minutes" : "a few minutes"}. You can leave this page.</p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-lime-300 transition-all" style={{ width: `${Math.max(4, run.pct ?? 0)}%` }} /></div>
