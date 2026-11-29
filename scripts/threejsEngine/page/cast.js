@@ -10,6 +10,14 @@ const srgbLin = (h) => { const c = new THREE.Color(h); return c; }; // THREE.Col
 const JOINTS = ["torso", "neck", "thighL", "thighR", "kneeL", "kneeR", "shoulderL", "shoulderR", "elbowL", "elbowR"];
 // expression names used by the engine -> the v2 table's names (the v2 face set has no "shocked": terrified is it)
 export const FACE_ALIAS = {};
+// (owner 2026-11-29) poses the v2 table lacks, for gestures that read in a medium shot: a shrug (palms out, shoulders up,
+// head tilted) and one arm straight up (a hand raised in class); same joint numbers as the table (degrees, Blender axes)
+export const EXTRA_POSES = {
+  shrug: { shoulderL: [-38, -55, 0], shoulderR: [-38, 55, 0], elbowL: [-95, 0, 0], elbowR: [-95, 0, 0], neck: [0, 0, 10], torso: [0, 0, 0] },
+  // (the shoulder's 2nd number lifts the arm out to the side: measured, 2026-11-29)
+  arm_up: { shoulderR: [-10, 168, 0], elbowR: [-4, 0, 0], shoulderL: [0, -7, 0], elbowL: [-6, 0, 0], neck: [-6, 0, 0] },
+  both_up: { shoulderL: [-8, -158, 0], shoulderR: [-8, 158, 0], elbowL: [-4, 0, 0], elbowR: [-4, 0, 0], neck: [-12, 0, 0], torso: [4, 0, 0] },
+};
 // (owner 2026-11-29) EXPRESSIONS WITH WHITE EYES, in our own style: each black eye becomes a pupil in front of a white
 // eyeball (sclera, its size; pupil, its size; look, where the pupils point; cross, each pupil its own way). The black-eye
 // faces above stay as they were. The strongest ones are for the big moments (planner rule).
@@ -21,7 +29,7 @@ export const WHITE_EXPR = {
   crying_white: { brow_z: 0.02, brow_tilt: 26, lid: 0.36, lid_tilt: -16, low: 0, mouth: "frown_open", tears: true, white: { sclera: 1.2, pupil: 0.5, look: [0, -0.03] } },
   angry_white: { brow_z: -0.12, brow_tilt: -32, lid: 0.3, lid_tilt: 24, low: 0, mouth: "grit", white: { sclera: 1.22, pupil: 0.4 } },
   smug_white: { brow_z: 0, brow_tilt: -6, lid: 0.38, lid_tilt: 4, low: 0, mouth: "smirk", look: [0.05, 0], asym: { L: { brow_z: 0.12, brow_tilt: 10 } }, white: { sclera: 1.16, pupil: 0.5 } },
-  sleepy_white: { brow_z: -0.05, brow_tilt: 0, lid: 0.6, lid_tilt: 0, low: 0, mouth: "small_line", white: { sclera: 1.12, pupil: 0.55, look: [0, -0.04] } },
+  sleepy_white: { brow_z: -0.05, brow_tilt: 0, lid: 0.74, lid_tilt: 0, low: 0, mouth: "small_line", white: { sclera: 1.12, pupil: 0.55, look: [0, -0.04] } },
   dizzy: { brow_z: 0.06, brow_tilt: 10, lid: 0.12, lid_tilt: 0, low: 0, mouth: "wavy", asym: { L: { brow_z: 0.08, brow_tilt: -14 } }, white: { sclera: 1.32, pupil: 0.36, cross: { L: [0.07, 0.06], R: [0.07, -0.06] } } },
 };
 
@@ -201,7 +209,9 @@ export class Actor {
 
   // ------------------------------------------------------------------ char_v2.py ZChar.express (same numbers)
   express(name, blink = 0) {
-    const X = WHITE_EXPR[name] ?? this.meta.expr[FACE_ALIAS[name] ?? name] ?? this.meta.expr.neutral, hs = this.hs, e0 = this.meta.eye0, Wx = X.white ?? null;
+    // (owner 2026-11-29) the white-eyed neutral is the default face in every shot; the black-eyed one is "neutral_black"
+    const nm0 = !name || name === "neutral" ? "neutral_white" : name === "neutral_black" ? "neutral" : name;
+    const X = (nm0 === "neutral" ? null : WHITE_EXPR[nm0]) ?? this.meta.expr[FACE_ALIAS[nm0] ?? nm0] ?? this.meta.expr.neutral, hs = this.hs, e0 = this.meta.eye0, Wx = X.white ?? null;
     for (const [s, side] of [[1, "L"], [-1, "R"]]) {
       const as = (X.asym ?? {})[side] ?? {};
       const b = this.F.brow[side], r = this.browRest[side];
@@ -210,7 +220,7 @@ export class Actor {
       const lid = this.F.lid[side];
       const lv = Math.max(0.0001, Math.min(1, X.lid + (as.lid ?? 0)));
       // (a white-eye face: the lid as wide as the white eyeball and just in front of it, so it closes over it, not a bump)
-      setScaleB(lid, Wx ? [Wx.sclera * 1.04, 1.12, Math.max(lv, blink) * (Wx.tall ?? 1)] : [1, 1, Math.max(lv, blink)]);
+      setScaleB(lid, Wx ? [Wx.sclera * 1.0, 0.32, Math.max(lv, blink) * (Wx.tall ?? 1) * 1.15] : [1, 1, Math.max(lv, blink)]);
       lid.quaternion.copy(bEulerQuat(0, -s * X.lid_tilt * D2R, 0));
       const [ex0, ey0, ez0] = e0[side];
       setLocB(this.F.low[side], [ex0, ey0 + 0.06 - 0.1 * Math.min(1, X.low * 2.5), ez0 - 0.2 * 1.28 * hs - 0.08 * hs + X.low * 0.36 * hs]);
@@ -237,7 +247,7 @@ export class Actor {
 
   // ------------------------------------------------------------------ char_v2.py ZChar.pose (degrees, Blender axes)
   poseTable(name) {
-    return { ...this.meta.poses.stand, ...(this.meta.poses[name] ?? {}) };
+    return { ...this.meta.poses.stand, ...(this.meta.poses[name] ?? EXTRA_POSES[name] ?? {}) };
   }
   applyPose(P) {
     for (const j of JOINTS) {
@@ -288,15 +298,16 @@ export const CLIPS = {
     const f = st0 > 0 ? Math.max(0, (f0 - st0) / (1 - st0)) : f0, sp = Math.max(0.1, Math.min(0.8, o.split ?? 0.35));
     const seg = f < sp ? 0 : 1, raw = seg === 0 ? f / sp : (f - sp) / (1 - sp), k = smooth(o.snap ? Math.min(1, raw * 3.5) : raw);
     const nm = ps[seg + 1] ?? ps[seg], gaitK = { walk: [false, 2.2], run: [true, 5.0], sprint: [true, 6.0], sprint_back: [true, 5.0], stalk: [false, 1.4] }[nm];
-    const has = (n) => a.meta.poses?.[n] != null;
+    const has = (n) => a.meta.poses?.[n] != null || EXTRA_POSES[n] != null;
     const A = a.poseTable(has(ps[seg]) ? ps[seg] : "stand"), B = a.poseTable(has(nm) ? nm : "stand");
     const P = lerpPose(A, B, k);
     if (gaitK) { gait(P, t, gaitK[0]); if (gaitK[0]) { add(P, "torso", [-18, 0, 0]); add(P, "thighL", [-8, 0, 0]); add(P, "kneeR", [12, 0, 0]); } } else breathe(P, t, 0.8, a.id.length);   // a run reads: a strong lean and a long stride
     if (nm === "shiver") add(P, "torso", [0, 0, 1.5 * Math.sin(t * 38)]);
-    return gaitK ? { P, move: gaitK[1] * t * (o.travel ?? 0.5) } : { P };
+    // (2026-11-29) a glide: the body moves without walking (a rider on a bike, someone on a cart): o.glide units / s
+    return gaitK ? { P, move: gaitK[1] * t * (o.travel ?? 0.5) } : o.glide ? { P, move: o.glide * t } : { P };
   },
   /** hold one pose table (v2 POSES_OK: hold_up, press, catch, cover_head ...) */
-  pose: (a, t, o = {}) => { const P = a.poseTable(a.meta.poses?.[o.pose] != null ? o.pose : "stand"); breathe(P, t, 0.7, a.id.length); return { P }; },
+  pose: (a, t, o = {}) => { const P = a.poseTable(a.meta.poses?.[o.pose] != null || EXTRA_POSES[o.pose] ? o.pose : "stand"); breathe(P, t, 0.7, a.id.length); return { P }; },
 };
 export function lerpPose(A, B, k) {
   const P = {};

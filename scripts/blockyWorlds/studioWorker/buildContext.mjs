@@ -106,7 +106,10 @@ export async function buildContext(out, { kit = process.env.BLOCKY_WORLDS_KIT_DI
     fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.writeFileSync(dst, b);
   };
   for (const f of files) put(f, path.join(out, "app", f));
-  if (notCommitted.length) return { ok: false, out, ref, missing: notCommitted.map((f) => `${f} (not in ${ref})`) };
+  // (2026-11-29) with --ref the COMMIT decides what ships: a file only in the working folder (a newer, uncommitted or
+  // later-committed file) is left out and listed; the commit's own code never imports it
+  if (notCommitted.length && !ref) return { ok: false, out, ref, missing: notCommitted.map((f) => `${f} (not in ${ref})`) };
+  if (notCommitted.length) { console.error(`left out (not in ${ref}): ${notCommitted.join(", ")}`); files.splice(0, files.length, ...files.filter((f) => !notCommitted.includes(f))); notCommitted.length = 0; }
   // the page files the bundle ships (git is on the laptop, not in the container)
   const { IMAGE_SINCE } = await import(pathToFileURL(path.join(ROOT, "scripts/blockyWorlds/studio/bundle.mjs")).href);
   const { changedFiles } = await import(pathToFileURL(path.join(ENGINE, "dev/simple/bundle.mjs")).href);

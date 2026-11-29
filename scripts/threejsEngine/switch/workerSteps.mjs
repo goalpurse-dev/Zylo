@@ -263,7 +263,8 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         const a = await run(node, [path.join(PORT, "storyV2.mjs"), "--name", "run", "--out", D, "--lines-file", path.join(D, "lines_in.json"), "--cap", String(Math.min(0.35, cap)), "--yes"], childEnv(pod), log, prog);
         const calls = fs.existsSync(path.join(D, "calls.json")) ? JSON.parse(fs.readFileSync(path.join(D, "calls.json"), "utf8")) : [];
         book(dir, L, "threejs_planner", calls.reduce((s, c) => s + (Number(c.usd) || 0), 0));
-        if (a.code !== 0) return stop(`the Three.js planner failed: ${a.err.slice(-300)}`);
+        // (2026-11-29) the REASON is the error's first line, not the end of its stack trace
+        if (a.code !== 0) { const why = String(a.err ?? "").split(/\r?\n/).find((l) => /error|refus|invalid|limit|cap|credit/i.test(l) && !/^\s+at /.test(l)) ?? String(a.err ?? "").slice(-300); return stop(`the Three.js planner failed: ${why.trim().slice(0, 400)}`); }
       }
       L.check?.("threejs ai look", reviewResume ? 0.6 : 0.2);   // the AI look; a resumed review: up to 15 AI-fixed shots at $0.036
       // THE DIRECTOR REVIEW (owner 2026-11-28; docs/in-this-town-live-feed.md "The director review"): with the live feed the

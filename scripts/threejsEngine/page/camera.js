@@ -51,6 +51,8 @@ export function camAt(c, u, dur) {
     loc = addv(loc, [n(0) * amp, n(1) * amp, n(2) * amp * 0.6]);
     tgt = addv(tgt, [n(1) * amp * 0.5, n(2) * amp * 0.5, n(0) * amp * 0.3]);
   }
+  // (owner 2026-11-29) an IMPACT on its word: a short hard shake that dies in 0.4 s (c.impactAt = s into the shot)
+  for (const ia of [].concat(c.impactAt ?? [])) { const k = u - ia; if (k >= 0 && k < 0.4) { const a = (c.impactAmp ?? 0.16) * (1 - k / 0.4); loc = addv(loc, [Math.sin(k * 90) * a, Math.cos(k * 77) * a * 0.6, Math.sin(k * 63) * a * 0.5]); tgt = addv(tgt, [Math.sin(k * 71) * a * 0.5, 0, Math.cos(k * 59) * a * 0.4]); } }
   return { loc, tgt, lens, roll };
 }
 

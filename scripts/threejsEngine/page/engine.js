@@ -24,6 +24,7 @@ import { Monster } from "./monsters.js";
 import { Thing, loadThing, loadParts, recipeGroup, Rain, Weather, Effects } from "./things.js";
 import { gate, darkness } from "./gate.js";
 import { makeTag, updateTag } from "./tags.js";
+import { applyAct, pageGroup } from "./acts.js";
 
 const E = (window.ENGINE = {
   async load(job) {
@@ -63,7 +64,13 @@ const E = (window.ENGINE = {
     for (const [id, t] of Object.entries(job.things ?? {})) { const T = new Thing(await loadThing(t.glb), id); this.things[id] = T; this.scene.add(T.group); }
     await loadParts(job.recipes);   // PARTS LIBRARY models used by the recipes (part prims)
     this.propGroups = [];
-    job.shots.forEach((s, i) => (s.props ?? []).forEach((pr) => { const g = recipeGroup(job.recipes?.[pr.recipe]?.prims ?? [], pr.state ?? job.recipes?.[pr.recipe]?.states?.[0] ?? null, pr.scale ?? 1); g.name = `prop_${pr.recipe}`; g.traverse((o) => { o.userData.prop = pr.recipe; }); g.visible = false; this.scene.add(g); this.propGroups.push({ shot: i, pr, g }); }));
+    job.shots.forEach((s, i) => (s.props ?? []).forEach((pr) => {
+      // (owner 2026-11-29, acts.js) a page with text is its own sheet; an open / close act has its second state ready
+      const mk = (st) => (pr.recipe === "_page" ? pageGroup(pr.text ?? "", pr.page ?? {}) : recipeGroup(job.recipes?.[pr.recipe]?.prims ?? [], st, pr.scale ?? 1));
+      const g = mk(pr.state ?? job.recipes?.[pr.recipe]?.states?.[0] ?? null); g.name = `prop_${pr.recipe}`; g.traverse((o) => { o.userData.prop = pr.recipe; }); g.visible = false; this.scene.add(g);
+      let g2 = null; if (pr.act?.to && ["open", "close"].includes(pr.act.kind)) { g2 = mk(pr.act.to); g2.name = `prop_${pr.recipe}_2`; g2.traverse((o) => { o.userData.prop = pr.recipe; }); g2.visible = false; this.scene.add(g2); }
+      this.propGroups.push({ shot: i, pr, g, g2 });
+    }));
     this.rains = {};
     for (const s of job.shots) if (s.rain && !this.rains[s.rain.kind] && job.recipes?.[s.rain.kind]) { const R = new Rain(this.scene, job.recipes[s.rain.kind].prims, s.rain); R.visible = false; this.rains[s.rain.kind] = R; }
     if (job.shots.some((s) => ["rain", "storm", "snow"].includes(s.weather))) this.weather = new Weather(this.scene);
@@ -140,7 +147,7 @@ const E = (window.ENGINE = {
     applyCam(this.cam, cs);
     // props: on the ground at a point, or at a person's hand / head / back (follows the joint every frame)
     for (const P of this.propGroups ?? []) {
-      P.g.visible = P.shot === i;
+      P.g.visible = P.shot === i; if (P.g2) P.g2.visible = false;
       if (!P.g.visible) continue;
       const pr = P.pr;
       if (pr.who && this.actors[pr.who]) {
@@ -150,7 +157,7 @@ const E = (window.ENGINE = {
         if (pr.at === "head") { const g = A.J.head.geometry; if (!g.boundingBox) g.computeBoundingBox(); const top = new THREE.Vector3(0, g.boundingBox.max.y, 0).applyMatrix4(A.J.head.matrixWorld); w.copy(top); }
         if (pr.at === "back") w.add(new THREE.Vector3(-Math.sin(A.yaw) * 0.4, 0.3, -Math.cos(A.yaw) * -0.4));
         P.g.position.copy(w); P.g.rotation.set(0, A.yaw, 0);
-        if (pr.at === "hand") {
+        if (pr.at === "hand" && pr.act?.kind !== "hold_up") {
           P.g.position.y -= 0.15 * (pr.scale ?? 1);
           // (owner 2026-11-26 round 6) "no prop over a face": a carried thing sits at chest or hip height, a little in
           // front of the body (the raised hand of a pose does not lift it over the face)
@@ -165,6 +172,7 @@ const E = (window.ENGINE = {
         P.g.position.copy(b2t([a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e, (a[2] ?? 0) + ((b[2] ?? 0) - (a[2] ?? 0)) * e]));
         P.g.rotation.set(0, (pr.rot ?? 0) * Math.PI / 180, 0);
       } else if (pr.pos) { P.g.position.copy(b2t(pr.pos)); P.g.rotation.set(0, (pr.rot ?? 0) * Math.PI / 180, 0); }
+      if (pr.act) applyAct(P, u, this.actors, cs);   // the thing's own move, on its word (acts.js)
     }
     // HEAD TAGS (owner 2026-11-29, tags.js): a bubble above the head of each actor whose shot entry has a tag
     this.tagSprites ??= {};

@@ -1,0 +1,2289 @@
+{
+ "moves": {
+  "walk_away_ease": {
+   "verb": "walk",
+   "dir": "away",
+   "feel": "eases",
+   "shots": 5,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 2,
+    "snaptik_7711543991195438366_v3": 3
+   },
+   "at": 0.07,
+   "len": 0.86,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "this",
+    "has",
+    "so",
+    "everyone"
+   ],
+   "poses": [
+    "stand",
+    "walk",
+    "walk"
+   ],
+   "travel": 0.3,
+   "timing": {
+    "at": 0.07,
+    "split": 0.43,
+    "snap": false
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/walk_away_ease.jpg"
+   },
+   "firstVideo": "snaptik_7711543991195438366_v3"
+  },
+  "walk_toward_camera_ease": {
+   "verb": "walk",
+   "dir": "toward_camera",
+   "feel": "eases",
+   "shots": 9,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 6,
+    "snaptik_7711543991195438366_v3": 3
+   },
+   "at": 0.11,
+   "len": 0.78,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "how",
+    "has",
+    "left",
+    "trainer",
+    "opened",
+    "this",
+    "except",
+    "the"
+   ],
+   "poses": [
+    "stand",
+    "walk",
+    "walk"
+   ],
+   "travel": 0.3,
+   "timing": {
+    "at": 0.11,
+    "split": 0.39,
+    "snap": false
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7712875729075162407_v3/move_tests/walk_toward_camera_ease.jpg"
+   },
+   "firstVideo": "snaptik_7712875729075162407_v3"
+  },
+  "walk_ease": {
+   "verb": "walk",
+   "dir": "right",
+   "feel": "eases",
+   "shots": 14,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 7,
+    "snaptik_7711543991195438366_v3": 7
+   },
+   "at": 0.05,
+   "len": 0.58,
+   "speed": "normal",
+   "face": "neutral",
+   "words": [
+    "floating",
+    "suddenly",
+    "when",
+    "it",
+    "instead",
+    "carrying",
+    "mom",
+    "everyone",
+    "cars",
+    "today",
+    "until",
+    "my"
+   ],
+   "poses": [
+    "stand",
+    "walk",
+    "walk"
+   ],
+   "travel": 0.3,
+   "timing": {
+    "at": 0.05,
+    "split": 0.29,
+    "snap": false
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7712875729075162407_v3/move_tests/walk_ease.jpg"
+   },
+   "firstVideo": "snaptik_7712875729075162407_v3"
+  },
+  "gesture_up_ease": {
+   "verb": "gesture",
+   "dir": "up",
+   "feel": "eases",
+   "shots": 5,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 2,
+    "snaptik_7711543991195438366_v3": 3
+   },
+   "at": 0.1,
+   "len": 0.43,
+   "speed": "normal",
+   "face": "happy -> big_smile",
+   "words": [
+    "number",
+    "except",
+    "scream",
+    "has"
+   ],
+   "poses": [
+    "talk",
+    "point",
+    "talk"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.1,
+    "split": 0.215,
+    "snap": false
+   },
+   "status": "replaced",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/gesture_up_ease.jpg"
+   },
+   "firstVideo": "snaptik_7711543991195438366_v3",
+   "by": "gesture_arm_up"
+  },
+  "lean_in_toward_camera_ease": {
+   "verb": "lean_in",
+   "dir": "toward_camera",
+   "feel": "eases",
+   "shots": 8,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 6,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.22,
+   "len": 0.77,
+   "speed": "slow",
+   "face": "angry",
+   "words": [
+    "max",
+    "when",
+    "im",
+    "i",
+    "heard",
+    "dropped",
+    "anyone",
+    "scream"
+   ],
+   "poses": [
+    "stand",
+    "lean_in",
+    "lean_in"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.22,
+    "split": 0.385,
+    "snap": false
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7712875729075162407_v3/move_tests/lean_in_toward_camera_ease.jpg"
+   },
+   "firstVideo": "snaptik_7712875729075162407_v3"
+  },
+  "lean_in_toward_camera_snap": {
+   "verb": "lean_in",
+   "dir": "toward_camera",
+   "feel": "snaps",
+   "shots": 4,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 4
+   },
+   "at": 0.07,
+   "len": 0.9,
+   "speed": "fast",
+   "face": "neutral -> shocked",
+   "words": [
+    "sausage",
+    "five",
+    "is",
+    "are"
+   ],
+   "poses": [
+    "stand",
+    "lean_in",
+    "lean_in"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.07,
+    "split": 0.45,
+    "snap": true
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7712875729075162407_v3/move_tests/lean_in_toward_camera_snap.jpg"
+   },
+   "firstVideo": "snaptik_7712875729075162407_v3"
+  },
+  "turn_away_ease": {
+   "verb": "turn",
+   "dir": "away",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.06,
+   "len": 0.75,
+   "speed": "normal",
+   "face": "happy -> neutral",
+   "words": [
+    "loyalty"
+   ],
+   "poses": [
+    "stand",
+    "look_back",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.06,
+    "split": 0.375,
+    "snap": false
+   }
+  },
+  "run_ease": {
+   "verb": "run",
+   "dir": "right",
+   "feel": "eases",
+   "shots": 4,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 2,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.41,
+   "len": 0.94,
+   "speed": "normal",
+   "face": "neutral",
+   "words": [
+    "runs",
+    "to",
+    "and",
+    "never"
+   ],
+   "poses": [
+    "stand",
+    "run",
+    "run"
+   ],
+   "travel": 0.5,
+   "timing": {
+    "at": 0.41,
+    "split": 0.47,
+    "snap": false
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/run_ease.jpg"
+   },
+   "firstVideo": "snaptik_7711543991195438366_v3"
+  },
+  "turn_ease": {
+   "verb": "turn",
+   "dir": "right",
+   "feel": "eases",
+   "shots": 3,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.47,
+   "len": 0.42,
+   "speed": "normal",
+   "face": "angry",
+   "words": [
+    "refuses",
+    "they",
+    "dont"
+   ],
+   "poses": [
+    "stand",
+    "look_back",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.47,
+    "split": 0.21,
+    "snap": false
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/turn_ease.jpg"
+   },
+   "firstVideo": "snaptik_7711543991195438366_v3"
+  },
+  "gesture_ease": {
+   "verb": "gesture",
+   "dir": "none",
+   "feel": "eases",
+   "shots": 6,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 4,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.08,
+   "len": 0.8,
+   "speed": "normal",
+   "face": "smug -> happy",
+   "words": [
+    "ive",
+    "always",
+    "im",
+    "i",
+    "except",
+    "the"
+   ],
+   "poses": [
+    "talk",
+    "point",
+    "talk"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.08,
+    "split": 0.4,
+    "snap": false
+   },
+   "status": "replaced",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7712875729075162407_v3/move_tests/gesture_ease.jpg"
+   },
+   "firstVideo": "snaptik_7712875729075162407_v3",
+   "by": "gesture_point"
+  },
+  "walk_toward_camera_snap": {
+   "verb": "walk",
+   "dir": "toward_camera",
+   "feel": "snaps",
+   "shots": 4,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 4
+   },
+   "at": 0.06,
+   "len": 0.15,
+   "speed": "normal",
+   "face": "happy -> big_smile",
+   "words": [
+    "best",
+    "new",
+    "i"
+   ],
+   "poses": [
+    "stand",
+    "walk",
+    "walk"
+   ],
+   "travel": 0.3,
+   "timing": {
+    "at": 0.06,
+    "split": 0.15,
+    "snap": true
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7712875729075162407_v3/move_tests/walk_toward_camera_snap.jpg"
+   },
+   "firstVideo": "snaptik_7712875729075162407_v3"
+  },
+  "look_down_down_ease": {
+   "verb": "look_down",
+   "dir": "down",
+   "feel": "eases",
+   "shots": 5,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 3,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.29,
+   "len": 0.57,
+   "speed": "slow",
+   "face": "worried -> scared",
+   "words": [
+    "drops",
+    "next",
+    "looked",
+    "my",
+    "is"
+   ],
+   "poses": [
+    "stand",
+    "head_tilt",
+    "head_tilt"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.29,
+    "split": 0.285,
+    "snap": false
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7712875729075162407_v3/move_tests/look_down_down_ease.jpg"
+   },
+   "firstVideo": "snaptik_7712875729075162407_v3"
+  },
+  "reach_snap": {
+   "verb": "reach",
+   "dir": "right",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.05,
+   "len": 0.08,
+   "speed": "normal",
+   "face": "worried",
+   "words": [
+    "always"
+   ],
+   "poses": [
+    "stand",
+    "reach",
+    "reach_up"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.05,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "gesture_down_ease": {
+   "verb": "gesture",
+   "dir": "down",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.04,
+   "len": 0.93,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "somehow"
+   ],
+   "poses": [
+    "talk",
+    "point",
+    "talk"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.04,
+    "split": 0.465,
+    "snap": false
+   }
+  },
+  "reach_down_ease": {
+   "verb": "reach",
+   "dir": "down",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.04,
+   "len": 0.93,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "somehow"
+   ],
+   "poses": [
+    "stand",
+    "reach",
+    "reach_up"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.04,
+    "split": 0.465,
+    "snap": false
+   }
+  },
+  "hug_snap": {
+   "verb": "hug",
+   "dir": "none",
+   "feel": "snaps",
+   "shots": 2,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 2
+   },
+   "at": 0.04,
+   "len": 0.08,
+   "speed": "slow",
+   "face": "happy -> big_smile",
+   "words": [
+    "both"
+   ],
+   "poses": [
+    "stand",
+    "hug",
+    "hug"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.04,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "carry_up_snap": {
+   "verb": "carry",
+   "dir": "up",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.06,
+   "len": 0.86,
+   "speed": "normal",
+   "face": "neutral -> smug",
+   "words": [
+    "new"
+   ],
+   "poses": [
+    "hold_box",
+    "hold_box",
+    "hold_box"
+   ],
+   "travel": 0.25,
+   "timing": {
+    "at": 0.06,
+    "split": 0.43,
+    "snap": true
+   }
+  },
+  "hands_on_head_snap": {
+   "verb": "hands_on_head",
+   "dir": "none",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.05,
+   "len": 0.92,
+   "speed": "normal",
+   "face": "neutral -> shocked",
+   "words": [
+    "is"
+   ],
+   "poses": [
+    "stand",
+    "hands_head",
+    "hands_head"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.05,
+    "split": 0.46,
+    "snap": true
+   }
+  },
+  "turn_turn_away_ease": {
+   "verb": "turn",
+   "dir": "turn_away",
+   "feel": "eases",
+   "shots": 3,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.52,
+   "len": 0.35,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "fitness",
+    "so",
+    "shadows"
+   ],
+   "poses": [
+    "stand",
+    "look_back",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.52,
+    "split": 0.175,
+    "snap": false
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/turn_turn_away_ease.jpg"
+   },
+   "firstVideo": "snaptik_7711543991195438366_v3"
+  },
+  "walk_away_snap": {
+   "verb": "walk",
+   "dir": "away",
+   "feel": "snaps",
+   "shots": 2,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1,
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.34,
+   "len": 0.01,
+   "speed": "slow",
+   "face": "scared -> worried",
+   "words": [
+    "mom",
+    "the"
+   ],
+   "poses": [
+    "stand",
+    "walk",
+    "walk"
+   ],
+   "travel": 0.3,
+   "timing": {
+    "at": 0.34,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "crouch_down_ease": {
+   "verb": "crouch",
+   "dir": "down",
+   "feel": "eases",
+   "shots": 2,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1,
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.13,
+   "len": 0.83,
+   "speed": "normal",
+   "face": "suspicious -> worried",
+   "words": [
+    "a",
+    "to"
+   ],
+   "poses": [
+    "stand",
+    "crouch2",
+    "crouch2"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.13,
+    "split": 0.415,
+    "snap": false
+   }
+  },
+  "crouch_up_ease": {
+   "verb": "crouch",
+   "dir": "up",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.15,
+   "len": 0.8,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "hush"
+   ],
+   "poses": [
+    "stand",
+    "crouch2",
+    "crouch2"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.15,
+    "split": 0.4,
+    "snap": false
+   }
+  },
+  "freeze_snap": {
+   "verb": "freeze",
+   "dir": "none",
+   "feel": "snaps",
+   "shots": 4,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 2,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.29,
+   "len": 0.65,
+   "speed": "normal",
+   "face": "neutral -> shocked",
+   "words": [
+    "are",
+    "i",
+    "froze",
+    "exactly"
+   ],
+   "poses": [
+    "stand",
+    "freeze",
+    "freeze"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.29,
+    "split": 0.325,
+    "snap": true
+   },
+   "status": "dropped",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/freeze_snap.jpg"
+   },
+   "firstVideo": "snaptik_7711543991195438366_v3",
+   "why": "owner 2026-11-29: reads as standing"
+  },
+  "jump_up_ease": {
+   "verb": "jump",
+   "dir": "up",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.22,
+   "len": 0.63,
+   "speed": "normal",
+   "face": "neutral",
+   "words": [
+    "climbed"
+   ],
+   "poses": [
+    "crouch2",
+    "jump",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.22,
+    "split": 0.315,
+    "snap": false
+   }
+  },
+  "look_around_snap": {
+   "verb": "look_around",
+   "dir": "left",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.15,
+   "len": 0.14,
+   "speed": "normal",
+   "face": "neutral",
+   "words": [
+    "looked"
+   ],
+   "poses": [
+    "stand",
+    "look_back",
+    "peek_side"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.15,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "reach_toward_camera_ease": {
+   "verb": "reach",
+   "dir": "toward_camera",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.06,
+   "len": 0.83,
+   "speed": "normal",
+   "face": "neutral",
+   "words": [
+    "fitness"
+   ],
+   "poses": [
+    "stand",
+    "reach",
+    "reach_up"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.06,
+    "split": 0.415,
+    "snap": false
+   }
+  },
+  "gesture_snap": {
+   "verb": "gesture",
+   "dir": "none",
+   "feel": "snaps",
+   "shots": 4,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1,
+    "snaptik_7711543991195438366_v3": 3
+   },
+   "at": 0.04,
+   "len": 0.08,
+   "speed": "normal",
+   "face": "neutral",
+   "words": [
+    "apparently",
+    "nobody",
+    "we",
+    "if"
+   ],
+   "poses": [
+    "talk",
+    "point",
+    "talk"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.04,
+    "split": 0.15,
+    "snap": true
+   },
+   "status": "replaced",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/gesture_snap.jpg"
+   },
+   "firstVideo": "snaptik_7711543991195438366_v3",
+   "by": "gesture_hands_head"
+  },
+  "lean_in_snap": {
+   "verb": "lean_in",
+   "dir": "left",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.03,
+   "len": 0.08,
+   "speed": "slow",
+   "face": "smug",
+   "words": [
+    "apparently"
+   ],
+   "poses": [
+    "stand",
+    "lean_in",
+    "lean_in"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.03,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "carry_ease": {
+   "verb": "carry",
+   "dir": "right",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.05,
+   "len": 0.74,
+   "speed": "normal",
+   "face": "smug",
+   "words": [
+    "but"
+   ],
+   "poses": [
+    "hold_box",
+    "hold_box",
+    "hold_box"
+   ],
+   "travel": 0.25,
+   "timing": {
+    "at": 0.05,
+    "split": 0.37,
+    "snap": false
+   }
+  },
+  "carry_down_ease": {
+   "verb": "carry",
+   "dir": "down",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.05,
+   "len": 0.75,
+   "speed": "normal",
+   "face": "smug",
+   "words": [
+    "fast"
+   ],
+   "poses": [
+    "hold_box",
+    "hold_box",
+    "hold_box"
+   ],
+   "travel": 0.25,
+   "timing": {
+    "at": 0.05,
+    "split": 0.375,
+    "snap": false
+   }
+  },
+  "run_toward_camera_ease": {
+   "verb": "run",
+   "dir": "toward_camera",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.07,
+   "len": 0.82,
+   "speed": "fast",
+   "face": "worried",
+   "words": [
+    "immediately"
+   ],
+   "poses": [
+    "stand",
+    "run",
+    "run"
+   ],
+   "travel": 0.5,
+   "timing": {
+    "at": 0.07,
+    "split": 0.41,
+    "snap": false
+   }
+  },
+  "sit_down_down_ease": {
+   "verb": "sit_down",
+   "dir": "down",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.19,
+   "len": 0.64,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "was"
+   ],
+   "poses": [
+    "stand",
+    "sit",
+    "sit"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.19,
+    "split": 0.32,
+    "snap": false
+   }
+  },
+  "turn_turn_to_camera_ease": {
+   "verb": "turn",
+   "dir": "turn_to_camera",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "at": 0.26,
+   "len": 0.62,
+   "speed": "slow",
+   "face": "neutral -> suspicious",
+   "words": [
+    "slowly"
+   ],
+   "poses": [
+    "stand",
+    "look_back",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.26,
+    "split": 0.31,
+    "snap": false
+   }
+  },
+  "flinch_snap": {
+   "verb": "flinch",
+   "dir": "none",
+   "feel": "snaps",
+   "shots": 3,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.13,
+   "len": 0.8,
+   "speed": "fast",
+   "face": "worried -> shocked",
+   "words": [
+    "sorry",
+    "bag",
+    "the"
+   ],
+   "poses": [
+    "stand",
+    "flinch",
+    "flinch"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.13,
+    "split": 0.4,
+    "snap": true
+   },
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/flinch_snap.jpg"
+   },
+   "firstVideo": "snaptik_7711543991195438366_v3"
+  },
+  "gesture_up_snap": {
+   "verb": "gesture",
+   "dir": "up",
+   "feel": "snaps",
+   "shots": 3,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.08,
+   "len": 0.9,
+   "speed": "normal",
+   "face": "big_smile",
+   "words": [
+    "sorry",
+    "im",
+    "play"
+   ],
+   "poses": [
+    "talk",
+    "point",
+    "talk"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.08,
+    "split": 0.45,
+    "snap": true
+   },
+   "status": "replaced",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/gesture_up_snap.jpg"
+   },
+   "firstVideo": "snaptik_7711543991195438366_v3",
+   "by": "gesture_both_up"
+  },
+  "turn_turn_to_camera_snap": {
+   "verb": "turn",
+   "dir": "turn_to_camera",
+   "feel": "snaps",
+   "shots": 2,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.05,
+   "len": 0.09,
+   "speed": "fast",
+   "face": "angry",
+   "words": [
+    "monsters"
+   ],
+   "poses": [
+    "stand",
+    "look_back",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.05,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "turn_snap": {
+   "verb": "turn",
+   "dir": "none",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.55,
+   "len": 0.1,
+   "speed": "fast",
+   "face": "angry",
+   "words": [
+    "everything"
+   ],
+   "poses": [
+    "stand",
+    "look_back",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.55,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "gesture_toward_camera_ease": {
+   "verb": "gesture",
+   "dir": "toward_camera",
+   "feel": "eases",
+   "shots": 2,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.45,
+   "len": 0.63,
+   "speed": "normal",
+   "face": "neutral -> shocked",
+   "words": [
+    "the",
+    "metal"
+   ],
+   "poses": [
+    "talk",
+    "point",
+    "talk"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.45,
+    "split": 0.315,
+    "snap": false
+   }
+  },
+  "flinch_ease": {
+   "verb": "flinch",
+   "dir": "none",
+   "feel": "eases",
+   "shots": 2,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.04,
+   "len": 0.63,
+   "speed": "fast",
+   "face": "neutral -> shocked",
+   "words": [
+    "the",
+    "they"
+   ],
+   "poses": [
+    "stand",
+    "flinch",
+    "flinch"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.04,
+    "split": 0.315,
+    "snap": false
+   }
+  },
+  "look_around_ease": {
+   "verb": "look_around",
+   "dir": "none",
+   "feel": "eases",
+   "shots": 3,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 3
+   },
+   "at": 0.26,
+   "len": 0.04,
+   "speed": "normal",
+   "face": "neutral -> suspicious",
+   "words": [
+    "monsters",
+    "says",
+    "and"
+   ],
+   "poses": [
+    "stand",
+    "look_back",
+    "peek_side"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.26,
+    "split": 0.15,
+    "snap": false
+   },
+   "status": "dropped",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/look_around_ease.jpg"
+   },
+   "firstVideo": "snaptik_7711543991195438366_v3",
+   "why": "owner 2026-11-29: the character ends tipped over sideways"
+  },
+  "lean_in_ease": {
+   "verb": "lean_in",
+   "dir": "left",
+   "feel": "eases",
+   "shots": 2,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.6,
+   "len": 0.49,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "fork",
+    "made"
+   ],
+   "poses": [
+    "stand",
+    "lean_in",
+    "lean_in"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.6,
+    "split": 0.245,
+    "snap": false
+   }
+  },
+  "wave_up_ease": {
+   "verb": "wave",
+   "dir": "up",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.08,
+   "len": 0.63,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "the"
+   ],
+   "poses": [
+    "stand",
+    "wave",
+    "wave2"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.08,
+    "split": 0.315,
+    "snap": false
+   }
+  },
+  "push_ease": {
+   "verb": "push",
+   "dir": "none",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.04,
+   "len": 0.03,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "and"
+   ],
+   "poses": [
+    "stand",
+    "lean_in",
+    "press"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.04,
+    "split": 0.15,
+    "snap": false
+   }
+  },
+  "jump_up_snap": {
+   "verb": "jump",
+   "dir": "up",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.06,
+   "len": 0.9,
+   "speed": "normal",
+   "face": "big_smile",
+   "words": [
+    "im"
+   ],
+   "poses": [
+    "crouch2",
+    "jump",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.06,
+    "split": 0.45,
+    "snap": true
+   }
+  },
+  "run_toward_camera_snap": {
+   "verb": "run",
+   "dir": "toward_camera",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.26,
+   "len": 0.47,
+   "speed": "fast",
+   "face": "neutral",
+   "words": [
+    "hus"
+   ],
+   "poses": [
+    "stand",
+    "run",
+    "run"
+   ],
+   "travel": 0.5,
+   "timing": {
+    "at": 0.26,
+    "split": 0.235,
+    "snap": true
+   }
+  },
+  "run_snap": {
+   "verb": "run",
+   "dir": "right",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.12,
+   "len": 0.78,
+   "speed": "fast",
+   "face": "suspicious -> neutral",
+   "words": [
+    "hus"
+   ],
+   "poses": [
+    "stand",
+    "run",
+    "run"
+   ],
+   "travel": 0.5,
+   "timing": {
+    "at": 0.12,
+    "split": 0.39,
+    "snap": true
+   }
+  },
+  "sit_down_ease": {
+   "verb": "sit_down",
+   "dir": "none",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.03,
+   "len": 0.02,
+   "speed": "slow",
+   "face": "worried",
+   "words": [
+    "also"
+   ],
+   "poses": [
+    "stand",
+    "sit",
+    "sit"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.03,
+    "split": 0.15,
+    "snap": false
+   }
+  },
+  "reach_up_snap": {
+   "verb": "reach",
+   "dir": "up",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.58,
+   "len": 0.09,
+   "speed": "normal",
+   "face": "worried",
+   "words": [
+    "i"
+   ],
+   "poses": [
+    "stand",
+    "reach",
+    "reach_up"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.58,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "push_toward_camera_ease": {
+   "verb": "push",
+   "dir": "toward_camera",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.24,
+   "len": 0.05,
+   "speed": "normal",
+   "face": "neutral -> happy",
+   "words": [
+    "the"
+   ],
+   "poses": [
+    "stand",
+    "lean_in",
+    "press"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.24,
+    "split": 0.15,
+    "snap": false
+   }
+  },
+  "push_snap": {
+   "verb": "push",
+   "dir": "right",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.13,
+   "len": 0.06,
+   "speed": "slow",
+   "face": "neutral -> suspicious",
+   "words": [
+    "was"
+   ],
+   "poses": [
+    "stand",
+    "lean_in",
+    "press"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.13,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "fall_ease": {
+   "verb": "fall",
+   "dir": "right",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.11,
+   "len": 0.78,
+   "speed": "normal",
+   "face": "shocked",
+   "words": [
+    "the"
+   ],
+   "poses": [
+    "stand",
+    "stumble",
+    "fall"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.11,
+    "split": 0.39,
+    "snap": false
+   }
+  },
+  "jump_toward_camera_ease": {
+   "verb": "jump",
+   "dir": "toward_camera",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.12,
+   "len": 0.78,
+   "speed": "fast",
+   "face": "neutral",
+   "words": [
+    "dove"
+   ],
+   "poses": [
+    "crouch2",
+    "jump",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.12,
+    "split": 0.39,
+    "snap": false
+   }
+  },
+  "reach_ease": {
+   "verb": "reach",
+   "dir": "right",
+   "feel": "eases",
+   "shots": 2,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.16,
+   "len": 0.94,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "it",
+    "cashier"
+   ],
+   "poses": [
+    "stand",
+    "reach",
+    "reach_up"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.16,
+    "split": 0.47,
+    "snap": false
+   }
+  },
+  "fall_down_ease": {
+   "verb": "fall",
+   "dir": "down",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.1,
+   "len": 0.82,
+   "speed": "normal",
+   "face": "neutral",
+   "words": [
+    "clang"
+   ],
+   "poses": [
+    "stand",
+    "stumble",
+    "fall"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.1,
+    "split": 0.41,
+    "snap": false
+   }
+  },
+  "nod_down_snap": {
+   "verb": "nod",
+   "dir": "down",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.05,
+   "len": 0.1,
+   "speed": "normal",
+   "face": "angry",
+   "words": [
+    "max"
+   ],
+   "poses": [
+    "stand",
+    "head_tilt",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.05,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "look_up_up_snap": {
+   "verb": "look_up",
+   "dir": "up",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.32,
+   "len": 0.02,
+   "speed": "slow",
+   "face": "scared",
+   "words": [
+    "our"
+   ],
+   "poses": [
+    "stand",
+    "look_up",
+    "look_up"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.32,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "crouch_down_snap": {
+   "verb": "crouch",
+   "dir": "down",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.68,
+   "len": 0.03,
+   "speed": "slow",
+   "face": "worried",
+   "words": [
+    "in"
+   ],
+   "poses": [
+    "stand",
+    "crouch2",
+    "crouch2"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.6,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "gesture_point": {
+   "verb": "gesture",
+   "dir": "none",
+   "feel": "eases",
+   "shots": 6,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 4,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.08,
+   "len": 0.8,
+   "speed": "normal",
+   "face": "smug -> happy",
+   "words": [
+    "ive",
+    "always",
+    "im",
+    "i",
+    "except",
+    "the"
+   ],
+   "poses": [
+    "stand",
+    "point",
+    "point"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.08,
+    "split": 0.4,
+    "snap": false
+   },
+   "status": "rebuilt",
+   "test": null,
+   "firstVideo": "snaptik_7712875729075162407_v3",
+   "from": "gesture_ease"
+  },
+  "gesture_hands_head": {
+   "verb": "gesture",
+   "dir": "none",
+   "feel": "snaps",
+   "shots": 4,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1,
+    "snaptik_7711543991195438366_v3": 3
+   },
+   "at": 0.04,
+   "len": 0.08,
+   "speed": "normal",
+   "face": "neutral",
+   "words": [
+    "apparently",
+    "nobody",
+    "we",
+    "if"
+   ],
+   "poses": [
+    "stand",
+    "hands_head",
+    "hands_head"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.04,
+    "split": 0.15,
+    "snap": true
+   },
+   "status": "rebuilt",
+   "test": null,
+   "firstVideo": "snaptik_7711543991195438366_v3",
+   "from": "gesture_snap"
+  },
+  "gesture_arm_up": {
+   "verb": "gesture",
+   "dir": "up",
+   "feel": "eases",
+   "shots": 5,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 2,
+    "snaptik_7711543991195438366_v3": 3
+   },
+   "at": 0.1,
+   "len": 0.43,
+   "speed": "normal",
+   "face": "happy -> big_smile",
+   "words": [
+    "number",
+    "except",
+    "scream",
+    "has"
+   ],
+   "poses": [
+    "stand",
+    "arm_up",
+    "arm_up"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.1,
+    "split": 0.215,
+    "snap": false
+   },
+   "status": "rebuilt",
+   "test": null,
+   "firstVideo": "snaptik_7711543991195438366_v3",
+   "from": "gesture_up_ease"
+  },
+  "gesture_both_up": {
+   "verb": "gesture",
+   "dir": "up",
+   "feel": "snaps",
+   "shots": 3,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1,
+    "snaptik_7711543991195438366_v3": 2
+   },
+   "at": 0.08,
+   "len": 0.9,
+   "speed": "normal",
+   "face": "big_smile",
+   "words": [
+    "sorry",
+    "im",
+    "play"
+   ],
+   "poses": [
+    "stand",
+    "both_up",
+    "both_up"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.08,
+    "split": 0.45,
+    "snap": true
+   },
+   "status": "rebuilt",
+   "test": null,
+   "firstVideo": "snaptik_7711543991195438366_v3",
+   "from": "gesture_up_snap"
+  },
+  "gesture_shrug": {
+   "verb": "gesture",
+   "dir": "none",
+   "feel": "ease",
+   "shots": 0,
+   "videos": [],
+   "poses": [
+    "stand",
+    "shrug",
+    "shrug"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.15,
+    "split": 0.4,
+    "snap": false
+   },
+   "status": "rebuilt",
+   "from": "owner 2026-11-29",
+   "face": "thinking"
+  }
+ },
+ "camera": {
+  "push_in_steady": {
+   "move": "push_in",
+   "ease": "steady",
+   "shots": 51,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 29,
+    "snaptik_7711543991195438366_v3": 22
+   },
+   "speed": 9.5
+  },
+  "pull_out_speeds_up": {
+   "move": "pull_out",
+   "ease": "speeds_up",
+   "shots": 7,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 3,
+    "snaptik_7711543991195438366_v3": 4
+   },
+   "speed": 7
+  },
+  "tilt_down_steady": {
+   "move": "tilt_down",
+   "ease": "steady",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "speed": 20.9
+  },
+  "push_in_speeds_up": {
+   "move": "push_in",
+   "ease": "speeds_up",
+   "shots": 13,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 4,
+    "snaptik_7711543991195438366_v3": 9
+   },
+   "speed": 4.9
+  },
+  "pull_out_slows": {
+   "move": "pull_out",
+   "ease": "slows",
+   "shots": 6,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 3,
+    "snaptik_7711543991195438366_v3": 3
+   },
+   "speed": 6.9
+  },
+  "push_in_slows": {
+   "move": "push_in",
+   "ease": "slows",
+   "shots": 20,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 14,
+    "snaptik_7711543991195438366_v3": 6
+   },
+   "speed": 4.2
+  },
+  "pull_out_steady": {
+   "move": "pull_out",
+   "ease": "steady",
+   "shots": 8,
+   "videos": [
+    "snaptik_7712875729075162407_v3",
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 5,
+    "snaptik_7711543991195438366_v3": 3
+   },
+   "speed": 5.3
+  },
+  "pan_left_slows": {
+   "move": "pan_left",
+   "ease": "slows",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "speed": 6.8
+  },
+  "shake_steady": {
+   "move": "shake",
+   "ease": "steady",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "speed": 8.8
+  },
+  "pan_left_speeds_up": {
+   "move": "pan_left",
+   "ease": "speeds_up",
+   "shots": 1,
+   "videos": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "byVideo": {
+    "snaptik_7712875729075162407_v3": 1
+   },
+   "speed": 6
+  },
+  "pan_right_steady": {
+   "move": "pan_right",
+   "ease": "steady",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "speed": 3.1
+  },
+  "tilt_down_slows": {
+   "move": "tilt_down",
+   "ease": "slows",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "speed": 9.7
+  },
+  "tilt_up_speeds_up": {
+   "move": "tilt_up",
+   "ease": "speeds_up",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "speed": 12
+  }
+ }
+}

@@ -185,12 +185,83 @@ if (CREATURE_O && !DIRECTED) {
     CREATURE_ROWS.add(wide ?? idxs[0]);
   }
 }
+// (owner 2026-11-29) ON THE WORD: in the references the THINGS move on their word and people do things WITH things. From
+// the line's own words: a thing the line names does what its verb says (page/acts.js), on that word's time; a person does
+// something with a thing; a strong face lands on the word; the camera is chosen from the action (a reveal pulls out, a
+// giant tilts up, a thing crossing the frame holds the camera still, an impact word shakes it).
+const THING_VERBS = [
+  [/\b(fell|falls?|falling|dropped|drops?|dropping|tumbled|tumbles)\b/, "drop_bounce"], [/\b(opened|opens|swung open|creaked open|flew open)\b/, "open"],
+  [/\b(closed|closes|shut|slammed|slams)\b/, "close"], [/\b(spun|spins?|spinning|ticked|whirled)\b/, "spin"], [/\b(grew|grows?|growing|bigger and bigger)\b/, "grow"],
+  [/\b(shrank|shrinks?|shrinking|smaller)\b/, "shrink"], [/\b(appeared|appears|popped up|pops up|showed up)\b/, "pop_in"], [/\b(flew|flies|flying|floated|floats)\b/, "fly_across"],
+  [/\b(lit up|glowed|glows|glowing|flashed|turned (red|green|blue|purple))\b/, "glow"], [/\b(rolled|rolls|slid|slides|sliding)\b/, "slide"],
+  [/\b(knock\w*|bang\w*|rattl\w*|shook|shakes?|shaking|thump\w*|pound\w*)\b/, "shake"],
+];
+const WITH_VERBS = [
+  [/\b(picked up|picks? up|grabbed|grabs?)\b/, "pickup"], [/\b(handed|hands|gave|gives|passed)\b/, "hand_over"], [/\b(ate|eats|eating|bit into|took a bite|bites?)\b/, "eat"],
+  [/\b(held up|holds up|holding up|raised|lifted)\b/, "hold_up"], [/\bhid\b.*\b(jacket|shirt|coat|hoodie|sweater)\b/, "hide_under"], [/\b(pushed|pushes|pushing)\b/, "push_with"],
+  [/\b(carried|carries|carrying)\b/, "carry"], [/\b(bounced|bouncing|dribbl\w*)\b/, "bounce_ball"],
+];
+const IMPACT_W = /^(crash\w*|boom|bang\w*|slam\w*|fell|dropped|landed|smash\w*|thud|knock\w*|hit|broke)$/i;
+const STRONG_FACES = new Set(["shocked", "terrified", "terrified_white", "scared", "crying_white", "angry_white", "angry", "dizzy", "suspicious", "big_smile"]);
+/** the time (s into the shot) of the first word matching re: from the voice's words, else spread over the shot */
+function wordTime(re, wordT, lineT, dur) {
+  if (wordT?.length) { const w = wordT.find((x) => re.test(String(x.w).toLowerCase().replace(/[^a-z' ]/g, ""))); if (w) return Math.max(0, Math.min(dur - 0.1, w.t)); }
+  const ws = String(lineT).toLowerCase().split(/\s+/), i = ws.findIndex((x) => re.test(x.replace(/[^a-z']/g, "")));
+  return i >= 0 ? Math.max(0.15, Math.min(dur - 0.2, dur * (0.2 + 0.6 * (i / Math.max(1, ws.length))))) : null;
+}
+function onTheWord({ r, lineT, dur, wordT, props, actors, people, cam, move, ST, creatureView }) {
+  const lt = ` ${String(lineT).toLowerCase()} `, out = { move, notes: [] };
+  const named = (pr) => { const O = objects.find((o) => ridOf(o) === pr.recipe); if (!O) return false; const ws = [O.name, ...(O.words ?? [])].map((x) => String(x ?? "").toLowerCase()).filter(Boolean); return ws.some((w) => lt.includes(` ${w}`) || lt.includes(w)); };
+  const first = actors.find((a) => people.some((p) => p.id === a.id));
+  const verbIn = (re) => { const m = lt.match(re); return m ? new RegExp(`^${m[1].split(" ")[0].replace(/[^a-z]/g, "")}`) : null; };
+  for (const pr of props) {
+    if (String(pr.recipe).startsWith("_") || pr.act || pr.path || !named(pr)) continue;
+    const R = RECIPES[pr.recipe] ?? {}, states = R.states ?? [];
+    // people WITH the thing first (a person in the shot holds / takes / eats it)
+    for (const [re, kind] of WITH_VERBS) {
+      const m = verbIn(re); if (!m || !first) continue;
+      const t = wordTime(m, wordT, lineT, dur); if (t == null) continue;
+      if (kind === "hand_over") { const other = actors.find((a) => a !== first && people.some((p) => p.id === a.id)); if (!other) continue; Object.assign(pr, { who: first.id, at: "hand", act: { kind, from: first.id, to: other.id, at: t, dur: 0.5 } }); delete pr.pos; }
+      else if (kind === "pickup") { if (!pr.pos) continue; pr.act = { kind, who: first.id, at: t }; }
+      else if (["eat", "hold_up", "hide_under", "carry"].includes(kind)) { Object.assign(pr, { who: first.id, at: "hand", act: { kind, who: first.id, at: t, dur: 0.4 } }); delete pr.pos; }
+      else if (kind === "push_with" || kind === "bounce_ball") { if (!pr.pos) continue; pr.act = { kind, who: first.id }; }
+      out.notes.push(`${kind} on "${m.source.slice(1)}" at ${t.toFixed(2)} s`); break;
+    }
+    if (pr.act) continue;
+    for (const [re, kind] of THING_VERBS) {
+      const m = verbIn(re); if (!m) continue;
+      const t = wordTime(m, wordT, lineT, dur); if (t == null) continue;
+      if (kind === "open" && !states.includes("open")) continue;
+      if (kind === "close" && !states.some((x) => /closed|shut/.test(x))) continue;
+      const col = /red/.test(lt) ? "#ff2a2a" : /green/.test(lt) ? "#3cff6a" : /blue/.test(lt) ? "#3c8cff" : /purple/.test(lt) ? "#b04cff" : "#ffd84a";
+      // a fall LANDS on its word; the rest start on it
+      pr.act = { kind, at: ["drop_bounce", "fall"].includes(kind) ? Math.max(0, t - 0.4) : t, dur: { drop_bounce: 0.4, fly_across: Math.min(1.6, dur - t), slide: 0.7, spin: Math.min(1.4, dur - t), grow: 0.9, shrink: 0.9, shake: Math.min(1.2, dur - t) }[kind] ?? 0.5,
+        ...(kind === "open" ? { to: "open" } : kind === "close" ? { to: states.find((x) => /closed|shut/.test(x)) } : {}), ...(kind === "glow" ? { color: col, strength: 1.0 } : {}), ...(kind === "fly_across" ? { across: [-5, 5], lift: 2.5 } : {}) };
+      out.notes.push(`${pr.recipe} ${kind} on "${m.source.slice(1)}" at ${t.toFixed(2)} s`); break;
+    }
+  }
+  // a strong face lands on the line's word for it (not from the first frame)
+  if (first && first.faces?.length === 1 && STRONG_FACES.has(first.faces[0][1])) { const t = wordTime(/^(saw|see|heard|realiz|suddenly|then|it|no|what|gasp|scream|froze|stopp)/, wordT, lineT, dur) ?? dur * 0.35; first.faces = [[0, "neutral"], [Math.max(0.12, t), first.faces[0][1]]]; }
+  // THE CAMERA FROM THE ACTION (references: push-in ~61%, pull-out ~15%, locked ~18%, pan / tilt ~4%, a shake on an impact)
+  if (!ST && !cam.keys && !cam.reveal && !creatureView && !cam.opener) {
+    const acts = props.map((p) => p.act?.kind).filter(Boolean);
+    if (/\b(giant|huge|enormous|towering|taller than|as tall as|gigantic)\b/.test(lt) || r.entity && castOf[r.entity.id]?.kind === "giant") out.move = "tilt_up";
+    else if (/\b(i saw|we saw|there (it|he|she|they) (was|were)|turned out|it was|revealed|behind (me|him|her|us))\b/.test(lt) && (r.from_word ?? 0) === 0) out.move = "pull_out";
+    else if (acts.some((k) => ["fly_across", "slide"].includes(k))) out.move = "locked";
+  }
+  const imp = wordT?.find((w) => IMPACT_W.test(String(w.w).replace(/[^a-z]/gi, ""))) ?? null;
+  if (imp && !cam.keys) out.impactAt = Math.max(0, imp.t);
+  else if (!wordT && [...lt.matchAll(/\b(crash\w*|boom|bang|slam\w*|fell|dropped|landed|smash\w*|thud)\b/g)].length) out.impactAt = dur * 0.55;
+  return out;
+}
 /** (owner 2026-11-29) a person's head tag in row i: its own, else the last one an earlier row gave (after its change) */
+// a tag is "text|icon|color[|then text|then color]" (the planner's one string) or the older object
+const tagParse = (t) => { if (!t) return null; if (typeof t === "object") return t.text ? t : null; const [text, icon, color, then_text, then_color] = String(t).split("|").map((x) => x.trim()); return text ? { text: text.slice(0, 10), icon: icon || "none", color: color || "green", then_text: then_text || null, then_color: then_color || null } : null; };
 function tagOf(id, i) {
-  for (let k = i; k >= 0; k--) { const p = (rows[k]?.people ?? []).find((q) => q.id === id); if (p?.tag?.text) { const t = p.tag; return k === i ? t : { text: t.then_text || t.text, icon: t.icon, color: t.then_color || t.color }; } }
+  for (let k = i; k >= 0; k--) { const p = (rows[k]?.people ?? []).find((q) => q.id === id), t = tagParse(p?.tag); if (t) return k === i ? t : { text: t.then_text || t.text, icon: t.icon, color: t.then_color || t.color }; }
   return null;
 }
-function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
+function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
   const place = placeOf(r), P = place.P, sc = sceneOf(r.line);
   // A STAGED MOMENT (staging.mjs, owner 2026-11-27): the recipe gives the people's places and facings, the crowd, the
   // vehicle's drive and the camera; the rest of the row (faces, weather, states) is as planned
@@ -542,9 +613,11 @@ function shotOf(r, dur, { idx = 0, actionT = null } = {}) {
     if (cc.moved) { camLoc = cc.loc; move = cc.move; logC.push(`row line ${r.line}: camera ${cc.moved}`); }
     if (cc.stuck) codeFails.push(cc.stuck);
   }
+  const OW = onTheWord({ r, lineT: lineText, dur, wordT, props, actors, people, cam, move, ST, creatureView });
+  if (OW.move !== move) { move = OW.move; logC.push(`row line ${r.line}: camera ${move} (from the action)`); }
   return {
-    place, time: sc.time, weather: wx, states: r.states ?? {},
-    shot: { size: creatureView ? "wide" : cam.shot === "top" ? "wide" : cam.shot, light: ["night", "dusk", "storm"].includes(sc.time) ? "night" : "lit", cam: { loc: camLoc, tgt: camTgt, lens: camLens, move, ...(move === "push_in" ? { rate: pushRate } : {}), ...(move === "handheld" ? { shake: 0.05 } : {}), ...(cam.reveal === "low" ? { rate: 4 } : {}), ...(growing ? { rate: 45 } : {}), ...(cam.keys ? { keys: cam.keys, move: "locked" } : {}) }, actors, props, things, monsters, rain, weather: wx, ...(fxKind ? { effect: fxKind } : {}), ...(darkAt != null ? { darkAt } : {}), ...(tint ? { tint } : {}), words: lineText, visual: describe(r, place, cam), ...(dof ? { fx: { dof } } : {}) },
+    place, time: sc.time, weather: wx, states: r.states ?? {}, onWord: OW.notes,
+    shot: { size: creatureView ? "wide" : cam.shot === "top" ? "wide" : cam.shot, light: ["night", "dusk", "storm"].includes(sc.time) ? "night" : "lit", cam: { loc: camLoc, tgt: camTgt, lens: camLens, move, ...(OW.impactAt != null ? { impactAt: OW.impactAt } : {}), ...(move === "tilt_up" ? { rate: 0.7 } : {}), ...(move === "push_in" ? { rate: pushRate } : {}), ...(move === "handheld" ? { shake: 0.05 } : {}), ...(cam.reveal === "low" ? { rate: 4 } : {}), ...(growing ? { rate: 45 } : {}), ...(cam.keys ? { keys: cam.keys, move: "locked" } : {}) }, actors, props, things, monsters, rain, weather: wx, ...(fxKind ? { effect: fxKind } : {}), ...(darkAt != null ? { darkAt } : {}), ...(tint ? { tint } : {}), words: lineText, visual: describe(r, place, cam), ...(dof ? { fx: { dof } } : {}) },
     codeFails, mainAt,
     meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: creatureMode === "face" ? "reveal_face" : creatureMode === "legs" ? "legs" : r._text ? "text" : r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)].filter((rid) => cam.shot !== "top" || isBig(sizeOf(RECIPES[rid], PIDX))), hand: r.cam === "hand_close", size: creatureView ? "wide" : viewNote?.size === "over_shoulder" ? "over_shoulder" : cam.shot, facing: viewNote?.facing ?? null, opener: !!cam.opener, dark: darkAt != null, bigProps: [...new Set(props.filter((p) => !String(p.recipe).startsWith("_") && p.size && isBig(p.size)).map((p) => p.recipe))], ...((r.crowd || ST?.crowd) && cam.shot !== "top" && !cam.opener ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd?.n ?? ST?.crowd?.at?.length ?? 6), action: ST?.crowd?.action ?? r.crowd?.action } } : {}) }, autoAdded,
   };
@@ -1072,7 +1145,7 @@ if (order.length > 1 && order[0].i === 0) { const g1 = W.findIndex((w) => w.star
 for (let k = 1; k < order.length; k++) if (order[k].g <= order[k - 1].g) order[k].g = Math.min(W.length - 1, order[k - 1].g + 1);
 const timed = order.map((o, k) => { const ta = k === 0 ? 0 : fr(W[o.g].start + 0.03), tb = k + 1 < order.length ? fr(W[order[k + 1].g].start + 0.03) : END; return { ...o, ta, tb }; }).filter((o) => o.tb - o.ta >= 1 / FPS);
 const segs = [];
-for (const o of timed) { const aw = W.find((w) => w.start >= o.ta && w.start < o.tb && ACTION_W.test(String(w.word).replace(/[^a-z]/gi, ""))); const s = shotOf(o.r, o.tb - o.ta, { idx: o.i, actionT: aw ? aw.start - o.ta : null }), k = keyOf(s), last = segs.at(-1); if (last && last.k === k) last.list.push({ o, s }); else segs.push({ k, list: [{ o, s }] }); }
+for (const o of timed) { const aw = W.find((w) => w.start >= o.ta && w.start < o.tb && ACTION_W.test(String(w.word).replace(/[^a-z]/gi, ""))); const s = shotOf(o.r, o.tb - o.ta, { idx: o.i, actionT: aw ? aw.start - o.ta : null, wordT: W.filter((w) => w.start >= o.ta && w.start < o.tb).map((w) => ({ w: w.word, t: w.start - o.ta })) }), k = keyOf(s), last = segs.at(-1); if (last && last.k === k) last.list.push({ o, s }); else segs.push({ k, list: [{ o, s }] }); }
 const files = [], T = Date.now(); let finalRenderS = 0;
 for (const [si, sg] of segs.entries()) {
   const T0 = sg.list[0].o.ta, T1 = sg.list.at(-1).o.tb, s0 = sg.list[0].s, d = path.join(DIR, "final", `seg${String(si + 1).padStart(2, "0")}`); fs.mkdirSync(d, { recursive: true });
