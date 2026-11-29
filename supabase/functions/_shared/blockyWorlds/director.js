@@ -9,6 +9,9 @@ import { callJson } from "./llm.js";
 export const MODEL = "claude-sonnet-5-5";
 export const FIXES_MAX = 15;          // the customer's own fixes per video (free), then FIXES_USED
 export const AI_FIX_CREDITS = 5;      // per flagged shot; given back for each shot it could not improve
+// (owner 2026-11-29: "the AI fix costs 245 credits, more than the video") never more than 60 credits a video
+export const AI_FIX_CAP = 60;
+export const aiFixCredits = (n) => Math.min(AI_FIX_CAP, AI_FIX_CREDITS * Math.max(0, Number(n) || 0));
 export const AI_FIX_TRIES = 2;
 export const SCENE_CALLS_MAX = 10;    // reviewScene interpretations per run (free), then RATE_LIMITED
 export const QUICK = [

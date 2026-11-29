@@ -148,6 +148,12 @@ function stageLine(B, prevPlace) {
     else if (!["person", "creature", "animal"].includes(W.byId[shots[0].subject]?.kind)) Object.assign(shots[0], { subject: ppl[0] ?? "me", size: "wide" });
   }
   { const mir = W.things.find((t) => t.rid === "mirror" && named.things.includes(t.id)); if (mir) { const s = shots.find((x) => (x.recipe ?? "none") === "none" && W.byId[x.subject]?.kind === "person" && (x.with ?? []).includes(mir.id)) ?? shots.find((x) => (x.recipe ?? "none") === "none" && W.byId[x.subject]?.kind === "person"); if (s) Object.assign(s, { recipe: "mirror_look", target: mir.id }); } }
+  // (owner 2026-11-29: "the story is about curtains and no window has curtains") a line naming curtains / blinds shows them
+  const CURT = /\b(curtains?|blinds?|drapes?|shutters?)\b/i;
+  if (CURT.test(W.lines[B.line - 1]) && !W.MAPS[place]?.indoor && !shots.some((s) => ["window_curtains", "faces_at_windows"].includes(s.recipe))) {
+    const s = shots.find((x) => (x.recipe ?? "none") === "none" && !W.byId[x.subject]?.big) ?? null;
+    if (s) Object.assign(s, { recipe: "window_curtains", target: s.target || "our_house" });
+  }
   // the town's big thing never stands on a mark: a shot about it is the main-thing shot (its own tested camera)
   for (const s of shots) { const th = W.byId[s.subject]; if (th?.big && (s.recipe ?? "none") === "none") Object.assign(s, { recipe: "show_main", target: th.id }); }
   for (const m of B.marks ?? []) if (W.byId[m.who]?.big) m.at = "";
@@ -176,7 +182,7 @@ function stageLine(B, prevPlace) {
     for (const [id, pz] of Object.entries(actOf)) if (Ps[id]) Ps[id].pose = pz;
     let s = { ...s0, moves }, lay = null, cam = null, why = [];
     if (s.recipe && s.recipe !== "none") {
-      try { lay = layRecipe(W, place, s, { dur: 1.5, words: sWords, step: s.recipe === "knock_row" ? knockStep++ : s.recipe === "faces_at_windows" ? faceStep++ : 0, facesFrom: W.people.filter((p) => p.id !== "me").map((p) => p.id), lookAt: Ps.me?.at, people: s._people ?? null, P: Ps, creatureOK: W.creatures.some((c) => named.creatures.includes(c.id)) }); } catch (e) { lay = { notes: [`${s.recipe} could not be laid out here (${String(e.message).slice(0, 80)}): use another recipe or none`] }; }
+      try { lay = layRecipe(W, place, s, { dur: 1.5, words: sWords, step: s.recipe === "knock_row" ? knockStep++ : s.recipe === "faces_at_windows" ? faceStep++ : 0, facesFrom: W.people.filter((p) => p.id !== "me").map((p) => p.id), lookAt: Ps.me?.at, people: s._people ?? null, P: Ps, curtains: /\b(open\w*|pull\w* (back|open)|part\w*|peek\w*)\b/i.test(W.lines[B.line - 1]) && !/\b(clos\w*|shut|drawn|pull\w* (shut|closed))\b/i.test(W.lines[B.line - 1]) ? "open" : "closed", creatureOK: W.creatures.some((c) => named.creatures.includes(c.id)) }); } catch (e) { lay = { notes: [`${s.recipe} could not be laid out here (${String(e.message).slice(0, 80)}): use another recipe or none`] }; }
       if (lay?.notes?.length && !lay.camera) why.push(...lay.notes);
       if (lay?.camera) {
         for (const [id, q] of Object.entries(lay.pos)) Ps[id] = { ...(Ps[id] ?? {}), ...q };
@@ -224,7 +230,7 @@ function rowsOfLine(B, ST) {
     for (const t of lay?.things ?? []) if (t.at === "place") objects.push({ id: t.id, at: "place" }); else objects.push({ id: t.id, pos: t.pos, rot: t.rot, state: L.states[t.id] ?? t.state, ...(t.act ? { act: t.act } : {}) });
     for (const id of Object.keys(Ps)) { const q = Ps[id]; if (q.held && people.some((p) => p.id === q.held) && !objects.some((o) => o.id === id) && W.byId[id]?.drawable) objects.push({ id, at: "hand", who: q.held }); }
     for (const id of shown) { const q = Ps[id]; if (q.kind !== "thing" || q.pseudo || q.held || objects.some((o) => o.id === id)) continue; const th = W.byId[id]; if (!th?.drawable || th.big) { if (th?.big) objects.push({ id, at: "place" }); continue; } objects.push({ id, pos: q.at, ...(q.rot != null ? { rot: q.rot } : {}), state: (s.states ?? []).find((x) => x.id === id)?.state ?? L.states[id] ?? undefined }); }
-    const bays = [...shown].filter((id) => Ps[id]?.atWindow).flatMap((id) => { const h = W.HOMES[ST.place]?.houses?.find((x) => x.id === Ps[id].atWindow); return h ? windowBay(h, Ps[id].at) : []; });
+    const bays = [...shown].filter((id) => Ps[id]?.atWindow).flatMap((id) => { const h = W.HOMES[ST.place]?.houses?.find((x) => x.id === Ps[id].atWindow); return h ? windowBay(h, Ps[id].at, /\b(curtains?|blinds?|drapes?)\b/i.test(W.script.title + " " + W.lines.join(" ")) ? "open" : null) : []; });
     if (bays.length) lay = { ...(lay ?? {}), extra: [...(lay?.extra ?? []), ...bays] };
     rows.push({ line: B.line, from_word: s.word, place: ST.place, cam: Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/v2places", `${ST.place}.json`), "utf8")).cameras ?? {})[0] ?? "wide",
       camera: cam, people, objects, ...(lay?.extra?.length ? { extra: lay.extra } : {}),

@@ -106,7 +106,7 @@ export function homeMark(W, place, name) {
 
 // ---------------------------------------------------------------------------------------------- the recipes
 // Each recipe: the text the director reads, and the code that lays it out (marks, things on their homes, the camera).
-export const RECIPE_IDS = ["none", "show_main", "mirror_look", "knock_fist", "knock_inside", "knock_from_street", "faces_at_windows", "knock_row", "sit_by_door", "under_bed", "unseen_effect"];
+export const RECIPE_IDS = ["none", "show_main", "mirror_look", "window_curtains", "knock_fist", "knock_inside", "knock_from_street", "faces_at_windows", "knock_row", "sit_by_door", "under_bed", "unseen_effect"];
 export const RECIPE_TEXT = `STAGING RECIPES (each has a tested camera; set the shot's "recipe" and "target", the code lays out the marks and the camera):
 - knock_fist (target: a house id or our_house): the knock seen close: the door of that house, a fist (the knocker's hand) against it at hand height, the door shaking on the knock words. A side view at hand height.
 - knock_inside (target: "wall"): the knock from INSIDE the house: the inside of the front door on the room's wall, shaking on the knock words, light under it and a dark shadow in the light (something stands outside). Low camera from the room.
@@ -116,6 +116,7 @@ export const RECIPE_TEXT = `STAGING RECIPES (each has a tested camera; set the s
 - sit_by_door (target: "wall"): someone sitting on the floor beside their own front door, inside, the ear turned to it, listening. A low front camera, the door in frame.
 - under_bed (target: the bed piece, e.g. bed#1): someone (a person or the dog) hiding under the bed, only the head showing at floor level. A floor-level camera.
 - unseen_effect (target: "door" | "lights" | "window"): a thing we never see, shown by what it does: a door shaking, the lights flickering, a dark shape passing a lit window.
+- window_curtains (target: a house id or our_house): a house window with its curtains, closed or open as the line says, lit from inside, seen from the street. Use it when the story is about curtains or blinds.
 - mirror_look (target: the mirror's id): someone looking into a mirror: they stand in front of it, filmed over their shoulder, so the mirror shows their face.
 - show_main (target: the main thing's id): the story's main thing BIG at its home (the town's middle): the school bell on its tower swinging when it rings, the town's big clock, seen from low so it towers. Use it in every line that names the main thing.
 - none: compose the staging yourself from marks (the general rule): put everyone on marks, give facings, moves on words, the camera follows from your plan.
@@ -135,12 +136,16 @@ const HELPER = {
     { t: "box", at: [0, -1.82, 5.6], s: [1.6, 0.08, 1.6], c: "#F2EEDC", e: "#FFF4D0", es: 0.6, solid: false }, { t: "box", at: [0, -1.86, 5.6], s: [0.08, 0.04, 0.7], c: "#222222", solid: false }], states: [] }),
   _bell_swing: () => ({ prims: [{ t: "cyl", at: [0, 0, -0.2], r: 0.12, h: 0.4, c: "#5A4A3A", solid: false }, { t: "cyl", at: [0, 0, -1.05], r: 1.15, h: 1.5, c: "#D4A83A", r2: 0.55, metal: 0.8, rough: 0.3, solid: false },
     { t: "cyl", at: [0, 0, -1.85], r: 1.3, h: 0.18, c: "#C29A30", metal: 0.8, solid: false }, { t: "sph", at: [0, 0, -2.0], r: 0.25, c: "#6B5A3A", solid: false }], states: [] }),
+  _curtains: (c) => ({ prims: [
+    { t: "box", at: [-0.6, -0.06, 1.25], s: [1.25, 0.08, 2.4], c: c ?? "#9E3B4E", solid: false, only: "closed" }, { t: "box", at: [0.6, -0.06, 1.25], s: [1.25, 0.08, 2.4], c: c ?? "#9E3B4E", solid: false, only: "closed" },
+    { t: "box", at: [-1.08, -0.06, 1.25], s: [0.38, 0.12, 2.4], c: c ?? "#9E3B4E", solid: false, only: "open" }, { t: "box", at: [1.08, -0.06, 1.25], s: [0.38, 0.12, 2.4], c: c ?? "#9E3B4E", solid: false, only: "open" },
+    { t: "box", at: [0, -0.1, 2.5], s: [2.7, 0.1, 0.12], c: "#4A3A2A", solid: false }], states: ["closed", "open"] }),
   _porchlamp: () => ({ prims: [{ t: "light", at: [0, 0, 0], c: "#FFD9A0", w: 240, size: 0.5 }], states: [] }),
   _darkshape: () => ({ prims: [{ t: "box", at: [0, 0, 0], s: [0.9, 0.08, 1.9], c: "#0B0B10", solid: false }], states: [] }),
 };
 /** a helper prop row entry with its prims inline (renderV2 r.extra registers it) */
 const helper = (name, pos, rot = 0, extra = {}) => { const k = extra.color ? `${name}_${extra.color.replace("#", "")}` : name; return { recipe: k, prims: HELPER[name](extra.color).prims, pos, rot, ...(extra.act ? { act: extra.act } : {}), ...(extra.state ? { state: extra.state } : {}) }; };
-export function windowBay(h, at) { return [{ recipe: "window", pos: [h.window.pos[0], h.window.pos[1], 1.9], rot: h.window.rot, state: "dark" }, helper("_sill", [r2(h.window.base[0] + h.n[0] * 0.95), r2(h.window.base[1] + h.n[1] * 0.95), 0], h.window.rot, { color: h.color }), helper("_facelight", [r2(at[0] + h.n[0] * 1.6), r2(at[1] + h.n[1] * 1.6), 3.2])]; }
+export function windowBay(h, at, curtains = null) { return [...(curtains ? [{ ...helper("_curtains", [r2(h.window.base[0] + h.n[0] * 0.75), r2(h.window.base[1] + h.n[1] * 0.75), 1.95], h.window.rot), state: "open" }] : []), { recipe: "window", pos: [h.window.pos[0], h.window.pos[1], 1.9], rot: h.window.rot, state: "dark" }, helper("_sill", [r2(h.window.base[0] + h.n[0] * 0.95), r2(h.window.base[1] + h.n[1] * 0.95), 0], h.window.rot, { color: h.color }), helper("_facelight", [r2(at[0] + h.n[0] * 1.6), r2(at[1] + h.n[1] * 1.6), 3.2])]; }
 export const helperRecipes = (extra) => Object.fromEntries((extra ?? []).filter((x) => x.prims).map((x) => [x.recipe, { prims: x.prims, states: [] }]));
 
 export function fitCam(W, place, cands, tgt, see, lens) {
@@ -255,6 +260,14 @@ export function layRecipe(W, place, s, ctx = {}) {
   // so its building / room is in the picture; the line's people stand on their marks in it
   // (owner 2026-11-29: "a mirror shows the reflection of the person looking into it") the person in front of the mirror,
   // facing it; the camera over their shoulder, a little to the side, aimed at the glass (the reflector shows their face)
+  if (R === "window_curtains") {
+    const h = house(s.target); if (!h) return { notes: ["window_curtains: no house here"] };
+    const st = ctx.curtains ?? "closed", base = h.window.base;
+    things.push(...(winThing ? [{ id: winThing, pos: [h.window.pos[0], h.window.pos[1], 1.9], rot: h.window.rot, state: "lit" }] : []));
+    extra.push({ ...helper("_curtains", [r2(base[0] + h.n[0] * 0.22), r2(base[1] + h.n[1] * 0.22), 1.95], h.window.rot), state: st }, helper("_facelight", [r2(base[0] + h.n[0] * 2.2), r2(base[1] + h.n[1] * 2.2), 3.4]));
+    const loc = [base[0] + h.n[0] * 6.5 + h.side[0] * 1.3, base[1] + h.n[1] * 6.5 + h.side[1] * 1.3, 3.0];
+    return { pos, extra, things, camera: cam(loc, [base[0] + h.n[0] * 0.3, base[1] + h.n[1] * 0.3, 3.2], 30, "medium"), subjectAt: base, notes };
+  }
   if (R === "mirror_look") {
     const mir = W.things.find((t) => t.id === s.target || t.rid === "mirror") ?? null, who = W.byId[s.subject]?.kind === "person" ? s.subject : "me";
     const map = W.MAPS[place], m0 = ctx.P?.[mir?.id]?.at ?? map?.marks?.two_b?.at ?? map?.marks?.center?.at ?? [0, 0, 0];

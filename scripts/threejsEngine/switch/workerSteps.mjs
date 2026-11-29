@@ -301,6 +301,9 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       // THE LIVE FEED (owner 2026-11-27, docs/in-this-town-live-feed.md): written here only, never fatal
       const F = await import("../pod/feed.mjs").then((m) => m.makeFeed({ runId: path.basename(dir), env, log })).catch(() => null);
       if (reviewResume) await F?.load();
+      // (owner 2026-11-29: "after Make my video nothing moved for a while") the visit says at once what it is doing
+      if (reviewResume && F?.feed?.review) { try { const acts = JSON.parse(await (await fetch(`${env.SUPABASE_URL}/storage/v1/object/blocky-worlds-renders/threejs-live/${path.basename(dir)}/review_in.json?t=${Date.now()}`, { headers: { Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: env.SUPABASE_SERVICE_ROLE_KEY } })).text()).actions ?? []; const making = acts.some((q) => q?.kind === "continue" && !(F.feed.review.seenIds ?? []).includes(q.id));
+        F.feed.review.busy = { ...(F.feed.review.busy ?? { shots: [] }), what: making ? "making" : "shooting", text: making ? "Making your video: starting the video machine" : "Starting the video machine for your change", at: new Date().toISOString() }; await F.review({ ...F.feed.review }); } catch { /* never fatal */ } }
       FEEDS.set(dir, F);
       const prog = (p) => { try { onProgress?.(p); } catch { /* never fatal */ } try { if (p?.stage && p.stage !== "previews" && p.stage !== "fixing") F?.step(p.stage, p.detail ?? ""); else if (p?.stage) F?.step(p.stage, F.feed.step.detail || p.detail || ""); } catch { /* */ } };
       // THE REVIEW PAUSE (owner 2026-11-27): while the renderer waits, the owner's answers (blocky-worlds-api reviewContinue /
@@ -478,7 +481,9 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         if (r.code !== 0 || !fs.existsSync(f)) throw Object.assign(new Error(`the Three.js final failed: ${r.err.slice(-300)}`), { code: "RENDER_FAILED" });
         // (owner 2026-11-27, live run 31772b4e: 3 black stretches shipped) NO BLACK OR BLOWN-OUT FRAMES, EVER: the finished
         // video is read frame by frame; a run of them fails the video (the runner refunds it)
-        const bad = badFrames(f);
+        // (owner 2026-11-29, "The Curtains Stay Closed": a night story refused as "too dark") only truly black frames (a
+        // failed render reads ~0-10) or blown-out ones fail a video; a dark night picture is the story's own look
+        const bad = badFrames(f, { black: 10 }).filter((b) => b.kind !== "too dark");
         if (bad.length) throw Object.assign(new Error(`the finished video has ${bad.length} black / blown-out stretch(es): ${bad.slice(0, 4).map((b) => `${b.kind} ${b.t0.toFixed(1)}-${b.t1.toFixed(1)} s`).join(", ")}`), { code: "RENDER_FAILED" });
         log("threejs: final check: no black or blown-out frames");
         if (PVDIR.get(dir) === "preview") {

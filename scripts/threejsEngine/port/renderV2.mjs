@@ -1081,14 +1081,21 @@ async function directorReview() {
   const QUICK_NOTE = { closer: "move the camera closer", further: "move the camera further back so everyone shows whole", other_angle: "film it from a different angle", too_dark: "make it brighter: light the faces", bigger_thing: "show the thing the line names bigger, where it belongs", redo: "stage this shot again so it shows the line's picture", wrong_place: "stage it in the place the line says", wrong_character: "put the right person in it, the one the line is about" };
   // (owner 2026-11-29: "The top_hat can't be seen") a name in plain words: the thing's own name, else its id made readable
   const nameOf = (id) => (id === "me" ? "the narrator" : plan.cast.find((c) => c.id === id)?.name ?? String(OBJ[id]?.name ?? objects.find((o) => ridOf(o) === id)?.name ?? String(id).replace(/#\d+$/, "").replace(/[_-]+/g, " ")).toLowerCase());
-  const flagOf = (i) => { const g = G.get(i); if (!g || g.ok) return null; const f = SH.plainFlag(g.fails ?? [], { nameOf }); return f ? { why: f.why, suggest: f.suggest } : null; };
-  const flagged = () => rows.map((_, i) => i).filter((i) => G.get(i) && !G.get(i).ok);
+  // (owner 2026-11-29: "all 49 shots were flagged; a normal video should flag a handful") a shot is flagged only for a REAL
+  // problem (the subject cut, blocked or missing, the camera in a wall, an empty or one-colour frame, a render error);
+  // the small ones (a house's own window not seen as a prop, a little small in a wide, a head near the captions, a night
+  // shot that's dark but reads, the AI look's doubts) stay as notes on the shot, not flags
+  const NIGHTISH = (i) => ["night", "dusk", "storm"].includes(sceneOf(rows[i]?.line)?.time);
+  const SOFT = (f, i) => /^object [\w#-]+: (not visible|too small|small)/.test(f) || /small for a|: small \(/.test(f) || /head_cut \(head v [\d.]+-[\d.]+, captions below/.test(f) || /^see:|^AI look/.test(f) || (/^dark|too dark/.test(f) && (NIGHTISH(i) || rows[i]?._dim)) || /^entity: the creature the line names is not in the shot/.test(f) || /tag_cut/.test(f) || /chest_hidden/.test(f) || /blocked \(\w+_(head|upper|lower|roll|fore|hcap|hand|arm|leg|body)\w* between/i.test(f) || /^plan check|^names nothing|^entity: too_small/.test(f);
+  const hard = (i) => (G.get(i)?.fails ?? []).filter((f) => !SOFT(String(f), i));
+  const flagOf = (i) => { const g = G.get(i); if (!g || g.ok) return null; const h = hard(i); if (!h.length) return null; const f = SH.plainFlag(h, { nameOf }); return f ? { why: f.why, suggest: f.suggest } : null; };
+  const flagged = () => rows.map((_, i) => i).filter((i) => G.get(i) && !G.get(i).ok && hard(i).length);
   const b64 = (png) => (png && fs.existsSync(png) ? fs.readFileSync(png).toString("base64") : null);
   const lineOf = (i) => script.lines[rows[i].line - 1]?.text ?? "";
   const save = () => fs.writeFileSync(stF, JSON.stringify({ rows, G: [...G.entries()], st }));
   const emit = (open, busy = null) => {
     const fl = flagged();
-    if (!st.aiFix || st.aiFix.state === "ready") st.aiFix = { credits: SH.AI_FIX_CREDITS * fl.length, shots: fl.map((i) => i + 1), state: "ready", fixing: [], fixed: [], failed: [], refunded: 0 };
+    if (!st.aiFix || st.aiFix.state === "ready") st.aiFix = { credits: SH.aiFixCredits ? SH.aiFixCredits(fl.length) : Math.min(60, SH.AI_FIX_CREDITS * fl.length), full: SH.AI_FIX_CREDITS * fl.length, cap: SH.AI_FIX_CAP ?? 60, shots: fl.map((i) => i + 1), state: "ready", fixing: [], fixed: [], failed: [], refunded: 0 };
     console.log(`REVIEW ${JSON.stringify({ open, wait: true, seen: st.seen.length, flagged: fl.length, fixes: st.fixes, help: SH.HELP, quick: SH.QUICK, aiFix: fl.length || st.aiFix.state !== "ready" ? st.aiFix : null, busy,
       notes: st.notes.map(({ n, note, state, why, check }) => ({ n, note, state, ...(why ? { why } : {}), ...(check ? { check } : {}) })), shots: rows.map((r, i) => ({ n: i + 1, flag: flagOf(i), quick: DM.quickFor(r).map((q) => q.id) })) })}`);
   };
@@ -1098,7 +1105,9 @@ async function directorReview() {
   const reshoot = async (i, nr, words) => {
     const keepS = S[i], keepG = G.get(i);
     S[i] = shotOf(nr, DUR, { idx: i });
-    const R2 = await renderStills([{ s: S[i], i }], `rv${i + 1}_${Date.now() % 1e7}`, ["checking", 62, 63]); renderS += R2.renderS;   // its own folder: re-shoots never overwrite each other
+    let R2 = await renderStills([{ s: S[i], i }], `rv${i + 1}_${Date.now() % 1e7}`, ["checking", 62, 63]); renderS += R2.renderS;   // its own folder: re-shoots never overwrite each other
+    // (owner 2026-11-29, shot 19: "render error: no stills came back" while storage answered 520s) no still: once more
+    if (!R2.out.get(i)?.png) { R2 = await renderStills([{ s: S[i], i }], `rv${i + 1}_${Date.now() % 1e7}b`, ["checking", 62, 63]); renderS += R2.renderS; }
     const g = R2.out.get(i) ?? { ok: false, fails: ["no still came back"] };
     let check = null;
     if (words && KEY && g.png) { try { const c = await SH.checkStill({ apiKey: KEY, stillB64: b64(g.png), words, line: lineOf(i) }); st.usd += c.usd; check = { ok: c.ok, why: c.why }; } catch (e) { check = null; } }
@@ -1145,7 +1154,7 @@ async function directorReview() {
             if (g.ok && check?.ok !== false) { accept(k, nr, g, check, `Fixed by AI: ${plan1.shows}`); fixed = true; } else { revert(); lastTry = `${plan1.shows} -> ${(g.fails ?? []).slice(0, 2).join("; ")}${check?.why ? `; ${check.why}` : ""}`; }
           } catch (e) { lastTry = String(e?.message ?? e).slice(0, 160); }
         }
-        if (fixed) st.aiFix.fixed.push(n); else { st.aiFix.failed.push(n); st.aiFix.refunded += SH.AI_FIX_CREDITS; }
+        if (fixed) st.aiFix.fixed.push(n); else { st.aiFix.failed.push(n); st.aiFix.refunded += Math.round((st.aiFix.credits ?? SH.AI_FIX_CREDITS * st.aiFix.shots.length) / Math.max(1, st.aiFix.shots.length) * 100) / 100; }
         save();
       }
       st.aiFix.fixing = []; st.aiFix.state = "done"; say(`director: AI fix ${st.aiFix.fixed.length} fixed, ${st.aiFix.failed.length} not (${st.aiFix.refunded} credits back), $${st.usd.toFixed(3)}`);
