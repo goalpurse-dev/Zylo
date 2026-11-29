@@ -229,7 +229,9 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
     const lineOf = [], posOf = []; toks.forEach((t, li) => t.forEach((_, k) => { lineOf.push(li); posOf.push(k); }));
     const n = Math.min(words.length, lineOf.length), ends = (w) => /[.!?…]["')\]]*$/.test(String(w ?? "").trim());
     let pick = -1;
-    for (let i = n - 2; i >= 0; i--) if (words[i].end <= max && words[i].end >= min && !ends(toks[lineOf[i]][posOf[i]])) { pick = i; break; }
+    // (owner preview 49c0b8cc: the lock said only "…it.") first a cut that leaves 3+ words of its line, then any mid-sentence cut
+    for (let i = n - 2; i >= 0; i--) if (words[i].end <= max && words[i].end >= min && !ends(toks[lineOf[i]][posOf[i]]) && toks[lineOf[i]].length - posOf[i] - 1 >= 3) { pick = i; break; }
+    if (pick < 0) for (let i = n - 2; i >= 0; i--) if (words[i].end <= max && words[i].end >= min && !ends(toks[lineOf[i]][posOf[i]])) { pick = i; break; }
     if (pick < 0) for (let i = n - 1; i >= 0; i--) if (words[i].end <= max) { pick = i; break; }
     if (pick < 0) pick = 0;
     const li = lineOf[pick], k = posOf[pick] + 1, all = toks[li];
@@ -311,7 +313,9 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         spawnSync("ffmpeg", ["-v", "error", "-y", "-i", vAll.wav, "-t", endT.toFixed(3), "-af", `afade=t=out:st=${Math.max(0, cut.t - 0.05).toFixed(3)}:d=0.25`, "-c:a", "pcm_s16le", pvWav]);
         const j = cut.line, head = cut.head ? `${cut.head.replace(/[,;:]$/, "")}…` : null;
         a.script.lines.splice(0, a.script.lines.length, ...full.slice(0, j), ...(head ? [{ ...full[j], text: head }] : []));
-        const nextLine = (cut.rest ? `…${cut.rest}` : String(full[cut.rest ? j : j + 1]?.text ?? "")).slice(0, 300) || null;
+        // the lock: the rest of the cut line; a short rest goes on into the next line, so the lock always reads as the story going on
+        const after = String(full[j + 1]?.text ?? "");
+        const nextLine = (cut.rest ? `…${cut.rest}${cut.rest.split(/\s+/).length < 6 && after ? ` ${after}` : ""}` : after).slice(0, 300) || null;
         PREVIEWS.set(runId, { lines: Array.from({ length: a.script.lines.length }, (_, i) => i), nextLine, linesTotal: full.length, cutAt: cut.t, partialLine: cut.rest ? j : null });
         PVDIR.set(a.dir, "preview");
         log(`threejs: FREE PREVIEW = the first ${cut.t.toFixed(1)} s of the full take (${Number(vAll.duration).toFixed(1)} s, ${full.length} lines): lines 1-${j + 1}, cut after "${cut.word}"${cut.rest ? " mid-line" : ""}; the lock shows "${String(nextLine).slice(0, 60)}"`);
