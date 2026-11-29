@@ -927,7 +927,7 @@ const tryRows = async (list, tag) => {
 };
 // (owner 2026-11-29, live run 4683064f: "45 re-planned, 26 wide fallbacks" undid the staging) a STAGED shot is never re-planned or
 // swapped for a fallback wide here: it stays as staged, flagged for the review (its fixes go through the stager)
-let bad = failing().filter((i) => !rows[i]._staged);
+let bad = has("no-stills") ? [] : failing().filter((i) => !rows[i]._staged);   // (the free preview: no stills round, so no repairs)
 if (bad.length && !has("no-repair") && !RST) {   // --no-repair: the staging test reads the first round only
   const SMALL_MAIN = MAINO && RECIPES[ridOf(MAINO)] && (RECIPES[ridOf(MAINO)].h ?? 9) <= 2.2 ? MAINO : null;
   for (const i of bad) {
