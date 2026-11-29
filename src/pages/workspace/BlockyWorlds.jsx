@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { Navigate, useLocation } from "react-router-dom";
+import { useStudioV2 } from "../../lib/studioV2";
+import { clearTownTopic, peekTownTopic } from "../../lib/promptHandoff";
 import AuthModal from "../../components/AuthModal";
 import BlockyWorldsStudio from "../../components/viral-tools/blocky-worlds/BlockyWorldsStudio";
 import FaceAsmrPaywall from "../../components/viral-tools/face-asmr/FaceAsmrPaywall";
@@ -21,7 +24,26 @@ const DEV_AS = DEV_MOCK ? new URLSearchParams(window.location.search).get("as") 
  * behind the server's switch until launch (BLOCKY_WORLDS_ACCESS, data/blockyWorlds.js): the route's BlockyWorldsGate and
  * the studio send visitors away when the server says the template isn't open to them.
  */
+/**
+ * (owner 2026-11-29, the release) an account with the new UI: the old page leads into the new flow, Maestro (the free
+ * In This Town video, the director review). A rule typed on the public page comes along as the first message.
+ * ?old=1 keeps the old page (the owner's look at it).
+ */
 export default function BlockyWorlds() {
+  const v2 = useStudioV2();
+  const location = useLocation();
+  const keepOld = new URLSearchParams(location.search).get("old") === "1";
+  const [topic] = useState(() => peekTownTopic().trim());   // read once (pure); cleared after the move
+  const leave = v2.on && !keepOld;
+  useEffect(() => { if (leave) clearTownTopic(); }, [leave]);
+  if (!v2.ready && !keepOld) return null;   // a moment while the server answers (no flash of the old page)
+  if (leave) {
+    return <Navigate replace to="/maestro" state={topic ? { text: `Make an In This Town video: ${topic}` } : undefined} />;
+  }
+  return <BlockyWorldsOld />;
+}
+
+function BlockyWorldsOld() {
   const { user, loading: authLoading } = useAuth();
   const [planCode, setPlanCode] = useState(null);
   const [gate, setGate] = useState(null); // "signup" | "upgrade" | null

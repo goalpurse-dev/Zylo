@@ -143,3 +143,11 @@ test("the free preview's paywall shows the engine's note as written (preview.eng
   assert.match(card, /data-testid="free-engine-note">\{engineNote\}</);
   assert.match(card, /data-testid="free-engine-note-lock">\{engineNote\}</);
 });
+
+test("the release: the old In This Town page leads a new-UI account into Maestro (its typed rule along), ?old=1 keeps it", () => {
+  const p = src("src/pages/workspace/BlockyWorlds.jsx");
+  assert.match(p, /const leave = v2\.on && !keepOld;/);
+  assert.match(p, /if \(!v2\.ready && !keepOld\) return null;/);
+  assert.match(p, /<Navigate replace to="\/maestro" state=\{topic \? \{ text: `Make an In This Town video: \$\{topic\}` \} : undefined\} \/>/);
+  assert.match(p, /return <BlockyWorldsOld \/>;/);
+});
