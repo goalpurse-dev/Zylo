@@ -15,7 +15,7 @@ export function BigVideo({ src, title, onClose }) {
   );
 }
 import { directorPath, styleById } from "../../data/styles";
-import { getDraft } from "../../lib/director";
+import { getDraft, spellCheck, spellFix } from "../../lib/director";
 import { handoffToZyvo } from "../../lib/directorHandoff";
 import { saveMediaToDevice } from "../../lib/downloadMedia";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
@@ -84,6 +84,37 @@ const writeRun = (draftId, run) => { try { localStorage.setItem(runKey(draftId),
 /** a video of this plan is being made or is made (not a failure, not only a check refusal) */
 const madeRun = (r) => Boolean(r?.runId) && r.status !== "failed";
 
+/** the plan's spelling check: asked once per version of its lines (kept in this browser), "Leave as is" remembered */
+const SPELL_KEY = "zyvo:plan-spelling";
+const linesKey = (draftId, scenes) => { let h = 2166136261; for (const ch of `${draftId}|${scenes.map((x) => x?.narration ?? "").join("\n")}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h.toString(36); };
+const spellMemo = () => { try { return JSON.parse(localStorage.getItem(SPELL_KEY) || "{}"); } catch { return {}; } };
+const spellRemember = (k, v) => { try { const m = spellMemo(); m[k] = v; const keys = Object.keys(m); for (const x of keys.slice(0, Math.max(0, keys.length - 60))) delete m[x]; localStorage.setItem(SPELL_KEY, JSON.stringify(m)); } catch { /* no storage */ } };
+function useSpelling(draftId, scenes, on) {
+  const key = linesKey(draftId, scenes ?? []);
+  const [state, setState] = useState({ key: null, fixes: [] });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    if (!on || !draftId) return undefined;
+    const memo = spellMemo()[key];
+    if (memo) { setState({ key, fixes: memo === "kept" ? [] : memo }); return undefined; }
+    let live = true;
+    spellCheck(draftId).then((r) => { if (!live || r?.checked === false) return; const fixes = Array.isArray(r?.fixes) ? r.fixes : []; spellRemember(key, fixes.length ? fixes : "kept"); setState({ key, fixes }); }).catch(() => {});
+    return () => { live = false; };
+  }, [draftId, key, on]);
+  const fixes = on && state.key === key ? state.fixes : [];
+  return {
+    fixes, busy, error,
+    dismiss: () => { spellRemember(key, "kept"); setState({ key, fixes: [] }); },
+    fix: async () => {
+      setBusy(true); setError(null);
+      try { const r = await spellFix(draftId, fixes); spellRemember(key, "kept"); return r; }
+      catch (e) { setError(e?.message || "That didn't work. Try again in a moment."); return null; }
+      finally { setBusy(false); }
+    },
+  };
+}
+
 /** the plan, right in the chat: title, hook, every scene; quick changes go back to Maestro */
 export function PlanCard({ card, onAsk }) {
   const style = styleById(card.styleId);
@@ -98,20 +129,27 @@ export function PlanCard({ card, onAsk }) {
     window.addEventListener("zyvo:maestro-run", on);
     return () => window.removeEventListener("zyvo:maestro-run", on);
   }, [card.draftId]);
+  // (owner 2026-11-29) a spelling check before Generate: likely typos in the lines, fixed only on "Fix them" (only those words)
+  const [scenes, setScenes] = useState(card.scenes);
+  const spell = useSpelling(card.draftId, scenes, !made && !MAESTRO_MOCK);
+  const fixSpelling = async () => {
+    const r = await spell.fix();
+    if (r?.draft?.scenes) { setScenes(r.draft.scenes); window.dispatchEvent(new CustomEvent("zyvo:draft-changed", { detail: { draftId: card.draftId } })); }
+  };
   return (
     <div className="mt-3 overflow-hidden rounded-2xl border border-lime-300/25 bg-gradient-to-br from-lime-300/[0.07] to-transparent" data-testid="maestro-plan">
       <div className="flex items-center gap-2.5 border-b border-white/[0.07] px-3.5 py-2.5">
         {style && <img src={version?.poster ?? style.poster} alt="" className="h-9 w-9 rounded-xl object-cover" />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-black text-white">{card.title}</p>
-          <p className="text-[12px] text-white/70">{style?.name}{version ? ` · ${version.name}` : ""} · {card.scenes.length} scenes · {fmt(card.seconds)} · {card.format === "16:9" ? "Wide" : "Tall"}</p>
+          <p className="text-[12px] text-white/70">{style?.name}{version ? ` · ${version.name}` : ""} · {scenes.length} scenes · {fmt(card.seconds)} · {card.format === "16:9" ? "Wide" : "Tall"}</p>
         </div>
       </div>
       <div className="px-3.5 py-3">
         <p className="text-[11px] font-bold uppercase tracking-wide text-lime-200/80">Hook</p>
         <p className="text-[14px] text-white">{card.hook}</p>
         <ol className="mt-2.5 space-y-1.5">
-          {card.scenes.map((s, i) => (
+          {scenes.map((s, i) => (
             <li key={i} className="flex gap-2 text-[13.5px] text-white/90">
               <span className="mt-0.5 h-5 shrink-0 rounded-md bg-lime-300/15 px-1.5 text-[11px] font-black leading-5 text-lime-200">{i + 1}</span>
               <span className="min-w-0 flex-1">{s.narration}</span>
@@ -119,6 +157,20 @@ export function PlanCard({ card, onAsk }) {
             </li>
           ))}
         </ol>
+        {spell.fixes.length > 0 && !generate && (
+          <div className="mt-3 rounded-xl border border-sky-300/30 bg-sky-300/[0.07] p-2.5 text-[13px] text-sky-50" data-testid="plan-spelling">
+            <p className="font-bold">Possible typos in your script</p>
+            <ul className="mt-1 space-y-0.5">
+              {spell.fixes.map((x) => <li key={`${x.line}-${x.from}`}>Line {x.line + 1}: <span className="text-rose-200 line-through">{x.from}</span> → <b>{x.to}</b></li>)}
+            </ul>
+            <p className="mt-1 text-[12px] text-sky-100/75">Only these words change. Everything else stays as you wrote it.</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={fixSpelling} disabled={spell.busy} className="inline-flex items-center gap-1.5 rounded-lg bg-sky-200 px-3 py-1.5 text-[12.5px] font-black text-[#0D1420] disabled:opacity-60" data-testid="plan-spelling-fix">{spell.busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Fix them</button>
+              <button type="button" onClick={spell.dismiss} className="rounded-lg border border-white/15 px-3 py-1.5 text-[12.5px] font-bold text-white" data-testid="plan-spelling-keep">Leave as is</button>
+            </div>
+            {spell.error && <p className="mt-1.5 text-rose-200">{spell.error}</p>}
+          </div>
+        )}
         {!generate && (
           <button type="button" onClick={() => setGenerate(true)} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14.5px] font-black text-[#11150D] hover:bg-lime-200" data-testid="plan-generate">
             <Sparkles className="h-4 w-4" />{how === "page" ? `Open ${style?.name ?? "the template"} with this plan` : `Generate · ${genCard.credits} credits`}
@@ -135,6 +187,8 @@ export function PlanCard({ card, onAsk }) {
 }
 
 /** GENERATE NOW: the price on the button; pressing it charges the balance and starts the template (here or its page) */
+/** the plans whose start is on its way right now (this page): another tap waits for the first answer */
+const STARTING = new Set();
 export function GenerateCard({ card, onAsk }) {
   const navigate = useNavigate();
   const balance = useProfileCredits();
@@ -276,6 +330,12 @@ export function GenerateCard({ card, onAsk }) {
   useEffect(() => { if (run?.status === "done") requestAnimationFrame(fitDone); }, [run?.status]);
 
   const go = async () => {
+    // (2026-11-29: three runs of one story within a minute) ONE start per plan at a time, locked at the first tap and kept
+    // across the card opening again (a double tap, the auto start, a retry); a run already on its way is followed, never doubled
+    if (STARTING.has(card.draftId)) return;
+    const cur = readRun(card.draftId);
+    if (cur?.runId && !["failed", "done"].includes(cur.status)) { setRun(cur); return; }
+    STARTING.add(card.draftId);
     setBusy(true);
     try {
       const { draft } = await getDraft(card.draftId);
@@ -315,7 +375,7 @@ export function GenerateCard({ card, onAsk }) {
       refreshRecent();
     } catch (e) {
       save({ status: "failed", error: e?.message || "It didn't start.", errorCode: e?.code ?? null, draftAt: draft?.updated_at ?? null });
-    } finally { setBusy(false); }
+    } finally { STARTING.delete(card.draftId); setBusy(false); }
   };
 
   return (

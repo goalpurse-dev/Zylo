@@ -68,7 +68,7 @@ export default function BlenderMaker({ flow, pageAccess, onSignUp, onUpgrade, on
     if (pageAccess === "guest") { onSignUp?.(); return null; }
     setNotice(null);
     const r = await fn();
-    if (r && !r.ok) fail(r.error);
+    if (r && !r.ok && !r.inFlight) fail(r.error);
     return r;
   };
   const write = async () => {
@@ -392,8 +392,8 @@ function ScriptStep({ flat, flow, onNotice }) {
   const notes = d.notes ?? [];
   const flagged = new Set(notes.flatMap((n) => n.lines));
   // owner 2026-11-17: an edit is saved when the line loses focus or on Enter, and the checks run again at once
-  const save = async () => { if (!flow.edited) return; const r = await flow.saveEdits(); if (!r.ok) onNotice?.(r.error?.message ?? "We couldn't save that line. Try again."); };
-  const fix = async (note) => { const r = await flow.fixLines(note.text); if (!r.ok) onNotice?.(r.error?.message ?? "We couldn't fix that line this time."); else if (r.value?.notice) onNotice?.(r.value.notice); };
+  const save = async () => { if (!flow.edited) return; const r = await flow.saveEdits(); if (!r.ok && !r.inFlight) onNotice?.(r.error?.message ?? "We couldn't save that line. Try again."); };
+  const fix = async (note) => { const r = await flow.fixLines(note.text); if (!r.ok && !r.inFlight) onNotice?.(r.error?.message ?? "We couldn't fix that line this time."); else if (r.value?.notice) onNotice?.(r.value.notice); };
   const status = flow.busy === "saving" ? "Saving…" : flow.edited ? "Not saved yet" : "Saved";
   return (
     <Card n={2} title="Your script" sub="Tap any line to change it. It saves when you leave the line or press Enter.">

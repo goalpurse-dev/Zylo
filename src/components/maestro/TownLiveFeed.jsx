@@ -289,13 +289,21 @@ function DirectorReview({ review, shots, picked, setPicked, onReview, reshooting
         {ai?.state === "ready" && ai.shots.length > 0 && (
           <button type="button" onClick={() => call("ai", "reviewAiFix", {}, () => { onSent(ai.shots); setAnswer({ text: `Fixing ${plural(ai.shots.length, "shot", "shots")}. You can watch each one below.` }); })} disabled={Boolean(busy) || waiting}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-lime-300/40 px-4 py-3 text-[13.5px] font-bold text-lime-100 hover:bg-lime-300/10 disabled:opacity-60" data-testid="town-aifix-button">
-            {busy === "ai" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Let AI fix the flagged shots · {ai.credits} credits
+            {busy === "ai" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}Let AI fix the flagged shots · {ai.credits} credits{ai.full > ai.credits ? <span className="ml-1 font-semibold text-lime-200/70" data-testid="town-aifix-capped">(capped, was {ai.full})</span> : null}
           </button>
         )}
       </div>
       {waiting && <p className="text-center text-[11.5px] text-white/55" data-testid="town-review-waiting">Make my video opens again when the new shots are in. Then you can fix more, or make it.</p>}
     </div>
   );
+}
+
+/** after "Make my video": the engine's own status line (its busy text, else its step words once past the review), or null */
+export function makingLine(busy, feed) {
+  const b = busyWords(busy);
+  if (b) return b;
+  const engineStep = feed && feed.stage && feed.stage !== "review" && !feed.review?.open ? String(feed.words || "").trim() : "";
+  return engineStep ? `${engineStep}${feed.detail ? ` · ${feed.detail}` : ""}` : null;
 }
 
 // "Make my video" was pressed for this run (kept 3 h: the engine may keep the review "open" while its GPU stays warm)
@@ -321,7 +329,10 @@ export default function TownLiveFeed({ feed, line, pct, minutes = null, now = Da
   const sig = `${busy?.text ?? ""}|${busy?.at ?? ""}|${pct ?? ""}|${line?.words ?? ""}|${line?.detail ?? ""}|${feed?.stage ?? ""}`;
   if (sig !== moved.current.sig) moved.current = { sig, at: Date.now() };
   useEffect(() => { if (!continued) return undefined; const t = setInterval(() => setTick((x) => x + 1), 5000); return () => clearInterval(t); }, [continued]);
-  const stalled = Boolean(continued) && Date.now() - Math.max(moved.current.at, continued) > STALL_MS;
+  // (owner 2026-11-29: "show the engine's status line as soon as it arrives, the 30-second note only when there is no
+  // status at all") the engine's line (busy.text, else its own step words once the review is closed); none = stalled after 30 s
+  const status = makingLine(busy, feed);
+  const stalled = Boolean(continued) && !status && Date.now() - Math.max(moved.current.at, continued) > STALL_MS;
   const [retrying, setRetrying] = useState(false);
   const again = async () => { setRetrying(true); try { await onReview?.("reviewContinue", {}); setContinued(Date.now()); } catch { /* the line below stays */ } finally { setRetrying(false); } };
   void tick;
@@ -357,7 +368,7 @@ export default function TownLiveFeed({ feed, line, pct, minutes = null, now = Da
           {continued && (
             <div className="mt-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[12.5px]" data-testid="town-making">
               <p className="font-bold text-white">Making your video now.</p>
-              {busyWords(busy) && <p className="mt-0.5 text-amber-100" data-testid="town-making-line">{busyWords(busy)}</p>}
+              {status && <p className="mt-0.5 flex items-center gap-1.5 text-amber-100" data-testid="town-making-line"><Loader2 className="h-3 w-3 shrink-0 animate-spin" />{status}</p>}
               {stalled && (
                 <div className="mt-1.5 text-white/80" data-testid="town-stalled">
                   <p>Nothing has moved for 30 seconds.</p>

@@ -36,6 +36,10 @@ export const reviseDraft = (draftId, ask) => call("revise", { draftId, ask });
 /** the user's own edits: { draftId, title, hook, scenes, lengthSec?, format? } -> { draft } */
 export const saveDraft = (draftId, patch) => call("save", { draftId, ...patch });
 export const getDraft = (draftId) => call("get", { draftId });
+/** (2026-11-29) likely typos in the plan's lines: { fixes: [{ line, from, to }], checked } (nothing changed) */
+export const spellCheck = (draftId) => call("spellcheck", { draftId });
+/** make only those typo swaps (checked again on the server): { draft, applied } */
+export const spellFix = (draftId, fixes) => call("spellfix", { draftId, fixes });
 export const listDrafts = () => call("list");
 export const deleteDraft = (draftId) => call("delete", { draftId });
 /** "Make it on Zyvo" / "Make it with your Claude" chosen: { draftId, where } */

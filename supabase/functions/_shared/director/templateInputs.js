@@ -20,7 +20,7 @@ export const TEMPLATE_INPUTS = Object.freeze({
     Q("idea", "What it explains", { max: 120, note: "a thing our cutaway kit can build (no cars, machines or electronics)" }),
     Q("length", "Length", { options: [30, 60], default: 60 }),
   ] },
-  "blocky-stories": { made: "page", price: "blocky-stories/pricing/blockyEstimates.js estimateStory", questions: [
+  "blocky-stories": { made: "page", price: "Blocky Stories' own page estimate (blockyEstimates.js estimateStory)", questions: [
     Q("idea", "The idea", { min: 10, max: 1000 }),
     Q("mode", "One video or a series", { options: ["single", "series"], labels: ["One video", "A series"], default: "single" }),
     Q("episodes", "Episodes in the series", { options: [3, 4, 5, 6, 7, 8, 9, 10], default: 8, when: { mode: "series" } }),

@@ -7,6 +7,7 @@
 import { creditsFor, studioById, styleById, variantOf } from "./styles.js";
 import { applyRevision, cleanStoryboard, fitToLength, formatOk, LIMITS, monthStart, ownFirstLine, planRequest, reviseRequest, totalSeconds, withFirstLine, withOwnScript } from "./storyboard.js";
 import { COPY_PARTS, REFERENCE, cardSummary, defaultCopy, engineSettings, townNote } from "../reference/breakdown.js";
+import { applyFixes, cleanFixes, spellLines, spellRequest } from "./spelling.js";
 
 export class DirectorError extends Error {
   constructor(code, message, status = 400, extra = {}) { super(message); this.code = code; this.status = status; this.extra = extra; }
@@ -57,7 +58,8 @@ export function draftView(d) {
   };
 }
 
-export function makeDirector({ store, llm, user, references = null, now = () => Date.now() }) {
+export function makeDirector({ store, llm, user, references = null, spell = null, now = () => Date.now() }) {
+  const spellSeen = new Map();   // one check per plan version (draft id + updated_at)
   const dayAgo = () => new Date(now() - 86_400_000).toISOString();
 
   async function mine(userId, id) {
@@ -172,6 +174,30 @@ export function makeDirector({ store, llm, user, references = null, now = () => 
       const d = await mine(userId, b.draftId);
       await store.updateDraft(userId, d.id, { deleted_at: new Date(now()).toISOString() });
       return { ok: true };
+    },
+
+    /**
+     * (owner 2026-11-29) the spelling check before Generate: likely typos in the plan's lines, nothing changed yet.
+     * { fixes: [{ line, from, to }], checked } ; checked:false = the check didn't run (no warning shown, never blocks)
+     */
+    async spellcheck(userId, b) {
+      const d = await mine(userId, b.draftId);
+      const lines = spellLines(d.scenes);
+      if (!spell || !lines.some((l) => l.trim())) return { fixes: [], checked: false };
+      const key = `${d.id}|${d.updated_at ?? ""}`;
+      if (spellSeen.has(key)) return { fixes: spellSeen.get(key), checked: true };
+      try {
+        const fixes = cleanFixes(lines, await spell(spellRequest(lines)));
+        spellSeen.set(key, fixes); if (spellSeen.size > 500) spellSeen.delete(spellSeen.keys().next().value);
+        return { fixes, checked: true };
+      } catch { return { fixes: [], checked: false }; }
+    },
+    /** apply the typo swaps the user accepted, checked again against the plan as it is now; nothing else changes */
+    async spellfix(userId, b) {
+      const d = await mine(userId, b.draftId);
+      const { scenes, applied } = applyFixes(d.scenes, (Array.isArray(b.fixes) ? b.fixes : []).slice(0, 12));
+      if (!applied.length) return { draft: draftView(d), applied };
+      return { draft: draftView(await store.updateDraft(userId, d.id, { scenes })), applied };
     },
 
     /** the user picked where it gets made (Zyvo's page opened, or the Claude prompt copied) */

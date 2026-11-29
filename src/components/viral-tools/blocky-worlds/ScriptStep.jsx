@@ -184,7 +184,7 @@ export default function ScriptStep({ flow, onGenerate, notice, onBack, made = fa
 }
 
 /**
- * The video length: a draggable slider (30 s to 3 min in 10 s steps), the value and its price shown live while dragging.
+ * The video length: a slider over 60 s, 90 s and 2 min (owner 2026-11-29: In This Town offers only these), the price shown live.
  * A native range input, so arrows / Page Up / Home / End and screen readers work; aria-valuetext reads "1:30, 62 credits".
  */
 function LengthSlider({ lengths, prices, value, onChange, disabled }) {
