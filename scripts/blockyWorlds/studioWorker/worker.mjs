@@ -200,7 +200,12 @@ while (!stopping) {
       // (owner 2026-11-27) the runner's progress writes replace the whole render jsonb: on an owner's Three.js run every
       // render write keeps engine: "threejs" (a customer's run gets the plain db, unchanged)
       const reviewKeep = run.render?.review ? { ...run.render.review, paused: false, resume: false, active: true } : null;   // (the director review) the sweeper sees a review visit as a review
-      const runDb = chosen === threejsSteps ? { ...db, updateRun: (id, patch, guard) => db.updateRun(id, patch?.render ? { ...patch, render: { ...patch.render, engine: "threejs", ...(reviewKeep && !patch.render.review ? { review: reviewKeep } : {}) } } : patch, guard) } : db;
+      // (owner 2026-11-29) the free preview's fields (and a full video's fromPreview) are kept on every write; the progress
+      // carries the time left (etaSec) so the page can say "about 2 minutes left"
+      const pvKeep = () => (run.render?.preview ? { preview: { ...run.render.preview, ...(threejsSteps?.previewInfo?.get?.(run.id) ?? {}) } } : {}), fromKeep = run.render?.fromPreview ? { fromPreview: run.render.fromPreview } : {};
+      const ETA = { preview: { queued: 190, voice: 170, plan: 140, directing: 110, previews: 70, checking: 60, fixing: 55, rendering: 45, finishing: 10 }, full: { queued: 1260, voice: 1200, plan: 1100, directing: 950, previews: 420, checking: 300, fixing: 260, rendering: 380, finishing: 60 } };
+      const etaOf = (stage) => { const t = (run.render?.preview ? ETA.preview : ETA.full)[stage]; return t == null ? null : Math.round(t * (run.render?.preview ? 1 : Math.max(1, (Number(run.length_sec) || 60) / 60))); };
+      const runDb = chosen === threejsSteps ? { ...db, updateRun: (id, patch, guard) => db.updateRun(id, patch?.render ? { ...patch, render: { ...patch.render, engine: "threejs", ...(reviewKeep && !patch.render.review ? { review: reviewKeep } : {}), ...(patch.render.preview ? {} : pvKeep()), ...fromKeep, ...(patch.render.progress ? { progress: { ...patch.render.progress, ...(etaOf(patch.render.progress.stage) != null ? { etaSec: etaOf(patch.render.progress.stage) } : {}) } } : {}) } } : patch, guard) } : db;
       const r = await runStudioRun(run, { db: runDb, steps: chosen, storage, makeLedger: ledger, workerId: cfg.workerId, workDir: cfg.workDir, control, keepWork: cfg.keepWork });
       say(`run ${run.id}: ${r.ok ? "done" : `failed ${r.code}`} ($${r.costUsd})`);
     } finally { clearInterval(keep); current = null; hello = 0; sweepPods(); checkBalances("after a run"); }

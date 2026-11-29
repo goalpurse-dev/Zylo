@@ -826,7 +826,8 @@ progress("previews", 42, "test-shooting every shot");
 // stop); --resume picks the review up again: the customer's fixes (review_in.json), then "Make my video" -> the final
 const DIRECTOR = has("director") || has("resume"), RST = has("resume") && fs.existsSync(path.join(DIR, "review_state.json")) ? J("review_state.json") : null;
 if (RST) { rows = RST.rows; S = rows.map((r, i) => shotOf(r, DUR, { idx: i })); }
-let { out: G, renderS } = RST ? { out: new Map(RST.G), renderS: 0 } : await renderStills(S.map((s, i) => ({ s, i })), STRIPS ? `strip${Date.now() % 1e7}` : "a", ["previews", 42, 52]);
+// (the free preview) --no-stills: no stills round and no repairs; straight to the final's jobs
+let { out: G, renderS } = RST ? { out: new Map(RST.G), renderS: 0 } : has("no-stills") ? { out: new Map(S.map((_, i) => [i, { ok: true, fails: [], png: null, frames: [] }])), renderS: 0 } : await renderStills(S.map((s, i) => ({ s, i })), STRIPS ? `strip${Date.now() % 1e7}` : "a", ["previews", 42, 52]);
 // (owner 2026-11-29, STAGE FIRST: "the same strong model looks at each line's 4-frame strips") --strips: the four frames of
 // every shot for the stager's look, then stop (no repairs, no review)
 if (STRIPS) { fs.writeFileSync(path.join(DIR, "strips.json"), JSON.stringify(rows.map((r, i) => ({ n: i + 1, line: r.line, strip: G.get(i)?.strip ?? [], fails: G.get(i)?.fails ?? [] })))); say(`strips: ${rows.length} shots, ${NF} frames each (${renderS.toFixed(0)} s)`); process.exit(0); }
