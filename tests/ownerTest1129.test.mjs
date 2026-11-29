@@ -118,3 +118,21 @@ test("one start per plan: Maestro's Generate and the In This Town page drop a se
   assert.match(hook, /if \(inFlight\.current\) return \{ ok: false, inFlight: inFlight\.current \};/);
   assert.match(src("src/components/viral-tools/blocky-worlds/BlockyWorldsStudio.jsx"), /if \(r && !r\.ok && !r\.inFlight\) handleError\(r\.error\);/);
 });
+
+test("the AI fix is hidden unless the engine has it on for this account (aiFixOn)", async () => {
+  const { reviewOf } = await import("../src/lib/townLive.js");
+  const ai = { credits: 60, full: 245, cap: 60, shots: [1], state: "ready" };
+  assert.equal(reviewOf({ open: true, aiFixOn: false, aiFix: ai }).aiFix, null);
+  assert.equal(reviewOf({ open: true, aiFixOn: false, aiFix: null }).aiFix, null);
+  assert.equal(reviewOf({ open: true, aiFixOn: true, aiFix: ai }).aiFix.credits, 60);
+});
+
+test("every new-UI start asks for the director review (review: true); the old In This Town page never does", async () => {
+  const { startTown } = await import("../src/lib/townHandover.js");
+  const calls = [];
+  const call = async (a, b) => { calls.push([a, b]); return { id: "r1" }; };
+  await startTown(call, "d1");
+  await startTown(call, "d2", { confirmLive: true });
+  assert.deepEqual(calls, [["start", { draftId: "d1", review: true }], ["start", { draftId: "d2", review: true, confirmLive: true }]]);
+  assert.doesNotMatch(src("src/components/viral-tools/blocky-worlds/hooks/useBlockyWorlds.js"), /review: true/);
+});
