@@ -179,7 +179,7 @@ async function patterns() {
 // ------------------------------------------------------------------------------------------- 3c. MOVEMENT (owner 2026-11-29)
 // what moves in every shot: measured for free (movement_measure.py), seen on 4-frame strips (6 shots per AI image),
 // joined with the words -> movements.json + movement_sheet.jpg; moves seen in 3+ shots -> learned/moves.json, tested
-const MOVE_CAP = 0.20;
+const MOVE_CAP = Number(process.env.REF_MOVE_CAP) || 0.20;   // (one run may raise it: REF_MOVE_CAP)
 async function movement() {
   const M = J(`${OUT}/measure.json`); if (!M) return say("movement: no measure");
   const pm = sh("python", [`${HERE}/movement_measure.py`, video, OUT], { cwd: TJ });

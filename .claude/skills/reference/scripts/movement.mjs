@@ -55,14 +55,15 @@ export function strips(video, OUT, M) {
 
 // ------------------------------------------------------------------------- the AI look on the strips
 const S = { type: "string" }, A = (items) => ({ type: "array", items }), E = (v) => ({ type: "string", enum: v }), F14 = { type: "integer", enum: [1, 2, 3, 4] };
-const SCHEMA = { type: "object", additionalProperties: false, required: ["shots"], properties: { shots: A({ type: "object", additionalProperties: false, required: ["n", "people", "things", "camera"], properties: {
-  n: { type: "integer" },
+const SCHEMA = { type: "object", additionalProperties: false, required: ["shots"], properties: { shots: A({ type: "object", additionalProperties: false, required: ["n", "subject", "note", "people", "things", "camera"], properties: {
+  n: { type: "integer" }, subject: E(["person", "thing", "place", "none"]), note: S,
   people: A({ type: "object", additionalProperties: false, required: ["who", "moves", "face_from", "face_to"], properties: { who: S,
     moves: A({ type: "object", additionalProperties: false, required: ["verb", "dir", "from_frame", "to_frame", "speed", "feel"], properties: { verb: E(VERBS), dir: E(DIRS), from_frame: F14, to_frame: F14, speed: E(["slow", "normal", "fast"]), feel: E(["eases", "snaps"]) } }),
     face_from: E(FACES), face_to: E(FACES) } }),
   things: A({ type: "object", additionalProperties: false, required: ["what", "move", "from_frame", "to_frame", "speed"], properties: { what: S, move: E(THING_MOVES), from_frame: F14, to_frame: F14, speed: E(["slow", "normal", "fast"]) } }),
   camera: { type: "object", additionalProperties: false, required: ["move", "speed", "feel"], properties: { move: E(CAM_MOVES), speed: E(["slow", "normal", "fast"]), feel: E(["eases", "snaps", "steady"]) } } } }) } };
-const SYS = `You read MOVEMENT in a short vertical story video for a blocky 3D kids' story engine. Each image row is ONE shot: four frames left to right (1 = the start, 2 and 3 = the middle, 4 = the end), its number on top. Compare the four frames to see what moves. For each shot: every person (who = a generic role: "the kid", "a man in a suit", "a woman", never a name) with each move they make (verb, direction, the first and last frame it shows in, speed, eases = smooth / snaps = sudden) and their face at frame 1 and frame 4; every thing that moves (a generic noun; drive, fall, open, appear, grow, fly ...); the camera. A person who does not move: verb still. Only what the frames show. Kid-safe words. The measured numbers (free, from the video itself) are hints: trust them for the camera.`;
+const SYS = `You read MOVEMENT in a short vertical story video for a blocky 3D kids' story engine. Each image row is ONE shot: four frames left to right (1 = the start, 2 and 3 = the middle, 4 = the end), its number on top. Compare the four frames to see what moves. For each shot: every person (who = a generic role: "the kid", "a man in a suit", "a woman", never a name) with each move they make (verb, direction, the first and last frame it shows in, speed, eases = smooth / snaps = sudden) and their face at frame 1 and frame 4; every thing that moves (a generic noun; drive, fall, open, appear, grow, fly ...); the camera. A person who does not move: verb still. Only what the frames show. Kid-safe words.
+SUBJECT FIRST (owner 2026-11-29): subject = what the shot is ABOUT. When a THING fills the frame or leads it (giant slippers stomping, a door shaking, a clock, a burger, a sign), the subject is "thing": put it in things with its move, and never invent a person walking for it. A body part alone (feet, hands) belongs to its person ("the kid's feet"). note = ONE short sentence of what happens in the shot (always, even for a still shot: "a close-up of a giant fluffy slipper stomping on the floor"). The measured numbers (free, from the video itself) are hints: trust them for the camera.`;
 
 export async function lookStrips({ OUT, M, MM, video, client, costOf, capLeft, say }) {
   const { groups, dir, at } = strips(video, OUT, M);
@@ -99,7 +100,7 @@ export function join({ OUT, M, MM, at }) {
     const things = (a.things ?? []).filter((x) => x.move !== "none").map((x) => { const r = refine(x.from_frame, x.to_frame); return { what: x.what, move: x.move, speed: x.speed, start: r.start, stop: r.stop, at: +((r.start - s.t0) / s.len).toFixed(2), word: wordAt(r.start) }; });
     // the camera: the measured move wins (free, from the pixels), the AI's when the measure is locked but it saw a follow / orbit
     const mc = m.camera ?? {}, ac = a.camera ?? {}, cam = mc.move && mc.move !== "locked" ? mc.move : ["follow", "orbit", "whip", "shake"].includes(ac.move) ? ac.move : mc.move ?? ac.move ?? "locked";
-    return { n: s.n, t0: s.t0, t1: s.t1, len: s.len, line: s.line ?? "", camera: { move: cam, speed: mc.speed ?? null, ease: mc.ease ?? ac.feel ?? null, seen: ac.move ?? null, measured: mc.move ?? null, cut_on_word: m.cut_word ?? null }, people, things };
+    return { n: s.n, t0: s.t0, t1: s.t1, len: s.len, line: s.line ?? "", subject: a.subject ?? null, note: a.note ?? "", camera: { move: cam, speed: mc.speed ?? null, ease: mc.ease ?? ac.feel ?? null, seen: ac.move ?? null, measured: mc.move ?? null, cut_on_word: m.cut_word ?? null }, people, things };
   });
   fs.writeFileSync(`${OUT}/movements.json`, JSON.stringify({ video: M.video, shots: list }, null, 1));
   return list;
@@ -114,6 +115,7 @@ export function sheet({ OUT, list }) {
     lines.push(`CAM ${s.camera.move.replace("_", " ")}${s.camera.speed != null && s.camera.move !== "locked" ? ` (${s.camera.ease ?? ""})` : ""}`);
     for (const p of s.people) { const mv = p.moves.map((m) => `${m.verb.replace("_", " ")}${m.dir !== "none" ? ` ${m.dir.replace(/_/g, " ")}` : ""} ${m.feel} @${Math.round(m.at * 100)}%${m.word ? ` on ${clean(m.word.w)}` : ""}`).join(" + "); lines.push(`${clean(p.who).slice(0, 26)}: ${mv || "still"} | ${p.face}`); }
     for (const t of s.things) lines.push(`${clean(t.what).slice(0, 16)}: ${t.move} @${Math.round(t.at * 100)}%${t.word ? ` on ${clean(t.word.w)}` : ""}`);
+    if (s.note && lines.length < 5) lines.push(`(${s.subject ?? "?"}) ${clean(s.note)}`);
     const txt = lines.slice(0, 5).map((l) => clean(l).slice(0, 66)).join("\n");
     fs.writeFileSync(`${T}/${n}.txt`, txt);
     sh("ffmpeg", ["-v", "error", "-y", "-i", `${D}/strip_${n}.png`, "-vf", `pad=iw:ih+96:0:0:0x111111,drawtext=fontfile='${FONT}':expansion=none:textfile=${n}.txt:x=6:y=241:fontsize=12:fontcolor=white:line_spacing=4`, `${n}.png`], { cwd: T });

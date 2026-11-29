@@ -33,11 +33,15 @@ def scale(a, b, grid=(0.94, 0.96, 0.98, 0.99, 1.0, 1.01, 1.02, 1.04, 1.06)):
         cbr = crop_scaled(b, s); e = float(((ca[:cbr.shape[0], :cbr.shape[1]] - cbr) ** 2).mean())
         if e < bs: bs, best = e, s
     return best
-def residual(a, b, dx, dy):
-    # b moved back by the camera's shift, the change left = what moves in the frame
+def residual(a, b, dx, dy, s=1.0):
+    # b moved back by the camera's shift AND its zoom (a push-in is not movement in the frame), compared on the centre 60%:
+    # the change left = what moves in the frame
     bb = np.roll(np.roll(b, -dy, axis=0), -dx, axis=1)
-    m = 6; d = np.abs(a[m:-m, m:-m] - bb[m:-m, m:-m])
-    d[d < 12] = 0   # noise, grain, small light flicker
+    ca = a[int(h * 0.2):int(h * 0.2) + int(h * 0.6), int(w * 0.2):int(w * 0.2) + int(w * 0.6)]
+    cb = crop_scaled(bb, 1.0 / s) if abs(s - 1) > 1e-4 else bb[int(h * 0.2):int(h * 0.2) + int(h * 0.6), int(w * 0.2):int(w * 0.2) + int(w * 0.6)]
+    n0, n1 = min(ca.shape[0], cb.shape[0]), min(ca.shape[1], cb.shape[1])
+    d = np.abs(ca[:n0, :n1] - cb[:n0, :n1])
+    d[d < 14] = 0   # noise, grain, small light flicker
     return d
 def word_at(t):
     if not W: return None
@@ -48,10 +52,11 @@ for s in M["shots"]:
     i0, i1 = int(np.ceil((s["t0"] + 0.06) * FPS)), int(np.floor((s["t1"] - 0.06) * FPS))
     if i1 - i0 < 2 or i1 >= len(F): out.append({"n": s["n"], "t0": s["t0"], "t1": s["t1"], "frames": 0}); continue
     cam, res, cen = [], [], []
+    G0 = tuple(np.round(np.linspace(0.8, 1.25, 46), 3)); zt = 1 / float(scale(F[i0], F[i1], G0)); zf = zt ** (1.0 / max(1, i1 - i0))
     for i in range(i0, i1):
         a, b = F[i], F[i + 1]; dx, dy = shift(a, b); sc = scale(a, b)
         if abs(dx) > 10 or abs(dy) > 10: dx, dy = 0, 0   # a flash or a cut inside the shot, not a camera move
-        d = residual(a, b, dx, dy); amt = float(d.mean())
+        d = residual(a, b, dx, dy, zf); amt = float(d.mean())
         ys, xs = np.nonzero(d); cy, cx = (float(ys.mean()) / d.shape[0], float(xs.mean()) / d.shape[1]) if len(xs) > 8 else (None, None)
         cam.append((dx, dy, sc)); res.append(amt); cen.append((cx, cy))
     cam = np.array(cam, dtype=float); res = np.array(res); T = (s["t1"] - s["t0"])
