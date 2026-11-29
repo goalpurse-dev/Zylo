@@ -112,7 +112,9 @@ export function badFrames(file, { black = 22, blown = 235, run = 3, dark = 32, d
 import { createHash } from "node:crypto";
 const cacheKey = (parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 20);
 export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, env = process.env, node = process.execPath, finalOn = "pod", podClient = null, voiceImpl = null }) {
-  const childEnv = (pod = null) => ({ PATH: env.PATH, SystemRoot: env.SystemRoot, HOME: env.HOME, TMPDIR: env.TMPDIR, ANTHROPIC_API_KEY: anthropicKey, RUNPOD_API_KEY: env.RUNPOD_API_KEY,
+  // (2026-11-29, local test mode on Windows) the browser that draws the stills finds itself through the user's profile
+  // folders; on the live Linux workers these are unset (nothing changes there)
+  const childEnv = (pod = null) => ({ PATH: env.PATH, SystemRoot: env.SystemRoot, HOME: env.HOME, TMPDIR: env.TMPDIR, LOCALAPPDATA: env.LOCALAPPDATA, APPDATA: env.APPDATA, USERPROFILE: env.USERPROFILE, TEMP: env.TEMP, TMP: env.TMP, ProgramData: env.ProgramData, ProgramFiles: env.ProgramFiles, ANTHROPIC_API_KEY: anthropicKey, RUNPOD_API_KEY: env.RUNPOD_API_KEY,
     THREEJS_GPU: env.THREEJS_GPU, PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH,
     // the RunPod client reads its keys from the environment in the worker image (runpod/client.mjs loadEnv)
     BLOCKY_WORLDS_KEYS_FROM_ENV: env.BLOCKY_WORLDS_KEYS_FROM_ENV, SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
@@ -204,6 +206,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         log(`threejs: local cache: the saved fitted lines and voice for this script (${vkey}), no writer call, no voice paid`);
         return { ...c.v, wav: c.v.wav ? path.join(a.dir, c.v.wav) : c.v.wav };
       }
+      if (VC && env.THREEJS_LOCAL_CACHE_ONLY === "1") throw Object.assign(new Error(`local test (saved copies only): no saved voice for this script (${vkey}); nothing paid`), { code: "STUDIO_FAILED" });
       await fitScript(a.script, want, a.L, log);
       let v = await (voiceImpl ?? oneVoice)(a);
       // still short after the voice (it read faster): the lines are extended once more by what is missing, voiced again
@@ -281,6 +284,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       const PLAN_FILES = ["plan.json", "objects.json", "rows.json", "rows_planner.json", "script.json", "checks.json", "built_props.json", "built_monsters.json", "built_places.json", "dress_prims.json", "dressed.json", "places"];
       let planCached = false;
       if (!reviewResume && PLC && fs.existsSync(path.join(PLC, "rows.json"))) { for (const f of PLAN_FILES) if (fs.existsSync(path.join(PLC, f))) fs.cpSync(path.join(PLC, f), path.join(D, f), { recursive: true }); planCached = true; log("threejs: local cache: the saved plan for this script, no planner call"); }
+      if (!reviewResume && !planCached && PLC && env.THREEJS_LOCAL_CACHE_ONLY === "1") return stop(`local test (saved copies only): no saved plan for this script; nothing paid`);
       if (!reviewResume && !planCached) {
         L.check?.("threejs planner", 0.35, { agent: true });   // the worst case of one planner round, before it is sent
         const a = await run(node, [path.join(PORT, "storyV2.mjs"), "--name", "run", "--out", D, "--lines-file", path.join(D, "lines_in.json"), "--cap", String(Math.min(0.35, cap)), "--yes"], childEnv(pod), log, prog);
@@ -316,7 +320,10 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
               if (q.n) S0.st.notes.push({ n: Number(q.n), note: String(q.note ?? q.words ?? q.quick ?? "the AI fix").slice(0, 300), state: "skipped", why: "Something broke on our side while re-shooting this shot. The old shot is kept; try again." }); }
             S0.st.owed = (S0.st.owed ?? 0) + back; fs.writeFileSync(SF, JSON.stringify(S0));
             const O = path.join(D, "review_owed.json"), o = fs.existsSync(O) ? JSON.parse(fs.readFileSync(O, "utf8")) : { total: 0 }; fs.writeFileSync(O, JSON.stringify({ ...o, total: (o.total ?? 0) + back }));
-            if (F?.feed?.review) { F.feed.review.notes = [...(F.feed.review.notes ?? []), ...S0.st.notes.slice(-actions.length).filter((x) => x.state === "skipped")]; F.feed.review.busy = null; F.feed.review.seen = S0.st.seen.length; for (const s of F.feed.shots ?? []) s.busy = false; await F.review({ ...F.feed.review, wait: true, open: true, shots: (F.feed.shots ?? []).map((s) => ({ n: s.n, flag: s.flag, quick: s.quick })) }); }
+            // (owner 2026-11-29) a "Make my video" that broke is SAID: the chat shows why and asks to press it again
+            const madeTried = actions.some((q) => q?.kind === "continue" && !seen.has(q.id));
+            const why = String(b.err ?? "").split(/\r?\n/).find((l) => /REFUSED|error|failed/i.test(l)) ?? "";
+            if (F?.feed?.review) { F.feed.review.notes = [...(F.feed.review.notes ?? []), ...S0.st.notes.slice(-actions.length).filter((x) => x.state === "skipped"), ...(madeTried ? [{ n: 0, note: "Make my video", state: "skipped", why: `We couldn't make the video this time${why ? ` (${why.replace(/^\[[^\]]*\]\s*/, "").slice(0, 120)})` : ""}. Your shots are as you left them: press Make my video again.` }] : [])]; F.feed.review.busy = null; F.feed.review.seen = S0.st.seen.length; for (const s of F.feed.shots ?? []) s.busy = false; await F.review({ ...F.feed.review, wait: true, open: true, help: madeTried ? "The video couldn't be made this time. Press Make my video again." : F.feed.review.help, shots: (F.feed.shots ?? []).map((s) => ({ n: s.n, flag: s.flag, quick: s.quick })) }); }
           } catch (e) { log(`threejs: marking the broken visit failed: ${e?.message ?? e}`); }
           b = { code: 10, err: "" };
           break;

@@ -1111,7 +1111,9 @@ const mainUndrawable = !!mainRid && !isEffectObj(mainO) && mainRid !== "big" && 
 const fallbackN = rows.filter((r) => r._safe).length, tooManyFallbacks = fallbackN > 4;
 // (owner 2026-11-28) in the director review the customer has seen every flagged shot and pressed "Make my video": only a
 // main thing that can't be drawn at all, or more than half the shots failing, still refuses
-const refuse = DIRECTOR ? (mainUndrawable || stillBad.length > 0.5 * rows.length) : (keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow || mainUndrawable || tooManyFallbacks);
+// (owner 2026-11-29, run 3d075e6d: "Make my video did nothing": 15 of 24 shots failing refused it and the review came back
+// silently) after the director review the CUSTOMER decided: "Make my video" makes the video with the shots as they are
+const refuse = DIRECTOR ? false : (keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow || mainUndrawable || tooManyFallbacks);
 const storyPass = !refuse;
 const result = { rows: rows.length, review: reviewOut, stillsPass: passN, freeChecksLeft: (checks.problems ?? []).length, storyPass, refused: refuse, refusedWhy: refuse ? (tooManyFallbacks ? `${fallbackN} shots needed a fallback (at most 4)` : mainUndrawable ? `the main thing ${mainO.id} cannot be drawn` : mainLow ? `the main thing ${mainO.id} is in fewer than a third of the shots` : keyBad.length ? `key shot(s) ${keyBad.map((i) => i + 1).join(", ")} still fail` : `${stillBad.length} of ${rows.length} shots still fail (over 10%)`) : null, refund: refuse ? "automatic refund (production)" : null,
   repairs, keptFailing: stillBad.map((i) => `row ${i + 1} (line ${rows[i].line}, ${rows[i].cam}): ${G.get(i).fails.join("; ")}`), mainObject: mainO ? { id: mainO.id, shown: mainHave, wanted: mainNeed } : null,
