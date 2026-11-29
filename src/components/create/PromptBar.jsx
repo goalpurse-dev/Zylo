@@ -1,10 +1,11 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { freeAvailable, freeFunnel, useFreeVideo } from "../../lib/freeVideo";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ImagePlus, Loader2, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import AuthModal from "../AuthModal";
 import { useAuth } from "../../context/AuthContext";
 import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
-import { creditsFor, directorPath, snapLength, styleById, studioById, variantOf, DIRECTOR_LIMITS } from "../../data/styles";
+import { MAESTRO_PATH, creditsFor, directorPath, snapLength, styleById, studioById, variantOf, DIRECTOR_LIMITS } from "../../data/styles";
 import { FINISH_CREDITS, voiceCredits } from "../../../supabase/functions/_shared/zyvoMcp/config.js";
 import { DIRECTOR_MOCK, planVideo } from "../../lib/director";
 import { trackCreate, useVisibleStyles } from "./useCatalog";
@@ -139,8 +140,17 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
     </button>
   );
 
+  // (owner 2026-11-29) an account with its free video waiting, typing here: pointed to Maestro, where the free video is made
+  const freeVideo = useFreeVideo();
+  const pointFree = freeAvailable(freeVideo) && idea.trim().length > 0;
   return (
     <div className="sticky bottom-[calc(78px+env(safe-area-inset-bottom))] z-40 mt-6 px-3 pb-3 lg:bottom-0 lg:px-6 lg:pb-5" data-testid="prompt-bar">
+      {pointFree && (
+        <div className="mx-auto mb-2 flex w-full max-w-[860px] items-center gap-2 rounded-xl border border-lime-300/30 bg-[#11170a]/95 px-3 py-2 text-[13px] text-lime-100" data-testid="studio-free-pointer">
+          <span className="min-w-0 flex-1">Your free video is made in Maestro: the whole script is free and the first 10 seconds are made right away.</span>
+          <Link to={MAESTRO_PATH} state={{ text: idea }} onClick={() => freeFunnel("studio_pointer")} className="shrink-0 rounded-full bg-lime-300 px-3 py-1 text-[12px] font-black text-[#11150D]">Make it in Maestro</Link>
+        </div>
+      )}
       <div className={`mx-auto w-full max-w-[860px] rounded-[22px] border border-white/[0.1] bg-[#141618]/95 shadow-[0_-12px_50px_rgba(0,0,0,.55)] backdrop-blur-md ${compact ? "p-2" : "p-3"}`}>
         {!compact && (
           <>
