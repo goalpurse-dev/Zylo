@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import { freeAvailable, freeFunnel, useFreeVideo } from "../../lib/freeVideo";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ImagePlus, Loader2, SlidersHorizontal, Sparkles, X } from "lucide-react";
-import AuthModal from "../AuthModal";
+import SignUpOffer from "./SignUpOffer";
 import { useAuth } from "../../context/AuthContext";
 import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
 import { MAESTRO_PATH, creditsFor, directorPath, snapLength, styleById, studioById, variantOf, DIRECTOR_LIMITS } from "../../data/styles";
@@ -262,7 +262,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
         )}
         {error && <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}</p>}
       </div>
-      {signIn && <AuthModal mode="signup" title="Plan your video" subtitle="A free Zyvo account is all you need to plan." returnTo={typeof window !== "undefined" ? window.location.pathname : "/create"} onClose={() => setSignIn(false)} />}
+      {signIn && <SignUpOffer where="studio" returnTo={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/create"} onClose={() => setSignIn(false)} />}
     </div>
   );
 });

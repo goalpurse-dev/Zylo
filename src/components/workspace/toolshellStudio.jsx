@@ -23,7 +23,8 @@ import { RecentRows } from "../create/RecentList";
 
 const NAV_IDLE = "text-white/[0.88] hover:text-white hover:bg-white/[0.045] border border-transparent";
 const PINNED_TOOLS_KEY = "zyvo:pinned-tools:v1";
-const DEFAULT_PINNED_TOOLS = ["ai-cooking-matic"];
+// (owner 2026-11-29: the old pages aren't reachable from any menu) a new visitor starts with no pins; their own pins stay
+const DEFAULT_PINNED_TOOLS = [];
 const TEMPORARILY_HIDDEN_TOOL_IDS = new Set(["post-schedule", "stats"]);
 
 function getInitialPinnedTools() {

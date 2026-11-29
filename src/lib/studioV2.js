@@ -8,6 +8,15 @@ import { useAuth } from "../context/AuthContext";
 import { supabase } from "./supabaseClient";
 
 const KEY = "zyvo_studio_v2_v1";
+// (owner 2026-11-29: "the new interface for everyone, logged out too") a signed-out visitor asks as GUEST: maestro-api
+// answers yes only while the switch is "all" ("owner" / "off" send visitors back to today's site too). Until it answers,
+// the visitor's last answer is shown (none yet = the new UI, which is what the switch says today), so Home doesn't flash.
+export const GUEST = "guest";
+// the pre-render (vite build --ssr) runs in a fake browser (jsdom: window and localStorage exist), so ask Vite instead
+const SSR = Boolean(import.meta.env?.SSR);
+const GUEST_KEY = "zyvo_studio_v2_guest";
+// (the pre-render on the server has no browser: it keeps today's site, exactly as before, and the page switches on load)
+const guestGuess = () => { if (SSR) return false; try { const c = JSON.parse(localStorage.getItem(GUEST_KEY) || "null"); return c ? c.allowed === true : true; } catch { return true; } };
 export const STUDIO_V2_TTL_MS = 10 * 60 * 1000;
 export const STUDIO_V2_MOCK = Boolean(import.meta.env?.DEV) && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mock") === "1";
 const asking = new Map(); // userId -> Promise<boolean>
@@ -31,6 +40,7 @@ export function askStudioV2(userId) {
         const { data, error } = await supabase.functions.invoke("maestro-api", { body: { action: "access" } });
         if (error) return false;
         const allowed = data?.studioV2 === true;
+        if (userId === GUEST) { try { localStorage.setItem(GUEST_KEY, JSON.stringify({ allowed, at: Date.now() })); } catch { /* no storage */ } }
         try { localStorage.setItem(KEY, JSON.stringify({ userId, allowed, at: Date.now() })); } catch { /* no storage */ }
         return allowed;
       } catch { return false; } finally { setTimeout(() => asking.delete(userId), 1000); }
@@ -45,15 +55,23 @@ export function useStudioV2() {
   const userId = user?.id ?? null;
   const start = () => {
     if (STUDIO_V2_MOCK) return { on: true, ready: true };
-    if (!userId) return { on: false, ready: !loading };
+    // the pre-render on the server: today's answer for a visitor, exactly as before (off, ready)
+    if (!userId && SSR) return { on: false, ready: !loading };
+    if (!userId) { const g = loading ? null : rememberedStudioV2(GUEST); return g == null ? { on: guestGuess(), ready: false } : { on: g, ready: true }; }
     const r = rememberedStudioV2(userId);
     return r == null ? { on: false, ready: false } : { on: r, ready: true };
   };
   const [state, setState] = useState(start);
   useEffect(() => {
     if (STUDIO_V2_MOCK) return undefined;
-    if (!userId) { setState({ on: false, ready: !loading }); return undefined; }
     let live = true;
+    if (!userId) {
+      if (loading) return undefined;   // the session is still being read: keep what is shown
+      const g = rememberedStudioV2(GUEST);
+      if (g != null) setState({ on: g, ready: true });
+      else askStudioV2(GUEST).then((on) => { if (live) setState({ on, ready: true }); });
+      return () => { live = false; };
+    }
     const r = rememberedStudioV2(userId);
     if (r != null) setState({ on: r, ready: true });
     else askStudioV2(userId).then((on) => { if (live) setState({ on, ready: true }); });

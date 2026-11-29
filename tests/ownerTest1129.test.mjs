@@ -151,3 +151,29 @@ test("the release: the old In This Town page leads a new-UI account into Maestro
   assert.match(p, /<Navigate replace to="\/maestro" state=\{topic \? \{ text: `Make an In This Town video: \$\{topic\}` \} : undefined\} \/>/);
   assert.match(p, /return <BlockyWorldsOld \/>;/);
 });
+
+test("the new interface for logged-out visitors too: the server's guest answer follows the one switch", async () => {
+  const A = await import("../supabase/functions/_shared/studioV2/access.js");
+  assert.equal(A.studioV2ForGuests("all"), true);
+  for (const m of ["owner", "off", undefined, "everyone"]) assert.equal(A.studioV2ForGuests(m), false, String(m));
+  const api = src("supabase/functions/maestro-api/index.ts");
+  assert.match(api, /if \(\(authError \|\| !u\) && body\?\.action === "access"\) return ok\(req, \{ studioV2: studioV2ForGuests\(Deno\.env\.get\("STUDIO_V2_ACCESS"\)\), guest: true \}\);/);
+  assert.ok(api.indexOf("studioV2ForGuests(Deno") < api.indexOf('"Sign in to chat with Maestro."'), "only the access question is answered for a visitor");
+  const v2 = src("src/lib/studioV2.js");
+  assert.match(v2, /export const GUEST = "guest";/);
+  assert.match(v2, /else askStudioV2\(GUEST\)\.then/);
+});
+
+test("a visitor who tries Maestro, a studio, Quick Generate or Home's box gets the offer, and what they typed waits", () => {
+  const offer = src("src/components/create/SignUpOffer.jsx");
+  assert.match(offer, /export const OFFER_TITLE = "Make your first In This Town video free";/);
+  assert.equal((offer.match(/<button /g) ?? []).length, 2, "one sign-up button (and the close cross)");
+  assert.match(offer, /returnTo=\{returnTo\}/);
+  const m = src("src/pages/maestro/MaestroPage.jsx");
+  assert.match(m, /if \(!signedIn\) \{ savePendingPrompt\("maestro", t\); setSignIn\(true\); return; \}/);
+  assert.match(m, /<SignUpOffer where="maestro" returnTo=\{`\$\{location\.pathname\}\$\{location\.search\}`\}/);
+  for (const f of ["src/components/create/PromptBar.jsx", "src/pages/create/QuickGenerate.jsx", "src/components/home-v2/HomeHero.jsx"]) assert.match(src(f), /<SignUpOffer where="/, f);
+  const bar = src("src/components/launch/AnnouncementBar.jsx");
+  assert.match(bar, /<Link to="\/maestro"/);
+  assert.match(bar, /\{offer \? OFFER_TITLE : BLOCKY_WORLDS_NAME\}/);
+});

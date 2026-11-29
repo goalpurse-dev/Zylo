@@ -11,7 +11,7 @@ import { LIVE } from "../../../supabase/functions/_shared/liveFeatures.js";
 import { savePendingPrompt } from "../../lib/pendingPrompt";
 import { useAuth } from "../../context/AuthContext";
 
-const AuthModal = lazy(() => import("../AuthModal"));
+const SignUpOffer = lazy(() => import("../create/SignUpOffer"));
 // the same key AuthModal keeps returnTo in (kept here as text so Home does not load the popup up front)
 const POST_AUTH_RETURN_KEY = "zyvo:post-auth-return";
 
@@ -75,7 +75,7 @@ export function PromptTabs({ typing = false, placement = "home" }) {
       </div>
       {signUp && (
         <Suspense fallback={null}>
-          <AuthModal mode="signup" title="Make it with Zyvo" subtitle="A free account is all you need. Your idea will be waiting." returnTo={signUp} onClose={(ok) => { const to = signUp; setSignUp(null); if (ok) { try { localStorage.removeItem(POST_AUTH_RETURN_KEY); } catch { /* none */ } navigate(to); } }} />
+          <SignUpOffer where="home" returnTo={signUp} onClose={(ok) => { const to = signUp; setSignUp(null); if (ok) { try { localStorage.removeItem(POST_AUTH_RETURN_KEY); } catch { /* none */ } navigate(to); } }} />
         </Suspense>
       )}
     </>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Clapperboard, Download, Image as ImageIcon, ImagePlus, Loader2, MessageCircle, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
-import AuthModal from "../../components/AuthModal";
+import SignUpOffer from "../../components/create/SignUpOffer";
 import { useAuth } from "../../context/AuthContext";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
 import { uploadUserFile } from "../../lib/storage";
@@ -185,7 +185,7 @@ export default function QuickGenerate() {
           </div>
         </section>
       </div>
-      {signIn && <AuthModal mode="signup" title="Make your first image" subtitle="A free Zyvo account is all you need." returnTo={QUICK_GENERATE_PATH} onClose={() => setSignIn(false)} />}
+      {signIn && <SignUpOffer where="quick" returnTo={QUICK_GENERATE_PATH} onClose={() => setSignIn(false)} />}
     </div>
   );
 }
