@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowUp, Coins, FileText, Film, ImagePlus, Loader2, MessageSquare, Plus, Trash2, X } from "lucide-react";
+import { ArrowUp, Coins, FileText, Film, ImagePlus, Loader2, Menu, PanelLeftClose, PanelLeftOpen, Plus, Trash2, X } from "lucide-react";
 import { BreakdownCard, ScanProgress } from "../../components/reference/ReferenceInputs";
 import { useReferenceScan } from "../../components/reference/useReferenceScan";
 import { REFERENCE_IMAGES_UI, REFERENCE_MOCK, REFERENCE_UI, uploadReferenceImage } from "../../lib/references";
@@ -74,6 +74,7 @@ function Answer({ m, reveal, onAsk, onShown }) {
   );
 }
 
+const PANEL_KEY = "zyvo:maestro-chats-panel";
 export default function MaestroPage() {
   const { chatId } = useParams();
   const navigate = useNavigate();
@@ -201,6 +202,38 @@ export default function MaestroPage() {
     catch (e) { setError(e.message || "That didn't work. Try again."); }
     finally { setTidying(false); }
   };
+  // the chats panel: open unless closed on this device (remembered); the phone drawer
+  const [panelOpen, setPanelOpen] = useState(() => { try { return localStorage.getItem(PANEL_KEY) !== "closed"; } catch { return true; } });
+  const setPanel = (on) => { setPanelOpen(on); try { localStorage.setItem(PANEL_KEY, on ? "open" : "closed"); } catch { /* no storage */ } };
+  const [drawer, setDrawer] = useState(false);
+  useEffect(() => { setDrawer(false); }, [chatId]);
+  const chatsList = (onClose, closeLabel, CloseIcon, onPick = null) => (
+    <>
+      <div className="flex items-center gap-1.5 px-3 pb-2 pt-4">
+        <button type="button" onClick={onClose} aria-label={closeLabel} title={closeLabel} className="grid h-7 w-7 place-items-center rounded-lg text-white/60 hover:bg-white/[0.06] hover:text-white" data-testid="maestro-panel-toggle"><CloseIcon className="h-4 w-4" /></button>
+        <h2 className="flex-1 text-[12px] font-bold uppercase tracking-[0.12em] text-white/55">Your chats</h2>
+        <Link to={MAESTRO_PATH} onClick={onPick ?? undefined} className="inline-flex items-center gap-1 rounded-lg border border-white/12 px-2 py-1 text-[12px] font-semibold text-white/85 hover:border-white/30" data-testid="maestro-panel-new"><Plus className="h-3.5 w-3.5" />New chat</Link>
+      </div>
+      <ul className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-4">
+        {chats.map((c) => {
+          const on = c.id === (chat?.id ?? chatId);
+          return (
+            <li key={c.id} className="group flex items-center">
+              <Link to={maestroChatPath(c.id)} onClick={onPick ?? undefined} aria-current={on ? "page" : undefined} className={`min-w-0 flex-1 truncate rounded-lg px-2.5 py-2 text-[13.5px] transition lg:py-1.5 lg:text-[13px] ${on ? "bg-white/[0.08] font-semibold text-lime-200" : "text-white/75 hover:bg-white/[0.04] hover:text-white"}`} data-testid="maestro-panel-chat">{c.title || "New chat"}</Link>
+              <button type="button" onClick={() => remove(c.id)} aria-label={`Delete ${c.title || "this chat"}`} className="ml-0.5 shrink-0 rounded-md p-1 text-white/40 transition hover:text-rose-300 lg:text-white/0 lg:group-hover:text-white/40 focus:text-white/60"><Trash2 className="h-3.5 w-3.5" /></button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+  // the open buttons: the panel's (when it is closed, on a computer) and the phone's three-line button
+  const openers = signedIn && chats.length > 0 && (
+    <div className="flex shrink-0 items-center">
+      {!panelOpen && <button type="button" onClick={() => setPanel(true)} aria-label="Open the chats panel" title="Your chats" className="hidden h-8 w-8 place-items-center rounded-lg text-white/70 hover:bg-white/[0.06] hover:text-white lg:grid" data-testid="maestro-panel-open"><PanelLeftOpen className="h-[18px] w-[18px]" /></button>}
+      <button type="button" onClick={() => setDrawer(true)} aria-label="Your chats" className="grid h-8 w-8 place-items-center rounded-lg text-white/80 hover:bg-white/[0.06] lg:hidden" data-testid="maestro-chats-menu"><Menu className="h-5 w-5" /></button>
+    </div>
+  );
   const remove = async (id) => { setChats((l) => l.filter((c) => c.id !== id)); await deleteChat(id).catch(() => {}); refreshMaestroChats(); if (id === (chat?.id ?? chatId)) navigate(MAESTRO_PATH); };
   const empty = !chatId && !messages.length && !sending;
 
@@ -309,29 +342,26 @@ export default function MaestroPage() {
   return (
     <div className="relative isolate flex min-h-full overflow-x-clip">
       <PageGlow />
-      {/* (owner 2026-11-29) every chat, newest first, beside the main menu (the menu itself shows only the 3 latest) */}
-      {signedIn && chats.length > 0 && (
+      {/* (owner 2026-11-29) every chat, newest first, beside the main menu (the menu itself shows only the 3 latest);
+          it closes and opens with the icon at its top (remembered); on a phone the three-line button opens it as a drawer */}
+      {signedIn && chats.length > 0 && panelOpen && (
         <aside className="sticky top-0 z-10 hidden max-h-[100dvh] w-[244px] shrink-0 flex-col self-start border-r border-white/[0.07] bg-black/25 lg:flex" aria-label="Your chats" data-testid="maestro-chats-panel">
-          <div className="flex items-center justify-between px-3 pb-2 pt-4">
-            <h2 className="text-[12px] font-bold uppercase tracking-[0.12em] text-white/55">Your chats</h2>
-            <Link to={MAESTRO_PATH} className="inline-flex items-center gap-1 rounded-lg border border-white/12 px-2 py-1 text-[12px] font-semibold text-white/85 hover:border-white/30" data-testid="maestro-panel-new"><Plus className="h-3.5 w-3.5" />New chat</Link>
-          </div>
-          <ul className="min-h-0 flex-1 overflow-y-auto px-1.5 pb-4">
-            {chats.map((c) => {
-              const on = c.id === (chat?.id ?? chatId);
-              return (
-                <li key={c.id} className="group flex items-center">
-                  <Link to={maestroChatPath(c.id)} aria-current={on ? "page" : undefined} className={`min-w-0 flex-1 truncate rounded-lg px-2.5 py-1.5 text-[13px] transition ${on ? "bg-white/[0.08] font-semibold text-lime-200" : "text-white/75 hover:bg-white/[0.04] hover:text-white"}`} data-testid="maestro-panel-chat">{c.title || "New chat"}</Link>
-                  <button type="button" onClick={() => remove(c.id)} aria-label={`Delete ${c.title || "this chat"}`} className="ml-0.5 shrink-0 rounded-md p-1 text-white/0 transition hover:text-rose-300 group-hover:text-white/40 focus:text-white/60"><Trash2 className="h-3.5 w-3.5" /></button>
-                </li>
-              );
-            })}
-          </ul>
+          {chatsList(() => setPanel(false), "Close the chats panel", PanelLeftClose)}
         </aside>
+      )}
+      {signedIn && chats.length > 0 && drawer && (
+        <div className="fixed inset-0 z-[120] lg:hidden" role="dialog" aria-label="Your chats" data-testid="maestro-chats-drawer">
+          <button type="button" aria-label="Close" className="absolute inset-0 bg-black/70" onClick={() => setDrawer(false)} />
+          <div className="absolute inset-y-0 left-0 flex w-[82%] max-w-[320px] flex-col border-r border-white/10 bg-[#101213] pt-[env(safe-area-inset-top)]">
+            {chatsList(() => setDrawer(false), "Close", X, () => setDrawer(false))}
+          </div>
+        </div>
       )}
       <div className="relative flex min-w-0 flex-1 flex-col">
       {empty ? (
-        <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col px-4 pb-10 pt-[8vh]">
+        <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col px-4 pb-10 pt-3">
+          {openers && <div className="-ml-1">{openers}</div>}
+          <div className="h-[7vh]" aria-hidden="true" />
           <h1 className="flex items-center justify-center gap-3 text-center text-[30px] font-black tracking-[-0.02em] text-white sm:text-[44px]">
             <img src={MAESTRO_AVATAR} alt="Maestro" width="56" height="56" className="h-11 w-11 rounded-full border border-violet-400/40 object-cover shadow-[0_0_30px_rgba(139,92,246,.35)] sm:h-14 sm:w-14" />{greeting()}{user?.user_metadata?.full_name ? `, ${user.user_metadata.full_name.split(" ")[0]}` : ""}
           </h1>
@@ -340,27 +370,11 @@ export default function MaestroPage() {
           <div className="mx-auto mt-4 flex max-w-[760px] flex-wrap justify-center gap-2">
             {STARTS.map((s) => <button key={s.label} type="button" onClick={() => { if (s.text.endsWith(" ")) { setText(s.text); box.current?.focus(); } else send(s.text, s.templateId ?? null); }} className="rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-[13px] font-medium text-white/90 hover:border-lime-300/40">{s.label}</button>)}
           </div>
-          {signedIn && chats.length > 0 && (
-            <section className="mx-auto mt-10 w-full max-w-[760px]" aria-labelledby="recent-chats">
-              <h2 id="recent-chats" className="text-[13px] font-bold uppercase tracking-[0.12em] text-lime-200/70">Recent chats</h2>
-              <ul className="mt-2 divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02]">
-                {chats.slice(0, 8).map((c) => (
-                  <li key={c.id} className="flex items-center gap-2">
-                    <Link to={maestroChatPath(c.id)} className="flex min-w-0 flex-1 items-center gap-2.5 px-3.5 py-2.5 hover:bg-white/[0.04]">
-                      <MessageSquare className="h-4 w-4 shrink-0 text-white/50" />
-                      <span className="truncate text-[14px] text-white/90">{c.title}</span>
-                      {c.styleId && <span className="ml-auto hidden shrink-0 font-mono text-[11.5px] text-sky-300 sm:inline">/{c.styleId}</span>}
-                    </Link>
-                    <button type="button" onClick={() => remove(c.id)} className="mr-2 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12px] text-white/45 hover:text-rose-300"><Trash2 className="h-3.5 w-3.5" />Delete</button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
       ) : (
         <>
           <div className="mx-auto flex w-full max-w-[760px] items-center gap-2 px-4 pt-3">
+            {openers}
             <p className="min-w-0 flex-1 truncate text-[13.5px] font-bold text-white/85">{chat?.title ?? "Chat"}</p>
             <Link to={MAESTRO_PATH} className="inline-flex items-center gap-1 rounded-lg border border-white/12 px-2.5 py-1 text-[12.5px] font-semibold text-white/85 hover:border-white/30"><Plus className="h-3.5 w-3.5" />New chat</Link>
           </div>
