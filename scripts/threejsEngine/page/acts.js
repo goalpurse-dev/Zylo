@@ -11,7 +11,7 @@ import * as THREE from "three";
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const HELD = new Set(["carry", "hold_up", "eat", "pickup", "hand_over", "hide_under"]);
 const easeIn = (k) => k * k, easeOut = (k) => 1 - (1 - k) * (1 - k), smooth = (k) => k * k * (3 - 2 * k);
-export const ACT_KINDS = ["shake", "fall", "drop_bounce", "slide", "spin", "grow", "shrink", "pop_in", "fly_across", "glow", "open", "close", "drive_in", "page",
+export const ACT_KINDS = ["swing", "shake", "fall", "drop_bounce", "slide", "spin", "grow", "shrink", "pop_in", "fly_across", "glow", "open", "close", "drive_in", "page",
   "pickup", "hand_over", "hide_under", "eat", "hold_up", "push_with", "bounce_ball", "carry", "ride"];
 
 /** the world point of an actor's hand / torso / head front / the ground in front of it (three.js coordinates) */
@@ -46,6 +46,7 @@ export function applyAct(P, u, actors, cam) {
     }
     case "shake": { if (u >= at && u < at + dur) { const q = (u - at) / dur, amp = (a.amp ?? 0.06) * (1 - q); g.rotation.z = P.base0.r.z + Math.sin(u * 70) * amp; g.position.x = base.x + Math.sin(u * 53) * amp * 0.6; } break; }   // a door rattling on a knock
     case "slide": { const [dx, dz] = a.from ?? [-3.5, 0]; const e = easeOut(k); g.position.x = base.x + dx * (1 - e); g.position.z = base.z + dz * (1 - e); break; }
+    case "swing": { if (u >= at) { const q = u - at; g.rotation.z = P.base0.r.z + Math.sin(q * 4.2) * (a.amp ?? 0.45) * Math.exp(-q * 0.3); } break; }   // (2026-11-29) a bell ringing: it hangs from its top, so it swings
     case "spin": {
       const turns = a.turns ?? 2, ang = turns * Math.PI * 2 * smooth(k);
       if (a.axis === "face") {

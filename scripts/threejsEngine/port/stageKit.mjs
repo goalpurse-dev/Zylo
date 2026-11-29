@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { placeMap } from "./placeMap.mjs";
-import { tans } from "./framing.mjs";
+import { tans, placeBoxes, partsIndex } from "./framing.mjs";
 import { TOWNS } from "../v2src/places/towns.mjs";
 import { allProps } from "../v2src/places/props.mjs";
 import { PROPS_EXTRA } from "./propsExtra.mjs";
@@ -49,7 +49,7 @@ export function loadWorld(DIR) {
   const ridOf = (o) => (o.resolve === "build" ? o.id : o.catalogue_id);
   const things = objects.filter((o) => ["object", "worn"].includes(o.kind) && !["rewrite", "partof"].includes(o.resolve) && !o.build_failed).map((o) => {
     const rid = ridOf(o), words = thingWords(o), big = rid === plan.big_thing;
-    return { id: o.id, name: o.name, rid, words, big, home: HOME_KIND[rid] ?? HOME_KIND[o.id] ?? null, h: BP[rid]?.h ?? RECIPES[rid]?.h ?? 1.2, drawable: big || !!RECIPES[rid], held: o.attach === "hand", main: !!o.main };
+    return { id: o.id, name: o.name, does: o.does ?? "", rid, words, big, home: HOME_KIND[rid] ?? HOME_KIND[o.id] ?? null, h: BP[rid]?.h ?? RECIPES[rid]?.h ?? 1.2, drawable: big || !!RECIPES[rid], held: o.attach === "hand", main: !!o.main };
   }).filter((t) => t.words.length);   // a time of day is not a thing
   const byId = Object.fromEntries([...people, ...animals, ...creatures, ...things].map((x) => [x.id, x]));
   // what each line names (the creature only where the line names it; the main thing only in lines that name it)
@@ -105,7 +105,7 @@ export function homeMark(W, place, name) {
 
 // ---------------------------------------------------------------------------------------------- the recipes
 // Each recipe: the text the director reads, and the code that lays it out (marks, things on their homes, the camera).
-export const RECIPE_IDS = ["none", "knock_fist", "knock_inside", "knock_from_street", "faces_at_windows", "knock_row", "sit_by_door", "under_bed", "unseen_effect"];
+export const RECIPE_IDS = ["none", "show_main", "knock_fist", "knock_inside", "knock_from_street", "faces_at_windows", "knock_row", "sit_by_door", "under_bed", "unseen_effect"];
 export const RECIPE_TEXT = `STAGING RECIPES (each has a tested camera; set the shot's "recipe" and "target", the code lays out the marks and the camera):
 - knock_fist (target: a house id or our_house): the knock seen close: the door of that house, a fist (the knocker's hand) against it at hand height, the door shaking on the knock words. A side view at hand height.
 - knock_inside (target: "wall"): the knock from INSIDE the house: the inside of the front door on the room's wall, shaking on the knock words, light under it and a dark shadow in the light (something stands outside). Low camera from the room.
@@ -115,6 +115,7 @@ export const RECIPE_TEXT = `STAGING RECIPES (each has a tested camera; set the s
 - sit_by_door (target: "wall"): someone sitting on the floor beside their own front door, inside, the ear turned to it, listening. A low front camera, the door in frame.
 - under_bed (target: the bed piece, e.g. bed#1): someone (a person or the dog) hiding under the bed, only the head showing at floor level. A floor-level camera.
 - unseen_effect (target: "door" | "lights" | "window"): a thing we never see, shown by what it does: a door shaking, the lights flickering, a dark shape passing a lit window.
+- show_main (target: the main thing's id): the story's main thing BIG at its home (the town's middle): the school bell on its tower swinging when it rings, the town's big clock, seen from low so it towers. Use it in every line that names the main thing.
 - none: compose the staging yourself from marks (the general rule): put everyone on marks, give facings, moves on words, the camera follows from your plan.
 HOME MARKS (things have a home, never free-standing): <house>:door (the door of that house: a door thing goes ONLY here), <house>:window (its window: a face in it = a person on this mark), <house>:doorstep (where someone stands to knock), <house>:path (in front, on the path), <house>:street (across the street from it). our_house:* is the narrator's house. Inside a room: wall:door (the inside of the front door), wall:door_side (on the floor beside it), wall:door_front (in front of it). A held thing is in a person's hand (hold_by).`;
 
@@ -124,11 +125,20 @@ const HELPER = {
   _gaplight: () => ({ prims: [{ t: "box", at: [0, 0, 0.02], s: [2.2, 0.5, 0.03], c: "#E8C890", e: "#FFD27A", es: 1.4, solid: false }, { t: "light", at: [0, 0.2, 0.25], c: "#FFD27A", w: 45, size: 0.3 }], states: [] }),
   _shadow: () => ({ prims: [{ t: "box", at: [-0.35, 0.05, 0.045], s: [0.5, 0.42, 0.02], c: "#0B0B10", solid: false }, { t: "box", at: [0.35, 0.05, 0.045], s: [0.5, 0.42, 0.02], c: "#0B0B10", solid: false }], states: [] }),
   _fist: () => ({ prims: [{ t: "box", at: [0, 0.05, 0], s: [0.62, 0.5, 0.56], c: "#CFC8B8", solid: false }, ...[-0.22, -0.075, 0.075, 0.22].map((x) => ({ t: "box", at: [x, -0.24, 0.12], s: [0.13, 0.12, 0.16], c: "#E2DCCD", solid: false })), { t: "box", at: [0, 0.62, -0.06], s: [0.4, 0.75, 0.4], c: "#B9B2A2", solid: false }], states: [] }),
+  _doorlamp: () => ({ prims: [{ t: "light", at: [0, 0, 0], c: "#FFE2B0", w: 900, size: 0.6 }], states: [] }),
+  _towerlamp: () => ({ prims: [{ t: "light", at: [0, 0, 0], c: "#FFE9C8", w: 2400, size: 1.2 }], states: [] }),
+  _belltower: () => ({ prims: [{ t: "box", at: [0, 0, 4.5], s: [3.6, 3.6, 9], c: "#B9A88C" }, { t: "box", at: [0, 0, 9.2], s: [4.2, 4.2, 0.4], c: "#8E7E66", solid: false },
+    ...[[-1.7, -1.7], [1.7, -1.7], [-1.7, 1.7], [1.7, 1.7]].map(([x, y]) => ({ t: "box", at: [x, y, 11], s: [0.5, 0.5, 3.4], c: "#B9A88C", solid: false })),
+    { t: "box", at: [0, 0, 12.9], s: [4.4, 4.4, 0.5], c: "#8E7E66", solid: false }, { t: "cyl", at: [0, 0, 14.2], r: 3.0, h: 2.2, c: "#7A3B2E", r2: 0.05, v: 4, rz: 45, solid: false },
+    { t: "box", at: [0, -1.82, 5.6], s: [1.6, 0.08, 1.6], c: "#F2EEDC", e: "#FFF4D0", es: 0.6, solid: false }, { t: "box", at: [0, -1.86, 5.6], s: [0.08, 0.04, 0.7], c: "#222222", solid: false }], states: [] }),
+  _bell_swing: () => ({ prims: [{ t: "cyl", at: [0, 0, -0.2], r: 0.12, h: 0.4, c: "#5A4A3A", solid: false }, { t: "cyl", at: [0, 0, -1.05], r: 1.15, h: 1.5, c: "#D4A83A", r2: 0.55, metal: 0.8, rough: 0.3, solid: false },
+    { t: "cyl", at: [0, 0, -1.85], r: 1.3, h: 0.18, c: "#C29A30", metal: 0.8, solid: false }, { t: "sph", at: [0, 0, -2.0], r: 0.25, c: "#6B5A3A", solid: false }], states: [] }),
   _porchlamp: () => ({ prims: [{ t: "light", at: [0, 0, 0], c: "#FFD9A0", w: 240, size: 0.5 }], states: [] }),
   _darkshape: () => ({ prims: [{ t: "box", at: [0, 0, 0], s: [0.9, 0.08, 1.9], c: "#0B0B10", solid: false }], states: [] }),
 };
 /** a helper prop row entry with its prims inline (renderV2 r.extra registers it) */
 const helper = (name, pos, rot = 0, extra = {}) => { const k = extra.color ? `${name}_${extra.color.replace("#", "")}` : name; return { recipe: k, prims: HELPER[name](extra.color).prims, pos, rot, ...(extra.act ? { act: extra.act } : {}), ...(extra.state ? { state: extra.state } : {}) }; };
+export function windowBay(h, at) { return [{ recipe: "window", pos: [h.window.pos[0], h.window.pos[1], 1.9], rot: h.window.rot, state: "dark" }, helper("_sill", [r2(h.window.base[0] + h.n[0] * 0.95), r2(h.window.base[1] + h.n[1] * 0.95), 0], h.window.rot, { color: h.color }), helper("_facelight", [r2(at[0] + h.n[0] * 1.6), r2(at[1] + h.n[1] * 1.6), 3.2])]; }
 export const helperRecipes = (extra) => Object.fromEntries((extra ?? []).filter((x) => x.prims).map((x) => [x.recipe, { prims: x.prims, states: [] }]));
 
 export function fitCam(W, place, cands, tgt, see, lens) {
@@ -208,7 +218,8 @@ export function layRecipe(W, place, s, ctx = {}) {
     const step = ctx.step ?? 0, k = Math.max(0, oi - 3 + Math.min(3, step)), h = row[(k + row.length) % row.length], nxt = row[(k + 1) % row.length];
     if (knocker) pos[knocker] = { at: h.doorstep, look: h.door.pos, pose: "stand", kind: "creature" };
     doorOn(h, { kind: "shake", at: knocks[0], dur: Math.min(1.2, dur - knocks[0]), amp: 0.14 });
-    extra.push(helper("_porchlamp", [r2(h.door.pos[0] + h.n[0] * 1.4 + h.side[0] * 1.6), r2(h.door.pos[1] + h.n[1] * 1.4 + h.side[1] * 1.6), 4.0]));
+    extra.push(helper("_doorlamp", [r2(h.door.pos[0] + h.n[0] * 1.6 + h.side[0] * 1.2), r2(h.door.pos[1] + h.n[1] * 1.6 + h.side[1] * 1.2), 3.6]));
+    for (let j = 1; j <= Math.min(2, step); j++) { const hp = row[(k - j + row.length) % row.length]; extra.push(helper("_porchlamp", [r2(hp.door.pos[0] + hp.n[0] * 1.4), r2(hp.door.pos[1] + hp.n[1] * 1.4), 3.8])); }
     // along the house fronts (a tall frame can't hold two houses side on): the knocker near, the next doors behind it
     const sg = (h.side[0] * (h.doorstep[0] - nxt.doorstep[0]) + h.side[1] * (h.doorstep[1] - nxt.doorstep[1])) > 0 ? 1 : -1, al = [h.side[0] * sg, h.side[1] * sg];
     const Hk = knocker ? W.byId[knocker]?.h ?? 4.2 : 4.4, tgt = [h.doorstep[0] - al[0] * 3 + h.n[0] * 0.5, h.doorstep[1] - al[1] * 3 + h.n[1] * 0.5, Math.max(2.4, Hk * 0.5)];
@@ -216,14 +227,29 @@ export function layRecipe(W, place, s, ctx = {}) {
     const loc = fitCam(W, place, cands, tgt, [{ at: h.doorstep, h: Hk }], 22) ?? cands[0];
     return { pos, extra, things, camera: cam(loc, tgt, 22, "wide"), subjectAt: h.doorstep, notes };
   }
+  if (R === "show_main") {
+    const th = W.things.find((t) => t.id === s.target) ?? W.things.find((t) => t.main) ?? W.things.find((t) => t.big);
+    const spot = bigSpot(place); if (!th || !spot) return { notes: [`show_main: no main thing or no town middle in ${place}: show it in the town`] };
+    const away = W.MAPS[place]?.marks?.cul_front?.at ?? [spot[0] - 8, spot[1] - 2], dir = norm2([away[0] - spot[0], away[1] - spot[1]]), rot = r2(faceTo(spot, [spot[0] + dir[0] * 5, spot[1] + dir[1] * 5]));
+    const ring = (words ?? []).filter((w) => /^(ring|rings|rang|ringing|bell|bells|chime\w*|bong|dong|struck|strikes|hits|twelve)$/i.test(w.w)).map((w) => w.t), t0 = ring[0] ?? dur * 0.25;
+    let H = 9;
+    if (th.big) things.push({ id: th.id, at: "place" }), H = 14;   // the town's own big thing (the clock) is drawn by the place itself
+    else { extra.push(helper("_belltower", [spot[0], spot[1], 0], rot), { ...helper("_bell_swing", [r2(spot[0]), r2(spot[1]), 12.45], rot), act: { kind: "swing", at: t0, dur: Math.max(0.6, dur - t0), amp: 0.5 } }); H = 15; }
+    extra.push(helper("_towerlamp", [r2(spot[0] + dir[0] * 6), r2(spot[1] + dir[1] * 6), 7]), helper("_doorlamp", [r2(spot[0] + dir[0] * 3.2), r2(spot[1] + dir[1] * 3.2), 12.6]), helper("_doorlamp", [r2(spot[0] + dir[0] * 4), r2(spot[1] + dir[1] * 4), 4]));   // (the tower read as a black silhouette at night)
+    const pc = th.big ? (() => { try { const x = JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/v2places", `${place}.json`), "utf8")), P = x.__payload ?? x; return P.cameras?.big_low ?? null; } catch { return null; } })() : null;
+    if (pc) return { pos, extra, things, camera: cam(pc.loc, pc.tgt, pc.lens ?? 18, "wide"), subjectAt: [spot[0], spot[1], 0], shows: th.id, notes };
+    const tgt = [spot[0], spot[1], H * 0.62], cands = [16, 19, 22, 26].flatMap((d) => [0, 12, -12, 25, -25].map((a) => { const d2 = rot2(dir, a); return [r2(spot[0] + d2[0] * d), r2(spot[1] + d2[1] * d), 1.6]; }));
+    const loc = fitCam(W, place, cands, tgt, [{ at: [spot[0], spot[1], 0], h: H }], 22) ?? cands[1];
+    return { pos, extra, things, camera: cam(loc, tgt, 22, "wide"), subjectAt: [spot[0], spot[1], 0], shows: th.id, notes };
+  }
   if (R === "under_bed") {
     const map = W.MAPS[place], bed = (map?.pieces ?? []).find((p) => p.id === s.target || p.alias === s.target) ?? (map?.pieces ?? []).find((p) => p.kind === "bed");
     if (!bed) return { notes: [`under_bed: ${place} has no bed`] };
     const who = s.subject || "me", at = [bed.at[0], r2(bed.at[1] - bed.size[1] / 2 + 0.2), 0];
-    const an = W.byId[who]?.kind === "animal", at2 = an ? [at[0], r2(at[1] - 1.2), 0] : at, Ha = W.byId[who]?.h ?? 2;
+    const an = W.byId[who]?.kind === "animal", Ha = W.byId[who]?.h ?? 2, at2 = an ? [at[0], r2(at[1] - 0.15), r2(-(Ha - 0.85))] : at;
     pos[who] = { at: at2, look: [at2[0], at2[1] - 6], pose: an ? "sit" : "hide_under_bed", kind: W.byId[who]?.kind ?? "person" };
-    const tgt = [at2[0], at2[1] + 0.6, an ? Ha * 0.45 : 0.6], cands = [5.5, 6.5, 7.5, 9].flatMap((d) => [0.8, -0.8, 2].map((sd) => [r2(at2[0] + sd), r2(at2[1] - d), an ? 0.9 : 0.55]));
-    const loc = fitCam(W, place, cands, tgt, [{ at: at2, h: an ? Ha : 1.2 }], 28) ?? cands[1];
+    const tgt = [at2[0], at2[1] + 0.5, an ? 0.55 : 0.6], cands = [3.4, 4.2, 5, 6].flatMap((d) => [0.6, -0.6, 1.4].map((sd) => [r2(at2[0] + sd), r2(at2[1] - d), 0.5]));
+    const loc = fitCam(W, place, cands, tgt, [{ at: [at2[0], at2[1], 0], h: an ? 0.9 : 1.2 }], 28) ?? cands[1];
     return { pos, extra, things, camera: cam(loc, tgt, 28, "medium"), subjectAt: at2, notes };
   }
   if (R === "unseen_effect" && s.target === "lights") {
@@ -250,13 +276,15 @@ export function boxOf(W, id, p) {
 /** the camera from the floor plan: the subject big, facing us, with what it acts on; then turned / moved off any solid */
 export function cameraFor(W, place, s, P) {
   const sub = P[s.subject]; if (!sub) return null;
+  // a face at a window: filmed from out on the street, straight at the glass (never from along the wall)
+  if (sub.atWindow) { const h = (W.HOMES[place]?.houses ?? []).find((x) => x.id === sub.atWindow); if (h) { const d = s.size === "face" ? 4.6 : s.size === "wide" ? 11 : 7.5, b = h.window.base; return { loc: [b[0] + h.n[0] * d + h.side[0] * 1.2, b[1] + h.n[1] * d + h.side[1] * 1.2, 2.9].map(r2), tgt: [b[0] + h.n[0] * 0.4, b[1] + h.n[1] * 0.4, s.size === "face" ? 2.75 : 2.55].map(r2), lens: s.size === "face" ? 40 : 30, shot: s.size === "face" ? "close" : "medium", fixed: true }; } }
   const SB = boxOf(W, s.subject, sub), h = SB[5] - SB[4], isP = ["person", "animal", "creature"].includes(W.byId[s.subject]?.kind);
   const withB = (s.with ?? []).filter((id) => id !== s.subject && P[id]).map((id) => boxOf(W, id, P[id]));
   const U = [SB, ...withB].reduce((a, b) => [Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3]), Math.min(a[4], b[4]), Math.max(a[5], b[5])]);
   const size = s.size ?? "medium", lens = SIZE_LENS[size] ?? 30, t = tans(lens);
   // what must fit: a face = the head and shoulders (the top 45%), a medium = the subject's top 65% + what it acts on, a wide = everything
   const F = size === "face" && isP ? [SB[0], SB[1], SB[2], SB[3], SB[5] - h * 0.45, SB[5] + 0.1] : size === "medium" ? (withB.length ? [U[0], U[1], U[2], U[3], Math.min(SB[5] - h * 0.65, ...withB.map((b) => b[4])), U[5] + 0.1] : [SB[0], SB[1], SB[2], SB[3], SB[5] - h * 0.65, SB[5] + 0.1]) : size === "insert" ? SB : U;
-  const fh = (F[5] - F[4]) * 1.18 + 0.2, fw = Math.max(F[1] - F[0], F[3] - F[2]) * (size === "face" ? 1.0 : 1.12) + (size === "face" ? 0.1 : 0.3);
+  const fh = (F[5] - F[4]) * (size === "face" ? 1.45 : 1.18) + 0.2, fw = Math.max(F[1] - F[0], F[3] - F[2]) * (size === "face" ? 1.0 : 1.12) + (size === "face" ? 0.1 : 0.3);
   let D = Math.max(fh / (2 * t.v), fw / (2 * t.h)) + (size === "face" ? 0.2 : 0.5);
   if (size === "wide") D *= 1.12;
   const cx = (F[0] + F[1]) / 2, cy = (F[2] + F[3]) / 2, cz = (F[4] + F[5]) / 2;
@@ -273,6 +301,20 @@ export function cameraFor(W, place, s, P) {
   const z = s.angle === "low" ? Math.max(0.6, SB[4] + 0.6) : s.angle === "high" ? cz + D * 0.45 : size === "face" ? SB[5] - h * 0.28 : cz + Math.min(1.6, D * 0.1);
   if (s.angle === "low") tgt = [cx, cy, cz + 0.3];
   const keep = [s.subject, ...(s.with ?? [])].filter((id) => P[id]).map((id) => P[id].at);
+  if (size === "face" && isP) {
+    // the head (the top ~35% of a blocky kid) in the upper half: the frame's middle a little under the eyes
+    const head = [sub.at[0], sub.at[1], SB[5] - h * 0.2], Hf = 2 * D * t.v, tz = head[2] - 0.12 * Hf;
+    const S = solidsOf(W, place), back = (d) => { const far = [head[0] - d[0] * 16, head[1] - d[1] * 16, head[2]]; let best = 16; for (const x of S) { if (inBox(head, x, 0.2)) continue; for (let k = 1; k <= 16; k++) { const q = [head[0] - d[0] * k, head[1] - d[1] * k, head[2]]; if (inBox(q, x, 0)) { best = Math.min(best, k); break; } } } void far; return best; };
+    let pick = null;
+    for (const da of [0, -24, 24, -48, 48, -70, 70]) {
+      const d2 = rot2(dir, da), loc = [head[0] + d2[0] * D, head[1] + d2[1] * D, head[2] - 0.05], st = steerCam(W, place, loc, [head[0], head[1], tz], keep);
+      if (st.moved) continue;
+      const room = back(d2), score = Math.min(room, 12) - Math.abs(da) * 0.02;
+      if (!pick || score > pick.score) pick = { loc, score, room };
+      if (room >= 12) break;
+    }
+    if (pick) return { loc: pick.loc.map(r2), tgt: [head[0], head[1], tz].map(r2), lens, shot: "close", fixed: true, ...(pick.room < 5 ? { nearWall: pick.room } : {}) };
+  }
   const st = steerCam(W, place, [cx + dir[0] * D, cy + dir[1] * D, z], tgt, keep);
   return { loc: st.loc.map(r2), tgt: tgt.map(r2), lens, shot: size === "face" ? "close" : size === "insert" ? "medium" : size, fixed: true, ...(st.moved ? { steered: st.moved } : {}) };
 }
@@ -284,10 +326,23 @@ const segHits = (a0, b0, x, pad = 0.1) => { const a = loc3(x, a0), b = loc3(x, b
 const inBox = (p0, x, pad = 0.3) => { const p = loc3(x, p0); return inBoxL(p, x, pad); };
 const inBoxL = (p, x, pad) => p[0] > x.b[0] - pad && p[0] < x.b[1] + pad && p[1] > x.b[2] - pad && p[1] < x.b[3] + pad && p[2] > x.b[4] - 0.2 && p[2] < x.b[5] + 0.3;
 /** the solids of a place for the check: the map's boxes + the town's houses (their bodies, behind the front face) */
+const GB = {};
+function gateBoxes(place) {
+  if (GB[place]) return GB[place];
+  try { const x = JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/v2places", `${place}.json`), "utf8")), P = x.__payload ?? x; GB[place] = placeBoxes(P, TOWNS[P.base ?? P.id]?.base_obstacles ?? [], partsIndex(ROOT)).filter((b) => b.box[5] - b.box[4] > 1.2); }
+  catch { GB[place] = []; }
+  return GB[place];
+}
+/** the place's big spot (the town's middle: its big thing / the story's main thing) */
+export function bigSpot(place) { try { const x = JSON.parse(fs.readFileSync(path.join(ROOT, "reference/blocky-worlds/threejs/v2places", `${place}.json`), "utf8")), P = x.__payload ?? x; return P.big?.at ?? null; } catch { return null; } }
 export function solidsOf(W, place) {
   const hs = W.HOMES[place]?.houses ?? [];
   const S = (W.MAPS[place]?.solids ?? []).filter((x) => !hs.some((h) => Math.hypot((x.b[0] + x.b[1]) / 2 - (h.at[0] - h.n[0] * h.d / 2), (x.b[2] + x.b[3]) / 2 - (h.at[1] - h.n[1] * h.d / 2)) < Math.max(h.w, h.d) * 0.6));
   for (const h of W.HOMES[place]?.houses ?? []) { const c = [h.at[0] - h.n[0] * (h.d / 2), h.at[1] - h.n[1] * (h.d / 2)]; S.push({ b: [-h.w / 2, h.w / 2, -h.d / 2, h.d / 2, 0, h.h + 2.5], ob: { c, u: h.side, v: h.n }, house: h.id, solid: true }); }
+  // the same boxes the renderer's camera check uses (its parts models, its town's measured buildings), shrunk back by its 0.6 pad
+  for (const x of gateBoxes(place)) { const b = x.box, cx = (b[0] + b[1]) / 2, cy = (b[2] + b[3]) / 2; if (hs.some((h) => Math.hypot(cx - (h.at[0] - h.n[0] * h.d / 2), cy - (h.at[1] - h.n[1] * h.d / 2)) < 4)) continue;   // (a turned house: its own oriented box above)
+    S.push({ b: [b[0] + 0.6, b[1] - 0.6, b[2] + 0.6, b[3] - 0.6, b[4] + 0.3, b[5] - 0.6], gate: x.n, solid: true }); }
+  if (false) { }
   return S;
 }
 function roomBox(W, place) { const m = W.MAPS[place]; if (!m?.indoor) return null; const Wl = (m.solids ?? []).filter((x) => x.wall && x.b[5] - x.b[4] > 3); if (!Wl.length) return null; const side = Wl.filter((x) => x.b[1] - x.b[0] < 1.2), back = Wl.filter((x) => x.b[3] - x.b[2] < 1.2);
@@ -331,7 +386,7 @@ export function checkShot(W, place, s, P, cam, { recipe = null, words = [] } = {
       const look = sub.look; if (look) { const f = norm2([look[0] - sub.at[0], look[1] - sub.at[1]]), c = norm2([cam.loc[0] - sub.at[0], cam.loc[1] - sub.at[1]]); if (f[0] * c[0] + f[1] * c[1] < -0.2) out.push(`${name(s.subject)} faces away from the camera (facing ${sub.lookName ?? "away"}): turn them toward the camera side, or film from angle "behind" on purpose`); }
     }
     const blocker = S.find((x) => !x.house && (segHits(cam.loc, head, x) && segHits(cam.loc, chest, x))) ?? S.find((x) => x.house && segHits(cam.loc, chest, x) && !inBox(sub.at, x, 0.6));
-    if (blocker) out.push(`a ${blocker.house ? `house (${blocker.house})` : "wall or piece of furniture"} stands between the camera and ${name(s.subject)}`);
+    if (blocker) out.push(`a ${blocker.house ? `house (${blocker.house})` : "wall or piece of furniture"}${blocker.gate ? ` [${blocker.gate}]` : ""} stands between the camera and ${name(s.subject)}`);
     for (const [id, q] of Object.entries(P)) if (id !== s.subject && q.kind !== "thing" && !(s.angle === "over" && s.with?.[0] === id)) { const b = boxOf(W, id, q); if (segHits(cam.loc, chest, { b }, 0.05) && segHits(cam.loc, head, { b }, 0.05)) out.push(`${name(id)} stands in front of ${name(s.subject)} (blocks the view): move one of them`); }
     void pf;
   }
@@ -341,7 +396,7 @@ export function checkShot(W, place, s, P, cam, { recipe = null, words = [] } = {
   const ids = Object.keys(P);
   for (const id of ids) {
     const q = P[id]; if (q.kind === "thing" || q.home || q.atHome) continue;
-    const seat = (q.at[2] ?? 0) > 0.3 || ["sit", "lie", "hide_under_bed"].includes(q.pose);
+    const seat = q.atWindow || (q.at[2] ?? 0) > 0.3 || ["sit", "lie", "hide_under_bed"].includes(q.pose);
     const hit = S.find((x) => inBox([q.at[0], q.at[1], (q.at[2] ?? 0) + 1], x, -0.15));
     if (hit && !seat) out.push(`${name(id)} stands inside ${hit.house ? `a house (${hit.house})` : hit.wall ? "a wall" : "a piece of furniture"}`);
     if (q.road) out.push(`${name(id)} stands on the road (vehicles only)`);
