@@ -50,7 +50,7 @@ export function contextFiles() {
   // (the v2 snapshot's own tools that need the rest of v2 and are not on the engine's path stay out)
   const V2_TOOLS = /[\\/]v2src[\\/](addMusic|castSheet|charSheet|clipTest|copyVoiceSample|placeStory|placeTest|placeVideo|previewVideo|stageTest|storyMake|storyStills|voiceSamples)\.mjs$/;
   // the laptop-only tools (orders by hand, the parts converter, tests, studies): never run by the worker, so not in the image
-  const LAPTOP_TOOLS = /[\\/]threejsEngine[\\/]((tests|recreate|story|bible|checks|runpod|tools|export)[\\/]|order[\\/](runOrder|judgeShots|menuTest)\.mjs$|port[\\/](orderV2|ideaPick|exportAll|exportV2Places|castGate|openerTest|placeSheets)\.mjs$|parts[\\/](runParts|scanPacks)\.mjs$)/;
+  const LAPTOP_TOOLS = /[\\/]threejsEngine[\\/]((tests|recreate|story|bible|checks|runpod|tools|export|local)[\\/]|order[\\/](runOrder|judgeShots|menuTest)\.mjs$|port[\\/](orderV2|ideaPick|exportAll|exportV2Places|castGate|openerTest|placeSheets)\.mjs$|parts[\\/](runParts|scanPacks)\.mjs$)/;
   for (const f of walk(TJ).filter((f) => /\.(mjs|js|json|py|html|css|ttf|woff2?)$/.test(f) && !/[\\/](node_modules|out|tts|recreate)[\\/]/.test(f) && !V2_TOOLS.test(f) && !LAPTOP_TOOLS.test(f))) add(f);
   // the node_modules / out / assets exclusion is for the engine's own folders only: blenderKit/assets/catalog.json (the
   // director's asset catalog) must reach the image
