@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ENGINE = "C:/Users/Public/Zylo-threejs", TJ = `${ENGINE}/reference/blocky-worlds/threejs`, HERE = path.dirname(fileURLToPath(import.meta.url));
-const CAP_USD = 0.30, CAP_MIN = 20, MAX_ITEMS = Number(argOf("max", 6));
+const CAP_USD = 0.50, CAP_MIN = 30, MAX_ITEMS = Number(argOf("max", 6));
 const video = path.resolve(process.argv[2] ?? ""), STEP = argOf("step", null);
 if (!process.argv[2] || !fs.existsSync(video)) { console.error(`no video: ${process.argv[2] ?? "(none)"}`); process.exit(2); }
 const ID = path.basename(video).replace(/\.[^.]+$/, "").replace(/[^a-z0-9_-]+/gi, "_").slice(0, 60);
@@ -68,7 +68,7 @@ const SP = await imp("scripts/threejsEngine/port/showPatterns.mjs"), KINDS_ENUM 
 // ------------------------------------------------------------------------------------------- 2. LOOK (one AI call)
 async function look() {
   if (J(`${OUT}/look.json`)) return say("look: already done (one call per video)");
-  if (capped(0.12)) return say("look: skipped (cap)");
+  if (st.cost + 0.12 > 0.30) return say("look: skipped (cap)");
   const M = J(`${OUT}/measure.json`), img = fs.readFileSync(`${OUT}/sheet.jpg`).toString("base64");
   const req = createRequire(`${ENGINE}/scripts/threejsEngine/package.json`), Anthropic = req("@anthropic-ai/sdk").default ?? req("@anthropic-ai/sdk");
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
@@ -174,6 +174,28 @@ async function patterns() {
   const kinds = {}; for (const p of list) kinds[p.kind] = (kinds[p.kind] ?? 0) + 1;
   fs.writeFileSync(`${OUT}/patterns.json`, JSON.stringify({ list, kinds }, null, 1));
   say(`patterns: ${list.length} shots -> ${Object.entries(kinds).map(([k, v]) => `${k} ${v}`).join(", ")}; the library now has ${Object.values(all.kinds).reduce((a, K) => a + K.patterns.length, 0)} patterns in ${Object.keys(all.kinds).length} kinds`);
+}
+
+// ------------------------------------------------------------------------------------------- 3c. MOVEMENT (owner 2026-11-29)
+// what moves in every shot: measured for free (movement_measure.py), seen on 4-frame strips (6 shots per AI image),
+// joined with the words -> movements.json + movement_sheet.jpg; moves seen in 3+ shots -> learned/moves.json, tested
+const MOVE_CAP = 0.20;
+async function movement() {
+  const M = J(`${OUT}/measure.json`); if (!M) return say("movement: no measure");
+  const pm = sh("python", [`${HERE}/movement_measure.py`, video, OUT], { cwd: TJ });
+  if (pm.status) return say(`movement: the measure failed (${(pm.stderr || "").slice(-160)})`);
+  const MMraw = J(`${OUT}/movement_measured.json`), MM = { byN: Object.fromEntries(MMraw.shots.map((s) => [s.n, s])) };
+  say(`movement: measured ${pm.stdout.trim()}`);
+  const MV = await import(pathToFileURL(`${HERE}/movement.mjs`).href);
+  const req = createRequire(`${ENGINE}/scripts/threejsEngine/package.json`), Anthropic = req("@anthropic-ai/sdk").default ?? req("@anthropic-ai/sdk");
+  const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }), spent0 = st.movementUsd ?? 0;
+  const r = await MV.lookStrips({ OUT, M, MM, video, client, costOf, say, capLeft: () => Math.min(MOVE_CAP - (st.movementUsd ?? 0), CAP_USD - st.cost) });
+  st.movementUsd = spent0 + r.usd; st.cost += r.usd; save();
+  const list = MV.join({ OUT, M, MM, at: r.at }), sheetF = MV.sheet({ OUT, list });
+  const R = await MV.reusable({ OUT, ID, list, say }), addedF = MV.movesSheet(OUT, R.added, R.all);
+  const moved = list.filter((s) => s.people.some((p) => p.moves.length) || s.things.length).length;
+  fs.writeFileSync(`${OUT}/movement_report.json`, JSON.stringify({ shots: list.length, withMovement: moved, sheet: sheetF, addedSheet: addedF, added: R.added, tested: R.tested, usd: +(st.movementUsd ?? 0).toFixed(4) }, null, 1));
+  say(`movement: ${moved} of ${list.length} shots move; sheet ${sheetF}; ${R.added.length} reusable move(s) added ($${(st.movementUsd - spent0).toFixed(3)})`);
 }
 
 // ------------------------------------------------------------------------------------------- 4. BUILD (<= one AI call)
@@ -413,12 +435,13 @@ async function report() {
     `**Compared**: places ${cnt("places", "have")} have / ${cnt("places", "close")} close / ${cnt("places", "missing")} missing; things ${cnt("things", "have")} / ${cnt("things", "close")} / ${cnt("things", "missing")}; moments ${cnt("moments", "have")} / ${cnt("moments", "close")} / ${cnt("moments", "missing")}.`, "",
     `**Added** (owner-only library, tested with stills):`, ...(B.added.length ? B.added.map((a) => `- ${a.type}: ${a.id} (${a.what}), ${a.from}`) : ["- nothing"]), B.added.length ? `Sheet: ${OUT}/added_sheet.jpg` : "", "",
     `**Skipped**:`, ...(B.skipped.length ? B.skipped.map((s) => `- ${s.what}: ${s.why}`) : ["- nothing"]), "",
+    (() => { const MR = J(`${OUT}/movement_report.json`); return MR ? `**Movement**: ${MR.withMovement} of ${MR.shots} shots move (movements.json; sheet ${MR.sheet}); reusable moves added: ${MR.added.length ? MR.added.join(", ") : "none"}${MR.addedSheet ? ` (sheet ${MR.addedSheet})` : ""}; $${MR.usd}.` : "**Movement**: not run."; })(),
     `**Rulebook**: ${R.changed?.length ? R.changed.join("; ") : `logged; no rule changed (${R.videosInLog ?? 1} video(s) in the log, 3 must agree)`}.`,
     `**Cost and time**: $${st.cost.toFixed(3)} of $${CAP_USD}, ${minutes().toFixed(1)} of ${CAP_MIN} minutes.`].filter((l) => l !== undefined).join("\n");
   fs.writeFileSync(`${OUT}/report.md`, md + "\n"); console.log("\n" + md);
 }
 
-const steps = { measure, look, compare, patterns, build, rulebook, report };
+const steps = { measure, look, compare, patterns, movement, build, rulebook, report };
 for (const [k, f] of Object.entries(steps)) {
   if (STEP && STEP !== k) continue;
   if (!STEP && st.stages[k] === "done" && k !== "report") { say(`${k}: done before (kept)`); continue; }
