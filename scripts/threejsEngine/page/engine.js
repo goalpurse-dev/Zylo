@@ -195,12 +195,13 @@ const E = (window.ENGINE = {
       for (const o of this._wind.bd) { const b = o.userData.bend; o.position.copy(b.p); if (windy) o.position.x += (Math.sin(t * 2.2 + b.ph) * 0.5 + 0.6) * b.k; }
     }
     // LIGHTS THAT CHANGE ON A WORD (owner 2026-11-26): "the whole room went dark" goes dark from its word (0.25 s fade)
-    this.darkK = s.darkAt != null && u >= s.darkAt ? Math.max(0.16, 1 - ((u - s.darkAt) / 0.25) * 0.84) : 1;
+    // (owner 2026-11-29, staging) a room "in the dark": dim from the start (s.dimK), the lamps and the light under a door still glow
+    this.darkK = s.dimK != null ? s.dimK : s.darkAt != null && u >= s.darkAt ? Math.max(0.16, 1 - ((u - s.darkAt) / 0.25) * 0.84) : 1;
     let mv = null;
     this.renderer.toneMappingExposure = this.baseExposure * (this.flash ? 2.4 : 1) * (this.darkK ?? 1);
     if (this.setInfo?.update) {
       mv = this.setInfo.update(t, this.cam, this.moodAt(t), s);
-      if (mv?.exposure != null) this.renderer.toneMappingExposure = mv.exposure * (this.job.exposure ?? 1);
+      if (mv?.exposure != null) this.renderer.toneMappingExposure = mv.exposure * (this.job.exposure ?? 1) * (this.darkK ?? 1);   // (2026-11-29) a dim / dark room stays dim when the place has its own light curve
     }
     for (const [id, A] of Object.entries(this.actors)) {
       const CL = this.charLights[id];
@@ -226,6 +227,7 @@ const E = (window.ENGINE = {
     const lk = this.lookCfg ?? {};
     const grade = gradeOf(O.grade ?? s.grade ?? S.grade ?? J.grade, { saturation: lk.sat ?? 1.2, contrast: lk.con ?? 1.08, pivot: 0.5 });
     if (s.tint) grade.gain = (grade.gain ?? [1, 1, 1]).map((g, i) => g * s.tint[i]);   // a light that changes colour on its word ("turned red")
+    if (s.dimK != null) grade.gain = (grade.gain ?? [1, 1, 1]).map((g) => g * s.dimK);   // (2026-11-29) a room "in the dark": the whole picture dimmed in the grade (the exposure alone did not show)
     const pick = (k) => (O[k] !== undefined ? O[k] : S[k] !== undefined ? S[k] : J[k]);
     return { haze: pick("haze") ?? null, bloom: pick("bloom") ?? null, dof: pick("dof") ?? null, grade, lens: { barrel: s.cam?.barrel ?? O.lens?.barrel ?? J.lens?.barrel ?? 0 } };
   },

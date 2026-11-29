@@ -24,9 +24,12 @@ if (cmd === "start") {
   const cfg = { ownerId: OWNER, key: `local-${crypto.randomBytes(12).toString("hex")}`, port: PORT, at: new Date().toISOString() };
   fs.writeFileSync(path.join(LR, "config.json"), JSON.stringify(cfg, null, 1));
   const out = (n) => fs.openSync(path.join(LR, `${n}.log`), "a");
-  const server = spawn(process.execPath, [path.join(ROOT, "scripts/threejsEngine/local/localServer.mjs")], { cwd: ROOT, detached: true, stdio: ["ignore", out("server"), out("server")], windowsHide: true });
-  const workEnv = { ...process.env, SUPABASE_URL: `http://127.0.0.1:${PORT}`, SUPABASE_SERVICE_ROLE_KEY: cfg.key, ANTHROPIC_API_KEY: ENV.ANTHROPIC_API_KEY, ELEVENLABS_API_KEY: ENV.ELEVENLABS_API_KEY ?? ENV.ELEVENLABS_KEY, RUNPOD_API_KEY: ENV.RUNPOD_API_KEY ?? "local-unused",
-    BLOCKY_WORLDS_THREEJS_OWNER_IDS: OWNER, BLOCKY_WORLDS_BLENDER_OWNER_IDS: OWNER, THREEJS_FINAL_ON: "local", THREEJS_LOCAL_CACHE: path.join(LR, "cache"), BLOCKY_WORLDS_WORK_DIR: path.join(LR, "work"), BLOCKY_WORLDS_POLL_SEC: "5", BLOCKY_WORLDS_KEEP_WORK: "1", BLOCKY_WORLDS_WORKER_VERSION: "local", FLY_MACHINE_ID: "laptop", ...(process.argv.includes("--cache-only") ? { THREEJS_LOCAL_CACHE_ONLY: "1" } : {}) };
+  // (owner 2026-11-29) no console windows: every node process of local test mode loads hideWindows.cjs, which starts all
+  // their child programs (the stills' browser, python, ffmpeg) hidden
+  const HIDE = `--require "${path.join(ROOT, "scripts/threejsEngine/local/hideWindows.cjs").split(path.sep).join("/")}"`, NODE_OPTIONS = [process.env.NODE_OPTIONS, HIDE].filter(Boolean).join(" ");
+  const server = spawn(process.execPath, [path.join(ROOT, "scripts/threejsEngine/local/localServer.mjs")], { cwd: ROOT, env: { ...process.env, NODE_OPTIONS }, detached: true, stdio: ["ignore", out("server"), out("server")], windowsHide: true });
+  const workEnv = { ...process.env, NODE_OPTIONS, SUPABASE_URL: `http://127.0.0.1:${PORT}`, SUPABASE_SERVICE_ROLE_KEY: cfg.key, ANTHROPIC_API_KEY: ENV.ANTHROPIC_API_KEY, ELEVENLABS_API_KEY: ENV.ELEVENLABS_API_KEY ?? ENV.ELEVENLABS_KEY, RUNPOD_API_KEY: ENV.RUNPOD_API_KEY ?? "local-unused",
+    BLOCKY_WORLDS_THREEJS_OWNER_IDS: OWNER, BLOCKY_WORLDS_BLENDER_OWNER_IDS: OWNER, THREEJS_FINAL_ON: "local", THREEJS_LOCAL_CACHE: path.join(LR, "cache"), BLOCKY_WORLDS_WORK_DIR: path.join(LR, "work"), BLOCKY_WORLDS_POLL_SEC: "5", BLOCKY_WORLDS_KEEP_WORK: "1", BLOCKY_WORLDS_WORKER_VERSION: "local", FLY_MACHINE_ID: "laptop", THREEJS_STAGER: process.argv.includes("--no-stager") ? "0" : "1", ...(process.argv.includes("--cache-only") ? { THREEJS_LOCAL_CACHE_ONLY: "1" } : {}) };
   // (a moment for the server to listen before the worker's first poll)
   setTimeout(() => {
     const worker = spawn(process.execPath, [path.join(ROOT, "scripts/blockyWorlds/studioWorker/worker.mjs")], { cwd: ROOT, env: workEnv, detached: true, stdio: ["ignore", out("worker"), out("worker")], windowsHide: true });

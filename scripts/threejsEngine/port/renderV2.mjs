@@ -285,7 +285,7 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
     // THREE-QUARTER TO THE CAMERA (v2): a body turned at most 55 degrees from the lens, unless the row says away
     let rot = faceTo(at, look);
     if (f !== "away" && (!p.look || p.cheat)) { const toCam = faceTo(at, cam.loc); let d = ((rot - toCam + 540) % 360) - 180; d = Math.max(-55, Math.min(55, d === 0 && f === "camera" ? 22 : d)); rot = toCam + d; }
-    const poses = MV.moves[p.pose] ?? [p.pose ?? "stand", p.pose ?? "stand", p.pose ?? "stand"];
+    const poses = p.hold ? [p.pose, p.pose, p.pose] : MV.moves[p.pose] ?? [p.pose ?? "stand", p.pose ?? "stand", p.pose ?? "stand"];
     let at2 = at, rot2 = rot;
     // (owner 2026-11-29: "point is a straight arm at shoulder height toward the thing") the arm goes out to the side, so
     // the body turns 75 degrees from what it points at (measured on the kid)
@@ -307,6 +307,15 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
     const tg = tagOf(p.id, idx), tagA = tg ? { text: tg.text, icon: tg.icon ?? "none", color: tg.color ?? "green", changes: tg.then_text ? [[actionT ?? dur * 0.5, tg.then_text, tg.then_color || tg.color]] : [] } : null;
     actors.push({ ...(tagA ? { tag: tagA } : {}), fromSpot: !p.at && !!p.spot, id: p.id, asset: assetFor(p.id), at: at2, rot: rot2, clips: [[0, "move", { poses: p.pose === "hide" || p.pose === "crouch_hide" ? ["crouch2", "hide_low", "hide_low"] : poses, dur, travel: p.travel != null ? p.travel : LEARNED_MOVES[p.pose] ? LEARNED_MOVES[p.pose].travel ?? 0 : ["run", "sprint_look_back"].includes(p.pose) ? 0.45 : 0.25, ...(LEARNED_MOVES[p.pose]?.timing ?? {}) }]], faces: [[0, p.face ?? "neutral"]], gestures: [], lookAt: look });
     if (p.holds && RECIPES[p.holds]) props.push({ recipe: p.holds, who: p.id, at: "hand" });
+    // (owner 2026-11-29, STAGE FIRST) the floor plan's move: from this mark to p.to, starting on its word (p.goWord: the
+    // index in the shot's own words; in a still the first quarter), at a walk / run / sneak; facing where it goes, then
+    // the end pose on arrival
+    if (p.to && Math.hypot(p.to[0] - at2[0], p.to[1] - at2[1]) > 0.3) {
+      const A = actors.at(-1), dist = Math.hypot(p.to[0] - at2[0], p.to[1] - at2[1]), sp = p.speed === "run" ? 5.0 : p.speed === "sneak" ? 1.4 : 2.2;
+      const tGo = Math.max(0, Math.min(dur - 0.3, p.goWord != null && wordT?.[p.goWord] ? wordT[p.goWord].t : dur * 0.2)), tArr = tGo + dist / sp, endP = p.endPose ?? "stand";
+      A.rot = faceTo(at2, p.to);
+      A.clips = [[0, "move", { poses: [p.pose ?? "stand", p.pose ?? "stand", p.pose ?? "stand"], dur: Math.max(0.4, tGo) }], [tGo, sp >= 5 ? "run" : "walk", { speed: sp }], ...(tArr < dur ? [[tArr, "move", { poses: [endP, endP, endP], dur: Math.max(0.4, dur - tArr) }]] : [])];
+    }
     const grow = p.grow ?? null; if (grow) actors.at(-1).scale = [[0, grow[0]], [dur * 0.8, grow[1]]];
   }
   const need = [], missing = []; let mainAt = null;
@@ -316,7 +325,7 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
     const O = OBJ[o.id]; if (!O || O.resolve === "partof" || isEffectObj(O)) continue;   // a part of the vehicle is drawn with it; an effect is an effect
     const rid = ridOf(O);
     if (ST && (ST.props.some((pr) => pr.recipe === rid) || !["hand", "head", "back", "face", "neck", "feet"].includes(o.at))) continue;
-    if (o.pos) { if (!RECIPES[rid]) { missing.push(rid); continue; } props.push({ recipe: rid, pos: o.pos, rot: faceTo(o.pos, cam.loc), state: o.state }); need.push(rid); continue; }   // (the board planner) on its mark
+    if (o.pos) { if (!RECIPES[rid]) { missing.push(rid); continue; } props.push({ recipe: rid, pos: o.pos, rot: o.rot ?? faceTo(o.pos, cam.loc), state: o.state, ...(o.act ? { act: o.act } : {}) }); need.push(rid); continue; }   // (the board planner) on its mark
     if (o.at === "place") { if (rid !== "big") need.push(rid); continue; }
     if (!RECIPES[rid]) { missing.push(rid); continue; }   // never silently: the shot fails below
     // THE MAIN THING STANDS ON THE TOWN'S MIDDLE SPOT (owner 2026-11-26): one place, every shot, big in the frame
@@ -351,6 +360,9 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
     }
     need.push(rid);
   }
+  // (owner 2026-11-29, STAGE FIRST: "things have a home") the staged parts: a door in its house's doorway, a window bay on
+  // a house wall, the light under a door; each exactly where the stager put it, with its turn, state and act
+  for (const x of r.extra ?? []) { if (x.prims && !RECIPES[x.recipe]) RECIPES[x.recipe] = { prims: x.prims, states: [] }; if (!RECIPES[x.recipe]) { missing.push(x.recipe); continue; } props.push({ recipe: x.recipe, pos: x.pos, rot: x.rot ?? 0, ...(x.state ? { state: x.state } : {}), ...(x.act ? { act: { ...x.act } } : {}) }); }
   let creature = null; const autoAdded = [];
   const monsters = [];
   const lt0 = (script.lines[r.line - 1]?.text ?? "").toLowerCase();
@@ -373,7 +385,7 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
   if (ent2 && entAt2 && BM[ent2.library]) {
     const ent = ent2, entAt = entAt2;
     // THE STORY'S OWN CREATURE (built from its monster recipe): the monster kit, with its own way of moving
-    const M = BM[ent.library], rot = faceTo(entAt, creatureView?.loc ?? cam.loc);
+    const M = BM[ent.library], rot = r.entity?.look ? faceTo(entAt, r.entity.look) : faceTo(entAt, creatureView?.loc ?? cam.loc);
     monsters.push({ id: ent.library, at: entAt, rot, anim: ["crouch", "crouch_look", "lean_in", "peek", "reach", "loom", "turn_head", "walk", "sit", "wave"].includes(r.entity?.state) ? r.entity.state : M.moves ?? (r.entity?.state === "walk" ? "walk" : "idle") });
     const back = [entAt[0] - Math.sin((rot * Math.PI) / 180) * 3, entAt[1] + Math.cos((rot * Math.PI) / 180) * 3, (M.size ?? 6) * 0.8];
     props.push({ recipe: "_rim", pos: back });
@@ -389,7 +401,7 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
       if (alt) kind = alt;
     }
     if (fs.existsSync(path.join(ROOT, CAST.slice(1), `${kind}.glb`))) {
-      const rot = faceTo(entAt, cam.loc);
+      const rot = r.entity?.look ? faceTo(entAt, r.entity.look) : faceTo(entAt, cam.loc);
       things.push({ id: kind, at: entAt, rot, anim: r.entity.state === "walk" ? "walk" : "idle" });
       // the reveal light: a cool rim from behind the creature, the eyes keep their glow
       const back = [entAt[0] - Math.sin((rot * Math.PI) / 180) * 3, entAt[1] + Math.cos((rot * Math.PI) / 180) * 3, (ENT_H[lib] ?? 4) * 0.8];
@@ -453,12 +465,12 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
     camLoc = [insQ.pos[0] + (d[0] / L) * D, insQ.pos[1] + (d[1] / L) * D, top + Math.max(0.75, hM * 0.85 + 0.15)]; camTgt = [insQ.pos[0], insQ.pos[1], top + hM * 0.45]; camLens = lensI; insertView = true;
     if (["night", "dusk", "storm"].includes(sc.time)) props.push({ recipe: "_mainlight", pos: [insQ.pos[0] + (d[0] / L) * D * 0.6, insQ.pos[1] + (d[1] / L) * D * 0.6, hM + 1.2] });
     actors.length = 0; viewNote = { size: "insert", what: OBJ[r._insert]?.name };
-  } else if (!ST && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale && prevClose && closeK % 3 === 2 && lookThing) {
+  } else if (!ST && !cam.fixed && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale && prevClose && closeK % 3 === 2 && lookThing) {
     const hM = RECIPES[props.find((q) => q.pos === lookThing)?.recipe]?.h ?? 3;
     const d = [cam.loc[0] - lookThing[0], cam.loc[1] - lookThing[1]], L = Math.hypot(...d) || 1;
     camLoc = [lookThing[0] + (d[0] / L) * Math.max(3.5, hM * 1.3), lookThing[1] + (d[1] / L) * Math.max(3.5, hM * 1.3), hM * 0.5]; camTgt = [lookThing[0], lookThing[1], hM * 0.6]; camLens = 35;
     actors.length = 0; viewNote = { size: "insert", what: "the thing he looks at" };
-  } else if (!ST && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale) {
+  } else if (!ST && !cam.fixed && cam.shot === "close" && actors[0] && !cam.keys && !actors[0].scale) {
     const A0 = actors[0], H = /^(me|me_girl|cm\d|nb4|sister|brother|baby)$/.test(A0.asset) ? 3.04 : 3.45;
     // (owner 2026-11-29: "close-ups: the whole face big, eyes at about the middle") 4.4 units at lens 40, the lens at eye
     // height (calibrated on the kid: the head fills v 0.27-0.64, the eyes ~0.47)
@@ -477,7 +489,7 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
     if (A0.clips?.[0]?.[1] === "move" && !(A0.clips[0][2]?.poses ?? []).some((q) => REACT.has(q))) A0.clips[0][2] = { ...A0.clips[0][2], poses: ["stand", "stand", "stand"], travel: 0 };
     viewNote = { size: "close", side: side > 0 ? "right" : "left", height: ["chest", "low", "high"][closeK % 3] };
   }
-  if (mainAt && TIE.test(lt0) && cam.shot !== "close" && !viewNote) {   // never moves the person out of his own close-up
+  if (mainAt && !cam.fixed && TIE.test(lt0) && cam.shot !== "close" && !viewNote) {   // never moves the person out of his own close-up
     const toCam = Math.atan2(cam.loc[0] - mainAt[0], -(cam.loc[1] - mainAt[1]));
     actors.filter((a) => people.some((p) => p.id === a.id)).forEach((a, k) => {
       const ang = toCam + (k % 2 ? 1 : -1) * (0.7 + 0.35 * Math.floor(k / 2)); a.at = [mainAt[0] + Math.sin(ang) * 1.7, mainAt[1] - Math.cos(ang) * 1.7, 0];
@@ -488,7 +500,7 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
   // NEW VIEWS, NOT FIXED CAMERAS (owner 2026-11-26): the camera computed from its subject (who, the shot size, the side,
   // the height); the place's tested camera only says the size and roughly where the lens is. Openers, reveals, object
   // inserts, the hand close, crowds and creature shots keep their tested cameras.
-  if (!ST && !dof && !cam.keys && !cam.reveal && !cam.creature && !r.crowd && actors.length && ["medium", "two", "wide", "low", "over_shoulder"].includes(cam.shot) && r.cam !== "hand_close") {
+  if (!ST && !cam.fixed && !dof && !cam.keys && !cam.reveal && !cam.creature && !r.crowd && actors.length && ["medium", "two", "wide", "low", "over_shoulder"].includes(cam.shot) && r.cam !== "hand_close") {
     const subj = actors.filter((a) => people.some((p) => p.id === a.id)).slice(0, 2);
     if (subj.length) {
       let cx = subj.reduce((s, a) => s + a.at[0], 0) / subj.length, cy = subj.reduce((s, a) => s + a.at[1], 0) / subj.length; const cz = subj[0].at[2] ?? 0;
@@ -537,7 +549,7 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
   if (nightish && mainAt) props.push({ recipe: "_mainlight", pos: [mainAt[0] + (camLoc[0] - mainAt[0]) * 0.15, mainAt[1] + (camLoc[1] - mainAt[1]) * 0.15, 5.5] });
   // (owner 2026-11-28, rule 3) A CREATURE IS FAR, A FACE, OR LEGS: never mid-distance next to the kid, never its head cut
   let creatureMode = null;
-  if (creature) {
+  if (creature && !r._staged) {
     const MM = monsters.find((m) => m.id === creature) ?? things.find((t) => t.id === creature);
     const lib = String(creature).replace(/^ent_/, "").replace(/_(stand|walk|eyes|reach|peek|loom)$/, ""), Hm = BM[creature]?.size ?? ENT_H[lib] ?? 6;
     const mode = r._creatureMode ? r._creatureMode : /\b(boom|booms|stomp\w*|steps?|stepped|footsteps?|thud\w*|shak\w*|shook|trembl\w*)\b/.test(lt0) ? "legs" : /\b(face|faces|eyes|smil\w*|grin\w*|looked|looks at|stare\w*|window|glass|peek\w*|teeth|mouth|whisper\w*|said|says)\b/.test(lt0) ? "face" : "far";
@@ -581,7 +593,7 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
   const read = Object.entries(texts).filter(([, v]) => lineText.toUpperCase().includes(String(v).toUpperCase().slice(0, 8))).map(([k]) => k);
   // THE CHECK THAT STOPS EMPTY SHOTS (owner 2026-11-26): a story thing the line names is IN this shot and must be visible
   // (the gate's object check); a held / worn thing goes to the first person, anything else on the ground in view
-  for (const O of objects) {
+  for (const O of r._staged ? [] : objects) {   // (a staged shot: the stager put every named thing on its home)
     if (O.resolve === "rewrite" || O.resolve === "partof" || isEffectObj(O) || O.build_failed || !["object", "worn"].includes(O.kind)) continue;
     const rid = ridOf(O); if (!RECIPES[rid] || need.includes(rid) || (r.objects ?? []).some((x) => x.id === O.id)) continue;
     const named = (O.words ?? []).some((w) => new RegExp(`\\b${String(w).toLowerCase().replace(/[^a-z0-9 ]/g, "")}\\b`).test(lt.replace(/[^a-z0-9 ]/g, " ")));
@@ -620,9 +632,9 @@ function shotOf(r, dur, { idx = 0, actionT = null, wordT = null } = {}) {
   if (OW.move !== move) { move = OW.move; logC.push(`row line ${r.line}: camera ${move} (from the action)`); }
   return {
     place, time: sc.time, weather: wx, states: r.states ?? {}, onWord: OW.notes,
-    shot: { size: creatureView ? "wide" : cam.shot === "top" ? "wide" : cam.shot, light: ["night", "dusk", "storm"].includes(sc.time) ? "night" : "lit", cam: { loc: camLoc, tgt: camTgt, lens: camLens, move, ...(OW.impactAt != null ? { impactAt: OW.impactAt } : {}), ...(move === "tilt_up" ? { rate: 0.7 } : {}), ...(move === "push_in" ? { rate: pushRate } : {}), ...(move === "handheld" ? { shake: 0.05 } : {}), ...(cam.reveal === "low" ? { rate: 4 } : {}), ...(growing ? { rate: 45 } : {}), ...(cam.keys ? { keys: cam.keys, move: "locked" } : {}) }, actors, props, things, monsters, rain, weather: wx, ...(fxKind ? { effect: fxKind } : {}), ...(darkAt != null ? { darkAt } : {}), ...(tint ? { tint } : {}), words: lineText, visual: describe(r, place, cam), ...(dof ? { fx: { dof } } : {}) },
+    shot: { size: creatureView ? "wide" : cam.shot === "top" ? "wide" : cam.shot, light: ["night", "dusk", "storm"].includes(sc.time) ? "night" : "lit", cam: { loc: camLoc, tgt: camTgt, lens: camLens, move, ...(OW.impactAt != null ? { impactAt: OW.impactAt } : {}), ...(move === "tilt_up" ? { rate: 0.7 } : {}), ...(move === "push_in" ? { rate: pushRate } : {}), ...(move === "handheld" ? { shake: 0.05 } : {}), ...(cam.reveal === "low" ? { rate: 4 } : {}), ...(growing ? { rate: 45 } : {}), ...(cam.keys ? { keys: cam.keys, move: "locked" } : {}) }, actors, props, things, monsters, rain, weather: wx, ...(fxKind ? { effect: fxKind } : {}), ...(darkAt != null ? { darkAt } : {}), ...(r._dim ? { dimK: r._dim } : {}), ...(tint ? { tint } : {}), words: lineText, visual: describe(r, place, cam), ...(dof ? { fx: { dof } } : {}) },
     codeFails, mainAt,
-    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: creatureMode === "face" ? "reveal_face" : creatureMode === "legs" ? "legs" : r._text ? "text" : r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)].filter((rid) => cam.shot !== "top" || isBig(sizeOf(RECIPES[rid], PIDX))), hand: r.cam === "hand_close", size: creatureView ? "wide" : viewNote?.size === "over_shoulder" ? "over_shoulder" : cam.shot, facing: viewNote?.facing ?? null, opener: !!cam.opener, dark: darkAt != null, bigProps: [...new Set(props.filter((p) => !String(p.recipe).startsWith("_") && p.size && isBig(p.size)).map((p) => p.recipe))], ...((r.crowd || ST?.crowd) && cam.shot !== "top" && !cam.opener ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd?.n ?? ST?.crowd?.at?.length ?? 6), action: ST?.crowd?.action ?? r.crowd?.action } } : {}) }, autoAdded,
+    meta: { subjects: people.map((p) => p.id).filter((id) => actors.some((a) => a.id === id)), creature, entity: !!r.entity, grow: (() => { const g = actors.find((a) => a.scale); return g ? { id: g.id, to: g.scale.at(-1)[1] } : null; })(), cam: creatureMode === "face" ? "reveal_face" : creatureMode === "legs" ? "legs" : r._text ? "text" : r.cam, reveal: !!cam.reveal, read: read.length ? read : null, need: [...new Set(need)].filter((rid) => cam.shot !== "top" || isBig(sizeOf(RECIPES[rid], PIDX))), hand: r.cam === "hand_close", size: creatureView ? "wide" : viewNote?.size === "over_shoulder" ? "over_shoulder" : cam.shot, facing: viewNote?.facing ?? null, opener: !!cam.opener, dark: darkAt != null || !!r._dim, bigProps: [...new Set(props.filter((p) => !String(p.recipe).startsWith("_") && p.size && isBig(p.size)).map((p) => p.recipe))], ...((r.crowd || ST?.crowd) && cam.shot !== "top" && !cam.opener ? { crowd: { ids: crowdIds, need: Math.min(6, r.crowd?.n ?? ST?.crowd?.at?.length ?? 6), action: ST?.crowd?.action ?? r.crowd?.action } } : {}) }, autoAdded,
   };
 }
 /** the shot description from the row itself (it can only promise what the row shows) */
@@ -656,6 +668,7 @@ const feedDir = (m, tag) => { if (!m) return; const f = path.join(m.dir, "gate_o
   m.G.forEach((x, k) => { const fl = [...(res[k]?.fails ?? []), ...(x.s.codeFails ?? [])]; console.log(`FEEDSHOT ${JSON.stringify({ n: x.i + 1, png: res[k]?.png ?? null, ok: !fl.length, fails: fl.slice(0, 2), repaired: tag === "fix1", safe: tag === "safe" })}`); }); };
 /** progress for the page: the worker turns these lines into the run's stage + percent */
 const progress = (stage, pct, detail = "") => console.log(`PROGRESS ${JSON.stringify({ stage, pct: Math.round(pct * 10) / 10, detail })}`);
+const STRIPS = process.argv.includes("--strips");
 async function renderStills(list, tag, band = null) {
   const groups = new Map();
   list.forEach((x) => { const k = keyOf(x.s); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
@@ -671,7 +684,7 @@ async function renderStills(list, tag, band = null) {
     const mons = {}; for (const sh of shots) for (const m of sh.monsters ?? []) mons[m.id] = BM[m.id];
     const job = { width: 540, height: 960, fps: 30, duration: shots.length * 1.5, assets, things, recipes, monsters: mons, set: { kind: "place", payload: s0.place.rel, time: s0.time, states: s0.states, texts }, shots: shots.map((sh) => ({ ...sh, actors: sh.actors.map((a) => ({ ...a, id: a.id })) })), words: [], captions: false };
     fs.writeFileSync(path.join(dir, "job.json"), JSON.stringify(job));
-    fs.writeFileSync(path.join(dir, "gate.json"), JSON.stringify(G.map((x, k) => ({ t: k * 1.5 + 0.9, meta: x.s.meta }))));
+    fs.writeFileSync(path.join(dir, "gate.json"), JSON.stringify(STRIPS ? G.flatMap((x, k) => [0.2, 0.6, 1.0, 1.4].map((f) => ({ t: k * 1.5 + f, meta: x.s.meta }))) : G.map((x, k) => ({ t: k * 1.5 + 0.9, meta: x.s.meta }))));
     made.push({ G, dir });
   }
   const t0 = Date.now();
@@ -689,6 +702,7 @@ async function renderStills(list, tag, band = null) {
     const f = path.join(dir, "gate_out.json");
     if (!fs.existsSync(f)) { const e = fs.existsSync(path.join(dir, "gate_error.txt")) ? fs.readFileSync(path.join(dir, "gate_error.txt"), "utf8").slice(-200) : "no stills came back"; for (const x of G) out.set(x.i, { ok: false, fails: [`render error: ${e}`] }); continue; }
     const res = JSON.parse(fs.readFileSync(f, "utf8"));
+    if (STRIPS) { G.forEach((x, k) => { const q = res.slice(k * 4, k * 4 + 4); out.set(x.i, { ok: !q[2].fails.length, fails: q[2].fails, png: q[2].png, strip: q.map((y) => y.png) }); }); continue; }
     G.forEach((x, k) => { const fl = [...res[k].fails, ...(x.s.codeFails ?? [])], fr = flatShare(res[k].png), dk = darkShare(res[k].png); if (fr > 0.55) fl.push(`flat: ${Math.round(fr * 100)}% of the picture is one flat colour`); if (dk > 0.5) fl.push(`dark: ${Math.round(dk * 100)}% of the picture is too dark to read`); out.set(x.i, { ok: !fl.length, fails: fl, png: res[k].png }); });
   }
   renderS += (Date.now() - t0) / 1000;
@@ -722,7 +736,7 @@ if (!DIRECTED) { const said = (r) => ` ${String(script.lines[r.line - 1]?.text ?
   const IDLE = new Set([undefined, "stand", "talk", "look_back", "idle", "head_tilt", "think"]);
   let nH = 0, nI = 0, nT = 0, nW = 0;
   rows.forEach((r, i) => {
-    if (r.stage || r._safe) return;
+    if (r.stage || r._safe || r._staged) return;
     const C = placeOf(r).P.cameras?.[r.cam] ?? {}, ppl = (r.people ?? []).filter((p) => p.id !== "crowd");
     // (7) a sign / note / page / screen the line reads: the words on a card, big
     const tm = said(r).match(/\b(sign|note|notes|page|notebook|letter|poster|screen|board|card|message|paper)\b[^.]*?\b(says|said|reads|read|wrote|written|shows)\b:?\s*(.+)$/) ?? said(r).match(/\b(sign|note|page|notebook|letter|poster|screen)\b[^:]*:\s*(.+)$/);
@@ -749,6 +763,7 @@ if (!DIRECTED) { const said = (r) => ` ${String(script.lines[r.line - 1]?.text ?
       if (!["object", "worn"].includes(o.kind) || ["rewrite", "partof"].includes(o.resolve) || o.build_failed || isEffectObj(o) || !RECIPES[ridOf(o)] || ridOf(o) === "big") continue;
       if (!(o.words ?? []).some((w) => String(w).length > 2 && new RegExp(`\\b${String(w).toLowerCase().replace(/[^a-z0-9 ]/g, "")}(s|es)?\\b`).test(t))) continue;
       if (idxs.some((i) => (rows[i].objects ?? []).some((x) => x.id === o.id) || rows[i]._insert === o.id)) continue;
+      if (idxs.some((i) => rows[i]._staged)) continue;   // a staged line: the stager's own check already asked for it
       const i = idxs.find((k) => !rows[k].stage && !rows[k]._text && !rows[k].entity) ?? null; if (i == null) continue;
       const p0 = (rows[i].people ?? []).find((p) => p.id !== "crowd"), small = (RECIPES[ridOf(o)].h ?? 9) <= 2.4 && !o.animal;
       rows[i] = { ...rows[i], objects: [...(rows[i].objects ?? []), p0 && small ? { id: o.id, at: "hand", who: p0.id } : { id: o.id, at: "ground" }], ...(!p0 && small ? { _insert: o.id } : {}) }; nA++;
@@ -764,7 +779,10 @@ progress("previews", 42, "test-shooting every shot");
 // stop); --resume picks the review up again: the customer's fixes (review_in.json), then "Make my video" -> the final
 const DIRECTOR = has("director") || has("resume"), RST = has("resume") && fs.existsSync(path.join(DIR, "review_state.json")) ? J("review_state.json") : null;
 if (RST) { rows = RST.rows; S = rows.map((r, i) => shotOf(r, DUR, { idx: i })); }
-let { out: G, renderS } = RST ? { out: new Map(RST.G), renderS: 0 } : await renderStills(S.map((s, i) => ({ s, i })), "a", ["previews", 42, 52]);
+let { out: G, renderS } = RST ? { out: new Map(RST.G), renderS: 0 } : await renderStills(S.map((s, i) => ({ s, i })), STRIPS ? `strip${Date.now() % 1e7}` : "a", ["previews", 42, 52]);
+// (owner 2026-11-29, STAGE FIRST: "the same strong model looks at each line's 4-frame strips") --strips: the four frames of
+// every shot for the stager's look, then stop (no repairs, no review)
+if (STRIPS) { fs.writeFileSync(path.join(DIR, "strips.json"), JSON.stringify(rows.map((r, i) => ({ n: i + 1, line: r.line, strip: G.get(i)?.strip ?? [], fails: G.get(i)?.fails ?? [] })))); say(`strips: ${rows.length} shots, 4 frames each (${renderS.toFixed(0)} s)`); process.exit(0); }
 fs.writeFileSync(path.join(DIR, "stills_first.json"), JSON.stringify([...G.entries()].map(([i, g]) => ({ n: i + 1, ok: !!g.ok, fails: g.fails ?? [], png: g.png ?? null }))));   // the first round (stagingTest.mjs reads it)
 progress("checking", 52, "checking every frame");
 say(`stills: ${[...G.values()].filter((g) => g.ok).length}/${rows.length} pass the framing gate (${renderS.toFixed(0)} s)`);
@@ -1113,7 +1131,8 @@ const fallbackN = rows.filter((r) => r._safe).length, tooManyFallbacks = fallbac
 // main thing that can't be drawn at all, or more than half the shots failing, still refuses
 // (owner 2026-11-29, run 3d075e6d: "Make my video did nothing": 15 of 24 shots failing refused it and the review came back
 // silently) after the director review the CUSTOMER decided: "Make my video" makes the video with the shots as they are
-const refuse = DIRECTOR ? false : (keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow || mainUndrawable || tooManyFallbacks);
+// --made: the final after a director review (the local final, or the pod final's jobs written late)
+const refuse = DIRECTOR || has("made") ? false : (keyBad.length > 0 || stillBad.length > 0.1 * rows.length || mainLow || mainUndrawable || tooManyFallbacks);
 const storyPass = !refuse;
 const result = { rows: rows.length, review: reviewOut, stillsPass: passN, freeChecksLeft: (checks.problems ?? []).length, storyPass, refused: refuse, refusedWhy: refuse ? (tooManyFallbacks ? `${fallbackN} shots needed a fallback (at most 4)` : mainUndrawable ? `the main thing ${mainO.id} cannot be drawn` : mainLow ? `the main thing ${mainO.id} is in fewer than a third of the shots` : keyBad.length ? `key shot(s) ${keyBad.map((i) => i + 1).join(", ")} still fail` : `${stillBad.length} of ${rows.length} shots still fail (over 10%)`) : null, refund: refuse ? "automatic refund (production)" : null,
   repairs, keptFailing: stillBad.map((i) => `row ${i + 1} (line ${rows[i].line}, ${rows[i].cam}): ${G.get(i).fails.join("; ")}`), mainObject: mainO ? { id: mainO.id, shown: mainHave, wanted: mainNeed } : null,

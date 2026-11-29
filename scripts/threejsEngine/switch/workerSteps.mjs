@@ -115,7 +115,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
   // (2026-11-29, local test mode on Windows) the browser that draws the stills finds itself through the user's profile
   // folders; on the live Linux workers these are unset (nothing changes there)
   const childEnv = (pod = null) => ({ PATH: env.PATH, SystemRoot: env.SystemRoot, HOME: env.HOME, TMPDIR: env.TMPDIR, LOCALAPPDATA: env.LOCALAPPDATA, APPDATA: env.APPDATA, USERPROFILE: env.USERPROFILE, TEMP: env.TEMP, TMP: env.TMP, ProgramData: env.ProgramData, ProgramFiles: env.ProgramFiles, ANTHROPIC_API_KEY: anthropicKey, RUNPOD_API_KEY: env.RUNPOD_API_KEY,
-    THREEJS_GPU: env.THREEJS_GPU, PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH,
+    THREEJS_GPU: env.THREEJS_GPU, PLAYWRIGHT_BROWSERS_PATH: env.PLAYWRIGHT_BROWSERS_PATH, ...(env.NODE_OPTIONS ? { NODE_OPTIONS: env.NODE_OPTIONS } : {}),
     // the RunPod client reads its keys from the environment in the worker image (runpod/client.mjs loadEnv)
     BLOCKY_WORLDS_KEYS_FROM_ENV: env.BLOCKY_WORLDS_KEYS_FROM_ENV, SUPABASE_URL: env.SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
     ...(pod?.file ? { THREEJS_POD: pod.file } : {}) });
@@ -294,6 +294,20 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         if (a.code !== 0) { const why = String(a.err ?? "").split(/\r?\n/).find((l) => /error|refus|invalid|limit|cap|credit/i.test(l) && !/^\s+at /.test(l)) ?? String(a.err ?? "").slice(-300); return stop(`the Three.js planner failed: ${why.trim().slice(0, 400)}`); }
         if (PLC) { try { fs.mkdirSync(PLC, { recursive: true }); for (const f of PLAN_FILES) if (fs.existsSync(path.join(D, f))) fs.cpSync(path.join(D, f), path.join(PLC, f), { recursive: true }); } catch (e) { log(`threejs: local cache: the plan was not saved (${e?.message ?? e})`); } }
       }
+      // (owner 2026-11-29) STAGE FIRST, THEN FILM: the stager (port/stager.mjs) directs every line again (the picture, the
+      // floor plan, the camera, the parts), checks it in code, looks at the 4-frame strips and re-stages; the planner's rows
+      // are kept when it fails. Owner only, switched on by THREEJS_STAGER=1 (local test mode). At most $1.00 of the $1.50.
+      const staged = !reviewResume && env.THREEJS_STAGER === "1";
+      if (staged) {
+        L.check?.("threejs stager", 1.0, { agent: true });
+        prog({ stage: "directing", pct: 40, detail: "staging every line" });
+        // (local test) a staging saved for this script before is continued: only its missing lines are staged again
+        if (PLC && fs.existsSync(path.join(PLC, "stage_board.json")) && !fs.existsSync(path.join(D, "stage_board.json"))) { fs.copyFileSync(path.join(PLC, "stage_board.json"), path.join(D, "stage_board.json")); log("threejs: local cache: a saved staging for this script is continued"); }
+        const st = await run(node, [path.join(PORT, "stager.mjs"), "--dir", D, "--yes", "--continue", "--costs", path.join(dir, "costs.json")], childEnv(pod), log, prog);
+        if (PLC && fs.existsSync(path.join(D, "stage_board.json"))) try { fs.copyFileSync(path.join(D, "stage_board.json"), path.join(PLC, "stage_board.json")); } catch { /* */ }
+        try { book(dir, L, "threejs_stager", Number(JSON.parse(fs.readFileSync(path.join(D, "stage_cost.json"), "utf8")).directing) || 0); } catch { /* nothing was spent */ }
+        if (st.code !== 0) { log(`threejs: the stager failed (${String(st.err ?? "").split(/\r?\n/).find((l) => l.trim()) ?? ""}): the planner's rows are used`); if (fs.existsSync(path.join(D, "rows_before_stager.json"))) fs.copyFileSync(path.join(D, "rows_before_stager.json"), path.join(D, "rows.json")); }
+      }
       L.check?.("threejs ai look", reviewResume ? 0.6 : 0.2);   // the AI look; a resumed review: up to 15 AI-fixed shots at $0.036
       // THE DIRECTOR REVIEW (owner 2026-11-28; docs/in-this-town-live-feed.md "The director review"): with the live feed the
       // renderer pauses after the stills (exit 10): the review waits for the customer, the pod stops. A resumed review
@@ -307,7 +321,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         const resume = reviewResume || k > 0;
         if (resume) await reviewCopy();
         // (on the pod path the same run also writes the final's segment jobs: the stills + repairs are not done twice)
-        b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", resume ? "0" : "5", "--yes", ...(director ? ["--director", ...(resume ? ["--resume"] : [])] : []), ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
+        b = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--ai", resume || staged ? "0" : "5", "--yes", ...(director ? ["--director", ...(resume ? ["--resume"] : [])] : []), ...(finalOn === "pod" ? ["--final", "--jobs-only"] : [])], childEnv(pod), log, prog, onFeed);
         try { book(dir, L, "threejs_ai_look", JSON.parse(fs.readFileSync(path.join(D, "review_usd.json"), "utf8")).usd ?? 0); fs.rmSync(path.join(D, "review_usd.json"), { force: true }); } catch { /* none */ }
         // A VISIT THAT BREAKS (owner 2026-11-28: "if a re-shoot fails, only that shot fails"): the folder goes back to the
         // last pause, the actions of this visit are marked "couldn't be done" (a paid one is given back), the review waits again
@@ -371,10 +385,12 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
       L.check?.("threejs final", cfg.threejsFinalWorstUsd ?? 0.25);   // the spend guard before paying for the GPU
       try {
         let r;
-        if (finalOn === "local") r = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--final", "--ai", "0"], childEnv(), log);
+        // (2026-11-29, local run 927da61e) after a director review the final never refuses again (--made)
+        const made = fs.existsSync(path.join(D, "review_state.json")) ? ["--made"] : [];
+        if (finalOn === "local") r = await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--final", "--ai", "0", ...made], childEnv(), log);
         else {
           const haveJobs = fs.existsSync(path.join(D, "final")) && fs.readdirSync(path.join(D, "final")).some((s) => /^seg\d+$/.test(s));
-          r = haveJobs ? { code: 0, err: "" } : await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--final", "--jobs-only", "--ai", "0"], childEnv(), log);
+          r = haveJobs ? { code: 0, err: "" } : await run(node, [path.join(PORT, "renderV2.mjs"), "--dir", D, "--final", "--jobs-only", "--ai", "0", ...made], childEnv(), log);
           if (r.code !== 0) throw Object.assign(new Error(`the Three.js final jobs failed: ${r.err.slice(-300)}`), { code: "RENDER_FAILED" });
           const C = await client(), segDirs = fs.readdirSync(path.join(D, "final")).filter((s) => /^seg\d+$/.test(s)).sort().map((s) => path.join(D, "final", s));
           const go = async (pod) => C.final(pod, { segDirs, audio: path.join(D, "voice", "audio_mix.wav"), out: D }, { onProgress: (d, n) => n && prog({ stage: "rendering", pct: 62 + 30 * (d / n), detail: `${Math.min(d, n - 1)} of ${n - 1} parts` }) });
@@ -400,7 +416,13 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
         prog({ stage: "finishing", pct: 93, detail: "finishing up" });
         try { await FEEDS.get(dir)?.video(); } catch { /* never fatal */ }
         return { final: f, noMusic: null, frames: null, jobs: null, wallSec: null, gate: null, cuts: null, mix: null };
-      } catch (e) { throw Object.assign(e, { code: e.code ?? "RENDER_FAILED" }); }
+      } catch (e) {
+        // (2026-11-29, local run 927da61e) a final that breaks after "Make my video": the runner keeps the review, and the
+        // chat's review OPENS again with the reason, so the button can be pressed again (it stayed closed before)
+        const F = FEEDS.get(dir);
+        if (F?.feed?.review) { try { const why = String(e?.message ?? e).replace(/^the Three\.js final failed:\s*/, "").split(/\r?\n/).find((l) => l.trim()) ?? ""; F.feed.review.notes = [...(F.feed.review.notes ?? []), { n: 0, note: "Make my video", state: "skipped", why: `We couldn't make the video this time${why ? ` (${why.slice(0, 120)})` : ""}. Your shots are as you left them: press Make my video again.` }]; F.feed.review.busy = null; for (const s of F.feed.shots ?? []) s.busy = false; await F.review({ ...F.feed.review, wait: true, open: true, help: "The video couldn't be made this time. Press Make my video again.", shots: (F.feed.shots ?? []).map((s) => ({ n: s.n, flag: s.flag, quick: s.quick })) }); } catch { /* never fatal */ } }
+        throw Object.assign(e, { code: e.code ?? "RENDER_FAILED" });
+      }
       finally { await endPod(dir, L, log); }
     },
     /** our pods left by a run that died between its steps (older than maxMin): terminated */
