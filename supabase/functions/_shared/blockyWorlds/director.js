@@ -19,6 +19,10 @@ export const QUICK = [
 export const CREATURE_POSES = ["stand", "walk", "crouch", "crouch_look", "lean_in", "peek", "reach", "loom", "turn_head", "sit", "wave"];
 export const HELP = "Look at the marked shots. Tap any shot to change it, then press Make my video.";
 
+// (owner 2026-11-29: "The the secret number can't be seen"; "show the windows big, in someone's hands") the thing's own name
+// without its article, and a suggestion that fits the thing: a window, a door, a house or a clock is never "in someone's hands"
+const bare = (s) => String(s ?? "").trim().replace(/^(the|a|an)\s+/i, "");
+const NOT_HELD = /\b(windows?|doors?|houses?|homes?|bus(es)?|cars?|trucks?|trees?|clocks?|towers?|bells?|buildings?|streets?|walls?|roofs?|fences?|bridges?|statues?|gates?|boats?|trains?|rooms?|beds?|sofas?|desks?|stairs|lights?|lamps?|sky|moon|sun)\b/i;
 /** a failing shot's first reason in plain words + the suggested fix (pre-filled in the prompt bar) + its quick fix id */
 export function plainFlag(fails = [], { nameOf = (id) => id } = {}) {
   const f = String(fails[0] ?? ""), who = (f.match(/^([\w-]+):/) ?? [])[1], name = who && !["object", "entity", "frame", "dark", "blown", "camera", "plan", "ai", "names", "crowd"].includes(who) ? nameOf(who) : null;
@@ -27,8 +31,8 @@ export function plainFlag(fails = [], { nameOf = (id) => id } = {}) {
   if (/head_cut|legs_only/.test(f)) return R(`${name ? `${name}'s` : "The"} head is cut off.`, `move the camera back so ${name ? `${name}'s` : "the"} whole head shows`, "further");
   if (/^entity: .*(eyes are above|head_cut)/.test(f)) return R("The creature's head is cut off.", "show the creature far away, or its face filling the picture", "further");
   if (/^entity: (out_of_frame|too_small)|creature the line names/.test(f)) return R("The creature can't be seen.", "show the creature's face big, or the creature far behind the kid", "redo");
-  if (thing && /not visible|small|hidden/.test(f)) return R(`The ${nameOf(thing)} can't be seen.`, `show the ${nameOf(thing)} big, in someone's hands or close up`, "bigger_thing");
-  if (named) return R(`The ${named} the words talk about isn't in this shot.`, `show the ${named} in this shot`, "bigger_thing");
+  if (thing && /not visible|small|hidden/.test(f)) { const n = bare(nameOf(thing)); return R(`The ${n} can't be seen.`, NOT_HELD.test(n) ? `show the ${n.toLowerCase()} big, where ${/s$/i.test(n) ? "they are" : "it is"}` : `show the ${n} big, in someone's hands or close up`, "bigger_thing"); }
+  if (named) return R(`The ${bare(named)} the words talk about isn't in this shot.`, `show the ${bare(named)} in this shot`, "bigger_thing");
   if (/^dark|too dark/.test(f)) return R("It's too dark to see.", "make it brighter", "too_dark");
   if (/^blown/.test(f)) return R("It's too bright.", "make it less bright", "other_angle");
   if (/blocked|chest_hidden/.test(f)) return R(`Something is in front of ${name ?? "them"}.`, "film it from a different angle", "other_angle");

@@ -127,7 +127,11 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
     if (finalOn !== "pod") return null;
     if (!PODS.has(dir)) {
       L?.check?.("threejs render pod", cfg.threejsPodWorstUsd ?? 0.2);   // the spend guard before paying for a GPU
-      const p = client().then((C) => C.startPod({ log, label: path.basename(dir).slice(0, 12) }));
+      // (owner 2026-11-29: "Make my video showed Making your video now and nothing moved": the GPU took 6 minutes to start)
+      // while a review waits on the GPU, the review's busy line says what is happening (the chat shows busy.text)
+      const podLog = (m) => { log(m); try { const F = FEEDS.get(dir), mm = String(m).match(/render pod (\d+)\/(\d+):/), slow = /not ready in (\d+) s/.exec(String(m));
+        if (F?.feed?.review && (mm || slow)) { F.feed.review.busy = { ...(F.feed.review.busy ?? { what: "starting", shots: [] }), text: mm ? `Starting the video machine (try ${mm[1]} of ${mm[2]})` : `The video machine didn't start in ${slow[1]} s: trying another one`, at: new Date().toISOString() }; Promise.resolve(F.review({ ...F.feed.review })).catch(() => {}); } } catch { /* never fatal */ } };
+      const p = client().then((C) => C.startPod({ log: podLog, label: path.basename(dir).slice(0, 12) }));
       p.catch(() => {});   // read by direct / final
       PODS.set(dir, p);
     }
