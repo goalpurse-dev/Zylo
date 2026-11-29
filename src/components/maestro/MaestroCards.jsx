@@ -26,7 +26,7 @@ import { useQuickGenerate, useQuickPrice } from "../create/useQuickGenerate";
 import { refreshRecent } from "../create/useRecent";
 import { trackCreate } from "../create/useCatalog";
 import { prepareTown, startTown, townLines } from "../../lib/townHandover";
-import { TOWN_ETA, mergeLive, noteReview, readReviews, stepLine, titleFilename, townMinutes, warningsOf, writeReviews } from "../../lib/townLive";
+import { TOWN_ETA, queueWords, mergeLive, noteReview, readReviews, stepLine, titleFilename, townMinutes, warningsOf, writeReviews } from "../../lib/townLive";
 import { creditsFor, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
 import { narrationOf } from "../../../supabase/functions/_shared/director/storyboard.js";
 import { lengthProblem, plainProblem } from "../../lib/townProblems";
@@ -233,7 +233,7 @@ export function GenerateCard({ card, onAsk }) {
           writeReviews(noteReview(readReviews(), run.runId, v?.live?.review?.open === true, { openedAt: v?.live?.review?.openedAt, path: window.location.pathname, title: card.title }));
         }
         const done = v?.status === "done", failed = v?.status === "failed";
-        save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, dl: v?.downloadUrl ?? null, previewInfo: v?.preview ?? run.previewInfo ?? null, etaSec: Number.isFinite(Number(v?.etaSec)) ? Number(v.etaSec) : run.etaSec ?? null, error: failed ? v?.reason ?? null : null, cause: failed ? v?.cause ?? null : null, failKind: failed ? v?.failKind ?? null : null });
+        save({ ...run, status: done ? "done" : failed ? "failed" : "making", pct: Number(v?.pct ?? v?.renderPct ?? 0), url: v?.finalUrl ?? v?.downloadUrl ?? null, dl: v?.downloadUrl ?? null, previewInfo: v?.preview ?? run.previewInfo ?? null, queue: v?.queue ?? null, etaSec: Number.isFinite(Number(v?.etaSec)) ? Number(v.etaSec) : run.etaSec ?? null, error: failed ? v?.reason ?? null : null, cause: failed ? v?.cause ?? null : null, failKind: failed ? v?.failKind ?? null : null });
         if (done) refreshRecent();
       } catch { /* keep trying */ }
     };
@@ -410,7 +410,7 @@ export function GenerateCard({ card, onAsk }) {
           {card.how === "town" && <Link to={mcpTemplatePath("in-this-town")} className="mt-2 block text-[12.5px] font-semibold text-lime-200 hover:underline" data-testid="free-way">Can't afford a plan? There's a free way to make these</Link>}
         </div>
       ) : (
-        card.how === "town" ? <>{run.preview && run.etaSec > 0 && <p className="mt-3 text-[13px] font-semibold text-lime-200" data-testid="free-eta">Your free 10 seconds: about {Math.max(1, Math.round(run.etaSec / 60))} {Math.round(run.etaSec / 60) <= 1 ? "minute" : "minutes"} left</p>}<TownLiveFeed runId={run.runId} feed={feed} line={stepLine(lastStatus, feed)} pct={run.pct} minutes={townMinutes(seconds)}
+        card.how === "town" ? <>{queueWords(run.queue) && <p className="mt-3 rounded-lg bg-amber-300/10 px-2.5 py-1.5 text-[13px] font-semibold text-amber-100" data-testid="town-queue">{queueWords(run.queue)}</p>}{run.preview && run.etaSec > 0 && <p className="mt-3 text-[13px] font-semibold text-lime-200" data-testid="free-eta">Your free 10 seconds: about {Math.max(1, Math.round(run.etaSec / 60))} {Math.round(run.etaSec / 60) <= 1 ? "minute" : "minutes"} left</p>}<TownLiveFeed runId={run.runId} feed={feed} line={stepLine(lastStatus, feed)} pct={run.pct} minutes={townMinutes(seconds)}
           onReview={reviewCall} /></> : <div className="mt-3">
           <p className="flex items-center gap-2 text-[13.5px] font-semibold text-amber-100"><Loader2 className="h-4 w-4 animate-spin" />Making your video… {card.how === "town" ? "usually 10-25 minutes" : "a few minutes"}. You can leave this page.</p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-lime-300 transition-all" style={{ width: `${Math.max(4, run.pct ?? 0)}%` }} /></div>
