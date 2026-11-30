@@ -8,7 +8,7 @@ import { LOCAL_TEST, LOCAL_URLS } from "./localTest";
 const BASE = LOCAL_TEST ? LOCAL_URLS.maestro : `${String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "")}/functions/v1/maestro-api`;
 export const MAESTRO_MOCK = Boolean(import.meta.env?.DEV) && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mock") === "1";
 
-export const MAESTRO_DOWN = "Maestro is taking a break, try again in a minute.";
+export const MAESTRO_DOWN = "We're having a short outage, try again soon.";   // (owner 2026-11-30)
 // tell the ops alerts (ops-health counts these each tick); never breaks the page
 function reportDown(action, status) {
   try { supabase.from("marketing_events").insert({ event: "maestro_unreachable", placement: "maestro", target: action, path: window.location.pathname, meta: { status } }).then(() => {}, () => {}); } catch { /* never */ }

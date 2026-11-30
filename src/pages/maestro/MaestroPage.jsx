@@ -20,6 +20,7 @@ import { useVisibleStyles, trackCreate } from "../../components/create/useCatalo
 import Markdown from "../../components/maestro/Markdown";
 import { GenerateCard, PlanCard, QuickCard } from "../../components/maestro/MaestroCards";
 import { CreditsCard, PlanOfferCard } from "../../components/maestro/MaestroSellCards";
+import LimitNotice from "../../components/maestro/LimitNotice";
 import { suggestTemplates } from "../../components/maestro/suggest";
 import { refreshMaestroChats } from "../../components/maestro/useMaestroChats";
 
@@ -70,6 +71,7 @@ function Answer({ m, reveal, onAsk, onShown }) {
           : c.type === "reference" ? <div key={i} className="mt-3"><BreakdownCard card={c.card} copy={c.copy} /></div>
           : c.type === "plan_offer" ? <PlanOfferCard key={i} card={c} />
           : c.type === "credits" ? <CreditsCard key={i} card={c} />
+          : c.type === "limit" ? <LimitNotice key={i} text={c.text} upgradeUrl={c.upgradeUrl} />
           : c.type === "compacted" ? <details key={i} className="mt-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[12.5px] text-white/70" data-testid="maestro-compacted"><summary className="cursor-pointer font-semibold text-white/80">What I kept</summary><p className="mt-1.5 whitespace-pre-wrap">{c.summary}</p></details> : null)}
       </div>
     </div>
@@ -99,6 +101,7 @@ export default function MaestroPage() {
   const [tag, setTag] = useState(null);
   const [sending, setSending] = useState(null); // the message being sent (shown as yours)
   const [error, setError] = useState(null);
+  const [limitUp, setLimitUp] = useState(undefined);   // today's limit: the friendly notice (+ Upgrade unless there's nothing higher)
   const [left, setLeft] = useState(null);
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -172,7 +175,7 @@ export default function MaestroPage() {
     if (!t || sending) return;
     // a visitor: the offer, and what they typed waits through sign-up (back in this box after it)
     if (!signedIn) { savePendingPrompt("maestro", t); setSignIn(true); return; }
-    setError(null);
+    setError(null); setLimitUp(undefined);
     setSending({ text: t, templateId });
     setText(""); setTag(null);
     try {
@@ -194,7 +197,8 @@ export default function MaestroPage() {
       if (!chat && !chatId) { created.current = r.chat.id; setChat(r.chat); navigate(maestroChatPath(r.chat.id), { replace: true }); refreshMaestroChats(); }
       trackCreate("maestro_message", { target: templateId ?? null });
     } catch (e) {
-      setError(e.code === "DAILY_LIMIT" ? e.message : e.code === "SIGN_IN" ? "Sign in to chat with Maestro." : e.message || "Maestro couldn't answer. Try again.");
+      setError(e.code === "DAILY_LIMIT" ? e.message : e.code === "SIGN_IN" ? "Sign in to chat with Maestro." : e.message || "We're having a short outage, try again soon.");
+      setLimitUp(e.code === "DAILY_LIMIT" ? (e.upgrade_url ?? null) : undefined);
       setText(t); setTag(templateId);
     } finally { setSending(null); }
   }, [chat, chatId, navigate, sending, signedIn, tag, rs, refImages, script]);
@@ -342,7 +346,7 @@ export default function MaestroPage() {
         {chat?.id && sinceTidy >= 24 && !sending && (
           <p className="mt-2 px-1 text-[12.5px] text-white/60">This chat is getting long. <button type="button" onClick={tidy} disabled={tidying} className="font-bold text-lime-200 hover:underline disabled:opacity-60" data-testid="maestro-tidy">{tidying ? "Tidying up…" : "Tidy up this chat"}</button> (Maestro keeps your plan and choices.)</p>
         )}
-        {error && <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}{/today's/.test(error) && <> {freeAvailable(freeVideo) && <><Link to={MAESTRO_PATH} className="font-bold text-lime-300" data-testid="limit-free-video">Your free video is still waiting</Link> · </>}<Link to="/pricing" className="font-bold text-lime-300">See the plans</Link></>}</p>}
+        {error && (limitUp !== undefined ? <LimitNotice text={error} upgradeUrl={limitUp} /> : <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}</p>)}
       </div>
     </div>
   );

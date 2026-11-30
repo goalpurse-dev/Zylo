@@ -55,8 +55,9 @@ test("Maestro: the first message is written, it knows about the free video, its 
   const page = src("src/pages/maestro/MaestroPage.jsx");
   assert.match(page, /data-testid="free-first-message"/);
   assert.match(page, /\.\.\.\(freeAvailable\(freeVideo\) \? \{ freeVideo: true \} : \{\}\)/);
-  assert.match(page, /data-testid="limit-free-video">Your free video is still waiting/);
-  assert.match(page, />See the plans</);
+  // (owner 2026-11-30) the limit is the friendly notice with Upgrade (LimitNotice), never a free-video promise
+  assert.match(page, /<LimitNotice text=\{error\} upgradeUrl=\{limitUp\} \/>/);
+  assert.doesNotMatch(page, /Your free video is still waiting/);
   assert.match(src("supabase/functions/_shared/maestro/brain.js"), /if \(b\.freeVideo === true\) u\.freeVideo = true;/);
   assert.match(src("supabase/functions/_shared/maestro/knowledge.js"), /FREE VIDEO: this account has ONE free In This Town video waiting/);
 });

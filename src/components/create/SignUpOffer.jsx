@@ -8,8 +8,9 @@ import { createPortal } from "react-dom";
 import { trackCreate } from "./useCatalog";
 
 const AuthModal = lazy(() => import("../AuthModal"));
-export const OFFER_TITLE = "Make your first In This Town video free";
-export const OFFER_LINE = "Sign up and Maestro writes your story. Your first video is on us.";
+// (owner 2026-11-30: the free preview is off) plain words, no free-video promise
+export const OFFER_TITLE = "Make an In This Town video";
+export const OFFER_LINE = "Sign up and Maestro writes your story with you.";
 
 export default function SignUpOffer({ returnTo = "/maestro", where = "maestro", onClose }) {
   const [form, setForm] = useState(false);
@@ -29,7 +30,7 @@ export default function SignUpOffer({ returnTo = "/maestro", where = "maestro", 
         <p className="mt-1.5 text-[14px] text-white/75">{OFFER_LINE}</p>
         <button type="button" onClick={() => { trackCreate("signup_offer_clicked", { target: where }); setForm(true); }}
           className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-3 text-[15px] font-black text-[#11150D] hover:bg-lime-200" data-testid="signup-offer-button">
-          <Sparkles className="h-4 w-4" />Sign up free
+          <Sparkles className="h-4 w-4" />Sign up
         </button>
       </div>
     </div>,

@@ -52,10 +52,10 @@ function fakesStore() {
   };
 }
 
-test("plans: 10 / 100 / 300 / 600 messages a day; Haiku on Free, Sonnet on paid", () => {
-  assert.deepEqual(["free", "starter", "pro", "generative"].map((p) => limitFor(p)), [10, 100, 300, 600]);
+test("plans: 15 / 100 / 300 / 600 messages a day (owner 2026-11-30: free 15); Haiku on Free, Sonnet on paid", () => {
+  assert.deepEqual(["free", "starter", "pro", "generative"].map((p) => limitFor(p)), [15, 100, 300, 600]);
   assert.equal(limitFor("affiliate"), 100);
-  assert.equal(limitFor("weird"), 10);
+  assert.equal(limitFor("weird"), 15);
   assert.equal(limitFor("free", true), 600, "the owner");
   assert.equal(modelFor(false), "claude-haiku-5-5");
   assert.equal(modelFor(true), "claude-sonnet-5-5");
@@ -109,7 +109,7 @@ test("a chat: the template tag, a plan via the Director, a Generate card; the tu
 
 test("the daily limit; a failed answer isn't counted; another user's chat is invisible", async () => {
   const { m, t } = fakes();
-  for (let i = 0; i < 10; i++) t.usage.push({ user_id: U, ok: true });
+  for (let i = 0; i < 15; i++) t.usage.push({ user_id: U, ok: true });
   await assert.rejects(m.handle(U, { action: "send", text: "hi" }), (e) => e.code === "DAILY_LIMIT" && e.status === 429);
   const g = fakes({ script: [async () => { throw new Error("down"); }] });
   await assert.rejects(g.m.handle(U, { action: "send", text: "hi" }), (e) => e.code === "BUSY");
@@ -181,7 +181,7 @@ test("Maestro down: the ops alert fires when the server doesn't answer or severa
   assert.ok(maestroAlert({ ping: { ok: false, status: 401 }, reports: MAESTRO_REPORTS_FOR_ALERT }));
   const fs = await import("node:fs");
   const client = fs.readFileSync(new URL("../src/lib/maestro.js", import.meta.url), "utf8");
-  assert.match(client, /Maestro is taking a break, try again in a minute\./);
+  assert.match(client, /We're having a short outage, try again soon\./);   // (owner 2026-11-30)
   assert.doesNotMatch(client, /Check your connection/, "never blames the user's connection");
   assert.match(client, /event: "maestro_unreachable"/);
   const ops = fs.readFileSync(new URL("../supabase/functions/ops-health/index.ts", import.meta.url), "utf8");

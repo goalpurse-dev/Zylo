@@ -121,6 +121,12 @@ function buildHead({ pathname, seoVisibility, innerHtml }) {
 // JSON-LD out of the head so they are never attributed to another URL.
 const SHELL_GUARD = `(function(){if(location.pathname.replace(/\\/+$/,"")==="")return;var d=document;d.documentElement.setAttribute("data-shell","true");d.title="Zyvo";var s=d.createElement("style");s.id="shell-hide";s.textContent="#root{visibility:hidden}";d.head.appendChild(s);["link[rel=canonical]","script#page-ld","meta[name=description]","meta[property='og:url']","meta[property='og:title']","meta[property='og:description']","meta[name='twitter:title']","meta[name='twitter:description']"].forEach(function(q){var e=d.querySelector(q);if(e)e.parentNode.removeChild(e)})})()`;
 
+// (owner 2026-11-30: "On refresh, the old UI shows for a split second... the old page never shows") the pre-rendered
+// markup is today's site; a browser that may see the new interface (its last answer wasn't "no", src/lib/studioV2.js keys)
+// never paints it: the page waits hidden and the app draws the new interface fresh (src/main.jsx clears it on data-shell).
+// Crawlers still get the full HTML. A browser told "no" (a rollback) shows the pre-rendered page as before.
+export const V2_GUARD = "(function(){try{var d=document,L=localStorage,a=JSON.parse(L.getItem(\"zyvo_studio_v2_v1\")||\"null\"),g=JSON.parse(L.getItem(\"zyvo_studio_v2_guest\")||\"null\");if((a&&a.allowed===false)||(!a&&g&&g.allowed===false))return;d.documentElement.setAttribute(\"data-shell\",\"true\");if(!d.getElementById(\"shell-hide\")){var s=d.createElement(\"style\");s.id=\"shell-hide\";s.textContent=\"#root{visibility:hidden}\";d.head.appendChild(s)}}catch(e){}})()";
+
 function injectHead(template, head) {
   let html = template;
 
@@ -166,6 +172,7 @@ function injectHead(template, head) {
   }
 
   if (head.shellGuard) tags.push(`<script>${SHELL_GUARD}</script>`);
+  tags.push(`<script>${V2_GUARD}</script>`);
 
   html = html.replace("</head>", `${tags.join("\n    ")}\n  </head>`);
   html = html.replace('<html lang="en">', head.hydrate ? '<html lang="en" data-prerendered="true" data-hydrate="true">' : '<html lang="en" data-prerendered="true">');

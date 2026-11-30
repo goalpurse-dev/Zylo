@@ -3,6 +3,7 @@ import { freeAvailable, freeFunnel, useFreeVideo } from "../../lib/freeVideo";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ImagePlus, Loader2, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import SignUpOffer from "./SignUpOffer";
+import LimitNotice from "../maestro/LimitNotice";
 import { useAuth } from "../../context/AuthContext";
 import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
 import { MAESTRO_PATH, creditsFor, directorPath, snapLength, styleById, studioById, variantOf, DIRECTOR_LIMITS } from "../../data/styles";
@@ -53,6 +54,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const [busy, setBusy] = useState(null); // null | "plan" | "upload"
   const [error, setError] = useState(null);
   const [signIn, setSignIn] = useState(false);
+  const [limit, setLimit] = useState(null);   // today's plan limit: the friendly notice with Upgrade
   const [more, setMore] = useState(false); // phones: length, format and the add-chips fold away until asked for
   const [variantId, setVariantId] = useState(saved?.variantId ?? null);
   const [where, setWhere] = useState(saved?.where === "claude" ? "claude" : "zyvo"); // where it gets made
@@ -124,7 +126,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
       try { sessionStorage.removeItem(stateKey(studioId)); } catch { /* ignore */ }
       navigate(directorPath(r.draft.id));
     } catch (e) {
-      setError(e.code === "DAILY_LIMIT" ? e.message : e.code === "SIGN_IN" ? "Sign in to plan a video." : e.message || "Planning didn't work. Try again.");
+      setError(e.code === "DAILY_LIMIT" ? e.message : e.code === "SIGN_IN" ? "Sign in to plan a video." : e.message || "We're having a short outage, try again soon.");
+      setLimit(e.code === "DAILY_LIMIT" ? { upgradeUrl: e.upgrade_url ?? e.extra?.upgrade_url ?? null } : null);
     } finally { setBusy(null); }
   };
 
@@ -260,7 +263,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
             </div>
           </>
         )}
-        {error && <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}</p>}
+        {error && (limit ? <LimitNotice text={error} upgradeUrl={limit.upgradeUrl} /> : <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}</p>)}
       </div>
       {signIn && <SignUpOffer where="studio" returnTo={typeof window !== "undefined" ? `${window.location.pathname}${window.location.search}` : "/create"} onClose={() => setSignIn(false)} />}
     </div>
