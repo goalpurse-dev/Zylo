@@ -351,12 +351,13 @@ function witnessHand(ctx, x, y, scale, angle, mirrored = false) {
   ctx.restore();
 }
 
-function phoneInsert(time, shot, clock) {
+function phoneInsert(time, shot, clock, detail) {
   const [name, status] = phoneMessages[shot];
   const tilt = Math.sin(time * 2.4) * 0.018 - 0.035;
   overlay.save();
   overlay.translate(360 + Math.sin(time * 1.6) * 7, 597 + Math.cos(time * 2) * 5);
   overlay.rotate(tilt);
+  if (detail) overlay.scale(1.19, 1.19);
   witnessHand(overlay, 158, 177, 0.94, 0.27, true);
   overlay.fillStyle = '#171d23';
   overlay.beginPath();
@@ -446,8 +447,42 @@ function drawSecurityFeed(time, cameraFeed, local) {
 }
 
 function drawTitles(time, outside, motion) {
-  const { shot, local, snap, cameraFeed, hands } = motion;
+  const { shot, local, snap, cameraFeed, hands, detail, recap } = motion;
   overlay.clearRect(0, 0, width, height);
+  if (shot === 'partTwoEnd') {
+    box(overlay, '#090e15', 0, 0, width, height);
+    glow(overlay, 360, 554, 376, '#592f332e');
+    oval(overlay, '#593e3d', 360, 395, 35, 35);
+    oval(overlay, '#171820', 360, 395, 29, 29);
+    oval(overlay, '#bb765e', 361, 393, 6, 6);
+    overlay.textAlign = 'center';
+    overlay.font = '79px Anton, sans-serif';
+    overlay.fillStyle = '#fff0de';
+    overlay.fillText('THE WITNESS', 360, 590);
+    box(overlay, '#c46b57', 320, 627, 80, 4);
+    overlay.font = 'bold 25px Consolas, monospace';
+    overlay.fillStyle = '#f3997d';
+    overlay.fillText('PART 3 COMING SOON', 360, 691);
+    overlay.textAlign = 'start';
+    return;
+  }
+  if (recap) {
+    box(overlay, '#101720de', 41, 58, 206, 84);
+    box(overlay, '#a95144', 41, 58, 5, 84);
+    overlay.font = '46px Anton, sans-serif';
+    overlay.fillStyle = '#fff0de';
+    overlay.fillText('PART 2', 62, 120);
+    box(overlay, '#101720e5', 48, 906, 624, 100);
+    overlay.textAlign = 'center';
+    overlay.font = 'bold 15px Consolas, monospace';
+    overlay.fillStyle = '#ed8b72';
+    overlay.fillText('QUICK RECAP', 360, 937);
+    overlay.font = '37px Anton, sans-serif';
+    overlay.fillStyle = '#fff0de';
+    overlay.fillText(recap, 360, 981);
+    overlay.textAlign = 'start';
+    return;
+  }
   const { clock, countdown, pulse, step } = sampleOverlays(time);
   if (outside) {
     overlay.lineWidth = 1.4;
@@ -478,7 +513,7 @@ function drawTitles(time, outside, motion) {
   }
   if (hands && phoneMessages[shot]) {
     box(overlay, '#071016a8', 0, 0, width, height);
-    phoneInsert(time, shot, clock);
+    phoneInsert(time, shot, clock, detail);
   }
   if (cameraFeed && shot !== 'feedLost') drawSecurityFeed(time, cameraFeed, local);
   if (shot === 'feedLost') {
@@ -537,10 +572,6 @@ function drawTitles(time, outside, motion) {
       line(overlay, '#e28174', 1.5, points);
     }
   }
-  if (shot === 'p2Blackout') {
-    box(overlay, '#060a10', 0, 0, width, height);
-    return;
-  }
   if (step) drawStep(time, step);
   const caption = speech.find(({ start, length }) => time >= start && time < start + length);
   if (!caption) return;
@@ -567,16 +598,17 @@ function drawTitles(time, outside, motion) {
 
 function renderFrame(time) {
   const motion = sampleMotion(time);
-  const { shot, local, stride, progress, impact, hoodTilt, fade } = motion;
+  const { shot, local, stride, progress, impact, hoodTilt, fade, detail } = motion;
   let scene = entry;
   let outside = false;
   let zoom = 1.04;
   let centerX = 360;
   let centerY = 640;
-  windowFrame.visible = shot === 'witness' || shot === 'crossing';
+  windowFrame.visible = shot === 'witness' || shot === 'crossing' || shot === 'recapWitness';
   switch (shot) {
     case 'hook':
     case 'look':
+    case 'recapLook':
       scene = courtyard;
       outside = true;
       zoom = shot === 'hook' ? [2.4, 3.72, 4.77][motion.snap] : 3.94 + local * 0.18;
@@ -585,12 +617,23 @@ function renderFrame(time) {
       repaint(actors, (ctx) => killer(ctx, 360, 482, 1.1, { tilt: hoodTilt, stare: 1 }));
       break;
     case 'witness':
+    case 'recapWitness':
       scene = courtyard;
       outside = true;
       zoom = 1.37 + local * 0.027;
       centerX = 378;
       centerY = 780;
-      repaint(actors, witnessAction, motion);
+      repaint(actors, witnessAction, shot === 'recapWitness' ? { local: 2.5, collapse: 1 } : motion);
+      break;
+    case 'recapDoor':
+      zoom = 1.55;
+      centerY = 480;
+      break;
+    case 'stepAway':
+      if (detail) {
+        zoom = 2.05;
+        centerY = 931;
+      }
       break;
     case 'crossing':
       scene = courtyard;
@@ -654,6 +697,14 @@ function renderFrame(time) {
         zoom = 1.54 + local * 0.075;
         centerX = 406;
         centerY = 552;
+      }
+      if (detail) {
+        const crops = {
+          guardArrives: [1.46, 427, 648], guardListen: [1.70, 418, 551],
+          behindGuard: [1.61, 381, 560], lobbyReturn: [2.78, 437, 862],
+          lobbyThreat: [1.74, 392, 522], killerPhone: [2.38, 464, 536],
+        };
+        [zoom, centerX, centerY] = crops[shot];
       }
       repaint(lobbyActor, (ctx) => {
         if (shot === 'lobbyReturn' || shot === 'lobbyThreat' || shot === 'lobbyFace' || shot === 'killerPhone') {

@@ -56,8 +56,8 @@ The first still review caught the figure drifting above the last tread and a bla
 
 ## Part 2
 
-The 45-second sequel picks up at the locked door. The witness watches the guard enter the lobby while the killer comes down the stairs. The feed cuts as the guard turns. When it returns, someone has the guard's phone and calls the witness. The episode uses 25 shots, with each shot under three seconds. Steps 4–6 continue the first episode's numbering. The lobby and stair feeds keep the hands outside the CCTV frame.
+The 45-second sequel opens on **PART 2** with three recap shots in 1.2 seconds. The witness watches the guard enter the lobby while the killer comes down the stairs. The feed cuts as the guard turns. When it returns, someone has the guard's phone and calls the witness. The episode uses 35 shots, including inserts for the guard's text, retreating footsteps, the dropped radio and the killer's phone. The longest shot is 2.33 seconds. Steps 4–6 continue the first episode's numbering. The lobby and stair feeds keep the hands outside the CCTV frame. The final card reads **THE WITNESS** and **PART 3 COMING SOON**.
 
-Set `$env:ZYVO_HORROR_PART='2'` in PowerShell before running the same generation or render commands. Part 1 remains the default. Part 2 writes `artifacts/horror-template/the-window-across-part-2.mp4`. Its new Ray and Eldrin clips used 98 ElevenLabs credits. It reused the Part 1 killer line and the existing effects. The render and half-second still review run offline.
+Set `$env:ZYVO_HORROR_PART='2'` in PowerShell before running the same generation or render commands. Part 1 remains the default. Part 2 writes `artifacts/horror-template/the-window-across-part-2.mp4`. Its original Ray and Eldrin clips used 98 ElevenLabs credits. The recap and pacing pass uses the same soundtrack and incurred zero additional credits. The render and half-second still review run offline.
 
 The next step after reviewing both episodes is a local Full story export.
