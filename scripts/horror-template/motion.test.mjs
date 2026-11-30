@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { opening, sampleMotion, sampleOverlays } from './motion.mjs';
+import { opening, sampleMotion, sampleOverlays, steps } from './motion.mjs';
 import { speech } from './episode.mjs';
 
 test('the hook jump-cuts twice and the story tracks the same figure to the apartment', () => {
@@ -38,5 +38,18 @@ test('the speech slots leave room for every caption chunk and finish by the end'
     assert.ok(line.start + line.length <= (speech[index + 1]?.start ?? opening.duration));
     assert.equal(line.chunks[0][0], 0);
     assert.ok(line.chunks.at(-1)[0] < line.length);
+  }
+});
+
+test('security feeds exclude POV hands, and each step has a fixed number and end', () => {
+  for (const time of [16, 31, 35]) {
+    const motion = sampleMotion(time);
+    assert.ok(motion.cameraFeed);
+    assert.equal(motion.hands, false);
+  }
+  for (const time of [2, 8, 12, 23, 26, 49]) assert.equal(sampleMotion(time).hands, true);
+  for (const [index, { start, end }] of steps.entries()) {
+    assert.equal(sampleOverlays(start).step.number, index + 1);
+    assert.equal(sampleOverlays(end).step, null);
   }
 });

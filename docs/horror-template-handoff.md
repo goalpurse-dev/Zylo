@@ -31,7 +31,9 @@ Both newer clips are vertical 576×1024. The useful visual grammar is simple 2D 
 
 ## One-minute first-person cut
 
-**The Window Across** follows one killer from the witness's point of view. The opening jumps toward his face twice, then cuts back to the witness watching the victim collapse under the courtyard light. Teal sleeves identify the witness's hands at the window, curtains, front-door lock, and phone. The courtyard facade stays dark. The witness's own light appears as a lamp reflected in the glass. The killer is sized against the lobby doorway and recedes as he moves deeper inside. The stairs are shown via the building's camera. The apartment door stays locked.
+**The Window Across** follows one killer from the witness's point of view. The opening jumps toward his face twice, then cuts back to the witness watching the victim collapse under the courtyard light. Teal sleeves identify the witness's hands at the window, curtains, front-door lock, and phone. Lobby and stair shots are separate live CCTV feeds. The killer looks up at the lobby camera before disappearing inside. The apartment door stays locked.
+
+The three step cards in `motion.mjs` are written as choices in this story. Step 1 leaves the light on because the killer saw movement at the glass and a light going out could give away the flat. Step 2 follows the lobby door closing and shows the witness checking the deadbolt. Step 3 interrupts the killer's “Open up” and holds through the guard's text. The cards use a short entrance and a progress strip. The pulse trace runs beside the ETA until the stairwell goes dark.
 
 | Time | Picture and sound |
 | --- | --- |
@@ -42,13 +44,13 @@ Both newer clips are vertical 576×1024. The useful visual grammar is simple 2D 
 | 38–48s | The peephole starts with the killer farther back, then jumps in on his face. Two generated bangs jolt the view while the front door stays locked. He says “Open up.” |
 | 48–60s | The guard texts from outside. The hallway light goes out and the killer whispers “I saw you.” |
 
-The [Ray narrator](https://elevenlabs.io/voices/Uh6UEmMIUnnL0GOOUghh) uses ElevenLabs Flash v2.5. This pass reused every Ray clip and kept the original tempo. Eldrin plays the night guard with phone filtering. Sawyer plays the killer with muffled door filtering. The renderer verifies that each complete line fits its slot. The clock rolls from 01:14 to 01:15. The guard ETA and pulse share timing with the soundtrack.
+The [Ray narrator](https://elevenlabs.io/voices/Uh6UEmMIUnnL0GOOUghh) uses ElevenLabs Flash v2.5. Two new Ray lines for the step cards cost 16 reported credits. All narration stays at native speed. Eldrin plays the night guard with phone filtering. Sawyer plays the killer with muffled door filtering. The renderer verifies that each complete line fits its slot. The clock rolls from 01:14 to 01:15.
 
 Run `node scripts/horror-template/generate-ray.mjs` to fill any missing narration in the local cache. Run `node scripts/horror-template/audio-pack.mjs` to fill any missing dialogue and effects. The effects cover the door bang, jump hit, concrete footstep, lobby hinge, electrical cut, courtyard rain and heartbeat. ElevenLabs reported 121 credits for all seven effects and three dialogue lines in this pass. The pack's generation code caps the effects at 11 seconds and the dialogue input at 120 characters.
 
 Run `node scripts/horror-template/render.mjs` to export offline with the cached audio. The renderer uses Playwright, Chrome and FFmpeg on PATH. It reads the local Three.js build from the sibling engine worktree. Override that path with `ZYVO_THREE_BUILD` if needed.
 
-The output is `artifacts/horror-template/the-window-across-pov.mp4`. Run `python scripts/horror-template/review_stills.py artifacts/horror-template/the-window-across-pov.mp4 artifacts/horror-template/pov-stills` with FFmpeg and Pillow installed to extract 120 frames at exact half-second intervals and generate five contact sheets. Each row covers two seconds in four frames. Run `node --test scripts/horror-template/motion.test.mjs` to check the hook cuts, location order, door impacts, timer and speech slots.
+The output is `artifacts/horror-template/the-window-across-steps.mp4`. Run `python scripts/horror-template/review_stills.py artifacts/horror-template/the-window-across-steps.mp4 artifacts/horror-template/steps-stills` with FFmpeg and Pillow installed to extract 120 frames at exact half-second intervals and generate five contact sheets. Each row covers two seconds in four frames. Run `node --test scripts/horror-template/motion.test.mjs` to check the hook cuts, location order, door impacts, timer, speech slots and CCTV separation.
 
 The first still review caught the figure drifting above the last tread and a blackout that switched sides of the door. The final render keeps the figure's feet on the top landing and holds the peephole viewpoint while its light goes out.
 
