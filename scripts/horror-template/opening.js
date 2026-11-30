@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { opening, sampleMotion } from './motion.mjs';
 
 const width = 720;
 const height = 1280;
@@ -27,6 +28,17 @@ function shape(ctx, color, points) {
   ctx.fill();
 }
 
+function line(ctx, color, thickness, points) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = thickness;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for (const point of points.slice(1)) ctx.lineTo(...point);
+  ctx.stroke();
+}
+
 function oval(ctx, color, x, y, rx, ry) {
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -52,7 +64,8 @@ function layer(scene, paint, depth, shift = 1) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  paint(canvas.getContext('2d'));
+  const context = canvas.getContext('2d');
+  paint?.(context);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const plane = new THREE.Mesh(
@@ -63,6 +76,14 @@ function layer(scene, paint, depth, shift = 1) {
   plane.userData.shift = shift;
   scene.add(plane);
   return plane;
+}
+
+function repaint(plane, paint, pose) {
+  const texture = plane.material.map;
+  const context = texture.image.getContext('2d');
+  context.clearRect(0, 0, width, height);
+  paint(context, pose);
+  texture.needsUpdate = true;
 }
 
 function skyline(ctx) {
@@ -101,26 +122,59 @@ function witnessWindow(ctx) {
   shape(ctx, '#a7c7cb0b', [[530, 0], [633, 0], [409, 1085], [337, 1085]]);
 }
 
-function figure(ctx, direction) {
-  const x = 410;
-  const y = direction === 'up' ? 840 : 868;
-  oval(ctx, '#101b26b8', 417, 981, 93, 10);
-  shape(ctx, '#101921', [[388, y + 43], [452, y + 39], [475, 974], [458, 980], [423, y + 73], [407, 975], [387, 975]]);
-  shape(ctx, '#202c32', [[374, y + 10], [396, y - 8], [438, y - 8], [459, y + 13], [450, y + 64], [389, y + 69]]);
-  shape(ctx, '#465453', [[374, y + 10], [396, y - 8], [395, y + 12], [384, y + 40]]);
-  oval(ctx, '#121e28', x + 8, y - 20, 33, 38);
-  if (direction === 'up') {
-    shape(ctx, '#b4967e', [[399, y - 35], [423, y - 42], [440, y - 28], [437, y - 10], [427, y + 3], [407, y - 4]]);
-    oval(ctx, '#fff0d3', 416, y - 25, 4, 2.4);
-    oval(ctx, '#fff0d3', 430, y - 27, 4, 2.4);
-    oval(ctx, '#121e28', 416, y - 26, 1.7, 1.7);
-    oval(ctx, '#121e28', 430, y - 28, 1.7, 1.7);
-    shape(ctx, '#302925', [[418, y - 8], [432, y - 10], [428, y - 6]]);
-  } else {
-    shape(ctx, '#8990936e', [[400, y - 44], [412, y - 49], [420, y - 48], [402, y - 39]]);
-    shape(ctx, '#101a23', [[249, 943], [309, 916], [367, 922], [395, 934], [422, 934], [418, 944], [350, 958], [271, 962]]);
-    oval(ctx, '#171f28', 243, 951, 20, 15);
+function torso(ctx, x, y) {
+  shape(ctx, '#37444a', [[x - 32, y + 3], [x - 17, y - 11], [x + 20, y - 12], [x + 31, y + 5], [x + 30, y + 57], [x - 28, y + 61]]);
+  shape(ctx, '#607070', [[x - 31, y + 4], [x - 16, y - 11], [x - 18, y + 10], [x - 27, y + 39]]);
+}
+
+function walkingFigure(ctx, { x, bob, swing, tug }) {
+  const y = 858 + bob;
+  const hand = [x - 52, y + 82];
+  const boot = x - 103 + tug;
+  const personX = boot - 79;
+  oval(ctx, '#14212bc0', x - 81, 975, 137, 11);
+  shape(ctx, '#303943', [[personX - 21, 944], [personX + 25, 929], [personX + 63, 946], [personX + 57, 960], [personX - 8, 970]]);
+  oval(ctx, '#202c36', personX - 22, 959, 17, 15);
+  line(ctx, '#1a2732', 15, [[personX + 39, 949], [boot - 22, 958], [boot, 945 + bob * 0.4]]);
+  line(ctx, '#52606a', 13, [[personX + 40, 944], [boot - 29, 946], [hand[0], hand[1]]]);
+
+  for (const side of [-1, 1]) {
+    const step = swing * side;
+    const footX = x + side * 13 + step * 29;
+    const footY = 969 - Math.max(0, step) * 19;
+    const shoeColor = side < 0 ? '#13212a' : '#27343b';
+    line(ctx, shoeColor, 17, [[x + side * 14, y + 48], [x + side * 12 + step * 18, y + 78], [footX, footY]]);
+    line(ctx, shoeColor, 11, [[footX - 3, footY], [footX + 13, footY + 1]]);
   }
+  torso(ctx, x, y);
+  line(ctx, '#28363b', 14, [[x + 24, y + 4], [x + 42, y + 29], [x + 40 - swing * 21, y + 54]]);
+  line(ctx, '#465759', 15, [[x - 22, y + 8], [x - 41, y + 38], hand]);
+  oval(ctx, '#817668', ...hand, 8, 7);
+  oval(ctx, '#192630', x + 8, y - 22, 28, 33);
+  shape(ctx, '#879193', [[x - 13, y - 36], [x - 5, y - 47], [x + 8, y - 49], [x - 5, y - 39]]);
+}
+
+function closeFigure(ctx, { facing, blink, breath }) {
+  oval(ctx, '#101b26b8', 420, 977, 72, 10);
+  line(ctx, '#17242b', 24, [[401, 903], [395, 968], [407, 970]]);
+  line(ctx, '#25343a', 26, [[434, 904], [457, 968], [468, 968]]);
+  torso(ctx, 421, 854 + breath);
+  line(ctx, '#27343b', 17, [[447, 855 + breath], [463, 884], [466, 902]]);
+  line(ctx, '#435155', 17, [[396, 857 + breath], [378, 889], [371, 906]]);
+
+  ctx.save();
+  ctx.translate(423 + (1 - facing) * 11, 831 + (1 - facing) * 16 + breath);
+  ctx.rotate((1 - facing) * 0.37 - facing * 0.08);
+  oval(ctx, '#121e28', 0, 0, 33, 38);
+  ctx.scale(0.13 + facing * 0.87, 1);
+  shape(ctx, '#b4967e', [[-22, -15], [-10, -27], [13, -25], [22, -11], [18, 15], [6, 25], [-12, 20], [-20, 8]]);
+  shape(ctx, '#796252', [[7, -25], [13, -25], [22, -11], [18, 15], [6, 25], [12, 4]]);
+  oval(ctx, '#fff0d3', -9, -5, 5, 3 * blink);
+  oval(ctx, '#fff0d3', 10, -5, 5, 3 * blink);
+  oval(ctx, '#121e28', -9, -5 - facing, 1.9, 2 * blink);
+  oval(ctx, '#121e28', 10, -5 - facing, 1.9, 2 * blink);
+  shape(ctx, '#302925', [[-6, 13], [10, 12], [4, 17], [-3, 17]]);
+  ctx.restore();
 }
 
 function landing(ctx) {
@@ -135,6 +189,24 @@ function landing(ctx) {
   box(ctx, '#12191d', 157, 261, 405, 702);
   box(ctx, '#50453c', 170, 272, 378, 677);
   box(ctx, '#151c22', 189, 288, 345, 661);
+  box(ctx, '#18232a', 568, 565, 36, 61);
+  box(ctx, '#9f8c75', 574, 572, 24, 35);
+  oval(ctx, '#fc9774', 586, 598, 4, 4);
+}
+
+function swingingDoor(ctx, { swing, gap, latch }) {
+  const edge = 521 - gap;
+  if (gap > 0) {
+    box(ctx, '#ffb991', edge, 301, gap, 639);
+    shape(ctx, '#dca07045', [[edge, 933], [521, 939], [562 + gap * 3, 1127], [493 - gap * 2.4, 1130]]);
+    glow(ctx, edge, 900, 45 + gap * 2, '#ff997e48');
+    shape(ctx, '#121b24eb', [[edge + gap * 0.5, 935], [edge + gap * 0.72, 939], [509 + gap * 2, 1104], [495 - gap * 0.6, 1112]]);
+  }
+  const hinge = 197;
+  ctx.save();
+  ctx.translate(hinge, 0);
+  ctx.transform(1 - swing / 323, -swing * 0.0007, 0, 1, 0, 0);
+  ctx.translate(-hinge, 0);
   box(ctx, '#53463e', 197, 292, 323, 652);
   box(ctx, '#4b3b34', 205, 300, 306, 635);
   for (const y of [327, 634]) {
@@ -145,28 +217,20 @@ function landing(ctx) {
   oval(ctx, '#211d1e', 364, 468, 8, 8);
   oval(ctx, '#9d8a75', 362, 467, 5, 5);
   box(ctx, '#272628', 455, 598, 23, 55);
-  box(ctx, '#a0876c', 462, 604, 42, 8);
-  box(ctx, '#18232a', 568, 565, 36, 61);
-  box(ctx, '#9f8c75', 574, 572, 24, 35);
-  oval(ctx, '#fc9774', 586, 598, 4, 4);
-}
-
-function threshold(ctx) {
-  box(ctx, '#f1b591', 518, 328, 6, 611);
-  shape(ctx, '#dca07045', [[519, 924], [525, 940], [667, 1127], [410, 1130]]);
-  glow(ctx, 527, 845, 85, '#ff997e55');
-  shape(ctx, '#121b24eb', [[521, 937], [530, 940], [583, 1104], [471, 1112]]);
+  line(ctx, '#ab957c', 8, [[464, 608], [501, 608 + latch]]);
+  oval(ctx, '#ccb097', 464, 608, 5, 5);
+  ctx.restore();
 }
 
 const courtyard = new THREE.Scene();
 layer(courtyard, skyline, 0, 0.4);
-const distantFigure = layer(courtyard, (ctx) => figure(ctx, 'away'), 1);
-const face = layer(courtyard, (ctx) => figure(ctx, 'up'), 2);
+const distantFigure = layer(courtyard, null, 1);
+const face = layer(courtyard, null, 2);
 const windowFrame = layer(courtyard, witnessWindow, 3, 1.4);
 
 const hall = new THREE.Scene();
 layer(hall, landing, 0, 0.7);
-const leak = layer(hall, threshold, 1);
+const door = layer(hall, null, 1, 0.7);
 
 const captions = [
   [0.14, 0.93, 'YOU SAW', 'SAW'],
@@ -221,26 +285,30 @@ function drawTitles(time, inHall) {
 }
 
 function renderFrame(time) {
-  const inHall = time >= 5.57;
-  const lookingUp = time >= 3.04;
+  const motion = sampleMotion(time);
+  const inHall = motion.shot === 'hallway';
+  const lookingUp = motion.shot === 'closeup';
   const scene = inHall ? hall : courtyard;
-  const push = inHall ? (time - 5.57) * 0.025 : lookingUp ? 0.08 + (time - 3.04) * 0.086 : time * 0.024;
+  const { closeup, hallway } = opening.cuts;
+  const push = inHall ? (time - hallway) * 0.025 : lookingUp ? 0.08 + (time - closeup) * 0.086 : time * 0.024;
   const zoom = (inHall ? 1.06 : lookingUp ? 2.6 : 1.04) + push;
-  const centerX = lookingUp && !inHall ? 421 : 360;
-  const centerY = lookingUp && !inHall ? 828 : 640;
-  const knock = Math.max(0, 1 - Math.abs(time - 7.23) * 15) - Math.max(0, 1 - Math.abs(time - 7.55) * 15);
+  const centerX = lookingUp ? 487 : 360;
+  const centerY = lookingUp ? 828 : 640;
   distantFigure.visible = !lookingUp;
   face.visible = lookingUp;
   windowFrame.visible = !lookingUp;
-  leak.visible = time >= 7.77;
+
+  if (inHall) repaint(door, swingingDoor, motion.door);
+  else if (lookingUp) repaint(face, closeFigure, motion.face);
+  else repaint(distantFigure, walkingFigure, motion.walker);
 
   for (const plane of scene.children) {
     const parallax = plane.userData.shift;
     plane.scale.setScalar(zoom);
-    plane.position.x = (360 - centerX) * zoom + Math.sin(time * 1.2) * parallax + (inHall ? knock * 4 : 0);
+    plane.position.x = (360 - centerX) * zoom + Math.sin(time * 1.2) * parallax + (inHall ? motion.door.shake : 0);
     plane.position.y = (centerY - 640) * zoom + Math.sin(time * 1.4) * parallax;
   }
-  if (!inHall && !lookingUp) distantFigure.position.x += time * 4;
+  if (lookingUp) face.position.x += 64 * zoom;
   renderer.render(scene, camera);
   drawTitles(time, inHall);
 }
