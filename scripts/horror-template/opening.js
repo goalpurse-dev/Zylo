@@ -186,26 +186,54 @@ function landing(ctx) {
   for (const x of [75, 235, 403, 564]) {
     shape(ctx, '#17232a', [[326 + (x - 326) * 0.35, 948], [329 + (x - 326) * 0.35, 948], [x + 4, 1280], [x, 1280]]);
   }
+  line(ctx, '#5b5850', 5, [[0, 1114], [124, 946], [158, 946]]);
+  line(ctx, '#514f47', 5, [[561, 946], [593, 946], [720, 1070]]);
+  shape(ctx, '#332d32', [[175, 1280], [276, 1000], [462, 1000], [596, 1280]]);
+  line(ctx, '#8a6c58', 3, [[202, 1280], [284, 1009], [452, 1009], [568, 1280]]);
+  shape(ctx, '#4a3e34', [[10, 525], [99, 514], [102, 632], [13, 648]]);
+  shape(ctx, '#777366', [[20, 535], [89, 527], [91, 623], [23, 636]]);
+  oval(ctx, '#454643', 57, 568, 15, 20);
+  oval(ctx, '#565552', 57, 605, 26, 19);
   box(ctx, '#12191d', 157, 261, 405, 702);
   box(ctx, '#50453c', 170, 272, 378, 677);
   box(ctx, '#151c22', 189, 288, 345, 661);
-  box(ctx, '#18232a', 568, 565, 36, 61);
-  box(ctx, '#9f8c75', 574, 572, 24, 35);
-  oval(ctx, '#fc9774', 586, 598, 4, 4);
+  box(ctx, '#2c2927', 520, 291, 11, 653);
+  box(ctx, '#957960', 522, 583, 6, 48);
+  box(ctx, '#2a2726', 523, 598, 4, 13);
+  oval(ctx, '#c7a687', 525, 586, 1, 1);
+  oval(ctx, '#c7a687', 525, 628, 1, 1);
+  box(ctx, '#18232a', 565, 571, 34, 45);
+  box(ctx, '#a49b88', 570, 574, 23, 35);
+  box(ctx, '#d0c0a9', 576, 581, 11, 16);
 }
 
-function swingingDoor(ctx, { swing, gap, latch }) {
-  const edge = 521 - gap;
-  if (gap > 0) {
-    box(ctx, '#ffb991', edge, 301, gap, 639);
-    shape(ctx, '#dca07045', [[edge, 933], [521, 939], [562 + gap * 3, 1127], [493 - gap * 2.4, 1130]]);
-    glow(ctx, edge, 900, 45 + gap * 2, '#ff997e48');
-    shape(ctx, '#121b24eb', [[edge + gap * 0.5, 935], [edge + gap * 0.72, 939], [509 + gap * 2, 1104], [495 - gap * 0.6, 1112]]);
+function swingingDoor(ctx, { swing, panelFlex, handleAngle, latchExtension }) {
+  const edge = 520 - swing;
+  if (swing > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(edge, 292, swing, 652);
+    ctx.clip();
+    box(ctx, '#a17a5b', edge, 292, swing, 652);
+    box(ctx, '#eab58b', 461, 384, 59, 271);
+    box(ctx, '#694a3c', 461, 474, 59, 4);
+    box(ctx, '#654b40', edge, 790, swing, 154);
+    // The person is inside the room. Their silhouette stays behind the jamb as the opening widens.
+    oval(ctx, '#26272b', 515, 438, 22, 30);
+    shape(ctx, '#26272b', [[503, 460], [520, 459], [540, 502], [533, 673], [491, 673], [491, 510]]);
+    line(ctx, '#202329', 18, [[503, 642], [498, 808], [491, 843], [507, 843]]);
+    ctx.restore();
+    shape(ctx, '#e3b08156', [[edge, 937], [520, 940], [520 + swing * 1.3, 1160], [520 - swing * 1.52, 1159]]);
+    shape(ctx, '#172027b8', [[520 - swing * 0.18, 938], [519, 940], [520 + swing * 1.1, 1158], [520 + swing * 0.55, 1159]]);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, swing / 30);
+    glow(ctx, edge, 932, 26 + swing, '#ff997e25');
+    ctx.restore();
   }
   const hinge = 197;
   ctx.save();
   ctx.translate(hinge, 0);
-  ctx.transform(1 - swing / 323, -swing * 0.0007, 0, 1, 0, 0);
+  ctx.transform(1 - swing / 323, -swing * 0.0007 + panelFlex * 0.0015, 0, 1, 0, 0);
   ctx.translate(-hinge, 0);
   box(ctx, '#53463e', 197, 292, 323, 652);
   box(ctx, '#4b3b34', 205, 300, 306, 635);
@@ -214,11 +242,25 @@ function swingingDoor(ctx, { swing, gap, latch }) {
     box(ctx, '#59453b', 234, y + 7, 246, 251);
     box(ctx, '#665145', 235, y + 8, 244, 4);
   }
-  oval(ctx, '#211d1e', 364, 468, 8, 8);
-  oval(ctx, '#9d8a75', 362, 467, 5, 5);
+  for (let i = 0; i < 13; i++) {
+    const x = 214 + i * 22;
+    line(ctx, i % 2 ? '#6d56402d' : '#1f24232c', 1, [[x, 305], [x + 2, 492], [x - 2, 680], [x + 1, 930]]);
+  }
+  if (swing > 24) {
+    box(ctx, '#241d1c', 508, 292, 12, 652);
+    box(ctx, '#8c7764', 510, 585, 10, 37);
+    box(ctx, '#322c2a', 513, 598, 7, 10);
+    box(ctx, '#bda88b', 519, 599, 10 * latchExtension, 8);
+  }
   box(ctx, '#272628', 455, 598, 23, 55);
-  line(ctx, '#ab957c', 8, [[464, 608], [501, 608 + latch]]);
-  oval(ctx, '#ccb097', 464, 608, 5, 5);
+  oval(ctx, '#8d7964', 467, 602, 1, 1);
+  oval(ctx, '#8d7964', 467, 648, 1, 1);
+  ctx.translate(464, 613);
+  ctx.rotate(handleAngle);
+  line(ctx, '#3c312c', 12, [[0, 2], [33, 2], [38, 5]]);
+  line(ctx, '#ab957c', 8, [[0, 0], [33, 0], [38, 3]]);
+  line(ctx, '#ddc3a0', 2, [[5, -2], [29, -2]]);
+  oval(ctx, '#ccb097', 0, 0, 5, 5);
   ctx.restore();
 }
 
@@ -241,7 +283,14 @@ const captions = [
   [4.63, 5.57, 'YOUR WINDOW.', 'WINDOW.'],
   [5.82, 6.55, 'NOW SOMEONE’S', 'SOMEONE’S'],
   [6.55, 7.13, 'KNOCKING.', 'KNOCKING.'],
-  [7.89, 9.84, 'FROM INSIDE YOUR FLAT.', 'INSIDE'],
+  [8.05, 9.68, 'HE’S STILL OUTSIDE.', 'OUTSIDE.'],
+  [10.08, 11.18, 'THAT KNOCK CAME', 'KNOCK'],
+  [11.18, 12.62, 'FROM YOUR BEDROOM.', 'BEDROOM.'],
+  [13.03, 13.79, 'THEN THE HANDLE', 'HANDLE'],
+  [13.79, 14.56, 'TURNS.', 'TURNS.'],
+  [15.0, 16.25, 'FROM THE OTHER SIDE.', 'OTHER'],
+  [17.36, 18.22, 'YOU STEP BACK.', 'BACK.'],
+  [18.78, 19.86, 'THE DOOR STOPS.', 'STOPS.'],
 ];
 
 function drawTitles(time, inHall) {
@@ -286,17 +335,41 @@ function drawTitles(time, inHall) {
 
 function renderFrame(time) {
   const motion = sampleMotion(time);
-  const inHall = motion.shot === 'hallway';
-  const lookingUp = motion.shot === 'closeup';
+  const lookingUp = motion.shot === 'closeup' || motion.shot === 'checkWindow';
+  const inHall = motion.shot !== 'courtyard' && !lookingUp;
   const scene = inHall ? hall : courtyard;
-  const { closeup, hallway } = opening.cuts;
-  const push = inHall ? (time - hallway) * 0.025 : lookingUp ? 0.08 + (time - closeup) * 0.086 : time * 0.024;
-  const zoom = (inHall ? 1.06 : lookingUp ? 2.6 : 1.04) + push;
-  const centerX = lookingUp ? 487 : 360;
-  const centerY = lookingUp ? 828 : 640;
+  const { closeup, hallway, handle, doorway } = opening.cuts;
+  let zoom = 1.04 + time * 0.024;
+  let centerX = 360;
+  let centerY = 640;
+  switch (motion.shot) {
+    case 'closeup':
+      zoom = 2.68 + (time - closeup) * 0.086;
+      centerX = 487;
+      centerY = 828;
+      break;
+    case 'checkWindow':
+      zoom = 1.49;
+      centerX = 428;
+      centerY = 750;
+      break;
+    case 'hallway':
+      zoom = 1.06 + (time - hallway) * 0.025;
+      break;
+    case 'handle':
+      zoom = 3.48 + (time - handle) * 0.035;
+      centerX = 474;
+      centerY = 620;
+      break;
+    case 'doorway':
+      zoom = 1.32 + Math.min(time - doorway, 1.7) * 0.027 - motion.retreat * 0.27;
+      centerX = 383 - motion.retreat * 18;
+      centerY = 632 - Math.sin(Math.PI * motion.retreat) * 15;
+      break;
+  }
   distantFigure.visible = !lookingUp;
   face.visible = lookingUp;
-  windowFrame.visible = !lookingUp;
+  windowFrame.visible = motion.shot !== 'closeup';
 
   if (inHall) repaint(door, swingingDoor, motion.door);
   else if (lookingUp) repaint(face, closeFigure, motion.face);
@@ -314,5 +387,14 @@ function renderFrame(time) {
 }
 
 await document.fonts.load('52px Anton');
-window.renderFrame = renderFrame;
+const capture = document.createElement('canvas');
+capture.width = width;
+capture.height = height;
+const composite = capture.getContext('2d');
+window.captureFrame = (time) => {
+  renderFrame(time);
+  composite.drawImage(picture, 0, 0);
+  composite.drawImage(titles, 0, 0);
+  return capture.toDataURL('image/jpeg', 0.95).split(',')[1];
+};
 renderFrame(0);
