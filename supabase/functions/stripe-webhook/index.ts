@@ -244,7 +244,7 @@ async function recordAffiliatePayment(o: { userId: string; paymentId: string; pa
   });
 }
 /**
- * Rewards (_shared/rewards/config.js; migration 20261218100000): an invited friend's FIRST paid purchase → the inviter
+ * Rewards (_shared/rewards/config.js; migration 20261218150000): an invited friend's FIRST paid purchase → the inviter
  * and the friend get their credits, once (the SQL decides; an affiliate referral wins, the inviter must be on a paid plan).
  */
 async function recordInvitePayment(o: { userId: string; paymentId: string; paymentIntent: unknown; amountCents: number }) {

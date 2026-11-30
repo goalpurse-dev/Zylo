@@ -1,4 +1,4 @@
--- Rollback of 20261218100000_rewards.sql. DELETES submissions, invite codes and invites. Credits already given stay.
+-- Rollback of 20261218150000_rewards.sql. DELETES submissions, invite codes and invites. Credits already given stay.
 -- Deploy a stripe-webhook without the rewards step first, or leave it: without these functions it skips the step.
 drop function if exists public.rewards_submit(uuid, text, text, text, bigint, integer);
 drop function if exists public.rewards_recheck(uuid, uuid, bigint);

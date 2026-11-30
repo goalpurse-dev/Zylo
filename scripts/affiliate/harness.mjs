@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 
 export const MIGRATIONS = [
   "20261217100000_affiliate_program.sql", "20261217110000_affiliate_onboarding_followup.sql", "20261217120000_affiliate_handles.sql",
-  "20261218100000_rewards.sql",
+  "20261218150000_rewards.sql",
 ];
 
 export async function makeHarness() {

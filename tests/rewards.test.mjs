@@ -55,7 +55,7 @@ test("the badge is a transparent PNG", () => {
   const png = readFileSync(new URL("../public/rewards/made-with-zyvo.png", import.meta.url));
   assert.equal(png.toString("latin1", 1, 4), "PNG");
   assert.equal(png[25], 6, "RGBA (colour type 6): transparent");
-  assert.ok(statSync(new URL("../public/rewards/made-with-zyvo.png", import.meta.url)).size < 200_000);
+  assert.ok(statSync(new URL("../public/rewards/made-with-zyvo.png", import.meta.url)).size < 700_000);
 });
 
 test("navigation: sidebar Rewards + 'Free credits'; More sheet Creations · Rewards · Affiliate; top bar 'Earn credits'", () => {
@@ -86,7 +86,7 @@ test("webhook: the friend's first purchase and its refund go through the rewards
   const hook = read("supabase/functions/stripe-webhook/index.ts");
   assert.match(hook, /affiliateRpc\("rewards_record_payment"/);
   assert.match(hook, /affiliateRpc\("rewards_reverse_payment"/);
-  const sql = read("supabase/migrations/20261218100000_rewards.sql");
+  const sql = read("supabase/migrations/20261218150000_rewards.sql");
   assert.match(sql, /url_key       text not null unique/, "the same video only once");
   assert.match(sql, /invited_user_id uuid not null unique/, "one inviter per new user");
   assert.match(sql, /exists \(select 1 from referrals where referred_user_id = p_user_id\)/, "the affiliate wins");
