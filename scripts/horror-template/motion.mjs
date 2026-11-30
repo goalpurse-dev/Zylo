@@ -9,6 +9,14 @@ export const opening = {
   stings: [0.24, 0.81, 5.52, 40.12, 55],
 };
 
+export const steps = [
+  { start: 7.07, end: 10.92, title: 'LEAVE THE LIGHT ON', detail: 'He saw you move. Don’t give away the flat.' },
+  { start: 21.05, end: 24.62, title: 'CHECK THE DEADBOLT', detail: 'You hear the lobby door close below.' },
+  { start: 46.92, end: 50.55, title: 'DON’T ANSWER', detail: 'Wait for the guard’s text.' },
+];
+
+const cameraFeeds = { lobby: 'LOBBY CAM 01', stairs: 'STAIR CAM 02', landing: 'STAIR CAM 02' };
+
 const shots = [
   [0, 'hook'], [1.92, 'witness'], [5.52, 'look'], [7.05, 'curtain'],
   [10.4, 'crossing'], [15.52, 'lobby'], [20.82, 'entry'], [22.64, 'bolt'],
@@ -36,6 +44,9 @@ export function sampleMotion(time) {
   return {
     shot,
     local,
+    cameraFeed: cameraFeeds[shot],
+    hands: ['witness', 'curtain', 'crossing', 'bolt', 'call', 'callConnected', 'guardText'].includes(shot)
+      || (shot === 'entryClose' && time < 40.12),
     impact,
     boltLocked: true,
     collapse: ease(1.0, 2.45, local),
@@ -53,5 +64,7 @@ export function sampleOverlays(time) {
   const { start, seconds } = opening.guardEta;
   const countdown = time < start ? null : Math.max(0, Math.ceil(seconds - (time - start)));
   const pulse = Math.round(88 + 19 * ease(5, 15, time) + 32 * ease(36, 57, time) + 5 * Math.sin(time * 0.39));
-  return { clock, countdown, pulse };
+  const stepIndex = steps.findIndex(({ start: from, end }) => time >= from && time < end);
+  const step = stepIndex < 0 ? null : { number: stepIndex + 1, ...steps[stepIndex] };
+  return { clock, countdown, pulse, step };
 }

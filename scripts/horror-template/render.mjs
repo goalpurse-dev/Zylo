@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { opening, sampleOverlays } from './motion.mjs';
+import { opening, sampleOverlays, steps } from './motion.mjs';
 import { speech } from './episode.mjs';
 import { rayPath } from './generate-ray.mjs';
 import { packPath } from './audio-pack.mjs';
@@ -13,7 +13,7 @@ import { packPath } from './audio-pack.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const three = resolve(process.env.ZYVO_THREE_BUILD ?? join(root, '../Zylo-threejs/scripts/threejsEngine/node_modules/three/build'));
-const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across-pov.mp4'));
+const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across-steps.mp4'));
 const { fps, duration: seconds, knocks, stings, blackout } = opening;
 const sampleRate = 48000;
 const selectedFrames = process.argv[3]?.split(',').map((range) => range.split(':').map(Number));
@@ -68,6 +68,7 @@ function encodeAudio() {
   const jump = effect('face-hit');
   for (const cut of stings) playEffect(jump, cut, cut === 40.12 ? 0.35 : 0.22, 0.8);
   playEffect(jump, 40.58, 0.40, 0.75);
+  playEffect(jump, 16.54, 0.14, 0.52);
   const knock = effect('door-knock');
   for (const { time, strength } of knocks) playEffect(knock, time, strength * 0.47, 0.72);
   const step = effect('stair-step');
@@ -75,6 +76,8 @@ function encodeAudio() {
   for (let time = 35.4; time < 37.22; time += 0.625) playEffect(step, time, 0.14, 0.58);
   playEffect(effect('lobby-hinge', 'highpass=f=60', false), 18.98, 0.23);
   playEffect(effect('light-cut', 'highpass=f=64', false), blackout - 0.23, 0.30);
+  const stepTick = effect('light-cut', 'highpass=f=680');
+  for (const { start } of steps) playEffect(stepTick, start, 0.095, 0.18);
 
   const heartbeat = effect('heartbeat', 'lowpass=f=240');
   for (let time = 29.7; time < blackout; time += 60 / sampleOverlays(time).pulse) {

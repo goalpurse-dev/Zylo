@@ -285,6 +285,7 @@ layer(stairwell, stairs, 0);
 const stairActor = layer(stairwell, null, 1);
 const entry = new THREE.Scene();
 layer(entry, frontEntry, 0, 0.7);
+const thresholdShadow = layer(entry, null, 1, 0.7);
 
 const phoneMessages = {
   call: ['NIGHT GUARD', 'Calling…'],
@@ -354,10 +355,52 @@ function phoneInsert(time, shot, clock) {
   overlay.restore();
 }
 
+function drawStep(time, step) {
+  const entrance = Math.min(1, (time - step.start) / 0.22);
+  const exit = Math.min(1, (step.end - time) / 0.24);
+  const x = 48 - (1 - entrance) * 34;
+  const y = 172;
+  overlay.save();
+  overlay.globalAlpha = entrance * exit;
+  box(overlay, '#131b23ee', x, y, 624, 128);
+  box(overlay, '#e47861', x, y, 5, 128);
+  box(overlay, '#412831', x + 17, y + 15, 85, 24);
+  overlay.font = 'bold 16px Consolas, monospace';
+  overlay.fillStyle = '#ffb9a2';
+  overlay.fillText(`STEP 0${step.number}`, x + 25, y + 33);
+  overlay.font = '36px Anton, sans-serif';
+  overlay.fillStyle = '#fff0e2';
+  overlay.fillText(step.title, x + 17, y + 79);
+  overlay.font = '22px sans-serif';
+  overlay.fillStyle = '#c9cecd';
+  overlay.fillText(step.detail, x + 17, y + 109);
+  box(overlay, '#e47861', x, y + 125, 624 * ((step.end - time) / (step.end - step.start)), 3);
+  overlay.restore();
+}
+
+function drawSecurityFeed(time, cameraFeed, local) {
+  overlay.save();
+  overlay.globalAlpha = 0.32;
+  for (let y = Math.floor(time * 52) % 8; y < height; y += 8) box(overlay, '#0f171c', 0, y, width, 1);
+  overlay.restore();
+  if (local < 0.18) {
+    const scanY = 138 + local * 5100;
+    box(overlay, '#b7b9ac22', 0, scanY, width, 17);
+  }
+  box(overlay, '#121d25e0', 48, 203, 222, 38);
+  oval(overlay, Math.floor(time * 2) % 2 ? '#f2846e' : '#8b655f', 65, 222, 4, 4);
+  overlay.font = 'bold 17px Consolas, monospace';
+  overlay.fillStyle = '#e2ddd0';
+  overlay.fillText(cameraFeed + '  LIVE', 77, 228);
+  overlay.strokeStyle = '#cdd2c16b';
+  overlay.lineWidth = 2;
+  overlay.strokeRect(48, 253, 624, 684);
+}
+
 function drawTitles(time, outside, motion) {
-  const { shot, local, snap } = motion;
+  const { shot, local, snap, cameraFeed, hands } = motion;
   overlay.clearRect(0, 0, width, height);
-  const { clock, countdown, pulse } = sampleOverlays(time);
+  const { clock, countdown, pulse, step } = sampleOverlays(time);
   if (outside) {
     overlay.lineWidth = 1.4;
     overlay.strokeStyle = '#b7d4e146';
@@ -370,35 +413,26 @@ function drawTitles(time, outside, motion) {
     }
     overlay.stroke();
   }
-  if (shot === 'witness' || shot === 'crossing' || shot === 'lobby') {
+  if (hands && (shot === 'witness' || shot === 'crossing')) {
     const sway = Math.sin(time * 2.4) * 7;
     witnessHand(overlay, 85 + sway, 1120, 0.95, 0.32);
     witnessHand(overlay, 639 + sway, 1146, 0.98, -0.28, true);
-  } else if (shot === 'curtain') {
+  } else if (hands && shot === 'curtain') {
     const slide = Math.min(1, local / 1.48) * 211;
     witnessHand(overlay, 119 + slide, 686 + Math.sin(time * 2) * 8, 0.9, -0.30);
     witnessHand(overlay, 601 - slide, 731 + Math.sin(time * 2) * 8, 0.9, 0.22, true);
-  } else if (shot === 'bolt') {
-    const reach = Math.min(1, local / 0.62);
-    witnessHand(overlay, 503 - reach * 30, 953 - reach * 248, 0.99, 0.58, true);
-  } else if (shot === 'entryClose' && time < 40.12) {
+  } else if (hands && shot === 'bolt') {
+    const reach = Math.min(1, local / 0.62) * Math.min(1, (1.98 - local) / 0.48);
+    witnessHand(overlay, 503 - reach * 30, 953 - reach * 248, 0.99, 0.58 - reach * 0.13, true);
+  } else if (hands && shot === 'entryClose') {
     const reach = Math.min(1, local / 0.8);
     witnessHand(overlay, 581 - reach * 28, 1040 - reach * 158, 0.97, 0.55, true);
   }
-  if (phoneMessages[shot]) {
+  if (hands && phoneMessages[shot]) {
     box(overlay, '#071016a8', 0, 0, width, height);
     phoneInsert(time, shot, clock);
   }
-  if (shot === 'stairs' || shot === 'landing') {
-    overlay.save();
-    overlay.globalAlpha = 0.26;
-    for (let y = 0; y < height; y += 7) box(overlay, '#0f171c', 0, y, width, 1);
-    overlay.restore();
-    box(overlay, '#121d25bc', 48, 203, 151, 34);
-    overlay.font = 'bold 16px Consolas, monospace';
-    overlay.fillStyle = '#d6d5bd';
-    overlay.fillText('STAIR CAM 01', 60, 225);
-  }
+  if (cameraFeed) drawSecurityFeed(time, cameraFeed, local);
   if (shot === 'peephole' || shot === 'darkDoor') {
     const mask = overlay.createRadialGradient(360, 576, 232, 360, 576, 312);
     mask.addColorStop(0, '#070a0f00');
@@ -432,19 +466,30 @@ function drawTitles(time, outside, motion) {
     overlay.font = 'bold 18px Consolas, monospace';
     overlay.fillStyle = '#ff9276';
     overlay.fillText(`PULSE  ${pulse}`, 49, 137);
+    if (shot !== 'darkDoor') {
+      const points = [];
+      for (let x = 0; x <= 112; x += 2) {
+        const beat = ((x / 72 + time * pulse / 60) % 1 + 1) % 1;
+        const peak = Math.max(0, 1 - Math.abs(beat - 0.4) * 15) * 15;
+        const dip = Math.max(0, 1 - Math.abs(beat - 0.49) * 13) * 8;
+        points.push([171 + x, 131 - peak + dip]);
+      }
+      line(overlay, '#e28174', 1.5, points);
+    }
   }
+  if (step) drawStep(time, step);
   const caption = speech.find(({ start, length }) => time >= start && time < start + length);
   if (!caption) return;
   const [, chunk] = caption.chunks.findLast(([offset]) => offset <= time - caption.start);
-  const line = chunk.toUpperCase();
+  const captionText = chunk.toUpperCase();
   if (caption.speaker) {
     overlay.font = 'bold 18px Consolas, monospace';
     overlay.fillStyle = caption.speaker === 'GUARD' ? '#9ed3c4' : '#ff987d';
     overlay.fillText(caption.speaker, (width - overlay.measureText(caption.speaker).width) / 2, 944);
   }
   overlay.font = '52px Anton, sans-serif';
-  const words = line.split(' ');
-  let x = (width - overlay.measureText(line).width) / 2;
+  const words = captionText.split(' ');
+  let x = (width - overlay.measureText(captionText).width) / 2;
   overlay.lineJoin = 'round';
   overlay.lineWidth = 8;
   overlay.strokeStyle = '#0a1018';
@@ -513,7 +558,9 @@ function renderFrame(time) {
         const doorEdge = 348 + Math.min(1, local / 5.22) * 142;
         const scale = 1.21 - progress * 0.22;
         const floor = 953 - progress * 58;
-        killer(ctx, 480 - progress * 106, floor - 344 * scale - Math.abs(stride) * 5, scale, { stride, turned: false });
+        const looksUp = local >= 1.02 && local <= 1.94;
+        killer(ctx, 480 - progress * 106, floor - 344 * scale - Math.abs(stride) * 5, scale,
+          { stride, turned: looksUp, tilt: looksUp ? 0.11 : hoodTilt, stare: looksUp ? 1 : 0 });
         shape(ctx, '#24343c', [[220, 298], [doorEdge, 318], [doorEdge, 901], [220, 922]]);
         shape(ctx, '#34474c', [[236, 331], [doorEdge - 14, 346], [doorEdge - 14, 591], [236, 602]]);
         line(ctx, '#a08c72', 7, [[doorEdge - 18, 646], [doorEdge - 18, 697]]);
@@ -554,6 +601,15 @@ function renderFrame(time) {
       zoom = 1.51 + local * 0.11;
       centerY = 520;
       break;
+  }
+  thresholdShadow.visible = scene === entry && time >= 42.87 && time < 45.14;
+  if (thresholdShadow.visible) {
+    repaint(thresholdShadow, (ctx) => {
+      const shift = Math.min(1, (time - 42.87) / 0.72) * 115;
+      box(ctx, '#9a795829', 181, 942, 350, 4);
+      box(ctx, '#11171d', 214 + shift, 942, 51, 4);
+      box(ctx, '#11171d', 284 + shift, 942, 38, 4);
+    });
   }
   for (const plane of scene.children) {
     const parallax = plane.userData.shift;
