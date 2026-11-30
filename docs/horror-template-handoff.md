@@ -29,11 +29,11 @@ Both newer clips are vertical 576×1024. The useful visual grammar is simple 2D 
 - See `src/components/viral-tools/thirty-days/videoEditor/ffmpegStitcher.js` for how Zyvo normalizes clips and joins them. It expects mostly silent generated clips and adds a narration track later, so take the concat pattern and preserve the already-mixed audio in each horror episode.
 - Trace the product template entry through `src/components/create/TemplatePicker.jsx` and `src/components/create/useCatalog.js` when wiring the UI. `src/components/video-templates/templates.ts` defines prompt presets, so a preset alone would not supply the series workflow.
 
-## Ten-second prototype
+## Twenty-second prototype
 
-The first deliverable is **The Window Across**, a 10-second opening with a €0 paid-service budget. Its three shots cover the courtyard, the moment the figure looks up, and the witness's apartment door. The visuals use original Canvas textures on orthographic Three.js planes. The demo uses Windows speech synthesis and locally generated ambience and knocks.
+**The Window Across** now runs 20 seconds with a €0 paid-service budget. The opener returns to the courtyard after the knocks to show that the figure is still outside. It then identifies the sound as coming from the witness's bedroom and cuts to the handle before the door opens. The visuals use original Canvas textures on orthographic Three.js planes. The demo uses Windows speech synthesis and locally generated ambience and effects.
 
-From the product workspace, run `node scripts/horror-template/render.mjs`. It uses the repo's Playwright, installed Chrome, PowerShell 7 with an enabled Windows speech voice, and FFmpeg/ffprobe on PATH. The Three.js build defaults to the sibling engine worktree. Set `ZYVO_THREE_BUILD` to another local Three.js build folder if needed. The default export is `artifacts/horror-template/the-window-across.mp4`, with an optional output path as the first argument. Capture runs locally with no dev server.
+From the product workspace, run `node scripts/horror-template/render.mjs`. It uses the repo's Playwright, installed Chrome, PowerShell 7 with an enabled Windows speech voice, and FFmpeg/ffprobe on PATH. The Three.js build defaults to the sibling engine worktree. Set `ZYVO_THREE_BUILD` to another local Three.js build folder if needed. The default export is `artifacts/horror-template/the-window-across-20s.mp4`, with an optional output path as the first argument. Capture runs locally with no dev server.
 
 ### Motion pass
 
@@ -45,7 +45,11 @@ The prototype has an editable timeline in `scripts/horror-template/motion.mjs`. 
 | --- | --- |
 | 0.00–2.85s | The figure crosses the courtyard with alternating knee and foot poses, a swinging arm and a pulsing tug on the trailing silhouette. The strides settle into a stop. |
 | 3.07–3.67s | The head rises and turns toward the window in close-up. A blink around 4.20s and light breathing keep the held pose alive. |
-| 7.18s, 7.56s | Each strike starts a damped door-panel swing, latch rattle and short camera jolt. The second hit is stronger. |
-| 7.84–9.55s | The door eases open on its hinge, with a widening strip of light, a floor shadow and a quiet creak. |
+| 7.18s, 7.56s | Each strike flexes the closed door panel and rattles the hardware. The latch remains engaged and the second hit is stronger. |
+| 7.95–9.92s | A cut back to the courtyard confirms the first figure's location before the witness looks toward the bedroom again. |
+| 13.78–14.61s | The handle turns in close-up. The latch retracts and a click marks when it clears the strike plate. |
+| 15.04–18.85s | The bedroom door swings inward. Light and the silhouette behind it become visible through the growing gap. The lever returns and the latch extends again after the door clears the jamb. The witness steps back before the door comes to a stop. |
+
+Run `node --test scripts/horror-template/motion.test.mjs` to check the location sequence, the closed door on both impacts, and the latch and hinge order. The bedroom uses an ordinary passage latch linked to a handle on both sides. A scene with a locked door would need a separate shot or sound cue showing the lock release before the handle can open it.
 
 The next step after reviewing the opener is to extend the same art and shot language to the original two-episode sample and local Full story export.

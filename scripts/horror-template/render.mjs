@@ -10,14 +10,19 @@ import { opening } from './motion.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const three = resolve(process.env.ZYVO_THREE_BUILD ?? join(root, '../Zylo-threejs/scripts/threejsEngine/node_modules/three/build'));
-const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across.mp4'));
-const { fps, duration: seconds, knocks, cuts, doorOpens } = opening;
+const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across-20s.mp4'));
+const { fps, duration: seconds, knocks, cuts, doorOpens, handleTurn, stepBack } = opening;
 const sampleRate = 48000;
 const narration = [
   { start: 0.14, length: 2.85, text: 'You saw him drag someone into the dark.' },
   { start: 3.16, length: 2.33, text: 'Then he looked straight at your window.' },
   { start: 5.82, length: 1.33, text: "Now someone's knocking." },
-  { start: 7.89, length: 1.9, text: 'From inside your flat.' },
+  { start: 8.05, length: 1.63, text: "He's still outside." },
+  { start: 10.08, length: 2.54, text: 'That knock came from your bedroom.' },
+  { start: 13.03, length: 1.53, text: 'Then the handle turns.' },
+  { start: 15.0, length: 1.25, text: 'From the other side.' },
+  { start: 17.36, length: 0.86, text: 'You step back.' },
+  { start: 18.88, length: 1.02, text: 'The door stops.' },
 ];
 
 function run(program, args) {
@@ -54,7 +59,8 @@ function encodeAudio(scratch) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     noise = noise * 0.72 + (seed / 2147483648 - 1) * 0.28;
     const room = 0.023 * Math.sin(2 * Math.PI * 53 * time) + 0.016 * Math.sin(2 * Math.PI * 78 * time);
-    mix[i] = room * Math.min(1, time * 6) + noise * (time < cuts.hallway ? 0.036 : 0.012);
+    const lookingOutside = time < cuts.hallway || (time >= cuts.checkWindow && time < cuts.bedroom);
+    mix[i] = room * Math.min(1, time * 6) + noise * (lookingOutside ? 0.036 : 0.012);
     for (const { time: knock, strength } of knocks) {
       const age = time - knock;
       if (age >= 0 && age < 0.34) {
@@ -63,10 +69,18 @@ function encodeAudio(scratch) {
         mix[i] += strength * (thud * Math.exp(-age * 18) + rattle);
       }
     }
+    const click = time - handleTurn.latchClear;
+    if (click >= 0 && click < 0.11) {
+      mix[i] += (0.25 * noise + 0.083 * Math.sin(2 * Math.PI * 890 * click)) * Math.exp(-click * 71);
+    }
     const creak = time - doorOpens.start;
     if (creak >= 0 && time < doorOpens.end) {
       const envelope = Math.sin(Math.PI * creak / (doorOpens.end - doorOpens.start));
       mix[i] += envelope * 0.022 * Math.sin(2 * Math.PI * (152 * creak + 35 * creak * creak)) * (0.7 + noise);
+    }
+    const footfall = time - (stepBack.start + 0.58);
+    if (footfall >= 0 && footfall < 0.25) {
+      mix[i] += (0.074 * Math.sin(2 * Math.PI * 64 * footfall) + 0.12 * noise) * Math.exp(-footfall * 18);
     }
   }
 
@@ -113,7 +127,7 @@ try {
     await route.fulfill({ contentType, body: await readFile(path) });
   });
   await page.goto('https://horror-preview.invalid/');
-  await page.waitForFunction(() => typeof window.renderFrame === 'function', undefined, { timeout: 15000 });
+  await page.waitForFunction(() => typeof window.captureFrame === 'function', undefined, { timeout: 15000 });
 
   encoder = spawn('ffmpeg', [
     '-hide_banner', '-loglevel', 'error', '-y',
@@ -125,8 +139,8 @@ try {
   const finished = once(encoder, 'close');
   encoder.stdin.on('error', () => {});
   for (let frame = 0; frame < fps * seconds; frame++) {
-    await page.evaluate((time) => window.renderFrame(time), frame / fps);
-    const jpeg = await page.screenshot({ type: 'jpeg', quality: 95 });
+    const encoded = await page.evaluate((time) => window.captureFrame(time), frame / fps);
+    const jpeg = Buffer.from(encoded, 'base64');
     await new Promise((resolveWrite, rejectWrite) => {
       encoder.stdin.write(jpeg, (error) => error ? rejectWrite(error) : resolveWrite());
     });
