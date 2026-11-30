@@ -183,7 +183,7 @@ test("a visitor who tries Maestro, a studio, Quick Generate or Home's box gets t
 test("the free preview is off (owner 2026-11-30): the site promises no free video anywhere", async () => {
   const fv = src("src/lib/freeVideo.js");
   assert.match(fv, /export const FREE_VIDEO_UI = false;/);
-  assert.match(fv, /if \(!FREE_VIDEO_UI\) return null;\n  if \(raw\) return fv;/);
+  assert.match(fv, /if \(!FREE_VIDEO_UI\) return null;\r?\n  if \(raw\) return fv;/);
   const bar = src("src/components/launch/AnnouncementBar.jsx");
   assert.doesNotMatch(bar, /"FREE"|Start free|OFFER_TITLE \} free/);
   // everything that promised it hangs on useFreeVideo (null now): the first message, the reminders, the pointer, the card
