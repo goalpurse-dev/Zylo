@@ -9,6 +9,11 @@ import { applyRevision, cleanStoryboard, fitToLength, formatOk, LIMITS, monthSta
 import { COPY_PARTS, REFERENCE, cardSummary, defaultCopy, engineSettings, townNote } from "../reference/breakdown.js";
 import { applyFixes, cleanFixes, spellLines, spellRequest } from "./spelling.js";
 
+// (owner 2026-11-30) plans a day: free accounts 3, paying accounts 30; changes: free 10, paying 60 (a change is a
+// Director call too). The friendly limit line, with the upgrade button on the page (code DAILY_LIMIT, upgrade_url)
+export const DIRECTOR_LIMITS = Object.freeze({ plan: { free: 3, paid: 30 }, revise: { free: 10, paid: 60 } });
+export const OUTAGE = "We're having a short outage, try again soon.";
+
 export class DirectorError extends Error {
   constructor(code, message, status = 400, extra = {}) { super(message); this.code = code; this.status = status; this.extra = extra; }
 }
@@ -68,11 +73,17 @@ export function makeDirector({ store, llm, user, references = null, spell = null
     if (!d) throw new DirectorError("NOT_FOUND", "We couldn't find that plan.", 404);
     return d;
   }
+  async function capOf(userId, kind) {
+    const u = await user(userId).catch(() => ({ paid: false }));
+    return { max: DIRECTOR_LIMITS[kind][u?.paid ? "paid" : "free"], paid: Boolean(u?.paid) };
+  }
   async function cap(userId, kind) {
-    const max = kind === "plan" ? LIMITS.plansPerDay : LIMITS.revisionsPerDay;
+    const { max, paid } = await capOf(userId, kind);
     if ((await store.countUsage(userId, kind, dayAgo())) >= max) {
-      throw new DirectorError("DAILY_LIMIT", kind === "plan" ? `That's today's ${max} free plans. Come back tomorrow, or open one of your drafts.` : `That's today's ${max} changes. You can still edit the scenes by hand.`, 429);
+      const what = kind === "plan" ? `${max} plans` : `${max} changes`;
+      throw new DirectorError("DAILY_LIMIT", paid ? `You've hit today's limit of ${what}. More tomorrow.` : `You've hit today's limit of ${what} on the free plan. Upgrade for more, or come back tomorrow.`, 429, { limit: max, upgrade_url: paid ? null : "/pricing" });
     }
+    return max;
   }
   async function planStatus(userId) {
     const u = await user(userId);
@@ -91,7 +102,7 @@ export function makeDirector({ store, llm, user, references = null, spell = null
       if (!style.lengths.includes(lengthSec)) throw new DirectorError("BAD_INPUT", `${style.name} can be ${style.lengths.join(", ")} seconds long.`);
       const format = formatOk(b.format) && style.formats.includes(b.format) ? b.format : style.formats[0];
       if ((await store.countDrafts(userId)) >= LIMITS.draftsPerUser) throw new DirectorError("LIMIT", "You have a lot of drafts. Delete a few old ones first.");
-      await cap(userId, "plan");
+      const planMax = await cap(userId, "plan");
       const extras = cleanExtras(b.extras, userId);
       const variant = variantOf(style, String(b.variantId ?? ""));
       if (variant) extras.variant = variant.id;
@@ -108,9 +119,10 @@ export function makeDirector({ store, llm, user, references = null, spell = null
         } else delete extras.reference;
       }
       const usageId = await store.logUsage({ user_id: userId, kind: "plan", ok: false });
+      const meta = {};
       let sb;
       try {
-        const raw = await llm(planRequest({ style, idea, lengthSec, format, extras, variant, reference: breakdown }), "plan");
+        const raw = await llm(planRequest({ style, idea, lengthSec, format, extras, variant, reference: breakdown }), "plan", meta);
         sb = cleanStoryboard(raw);
         // their own script: every word kept (the scenes' pictures stay the planner's); its length is the script's own
         sb = extras.own_script ? withOwnScript(sb, extras.own_script) : fitToLength(sb, lengthSec);
@@ -119,11 +131,12 @@ export function makeDirector({ store, llm, user, references = null, spell = null
         if (!sb.scenes.length) throw new Error("no scenes");
       } catch (e) {
         console.error("[director] plan failed:", e?.message ?? e);
-        throw new DirectorError("PLANNER", "Planning didn't work this time. Try again in a moment.", 502);
+        await (async () => store.markUsage(usageId, false, meta))().catch(() => {});
+        throw new DirectorError("PLANNER", OUTAGE, 502);
       }
-      await store.markUsage(usageId, true);
+      await store.markUsage(usageId, true, meta);
       const d = await store.insertDraft({ user_id: userId, style_id: style.id, studio_id: studio?.id ?? null, idea, title: sb.title || idea.slice(0, 80), hook: sb.hook, scenes: sb.scenes, length_sec: lengthSec, format, extras });
-      return { draft: draftView(d), plansLeft: Math.max(0, LIMITS.plansPerDay - (await store.countUsage(userId, "plan", dayAgo()))) };
+      return { draft: draftView(d), plansLeft: Math.max(0, planMax - (await store.countUsage(userId, "plan", dayAgo()))) };
     },
 
     async revise(userId, b) {
@@ -135,16 +148,18 @@ export function makeDirector({ store, llm, user, references = null, spell = null
       await cap(userId, "revise");
       const usageId = await store.logUsage({ user_id: userId, kind: "revise", draft_id: d.id, ok: false });
       const current = { title: d.title, hook: d.hook, scenes: d.scenes };
+      const meta = {};
       let next, reply;
       try {
-        const raw = await llm(reviseRequest({ style, storyboard: current, ask, lengthSec: d.length_sec }), "revise");
+        const raw = await llm(reviseRequest({ style, storyboard: current, ask, lengthSec: d.length_sec }), "revise", meta);
         next = applyRevision(current, raw);
         reply = text(raw?.reply, 200) || "Done.";
       } catch (e) {
         console.error("[director] revise failed:", e?.message ?? e);
-        throw new DirectorError("PLANNER", "That change didn't work. Try saying it another way.", 502);
+        await (async () => store.markUsage(usageId, false, meta))().catch(() => {});
+        throw new DirectorError("PLANNER", OUTAGE, 502);
       }
-      await store.markUsage(usageId, true);
+      await store.markUsage(usageId, true, meta);
       const chat = [...(d.chat ?? []), { ask, reply, at: new Date(now()).toISOString() }].slice(-LIMITS.chatKeep);
       const saved = await store.updateDraft(userId, d.id, { ...next, chat, status: d.status === "done" ? "draft" : d.status });
       return { draft: draftView(saved), reply };
@@ -186,8 +201,12 @@ export function makeDirector({ store, llm, user, references = null, spell = null
       if (!spell || !lines.some((l) => l.trim())) return { fixes: [], checked: false };
       const key = `${d.id}|${d.updated_at ?? ""}`;
       if (spellSeen.has(key)) return { fixes: spellSeen.get(key), checked: true };
+      // (2026-11-30) logged like every Director call (kind "spell": not counted toward the plan / change limits)
+      const meta = {};
+      const usageId = await (async () => store.logUsage({ user_id: userId, kind: "spell", draft_id: d.id, ok: false }))().catch(() => null);
       try {
-        const fixes = cleanFixes(lines, await spell(spellRequest(lines)));
+        const fixes = cleanFixes(lines, await spell({ ...spellRequest(lines), meta }));
+        if (usageId) await (async () => store.markUsage(usageId, true, meta))().catch(() => {});
         spellSeen.set(key, fixes); if (spellSeen.size > 500) spellSeen.delete(spellSeen.keys().next().value);
         return { fixes, checked: true };
       } catch { return { fixes: [], checked: false }; }

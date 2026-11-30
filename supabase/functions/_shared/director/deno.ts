@@ -9,7 +9,14 @@ import { makeDirector } from "./api.js";
 import { SPELL } from "./spelling.js";
 import { canWrite } from "../blockyWorlds/access.js";
 
-export const PLANNER_MODEL = "claude-sonnet-5-5";
+// (owner 2026-11-30: "The Director cost about $15-25 overnight ... Move the Director to Haiku, or keep Sonnet with thinking
+// off and a much lower output limit") Claude Haiku 5.5, thinking off, effort low: the same plan test gave a usable 11-scene
+// In This Town plan for $0.0008 (Sonnet with thinking off: $0.0154; before, Sonnet with thinking: about $0.03-0.04)
+export const PLANNER_MODEL = "claude-haiku-5-5";
+export const PLANNER_MAX_TOKENS = 6000;   // a 15-minute Long Form plan fits; an In This Town plan is ~1,400
+// $ per million tokens (the Claude API's Haiku 5.5 rate card up to 100K prompt tokens; OpenAI's backup is counted by tokens only)
+const PLANNER_PRICE = { input: 0.10, output: 0.50 };
+export const plannerCost = (u: any) => +(((Number(u?.input_tokens ?? 0) + Number(u?.cache_creation_input_tokens ?? 0) * 1.25 + Number(u?.cache_read_input_tokens ?? 0) * 0.1) * PLANNER_PRICE.input + Number(u?.output_tokens ?? 0) * PLANNER_PRICE.output) / 1e6).toFixed(6);
 const OPENAI_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const anthropic = Deno.env.get("ANTHROPIC_API_KEY") ? new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY")! }) : null;
 const must = (r: any) => { if (r.error) throw new Error(r.error.message); return r.data; };
@@ -24,29 +31,36 @@ export function directorStore(admin: any) {
     // only plans / changes that worked count toward the daily cap
     async countUsage(userId: string, kind: string, since: string) { const { count } = await admin.from("director_usage").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("kind", kind).eq("ok", true).gte("created_at", since); return count ?? 0; },
     async logUsage(row: any) { return must(await admin.from("director_usage").insert(row).select("id").single()).id; },
-    async markUsage(id: number, okFlag: boolean) { await admin.from("director_usage").update({ ok: okFlag }).eq("id", id); },
+    // (2026-11-30) every call's model, tokens and cost (meta from the planner); before the migration adds the columns, the
+    // numbers ride in the model text so nothing is lost
+    async markUsage(id: number, okFlag: boolean, meta: any = null) {
+      const extra = meta?.model ? { model: String(meta.model).slice(0, 60), input_tokens: meta.input_tokens ?? null, output_tokens: meta.output_tokens ?? null, cost_usd: meta.cost_usd ?? null } : {};
+      const { error } = await admin.from("director_usage").update({ ok: okFlag, ...extra }).eq("id", id);
+      if (error && meta?.model) await admin.from("director_usage").update({ ok: okFlag, model: `${meta.model} in=${meta.input_tokens ?? 0} out=${meta.output_tokens ?? 0} ${meta.cost_usd ?? 0}`.slice(0, 120) }).eq("id", id);
+    },
     async countClaudeVideos(userId: string, since: string) { const { count } = await admin.from("director_claude_videos").select("draft_id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since); return count ?? 0; },
   };
 }
 
 /** the OpenAI-shaped plan / revise request (storyboard.js) -> Claude Sonnet 5.5 with the same JSON schema */
-async function viaClaude(request: any) {
+async function viaClaude(request: any, meta: any = {}) {
   if (!anthropic) throw new Error("no Anthropic key");
   const [sys, usr] = request.messages;
-  const res: any = await anthropic.beta.messages.create({
+  const res: any = await anthropic.messages.create({
     model: PLANNER_MODEL,
-    max_tokens: 8000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    max_tokens: PLANNER_MAX_TOKENS,
+    thinking: { type: "disabled" },
     system: sys.content,
     messages: [{ role: "user", content: usr.content }],
-    output_config: { effort: "medium", format: { type: "json_schema", schema: request.response_format.json_schema.schema } },
+    output_config: { effort: "low", format: { type: "json_schema", schema: request.response_format.json_schema.schema } },
   } as any);
+  Object.assign(meta, { model: PLANNER_MODEL, input_tokens: Number(res?.usage?.input_tokens ?? 0) + Number(res?.usage?.cache_read_input_tokens ?? 0) + Number(res?.usage?.cache_creation_input_tokens ?? 0), output_tokens: Number(res?.usage?.output_tokens ?? 0), cost_usd: plannerCost(res?.usage) });
   if (res.stop_reason === "refusal") throw new Error("planner refused");
+  if (res.stop_reason === "max_tokens") throw new Error("planner ran out of room");
   const text = (res.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
   return JSON.parse(text);
 }
-async function viaOpenAI(request: any, kind: string) {
+async function viaOpenAI(request: any, kind: string, meta: any = {}) {
   if (!OPENAI_KEY) throw new Error("no OpenAI key");
   const res = await openaiFetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -55,13 +69,20 @@ async function viaOpenAI(request: any, kind: string) {
     signal: AbortSignal.timeout(90_000),
   }, { caller: `director:${kind}` });
   if (!res.ok) throw new Error(`model ${res.status}: ${(await res.text()).slice(0, 300)}`);
-  const raw = (await res.json())?.choices?.[0]?.message?.content;
+  const body = await res.json();
+  const raw = body?.choices?.[0]?.message?.content;
+  Object.assign(meta, { model: String(request.model ?? "openai"), input_tokens: Number(body?.usage?.prompt_tokens ?? 0), output_tokens: Number(body?.usage?.completion_tokens ?? 0), cost_usd: null });
   if (!raw) throw new Error("empty answer");
   return JSON.parse(raw);
 }
-export async function plannerLlm(request: any, kind: string) {
-  try { return await viaClaude(request); }
-  catch (e) { console.error("[director] Claude planner failed, using the backup:", (e as any)?.message ?? e); return await viaOpenAI(request, kind); }
+export async function plannerLlm(request: any, kind: string, meta: any = {}) {
+  try { return await viaClaude(request, meta); }
+  catch (e) {
+    console.error("[director] Claude planner failed, using the backup:", (e as any)?.message ?? e);
+    // a Claude call that ran and still failed (refused, out of room) is logged as its own cost in console
+    if (meta.cost_usd) console.log("[director] cost of the failed Claude call", JSON.stringify(meta));
+    return await viaOpenAI(request, kind, meta);
+  }
 }
 
 export function directorUser(admin: any) {
@@ -83,9 +104,10 @@ const directorReferences = (admin: any) => ({
 async function spellLlm(r: any) {
   if (!anthropic) throw new Error("no Anthropic key");
   const res: any = await anthropic.messages.create({
-    model: SPELL.model, max_tokens: SPELL.maxTokens, system: r.system, messages: [{ role: "user", content: r.user }],
-    output_config: { format: { type: "json_schema", schema: r.schema } },
+    model: SPELL.model, max_tokens: SPELL.maxTokens, thinking: { type: "disabled" }, system: r.system, messages: [{ role: "user", content: r.user }],
+    output_config: { effort: "low", format: { type: "json_schema", schema: r.schema } },
   } as any);
+  if (r.meta) Object.assign(r.meta, { model: SPELL.model, input_tokens: Number(res?.usage?.input_tokens ?? 0), output_tokens: Number(res?.usage?.output_tokens ?? 0), cost_usd: plannerCost(res?.usage) });
   if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") throw new Error(`spell ${res.stop_reason}`);
   return JSON.parse((res.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join(""));
 }

@@ -166,7 +166,9 @@ test("the new interface for logged-out visitors too: the server's guest answer f
 
 test("a visitor who tries Maestro, a studio, Quick Generate or Home's box gets the offer, and what they typed waits", () => {
   const offer = src("src/components/create/SignUpOffer.jsx");
-  assert.match(offer, /export const OFFER_TITLE = "Make your first In This Town video free";/);
+  assert.match(offer, /export const OFFER_TITLE = "Make an In This Town video";/);
+  assert.doesNotMatch(offer, /OFFER_(TITLE|LINE) = "[^"]*free/i, "no free-video promise (owner 2026-11-30)");
+  assert.doesNotMatch(offer, />Sign up free</);
   assert.equal((offer.match(/<button /g) ?? []).length, 2, "one sign-up button (and the close cross)");
   assert.match(offer, /returnTo=\{returnTo\}/);
   const m = src("src/pages/maestro/MaestroPage.jsx");
@@ -176,4 +178,70 @@ test("a visitor who tries Maestro, a studio, Quick Generate or Home's box gets t
   const bar = src("src/components/launch/AnnouncementBar.jsx");
   assert.match(bar, /<Link to="\/maestro"/);
   assert.match(bar, /\{offer \? OFFER_TITLE : BLOCKY_WORLDS_NAME\}/);
+});
+
+test("the free preview is off (owner 2026-11-30): the site promises no free video anywhere", async () => {
+  const fv = src("src/lib/freeVideo.js");
+  assert.match(fv, /export const FREE_VIDEO_UI = false;/);
+  assert.match(fv, /if \(!FREE_VIDEO_UI\) return null;\r?\n  if \(raw\) return fv;/);
+  const bar = src("src/components/launch/AnnouncementBar.jsx");
+  assert.doesNotMatch(bar, /"FREE"|Start free|OFFER_TITLE \} free/);
+  // everything that promised it hangs on useFreeVideo (null now): the first message, the reminders, the pointer, the card
+  for (const f of ["src/pages/maestro/MaestroPage.jsx", "src/components/maestro/FreeVideoReminder.jsx", "src/components/create/PromptBar.jsx", "src/components/maestro/MaestroCards.jsx"]) assert.match(src(f), /useFreeVideo\(/, f);
+});
+
+test("refresh never shows the old UI: the pre-rendered markup isn't painted, the wait shows the last answer (owner 2026-11-30)", async () => {
+  const gen = src("scripts/generateSeoHtml.js");
+  assert.match(gen, /tags\.push\(`<script>\$\{V2_GUARD\}<\/script>`\);/, "every pre-rendered page carries the guard");
+  assert.match(gen, /s\.textContent=\\"#root\{visibility:hidden\}\\"/);
+  assert.match(gen, /if\(\(a&&a\.allowed===false\)\|\|\(!a&&g&&g\.allowed===false\)\)return;/, "only a browser told no paints the pre-render");
+  const v2 = src("src/lib/studioV2.js");
+  assert.match(v2, /return r == null \? \{ on: lastAnswer\(userId\) \?\? DEFAULT_ON, ready: false \}/);
+  assert.match(v2, /if \(loading\) return \{ on: lastAnswer\(null\) \?\? guestGuess\(\), ready: false \};/);
+  assert.match(v2, /if \(!userId && SSR\) return \{ on: false, ready: !loading \};/, "the pre-render itself stays as before");
+  assert.match(src("src/main.jsx"), /if \(document\.documentElement\.dataset\.shell === "true"\) \{\s*container\.replaceChildren\(\);\s*document\.getElementById\("shell-hide"\)\?\.remove\(\);/);
+});
+
+test("the Director (owner 2026-11-30): Haiku, every call's tokens and cost logged, 3 plans a day free / 30 paying, the outage line", async () => {
+  const { makeDirector, DIRECTOR_LIMITS, OUTAGE } = await import("../supabase/functions/_shared/director/api.js");
+  assert.deepEqual(DIRECTOR_LIMITS, { plan: { free: 3, paid: 30 }, revise: { free: 10, paid: 60 } });
+  assert.equal(OUTAGE, "We're having a short outage, try again soon.");
+  const rows = [], marks = [];
+  const store = {
+    countDrafts: async () => 0, countUsage: async (_u, kind) => rows.filter((r) => r.kind === kind && r.ok).length,
+    logUsage: async (r) => { rows.push({ ...r }); return rows.length; }, markUsage: async (id, ok, meta) => { rows[id - 1].ok = ok; marks.push({ ok, meta }); },
+    insertDraft: async (d) => ({ ...d, id: "11111111-1111-4111-8111-111111111111", created_at: "x", updated_at: "x" }),
+  };
+  const llm = async (_req, _kind, meta) => { Object.assign(meta, { model: "claude-haiku-5-5", input_tokens: 1203, output_tokens: 1373, cost_usd: 0.0008 }); return { title: "T", hook: "In this town, nobody whistles.", scenes: [{ narration: "In this town, nobody whistles after dark.", visual: "a town", seconds: 6 }] }; };
+  const free = makeDirector({ store, llm, user: async () => ({ plan: "free", paid: false }) });
+  const plan = () => free.handle("u", { action: "plan", styleId: "in-this-town", idea: "In this town, nobody whistles after dark", lengthSec: 60 });
+  for (let i = 0; i < 3; i++) await plan();
+  assert.deepEqual(marks[0], { ok: true, meta: { model: "claude-haiku-5-5", input_tokens: 1203, output_tokens: 1373, cost_usd: 0.0008 } });
+  await assert.rejects(plan(), (e) => e.code === "DAILY_LIMIT" && /You've hit today's limit of 3 plans on the free plan/.test(e.message) && e.extra.upgrade_url === "/pricing");
+  rows.length = 0;
+  const paid = makeDirector({ store, llm, user: async () => ({ plan: "pro", paid: true }) });
+  for (let i = 0; i < 30; i++) await paid.handle("u", { action: "plan", styleId: "in-this-town", idea: "In this town, nobody whistles after dark", lengthSec: 60 });
+  await assert.rejects(paid.handle("u", { action: "plan", styleId: "in-this-town", idea: "In this town, nobody whistles after dark", lengthSec: 60 }), (e) => e.code === "DAILY_LIMIT" && e.extra.upgrade_url === null);
+  const broken = makeDirector({ store: { ...store, countUsage: async () => 0 }, llm: async () => { throw new Error("credit balance is too low"); }, user: async () => ({ paid: false }) });
+  await assert.rejects(broken.handle("u", { action: "plan", styleId: "in-this-town", idea: "In this town, nobody whistles after dark", lengthSec: 60 }), (e) => e.message === OUTAGE);
+  const dn = src("supabase/functions/_shared/director/deno.ts");
+  assert.match(dn, /export const PLANNER_MODEL = "claude-haiku-5-5";/);
+  assert.match(dn, /thinking: \{ type: "disabled" \},/);
+  assert.match(dn, /max_tokens: PLANNER_MAX_TOKENS,/);
+  assert.doesNotMatch(dn, /max_tokens: 8000/);
+  assert.match(src("supabase/migrations/20261228100000_director_usage_cost.sql"), /ADD COLUMN IF NOT EXISTS cost_usd/);
+});
+
+test("Maestro (owner 2026-11-30): free 15 messages a day, the friendly limit with Upgrade, the outage line; visitors get no Claude call", async () => {
+  const { MAESTRO } = await import("../supabase/functions/_shared/maestro/brain.js");
+  assert.equal(MAESTRO.limits.free, 15);
+  const brain = src("supabase/functions/_shared/maestro/brain.js");
+  assert.match(brain, /"We're having a short outage, try again soon\."/);
+  assert.match(brain, /cards\.push\(\{ type: "limit", text: e\.message, upgradeUrl: e\.extra\?\.upgrade_url \?\? null \}\)/);
+  assert.match(src("src/pages/maestro/MaestroPage.jsx"), /c\.type === "limit" \? <LimitNotice key=\{i\} text=\{c\.text\} upgradeUrl=\{c\.upgradeUrl\} \/>/);
+  assert.match(src("src/lib/maestro.js"), /export const MAESTRO_DOWN = "We're having a short outage, try again soon\.";/);
+  const api = src("supabase/functions/maestro-api/index.ts");
+  const guest = api.indexOf('body?.action === "access") return ok(req, { studioV2: studioV2ForGuests');
+  assert.ok(guest > 0 && api.indexOf("maestro.handle(") > guest, "a visitor only gets the yes/no answer, never a model call");
+  assert.match(src("supabase/functions/director-api/index.ts"), /requireUser\(req\)/);
 });

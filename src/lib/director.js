@@ -22,10 +22,12 @@ async function call(action, body = {}) {
   try {
     res = await fetch(BASE, { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ action, ...body }) });
   } catch {
-    throw new DirectorError("NETWORK", "We couldn't reach Zyvo. Check your connection and try again.");
+    throw new DirectorError("NETWORK", "We're having a short outage, try again soon.");
   }
   const out = await res.json().catch(() => ({}));
-  if (!res.ok) throw new DirectorError(out?.code ?? "SERVER", out?.error ?? "Something went wrong on our side.", out ?? {});
+  // (owner 2026-11-30) a server failure without our own words: the outage line, never a broken screen
+  if (!res.ok && res.status >= 500 && !out?.code) throw new DirectorError("SERVER", "We're having a short outage, try again soon.", out ?? {});
+  if (!res.ok) throw new DirectorError(out?.code ?? "SERVER", out?.error ?? "We're having a short outage, try again soon.", out ?? {});
   return out;
 }
 

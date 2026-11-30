@@ -73,7 +73,7 @@ test("rules, Rewards, Affiliate, Use with Claude and the sign-up bonus come from
   assert.ok(KL.includes(`${AFFILIATE.cashRate * 100}% in cash or ${AFFILIATE.creditRate * 100}% in credits`));
   assert.ok(KL.includes(`get ${AFFILIATE.signupBonusCredits} credits`));
   assert.ok(K.includes(`+${SIGNUP_BONUS.credits} bonus credits on their first plan if they buy within ${SIGNUP_BONUS.days} days`));
-  assert.match(K, /Messages a day: Free 10, Starter 100, Pro 300, Generative 600/);
+  assert.match(K, /Messages a day: Free 15, Starter 100, Pro 300, Generative 600/);
   // the pricing page reads the same words
   // (release on main: the pricing page keeps its own copy of the words; Maestro's must be the same, word for word)
   const norm = (t) => String(t).replace(/&apos;/g, "'").replace(/s+/g, " ");

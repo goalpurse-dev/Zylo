@@ -14,6 +14,13 @@ const KEY = "zyvo_studio_v2_v1";
 export const GUEST = "guest";
 // the pre-render (vite build --ssr) runs in a fake browser (jsdom: window and localStorage exist), so ask Vite instead
 const SSR = Boolean(import.meta.env?.SSR);
+// (owner 2026-11-30: "On refresh, the old UI shows for a split second... the old page never shows") the pre-rendered
+// HTML is hidden from any browser that may see the new interface (scripts/generateSeoHtml.js V2_GUARD), and while the server's answer is on its way the page shows the
+// last answer this browser had (any age), or the new interface. A rollback (STUDIO_V2_ACCESS=owner) then shows the new
+// interface for a moment before today's site.
+export const DEFAULT_ON = true;
+/** the last answer this browser had for this account (any age), or null */
+const lastAnswer = (userId) => { try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); return c && (!userId || c.userId === userId) ? c.allowed === true : null; } catch { return null; } };
 const GUEST_KEY = "zyvo_studio_v2_guest";
 // (the pre-render on the server has no browser: it keeps today's site, exactly as before, and the page switches on load)
 const guestGuess = () => { if (SSR) return false; try { const c = JSON.parse(localStorage.getItem(GUEST_KEY) || "null"); return c ? c.allowed === true : true; } catch { return true; } };
@@ -55,11 +62,14 @@ export function useStudioV2() {
   const userId = user?.id ?? null;
   const start = () => {
     if (STUDIO_V2_MOCK) return { on: true, ready: true };
-    // the pre-render on the server: today's answer for a visitor, exactly as before (off, ready)
-    if (!userId && SSR) return { on: false, ready: !loading };
-    if (!userId) { const g = loading ? null : rememberedStudioV2(GUEST); return g == null ? { on: guestGuess(), ready: false } : { on: g, ready: true }; }
+    if (!userId && SSR) return { on: false, ready: !loading };   // the pre-render keeps today's markup (the new UI breaks a repeated server render); the browser never paints it (scripts/generateSeoHtml.js V2_GUARD)
+    if (!userId) {
+      // the session is still being read: the last answer this browser had (an account's or a visitor's)
+      if (loading) return { on: lastAnswer(null) ?? guestGuess(), ready: false };
+      const g = rememberedStudioV2(GUEST); return g == null ? { on: guestGuess(), ready: false } : { on: g, ready: true };
+    }
     const r = rememberedStudioV2(userId);
-    return r == null ? { on: false, ready: false } : { on: r, ready: true };
+    return r == null ? { on: lastAnswer(userId) ?? DEFAULT_ON, ready: false } : { on: r, ready: true };
   };
   const [state, setState] = useState(start);
   useEffect(() => {

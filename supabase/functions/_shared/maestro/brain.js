@@ -20,7 +20,7 @@ import { LIVE } from "../liveFeatures.js";
 
 export const MAESTRO = Object.freeze({
   // messages a day per plan (owner 2026-11-26: 10 / 100 / 300 / 600)
-  limits: Object.freeze({ free: 10, starter: 100, pro: 300, generative: 600 }),
+  limits: Object.freeze({ free: 15, starter: 100, pro: 300, generative: 600 }),   // (owner 2026-11-30) free 15 a day
   models: Object.freeze({ free: "claude-haiku-5-5", paid: "claude-sonnet-5-5" }),
   textMax: 4000,
   turnsPerChat: 80,       // (kept for older callers; a long chat is compacted instead of closed)
@@ -372,6 +372,11 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
       }
       throw new MaestroError("BAD_INPUT", "Unknown tool.");
     } catch (e) {
+      // (owner 2026-11-30) today's plan / change limit: a friendly card with the upgrade button, the same words in the reply
+      if (e?.code === "DAILY_LIMIT") {
+        if (!cards.some((c) => c.type === "limit")) cards.push({ type: "limit", text: e.message, upgradeUrl: e.extra?.upgrade_url ?? null });
+        return { ok: false, error: e.message, shown: "a card with this line and an Upgrade button", say_this: e.message };
+      }
       return { ok: false, error: e?.message ?? "It didn't work." };
     }
   }
@@ -404,7 +409,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
       if (!text) throw new MaestroError("BAD_INPUT", "Write a message first.");
       const tagged = b.templateId ? styleById(String(b.templateId)) : null;
       const st = await status(userId);
-      if (st.left <= 0) throw new MaestroError("DAILY_LIMIT", `That's today's ${st.limit} Maestro messages on your plan. More tomorrow${st.plan === "generative" ? "" : ", or upgrade for more"}.`, 429, { limit: st.limit, upgrade_url: "/pricing" });
+      if (st.left <= 0) throw new MaestroError("DAILY_LIMIT", `You've hit today's limit of ${st.limit} Maestro messages${st.plan === "free" ? " on the free plan" : ""}. ${st.plan === "generative" ? "More tomorrow." : "Upgrade for more, or come back tomorrow."}`, 429, { limit: st.limit, upgrade_url: st.plan === "generative" ? null : "/pricing" });
       let chat = b.chatId ? await mine(userId, b.chatId) : null;
       let history = chat ? await store.listMessages(chat.id) : [];
       // a long chat is compacted, then goes on (it is never closed)
@@ -485,7 +490,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
         console.error("[maestro] claude failed:", e?.message ?? e);
         // the unanswered message is taken out (the page puts the words back in the box); nothing is counted against the day
         await Promise.resolve(store.deleteMessage?.(userRow.id)).catch(() => {});
-        throw new MaestroError("BUSY", "Maestro is taking a break, try again in a minute.", 502, { reason: String(e?.message ?? e).slice(0, 200) });
+        throw new MaestroError("BUSY", "We're having a short outage, try again soon.", 502, { reason: String(e?.message ?? e).slice(0, 200) });
       }
       // a tool round left last (rare): close the turn so the next request is valid
       if (added.at(-1)?.role === "user") added.push({ role: "assistant", content: [{ type: "text", text: finalText || "Done." }] });
