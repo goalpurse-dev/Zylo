@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { opening, sampleMotion } from './motion.mjs';
+import { opening, sampleMotion, sampleOverlays } from './motion.mjs';
+import { speech } from './episode.mjs';
 
 const width = 720;
 const height = 1280;
@@ -264,6 +265,44 @@ function swingingDoor(ctx, { swing, panelFlex, handleAngle, latchExtension }) {
   ctx.restore();
 }
 
+function kitchenEdge(ctx) {
+  shape(ctx, '#14252a', [[0, 0], [120, 0], [127, 990], [0, 1150]]);
+  line(ctx, '#736452', 7, [[121, 0], [126, 986]]);
+  shape(ctx, '#2b3a3b', [[0, 803], [137, 805], [195, 883], [164, 1280], [0, 1280]]);
+  shape(ctx, '#6d6c61', [[0, 803], [137, 805], [195, 883], [0, 891]]);
+  line(ctx, '#99907d', 4, [[0, 891], [195, 883]]);
+  oval(ctx, '#292b2a', 80, 838, 42, 12);
+  box(ctx, '#716b59', 57, 784, 44, 49);
+  oval(ctx, '#aaa291', 79, 784, 22, 7);
+  line(ctx, '#9e9276', 3, [[98, 797], [112, 802], [112, 815], [101, 823]]);
+  shape(ctx, '#161e22', [[720, 0], [664, 0], [653, 983], [720, 1111]]);
+}
+
+function frontEntry(ctx) {
+  gradient(ctx, '#202d30', '#253239');
+  glow(ctx, 324, 500, 530, '#b7a98225');
+  shape(ctx, '#132026', [[0, 0], [109, 135], [105, 941], [0, 1060]]);
+  shape(ctx, '#19262d', [[720, 0], [594, 180], [592, 948], [720, 1099]]);
+  shape(ctx, '#474644', [[0, 1060], [108, 942], [594, 948], [720, 1100], [720, 1280], [0, 1280]]);
+  shape(ctx, '#333b3d', [[148, 1060], [544, 1060], [608, 1185], [89, 1185]]);
+  line(ctx, '#625a4c', 4, [[159, 1072], [532, 1072], [585, 1170], [117, 1170], [159, 1072]]);
+  box(ctx, '#343536', 137, 253, 437, 722);
+  box(ctx, '#766f60', 151, 269, 408, 687);
+  box(ctx, '#233034', 167, 289, 378, 661);
+  box(ctx, '#3c5252', 178, 298, 358, 645);
+  box(ctx, '#354a4c', 201, 321, 311, 593);
+  line(ctx, '#637371', 4, [[201, 913], [201, 321], [512, 321]]);
+  oval(ctx, '#9e906e', 355, 485, 8, 8);
+  oval(ctx, '#101a1f', 355, 485, 4, 4);
+  box(ctx, '#263437', 468, 567, 39, 93);
+  oval(ctx, '#baae86', 488, 588, 13, 13);
+  line(ctx, '#625c4e', 4, [[480, 588], [495, 588]]);
+  line(ctx, '#a39978', 9, [[487, 634], [454, 635]]);
+  box(ctx, '#ab9d80', 590, 494, 47, 74);
+  for (let i = 0; i < 5; i++) box(ctx, '#253236', 600, 507 + 5 * i, 26, 2);
+  oval(ctx, '#392c27', 613, 550, 4, 4);
+}
+
 const courtyard = new THREE.Scene();
 layer(courtyard, skyline, 0, 0.4);
 const distantFigure = layer(courtyard, null, 1);
@@ -273,29 +312,69 @@ const windowFrame = layer(courtyard, witnessWindow, 3, 1.4);
 const hall = new THREE.Scene();
 layer(hall, landing, 0, 0.7);
 const door = layer(hall, null, 1, 0.7);
+const kitchen = layer(hall, kitchenEdge, 2, 1.4);
+const entry = new THREE.Scene();
+layer(entry, frontEntry, 0, 0.7);
+const buzzerLight = layer(entry, (ctx) => {
+  glow(ctx, 613, 550, 28, '#ff715056');
+  oval(ctx, '#ff9a76', 613, 550, 4, 4);
+}, 1, 0.7);
+let doorTextureTime;
 
-const captions = [
-  [0.14, 0.93, 'YOU SAW', 'SAW'],
-  [0.93, 1.78, 'HIM DRAG', 'DRAG'],
-  [1.78, 3.04, 'SOMEONE INTO THE DARK.', 'DARK.'],
-  [3.16, 4.07, 'THEN HE LOOKED', 'LOOKED'],
-  [4.07, 4.63, 'STRAIGHT AT', 'STRAIGHT'],
-  [4.63, 5.57, 'YOUR WINDOW.', 'WINDOW.'],
-  [5.82, 6.55, 'NOW SOMEONE’S', 'SOMEONE’S'],
-  [6.55, 7.13, 'KNOCKING.', 'KNOCKING.'],
-  [8.05, 9.68, 'HE’S STILL OUTSIDE.', 'OUTSIDE.'],
-  [10.08, 11.18, 'THAT KNOCK CAME', 'KNOCK'],
-  [11.18, 12.62, 'FROM YOUR BEDROOM.', 'BEDROOM.'],
-  [13.03, 13.79, 'THEN THE HANDLE', 'HANDLE'],
-  [13.79, 14.56, 'TURNS.', 'TURNS.'],
-  [15.0, 16.25, 'FROM THE OTHER SIDE.', 'OTHER'],
-  [17.36, 18.22, 'YOU STEP BACK.', 'BACK.'],
-  [18.78, 19.86, 'THE DOOR STOPS.', 'STOPS.'],
-];
+const phoneMessages = {
+  call: ['NIGHT GUARD', 'Calling…'],
+  callConnected: ['NIGHT GUARD', 'Connected'],
+  floorText: ['NIGHT GUARD', 'Just passed floor 3.'],
+  guardText: ['NIGHT GUARD', 'Still in the lift.'],
+};
 
-function drawTitles(time, inHall) {
+function phoneInsert(time, shot, clock) {
+  const [name, status] = phoneMessages[shot];
+  const tilt = Math.sin(time * 2.4) * 0.018 - 0.035;
+  overlay.save();
+  overlay.translate(360 + Math.sin(time * 1.6) * 7, 597 + Math.cos(time * 2) * 5);
+  overlay.rotate(tilt);
+  shape(overlay, '#685147', [[44, 244], [104, 162], [189, 89], [215, 112], [212, 215], [152, 319], [85, 443], [15, 412]]);
+  overlay.fillStyle = '#171d23';
+  overlay.beginPath();
+  overlay.roundRect(-187, -276, 374, 566, 32);
+  overlay.fill();
+  overlay.strokeStyle = '#657371';
+  overlay.lineWidth = 3;
+  overlay.stroke();
+  overlay.fillStyle = '#293c42';
+  overlay.beginPath();
+  overlay.roundRect(-169, -257, 338, 528, 22);
+  overlay.fill();
+  box(overlay, '#14242d', -168, -167, 336, 433);
+  box(overlay, '#11171c', -53, -244, 106, 8);
+  overlay.font = 'bold 19px Consolas, monospace';
+  overlay.fillStyle = '#d7e3dd';
+  overlay.fillText(clock, -141, -205);
+  overlay.font = '22px Anton, sans-serif';
+  overlay.fillText(name, -141, -119);
+  oval(overlay, '#b28565', -116, -41, 22, 22);
+  overlay.fillStyle = '#202c32';
+  overlay.fillText('G', -123, -33);
+  overlay.font = '24px sans-serif';
+  overlay.fillStyle = '#ede3db';
+  overlay.fillText(status, -81, -31);
+  if (shot === 'call' || shot === 'callConnected') {
+    oval(overlay, '#a24442', 0, 135, 32, 32);
+    line(overlay, '#f4d0c0', 5, [[-19, 140], [-11, 130], [11, 130], [19, 140]]);
+  } else {
+    box(overlay, '#53676c', -140, 16, 280, 1);
+    overlay.font = '16px Consolas, monospace';
+    overlay.fillStyle = '#a4b9b8';
+    overlay.fillText('JUST NOW', -81, 46);
+  }
+  overlay.restore();
+}
+
+function drawTitles(time, outside, shot) {
   overlay.clearRect(0, 0, width, height);
-  if (!inHall) {
+  const { clock, countdown, pulse } = sampleOverlays(time);
+  if (outside) {
     overlay.lineWidth = 1.4;
     overlay.strokeStyle = '#b7d4e146';
     overlay.beginPath();
@@ -307,27 +386,49 @@ function drawTitles(time, inHall) {
     }
     overlay.stroke();
   }
+  if (phoneMessages[shot]) {
+    box(overlay, '#071016a8', 0, 0, width, height);
+    phoneInsert(time, shot, clock);
+  }
   const shade = overlay.createRadialGradient(360, 630, 290, 360, 660, 740);
   shade.addColorStop(0, '#060a1200');
   shade.addColorStop(1, '#060a12b8');
   box(overlay, shade, 0, 0, width, height);
   overlay.font = 'bold 22px Consolas, monospace';
   overlay.fillStyle = '#e5ddd3';
-  overlay.fillText('02:14 AM', 49, 99);
+  overlay.fillText(clock + ' AM', 49, 99);
   box(overlay, '#ff8b67', 49, 72, 21, 3);
 
-  const caption = captions.find(([start, end]) => time >= start && time < end);
+  if (countdown !== null) {
+    box(overlay, '#161e25e8', 516, 64, 154, 89);
+    overlay.font = 'bold 14px Consolas, monospace';
+    overlay.fillStyle = '#c9cfcd';
+    overlay.fillText('GUARD ETA', 535, 89);
+    overlay.font = '36px Anton, sans-serif';
+    overlay.fillStyle = countdown <= 10 ? '#ff8e72' : '#f1ded0';
+    overlay.fillText(`00:${String(countdown).padStart(2, '0')}`, 535, 134);
+    overlay.font = 'bold 18px Consolas, monospace';
+    overlay.fillStyle = '#ff9276';
+    overlay.fillText(`PULSE  ${pulse}`, 49, 137);
+  }
+  const caption = speech.find(({ start, length }) => time >= start && time < start + length);
   if (!caption) return;
-  const [, , line, emphasis] = caption;
+  const [, chunk] = caption.chunks.findLast(([offset]) => offset <= time - caption.start);
+  const line = chunk.toUpperCase();
+  if (caption.speaker) {
+    overlay.font = 'bold 18px Consolas, monospace';
+    overlay.fillStyle = caption.speaker === 'GUARD' ? '#9ed3c4' : '#ff987d';
+    overlay.fillText(caption.speaker, (width - overlay.measureText(caption.speaker).width) / 2, 944);
+  }
   overlay.font = '52px Anton, sans-serif';
   const words = line.split(' ');
   let x = (width - overlay.measureText(line).width) / 2;
   overlay.lineJoin = 'round';
   overlay.lineWidth = 8;
   overlay.strokeStyle = '#0a1018';
-  for (const word of words) {
+  for (const [index, word] of words.entries()) {
     overlay.strokeText(word, x, 1019);
-    overlay.fillStyle = word === emphasis ? '#ff9670' : '#fff3e4';
+    overlay.fillStyle = index === words.length - 1 ? '#ff9670' : '#fff3e4';
     overlay.fillText(word, x, 1019);
     x += overlay.measureText(word + ' ').width;
   }
@@ -336,8 +437,9 @@ function drawTitles(time, inHall) {
 function renderFrame(time) {
   const motion = sampleMotion(time);
   const lookingUp = motion.shot === 'closeup' || motion.shot === 'checkWindow';
-  const inHall = motion.shot !== 'courtyard' && !lookingUp;
-  const scene = inHall ? hall : courtyard;
+  const outside = motion.shot === 'courtyard' || lookingUp;
+  const atEntry = ['entry', 'entryClose', 'bolt'].includes(motion.shot);
+  const scene = outside ? courtyard : atEntry ? entry : hall;
   const { closeup, hallway, handle, doorway } = opening.cuts;
   let zoom = 1.04 + time * 0.024;
   let centerX = 360;
@@ -366,24 +468,52 @@ function renderFrame(time) {
       centerX = 383 - motion.retreat * 18;
       centerY = 632 - Math.sin(Math.PI * motion.retreat) * 15;
       break;
+    case 'kitchen':
+    case 'call':
+    case 'callConnected':
+    case 'floorText':
+    case 'guardText':
+    case 'bedroomWatch':
+      zoom = motion.shot === 'bedroomWatch' ? 1.24 : 1.04;
+      centerX = motion.shot === 'bedroomWatch' ? 394 : 351;
+      centerY = 632;
+      break;
+    case 'entry':
+      zoom = 1.1 + (time >= opening.doorBuzz ? 0.05 : 0);
+      break;
+    case 'bolt':
+      zoom = 3.14;
+      centerX = 459;
+      centerY = 594;
+      break;
+    case 'entryClose':
+      zoom = 1.61 + Math.max(0, time - 58) * 0.12;
+      centerX = 394;
+      centerY = 542;
+      break;
   }
   distantFigure.visible = !lookingUp;
   face.visible = lookingUp;
   windowFrame.visible = motion.shot !== 'closeup';
 
-  if (inHall) repaint(door, swingingDoor, motion.door);
-  else if (lookingUp) repaint(face, closeFigure, motion.face);
-  else repaint(distantFigure, walkingFigure, motion.walker);
+  kitchen.visible = time >= 20.05;
+  buzzerLight.visible = time >= opening.doorBuzz && time < opening.doorBuzz + 0.48;
+  if (scene === hall) {
+    const textureTime = Math.min(time, opening.doorOpens.end);
+    if (textureTime !== doorTextureTime) repaint(door, swingingDoor, motion.door);
+    doorTextureTime = textureTime;
+  } else if (lookingUp) repaint(face, closeFigure, motion.face);
+  else if (outside) repaint(distantFigure, walkingFigure, motion.walker);
 
   for (const plane of scene.children) {
     const parallax = plane.userData.shift;
     plane.scale.setScalar(zoom);
-    plane.position.x = (360 - centerX) * zoom + Math.sin(time * 1.2) * parallax + (inHall ? motion.door.shake : 0);
+    plane.position.x = (360 - centerX) * zoom + Math.sin(time * 1.2) * parallax + (scene === hall ? motion.door.shake : 0);
     plane.position.y = (centerY - 640) * zoom + Math.sin(time * 1.4) * parallax;
   }
   if (lookingUp) face.position.x += 64 * zoom;
   renderer.render(scene, camera);
-  drawTitles(time, inHall);
+  drawTitles(time, outside, motion.shot);
 }
 
 await document.fonts.load('52px Anton');

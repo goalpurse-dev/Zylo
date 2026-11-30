@@ -5,25 +5,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { opening } from './motion.mjs';
+import { opening, sampleOverlays } from './motion.mjs';
+import { speech, speechText } from './episode.mjs';
+import { rayPath } from './generate-ray.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const three = resolve(process.env.ZYVO_THREE_BUILD ?? join(root, '../Zylo-threejs/scripts/threejsEngine/node_modules/three/build'));
-const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across-20s.mp4'));
+const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across-60s.mp4'));
 const { fps, duration: seconds, knocks, cuts, doorOpens, handleTurn, stepBack } = opening;
 const sampleRate = 48000;
-const narration = [
-  { start: 0.14, length: 2.85, text: 'You saw him drag someone into the dark.' },
-  { start: 3.16, length: 2.33, text: 'Then he looked straight at your window.' },
-  { start: 5.82, length: 1.33, text: "Now someone's knocking." },
-  { start: 8.05, length: 1.63, text: "He's still outside." },
-  { start: 10.08, length: 2.54, text: 'That knock came from your bedroom.' },
-  { start: 13.03, length: 1.53, text: 'Then the handle turns.' },
-  { start: 15.0, length: 1.25, text: 'From the other side.' },
-  { start: 17.36, length: 0.86, text: 'You step back.' },
-  { start: 18.88, length: 1.02, text: 'The door stops.' },
-];
 
 function run(program, args) {
   const result = spawnSync(program, args, { windowsHide: true });
@@ -34,7 +25,7 @@ function run(program, args) {
 
 function encodeAudio(scratch) {
   const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
-  const voices = narration.map((_, index) => join(scratch, `voice-${index}.wav`));
+  const voices = speech.map((line, index) => line.speaker ? join(scratch, `voice-${index}.wav`) : rayPath(line));
   const commands = [
     "$ErrorActionPreference = 'Stop'",
     'Add-Type -AssemblyName System.Speech',
@@ -42,11 +33,11 @@ function encodeAudio(scratch) {
     '$installed = $voice.GetInstalledVoices() | Where-Object Enabled | Select-Object -First 1',
     '$voice.SelectVoice($installed.VoiceInfo.Name)',
     '$voice.Rate = -1',
-    ...narration.flatMap(({ text }, index) => [
+    ...speech.flatMap((line, index) => line.speaker ? [
       `$voice.SetOutputToWaveFile(${quote(voices[index])})`,
-      `$voice.Speak(${quote(text)})`,
+      `$voice.Speak(${quote(speechText(line))})`,
       '$voice.SetOutputToNull()',
-    ]),
+    ] : []),
     '$voice.Dispose()',
   ];
   run('pwsh', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(commands.join('\n'), 'utf16le').toString('base64')]);
@@ -54,13 +45,24 @@ function encodeAudio(scratch) {
   const mix = new Float32Array(sampleRate * seconds);
   let noise = 0;
   let seed = 42;
+  let beat = 0;
+  let pulse = 76;
   for (let i = 0; i < mix.length; i++) {
     const time = i / sampleRate;
+    if (i % 4800 === 0) ({ pulse } = sampleOverlays(time));
+    beat = (beat + pulse / (60 * sampleRate)) % 1;
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     noise = noise * 0.72 + (seed / 2147483648 - 1) * 0.28;
     const room = 0.023 * Math.sin(2 * Math.PI * 53 * time) + 0.016 * Math.sin(2 * Math.PI * 78 * time);
     const lookingOutside = time < cuts.hallway || (time >= cuts.checkWindow && time < cuts.bedroom);
     mix[i] = room * Math.min(1, time * 6) + noise * (lookingOutside ? 0.036 : 0.012);
+    if (time > 28) {
+      const age = beat * 60 / pulse;
+      const second = age - 0.12;
+      const lub = Math.sin(2 * Math.PI * 63 * age) * Math.exp(-age * 23);
+      const dub = second > 0 ? Math.sin(2 * Math.PI * 48 * second) * Math.exp(-second * 35) : 0;
+      mix[i] += (time > 47 ? 0.078 : 0.039) * (lub + 0.44 * dub);
+    }
     for (const { time: knock, strength } of knocks) {
       const age = time - knock;
       if (age >= 0 && age < 0.34) {
@@ -82,15 +84,33 @@ function encodeAudio(scratch) {
     if (footfall >= 0 && footfall < 0.25) {
       mix[i] += (0.074 * Math.sin(2 * Math.PI * 64 * footfall) + 0.12 * noise) * Math.exp(-footfall * 18);
     }
+    for (const buzz of opening.phoneBuzz) {
+      const age = time - buzz;
+      if (age >= 0 && age < 0.28) {
+        mix[i] += 0.075 * Math.sin(2 * Math.PI * 154 * age) * (0.35 + Math.sin(age * 56) ** 2) * Math.exp(-age * 6);
+      }
+    }
+    const doorBuzz = time - opening.doorBuzz;
+    if (doorBuzz >= 0 && doorBuzz < 0.48) {
+      mix[i] += (0.072 * Math.sin(2 * Math.PI * 513 * doorBuzz) + 0.045 * Math.sin(2 * Math.PI * 187 * doorBuzz))
+        * Math.sin(Math.PI * doorBuzz / 0.48);
+    }
   }
 
-  for (const [index, { start, length }] of narration.entries()) {
+  for (const [index, { start, length, speaker }] of speech.entries()) {
     const duration = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', voices[index]]));
-    const tempo = Math.max(0.5, duration / length);
-    const samples = run('ffmpeg', ['-v', 'error', '-i', voices[index], '-af', `atempo=${tempo},highpass=f=90`, '-ar', String(sampleRate), '-ac', '1', '-f', 's16le', 'pipe:1']);
+    const pitch = speaker === 'GUARD' ? 0.88 : speaker ? 0.68 : 1;
+    const tempo = Math.max(0.5, duration / (pitch * length));
+    const filter = speaker
+      ? `aresample=${sampleRate},asetrate=${Math.round(sampleRate * pitch)},aresample=${sampleRate},atempo=${tempo},highpass=f=${speaker === 'GUARD' ? 300 : 96},lowpass=f=${speaker === 'GUARD' ? 2900 : 1750}`
+      : `atempo=${tempo},highpass=f=90`;
+    const samples = run('ffmpeg', ['-v', 'error', '-i', voices[index], '-af', filter, '-ar', String(sampleRate), '-ac', '1', '-f', 's16le', 'pipe:1']);
     const offset = Math.round(start * sampleRate);
-    const count = Math.min(samples.length / 2, mix.length - offset);
-    for (let i = 0; i < count; i++) mix[offset + i] += samples.readInt16LE(i * 2) / 32768 * 0.9;
+    const count = Math.min(samples.length / 2, Math.round(length * sampleRate), mix.length - offset);
+    for (let i = 0; i < count; i++) {
+      const fade = Math.min(1, i / 180, (count - i) / 480);
+      mix[offset + i] += samples.readInt16LE(i * 2) / 32768 * fade * (speaker ? 1.03 : 0.9);
+    }
   }
 
   const pcm = Buffer.alloc(mix.length * 2);
@@ -105,6 +125,7 @@ const assets = new Map([
   ['/', [join(here, 'index.html'), 'text/html']],
   ['/opening.js', [join(here, 'opening.js'), 'text/javascript']],
   ['/motion.mjs', [join(here, 'motion.mjs'), 'text/javascript']],
+  ['/episode.mjs', [join(here, 'episode.mjs'), 'text/javascript']],
   ['/anton.ttf', [join(root, 'render-worker/assets/fonts/Anton-Regular.ttf'), 'font/ttf']],
   ['/three/three.module.js', [join(three, 'three.module.js'), 'text/javascript']],
   ['/three/three.core.js', [join(three, 'three.core.js'), 'text/javascript']],
