@@ -1,0 +1,135 @@
+import { once } from 'node:events';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, readdir, rmdir, unlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '../..');
+const three = resolve(process.env.ZYVO_THREE_BUILD ?? join(root, '../Zylo-threejs/scripts/threejsEngine/node_modules/three/build'));
+const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across.mp4'));
+const fps = 24;
+const seconds = 10;
+const sampleRate = 48000;
+const narration = [
+  { start: 0.14, length: 2.85, text: 'You saw him drag someone into the dark.' },
+  { start: 3.16, length: 2.33, text: 'Then he looked straight at your window.' },
+  { start: 5.82, length: 1.33, text: "Now someone's knocking." },
+  { start: 7.89, length: 1.9, text: 'From inside your flat.' },
+];
+
+function run(program, args) {
+  const result = spawnSync(program, args, { windowsHide: true });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(result.stderr.toString() || `${program} exited with ${result.status}`);
+  return result.stdout;
+}
+
+function encodeAudio(scratch) {
+  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
+  const voices = narration.map((_, index) => join(scratch, `voice-${index}.wav`));
+  const commands = [
+    "$ErrorActionPreference = 'Stop'",
+    'Add-Type -AssemblyName System.Speech',
+    '$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer',
+    '$installed = $voice.GetInstalledVoices() | Where-Object Enabled | Select-Object -First 1',
+    '$voice.SelectVoice($installed.VoiceInfo.Name)',
+    '$voice.Rate = -1',
+    ...narration.flatMap(({ text }, index) => [
+      `$voice.SetOutputToWaveFile(${quote(voices[index])})`,
+      `$voice.Speak(${quote(text)})`,
+      '$voice.SetOutputToNull()',
+    ]),
+    '$voice.Dispose()',
+  ];
+  run('pwsh', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(commands.join('\n'), 'utf16le').toString('base64')]);
+
+  const mix = new Float32Array(sampleRate * seconds);
+  let noise = 0;
+  let seed = 42;
+  for (let i = 0; i < mix.length; i++) {
+    const time = i / sampleRate;
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    noise = noise * 0.72 + (seed / 2147483648 - 1) * 0.28;
+    const room = 0.023 * Math.sin(2 * Math.PI * 53 * time) + 0.016 * Math.sin(2 * Math.PI * 78 * time);
+    mix[i] = room * Math.min(1, time * 6) + noise * (time < 5.57 ? 0.036 : 0.012);
+    for (const knock of [7.23, 7.55]) {
+      const age = time - knock;
+      if (age >= 0 && age < 0.28) {
+        mix[i] += (0.32 * Math.sin(2 * Math.PI * 90 * age) + 0.14 * noise) * Math.exp(-age * 21);
+      }
+    }
+  }
+
+  for (const [index, { start, length }] of narration.entries()) {
+    const duration = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', voices[index]]));
+    const tempo = Math.max(0.5, duration / length);
+    const samples = run('ffmpeg', ['-v', 'error', '-i', voices[index], '-af', `atempo=${tempo},highpass=f=90`, '-ar', String(sampleRate), '-ac', '1', '-f', 's16le', 'pipe:1']);
+    const offset = Math.round(start * sampleRate);
+    const count = Math.min(samples.length / 2, mix.length - offset);
+    for (let i = 0; i < count; i++) mix[offset + i] += samples.readInt16LE(i * 2) / 32768 * 0.9;
+  }
+
+  const pcm = Buffer.alloc(mix.length * 2);
+  for (let i = 0; i < mix.length; i++) {
+    const fade = Math.min(1, (mix.length - i) / (sampleRate * 0.13));
+    pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, mix[i] * fade)) * 32767), i * 2);
+  }
+  return pcm;
+}
+
+const assets = new Map([
+  ['/', [join(here, 'index.html'), 'text/html']],
+  ['/opening.js', [join(here, 'opening.js'), 'text/javascript']],
+  ['/anton.ttf', [join(root, 'render-worker/assets/fonts/Anton-Regular.ttf'), 'font/ttf']],
+  ['/three/three.module.js', [join(three, 'three.module.js'), 'text/javascript']],
+  ['/three/three.core.js', [join(three, 'three.core.js'), 'text/javascript']],
+]);
+const scratch = await mkdtemp(join(tmpdir(), 'zyvo-horror-'));
+let browser;
+let encoder;
+try {
+  await mkdir(dirname(output), { recursive: true });
+  const pcmPath = join(scratch, 'mix.pcm');
+  await writeFile(pcmPath, encodeAudio(scratch));
+
+  browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
+  page.on('pageerror', (error) => console.error(error));
+  await page.route('https://horror-preview.invalid/**', async (route) => {
+    const asset = assets.get(new URL(route.request().url()).pathname);
+    if (!asset) return route.fulfill({ status: 404 });
+    const [path, contentType] = asset;
+    await route.fulfill({ contentType, body: await readFile(path) });
+  });
+  await page.goto('https://horror-preview.invalid/');
+  await page.waitForFunction(() => typeof window.renderFrame === 'function', undefined, { timeout: 15000 });
+
+  encoder = spawn('ffmpeg', [
+    '-hide_banner', '-loglevel', 'error', '-y',
+    '-f', 'image2pipe', '-framerate', String(fps), '-vcodec', 'mjpeg', '-i', 'pipe:0',
+    '-f', 's16le', '-ar', String(sampleRate), '-ac', '1', '-i', pcmPath,
+    '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p',
+    '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', output,
+  ], { windowsHide: true, stdio: ['pipe', 'ignore', 'inherit'] });
+  const finished = once(encoder, 'close');
+  encoder.stdin.on('error', () => {});
+  for (let frame = 0; frame < fps * seconds; frame++) {
+    await page.evaluate((time) => window.renderFrame(time), frame / fps);
+    const jpeg = await page.screenshot({ type: 'jpeg', quality: 95 });
+    await new Promise((resolveWrite, rejectWrite) => {
+      encoder.stdin.write(jpeg, (error) => error ? rejectWrite(error) : resolveWrite());
+    });
+  }
+  encoder.stdin.end();
+  const [code] = await finished;
+  if (code !== 0) throw new Error(`FFmpeg exited with ${code}`);
+  console.log(output);
+} finally {
+  if (encoder && encoder.exitCode === null) encoder.kill();
+  await browser?.close();
+  for (const file of await readdir(scratch)) await unlink(join(scratch, file));
+  await rmdir(scratch);
+}
