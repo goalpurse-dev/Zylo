@@ -29,4 +29,10 @@ Both newer clips are vertical 576×1024. The useful visual grammar is simple 2D 
 - See `src/components/viral-tools/thirty-days/videoEditor/ffmpegStitcher.js` for how Zyvo normalizes clips and joins them. It expects mostly silent generated clips and adds a narration track later, so take the concat pattern and preserve the already-mixed audio in each horror episode.
 - Trace the product template entry through `src/components/create/TemplatePicker.jsx` and `src/components/create/useCatalog.js` when wiring the UI. `src/components/video-templates/templates.ts` defines prompt presets, so a preset alone would not supply the series workflow.
 
-This handoff records the reference pass and build scope. The next coding task is the original two-episode sample and a local Full story export.
+## Ten-second prototype
+
+The first deliverable is **The Window Across**, a 10-second opening with a €0 paid-service budget. Its three shots cover the courtyard, the moment the figure looks up, and the witness's apartment door. The visuals use original Canvas textures on orthographic Three.js planes. The demo uses Windows speech synthesis and locally generated ambience and knocks.
+
+From the product workspace, run `node scripts/horror-template/render.mjs`. It uses the repo's Playwright, installed Chrome, PowerShell 7 with an enabled Windows speech voice, and FFmpeg/ffprobe on PATH. The Three.js build defaults to the sibling engine worktree. Set `ZYVO_THREE_BUILD` to another local Three.js build folder if needed. The default export is `artifacts/horror-template/the-window-across.mp4`, with an optional output path as the first argument. Capture runs locally with no dev server.
+
+The next step after reviewing the opener is to extend the same art and shot language to the original two-episode sample and local Full story export.
