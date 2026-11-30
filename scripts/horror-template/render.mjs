@@ -12,9 +12,15 @@ import { rayPath } from './generate-ray.mjs';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const three = resolve(process.env.ZYVO_THREE_BUILD ?? join(root, '../Zylo-threejs/scripts/threejsEngine/node_modules/three/build'));
-const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across-60s.mp4'));
-const { fps, duration: seconds, knocks, cuts, doorOpens, handleTurn, stepBack } = opening;
+const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across-suspense.mp4'));
+const { fps, duration: seconds, knocks, stings, blackout } = opening;
 const sampleRate = 48000;
+const selectedFrames = process.argv[3]?.split(',').map((range) => range.split(':').map(Number));
+const fullFrameCount = fps * seconds;
+if (selectedFrames?.some(([start, end]) => !Number.isInteger(start) || !Number.isInteger(end)
+  || start < 0 || end > fullFrameCount || end <= start)) {
+  throw new Error('Supply frame ranges as start:end, with exclusive ends in the timeline.');
+}
 
 function run(program, args) {
   const result = spawnSync(program, args, { windowsHide: true });
@@ -54,8 +60,8 @@ function encodeAudio(scratch) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     noise = noise * 0.72 + (seed / 2147483648 - 1) * 0.28;
     const room = 0.023 * Math.sin(2 * Math.PI * 53 * time) + 0.016 * Math.sin(2 * Math.PI * 78 * time);
-    const lookingOutside = time < cuts.hallway || (time >= cuts.checkWindow && time < cuts.bedroom);
-    mix[i] = room * Math.min(1, time * 6) + noise * (lookingOutside ? 0.036 : 0.012);
+    mix[i] = (room * Math.min(1, time * 6) + noise * (time < 15.52 ? 0.05 : 0.012))
+      * (time >= blackout ? 0.24 : 1);
     if (time > 28) {
       const age = beat * 60 / pulse;
       const second = age - 0.12;
@@ -71,18 +77,17 @@ function encodeAudio(scratch) {
         mix[i] += strength * (thud * Math.exp(-age * 18) + rattle);
       }
     }
-    const click = time - handleTurn.latchClear;
-    if (click >= 0 && click < 0.11) {
-      mix[i] += (0.25 * noise + 0.083 * Math.sin(2 * Math.PI * 890 * click)) * Math.exp(-click * 71);
+    for (const cut of stings) {
+      const age = time - cut;
+      if (age >= 0 && age < 0.38) {
+        mix[i] += (0.24 * Math.sin(2 * Math.PI * (79 * age - 28 * age * age)) + noise * 0.15)
+          * Math.exp(-age * 11);
+      }
     }
-    const creak = time - doorOpens.start;
-    if (creak >= 0 && time < doorOpens.end) {
-      const envelope = Math.sin(Math.PI * creak / (doorOpens.end - doorOpens.start));
-      mix[i] += envelope * 0.022 * Math.sin(2 * Math.PI * (152 * creak + 35 * creak * creak)) * (0.7 + noise);
-    }
-    const footfall = time - (stepBack.start + 0.58);
-    if (footfall >= 0 && footfall < 0.25) {
-      mix[i] += (0.074 * Math.sin(2 * Math.PI * 64 * footfall) + 0.12 * noise) * Math.exp(-footfall * 18);
+    if (time >= 30 && time <= 37.22) {
+      const footfall = (time - 30) % 0.62;
+      const proximity = 0.5 + (time - 30) / 12;
+      mix[i] += proximity * (0.089 * Math.sin(2 * Math.PI * 68 * footfall) + 0.12 * noise) * Math.exp(-footfall * 28);
     }
     for (const buzz of opening.phoneBuzz) {
       const age = time - buzz;
@@ -90,21 +95,20 @@ function encodeAudio(scratch) {
         mix[i] += 0.075 * Math.sin(2 * Math.PI * 154 * age) * (0.35 + Math.sin(age * 56) ** 2) * Math.exp(-age * 6);
       }
     }
-    const doorBuzz = time - opening.doorBuzz;
-    if (doorBuzz >= 0 && doorBuzz < 0.48) {
-      mix[i] += (0.072 * Math.sin(2 * Math.PI * 513 * doorBuzz) + 0.045 * Math.sin(2 * Math.PI * 187 * doorBuzz))
-        * Math.sin(Math.PI * doorBuzz / 0.48);
-    }
   }
 
   for (const [index, { start, length, speaker }] of speech.entries()) {
-    const duration = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', voices[index]]));
-    const pitch = speaker === 'GUARD' ? 0.88 : speaker ? 0.68 : 1;
-    const tempo = Math.max(0.5, duration / (pitch * length));
-    const filter = speaker
-      ? `aresample=${sampleRate},asetrate=${Math.round(sampleRate * pitch)},aresample=${sampleRate},atempo=${tempo},highpass=f=${speaker === 'GUARD' ? 300 : 96},lowpass=f=${speaker === 'GUARD' ? 2900 : 1750}`
-      : `atempo=${tempo},highpass=f=90`;
+    let filter = 'highpass=f=90';
+    if (speaker) {
+      const duration = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', voices[index]]));
+      const pitch = speaker === 'GUARD' ? 0.88 : 0.68;
+      const tempo = Math.max(0.5, duration / (pitch * length));
+      filter = `aresample=${sampleRate},asetrate=${Math.round(sampleRate * pitch)},aresample=${sampleRate},atempo=${tempo},highpass=f=${speaker === 'GUARD' ? 300 : 96},lowpass=f=${speaker === 'GUARD' ? 2900 : 1750}`;
+    }
     const samples = run('ffmpeg', ['-v', 'error', '-i', voices[index], '-af', filter, '-ar', String(sampleRate), '-ac', '1', '-f', 's16le', 'pipe:1']);
+    if (!speaker && samples.length / 2 > Math.round(length * sampleRate)) {
+      throw new Error(`Ray narration at ${start}s exceeds its slot at native speed.`);
+    }
     const offset = Math.round(start * sampleRate);
     const count = Math.min(samples.length / 2, Math.round(length * sampleRate), mix.length - offset);
     for (let i = 0; i < count; i++) {
@@ -136,7 +140,7 @@ let encoder;
 try {
   await mkdir(dirname(output), { recursive: true });
   const pcmPath = join(scratch, 'mix.pcm');
-  await writeFile(pcmPath, encodeAudio(scratch));
+  if (!selectedFrames) await writeFile(pcmPath, encodeAudio(scratch));
 
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
@@ -153,18 +157,21 @@ try {
   encoder = spawn('ffmpeg', [
     '-hide_banner', '-loglevel', 'error', '-y',
     '-f', 'image2pipe', '-framerate', String(fps), '-vcodec', 'mjpeg', '-i', 'pipe:0',
-    '-f', 's16le', '-ar', String(sampleRate), '-ac', '1', '-i', pcmPath,
+    ...selectedFrames ? [] : ['-f', 's16le', '-ar', String(sampleRate), '-ac', '1', '-i', pcmPath],
     '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p',
-    '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', output,
+    ...selectedFrames ? [] : ['-c:a', 'aac', '-b:a', '128k'],
+    '-movflags', '+faststart', output,
   ], { windowsHide: true, stdio: ['pipe', 'ignore', 'inherit'] });
   const finished = once(encoder, 'close');
   encoder.stdin.on('error', () => {});
-  for (let frame = 0; frame < fps * seconds; frame++) {
-    const encoded = await page.evaluate((time) => window.captureFrame(time), frame / fps);
-    const jpeg = Buffer.from(encoded, 'base64');
-    await new Promise((resolveWrite, rejectWrite) => {
-      encoder.stdin.write(jpeg, (error) => error ? rejectWrite(error) : resolveWrite());
-    });
+  for (const [start, end] of selectedFrames ?? [[0, fullFrameCount]]) {
+    for (let frame = start; frame < end; frame++) {
+      const encoded = await page.evaluate((time) => window.captureFrame(time), frame / fps);
+      const jpeg = Buffer.from(encoded, 'base64');
+      await new Promise((resolveWrite, rejectWrite) => {
+        encoder.stdin.write(jpeg, (error) => error ? rejectWrite(error) : resolveWrite());
+      });
+    }
   }
   encoder.stdin.end();
   const [code] = await finished;

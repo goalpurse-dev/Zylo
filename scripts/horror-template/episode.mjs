@@ -1,27 +1,22 @@
 export const narratorVoice = 'Uh6UEmMIUnnL0GOOUghh';
 
-// Each line has one audio slot and timed caption chunks. Positions are seconds from line start.
+// Each line has one audio slot and timed caption chunks, in seconds from line start.
 export const speech = [
-  { start: 0.14, length: 2.85, chunks: [[0, 'You saw'], [0.79, 'him drag'], [1.64, 'someone into the dark.']] },
-  { start: 3.16, length: 2.33, chunks: [[0, 'Then he looked'], [0.91, 'straight at'], [1.47, 'your window.']] },
-  { start: 5.82, length: 1.33, chunks: [[0, 'Now someone’s'], [0.73, 'knocking.']] },
-  { start: 8.05, length: 1.63, chunks: [[0, 'He’s still outside.']] },
-  { start: 10.08, length: 2.42, chunks: [[0, 'That knock came'], [1.1, 'from your bedroom.']] },
-  { start: 12.63, length: 0.99, speaker: 'BEDROOM', chunks: [[0, 'Open up.']] },
-  { start: 13.66, length: 0.88, chunks: [[0, 'The handle turns.']] },
-  { start: 15.0, length: 1.25, chunks: [[0, 'From the other side.']] },
-  { start: 17.36, length: 2.44, chunks: [[0, 'You step back.'], [1.48, 'The door stops.']] },
-  { start: 20.25, length: 3.3, chunks: [[0, 'You back into'], [0.82, 'the kitchen.'], [1.74, 'Someone is standing'], [2.67, 'in the gap.']] },
-  { start: 24.05, length: 2.44, chunks: [[0, 'You call'], [0.58, 'the building’s'], [1.48, 'night guard.']] },
-  { start: 26.65, length: 2.74, speaker: 'GUARD', chunks: [[0, 'I’m in the lift.'], [1.62, 'Thirty seconds.']] },
-  { start: 30.15, length: 3.74, chunks: [[0, 'You can see'], [0.71, 'the front door'], [1.66, 'from here.'], [2.37, 'The bolt is'], [3.18, 'still locked.']] },
-  { start: 35.1, length: 2.6, chunks: [[0, 'Then the bedroom'], [1.12, 'goes completely quiet.']] },
-  { start: 39.05, length: 3.8, chunks: [[0, 'A text from'], [0.72, 'the guard.'], [1.51, 'Third floor.'], [2.53, 'You’re on the sixth.']] },
-  { start: 44.15, length: 3.3, chunks: [[0, 'The person in'], [0.94, 'your bedroom'], [1.87, 'hasn’t moved.']] },
-  { start: 48.48, length: 1.74, chunks: [[0, 'Then the front'], [0.8, 'door buzzer goes.']] },
-  { start: 50.58, length: 2.32, speaker: 'FRONT DOOR', chunks: [[0, 'Open up.'], [1.18, 'It’s security.']] },
-  { start: 53.82, length: 2.2, chunks: [[0, 'Your phone lights up.'], [1.15, 'It’s the guard.']] },
-  { start: 56.75, length: 2.22, chunks: [[0, 'He’s still'], [0.85, 'in the lift.']] },
+  { start: 0.06, length: 1.77, chunks: [[0, 'You saw him'], [0.75, 'kill someone.']] },
+  { start: 2.24, length: 3.2, chunks: [[0, 'Under the'], [0.55, 'courtyard light.'], [1.50, 'Then he'], [2.05, 'looked up.']] },
+  { start: 7.23, length: 2.65, chunks: [[0, 'Your window was'], [1.03, 'the only one lit.']] },
+  { start: 11.12, length: 3.65, chunks: [[0, 'He crossed'], [0.75, 'the courtyard.'], [1.84, 'Straight to'], [2.56, 'your building.']] },
+  { start: 16.20, length: 4.22, chunks: [[0, 'The lobby door'], [0.99, 'was still closing.'], [2.42, 'He slipped inside.']] },
+  { start: 21.08, length: 3.35, chunks: [[0, 'You check'], [0.58, 'your front door.'], [1.59, 'The deadbolt'], [2.46, 'is locked.']] },
+  { start: 24.86, length: 1.85, chunks: [[0, 'You call'], [0.61, 'the night guard.']] },
+  { start: 26.83, length: 2.74, speaker: 'GUARD', chunks: [[0, 'I’m outside.'], [1.35, 'Thirty seconds.']] },
+  { start: 30.15, length: 3.95, chunks: [[0, 'You pull up'], [0.82, 'the stair camera.'], [1.92, 'He’s coming up.']] },
+  { start: 34.90, length: 2.70, chunks: [[0, 'He stops'], [0.75, 'on your floor.']] },
+  { start: 38.12, length: 4.31, chunks: [[0, 'You check'], [0.79, 'the peephole.'], [1.88, 'He’s already'], [2.79, 'looking into it.']] },
+  { start: 45.26, length: 1.58, speaker: 'AT YOUR DOOR', chunks: [[0, 'Open up.']] },
+  { start: 48.06, length: 4.58, chunks: [[0, 'Your phone lights up.'], [1.65, 'The guard is'], [2.56, 'still outside.']] },
+  { start: 53.10, length: 2.65, chunks: [[0, 'The hallway light'], [1.15, 'goes out.']] },
+  { start: 57.48, length: 2.13, speaker: 'AT YOUR DOOR', chunks: [[0, 'I saw you.']] },
 ];
 
 export function speechText({ chunks }) {
