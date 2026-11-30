@@ -550,7 +550,7 @@ test("the site: Studio projects cards, Create voice at the shown price only, upl
   s.storage.signDownload = async (p, ...rest) => (p === KIT.path ? null : sign(p, ...rest));
   const prev = await site("POST", "/account/kit");
   assert.equal(prev.status, 200);
-  assert.match(prev.body.url, /kit\/roblox-story-1\.3\.0\.zip/);
+  assert.ok(prev.body.url.includes(KIT.previous.path));
   assert.equal(prev.body.version, KIT.previous.version);
   s.storage.signDownload = async () => null;
   assert.equal((await site("POST", "/account/kit")).body.error, "NOT_READY");

@@ -58,13 +58,13 @@ test("the badge is a transparent PNG", () => {
   assert.ok(statSync(new URL("../public/rewards/made-with-zyvo.png", import.meta.url)).size < 700_000);
 });
 
-test("navigation: sidebar Rewards + 'Free credits'; More sheet Creations · Rewards · Affiliate; top bar 'Earn credits'", () => {
-  const shell = read("src/components/workspace/toolshell.jsx");
+test("navigation: sidebar Rewards + 'Free credits'; More sheet Rewards · Affiliate; top bar 'Earn credits'", () => {
+  const shell = read("src/components/workspace/toolshellStudio.jsx");
   assert.match(shell, /label="Rewards"\s+earn="Free credits"/);
   assert.ok(shell.indexOf('label="Rewards"') < shell.indexOf('label="Affiliate"'), "Rewards right before Affiliate");
-  const nav = read("src/components/workspace/MobileBottomNav.jsx");
-  assert.deepEqual([...nav.matchAll(/\{ id: "(creations|rewards|affiliate)"/g)].map((m) => m[1]), ["creations", "rewards", "affiliate"]);
-  assert.match(read("src/components/workspace/toprow.jsx"), /data-testid="topbar-earn-credits"/);
+  const nav = read("src/components/workspace/MobileBottomNavStudio.jsx");
+  assert.deepEqual([...nav.matchAll(/\{ id: "(rewards|affiliate)"/g)].map((m) => m[1]), ["rewards", "affiliate"]);
+  assert.match(read("src/components/workspace/toprowStudio.jsx"), /data-testid="topbar-earn-credits"/);
   const vercel = JSON.parse(read("vercel.json"));
   assert.ok(vercel.rewrites.some((r) => r.source === "/rewards" && r.destination === "/app-shell"));
 });
@@ -73,6 +73,9 @@ test("pages: headline, locked for free plans, cross-links both ways, admin revie
   const page = read("src/pages/workspace/rewards/RewardsPage.jsx");
   assert.match(page, /Post your Zyvo videos\. Earn up to \{fmt\(maxCredits\(\)\)\} credits\./);
   assert.match(page, /Included with every paid plan/);
+  assert.match(page, /Last submitted:/);
+  assert.match(page, /Verified tier:/);
+  assert.match(page, /Re-check views/);
   assert.match(page, /Want cash instead\? Become an affiliate/);
   assert.match(page, /Invite a friend\. You both get credits\./);
   assert.match(read("src/pages/workspace/affiliate/AffiliatePage.jsx"), /Just want free credits\? See Rewards/);

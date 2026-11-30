@@ -8,6 +8,7 @@ import { hasCheckoutIntent } from "../../lib/payments";
 import { toast } from "sonner";
 import { claimFromStoredRef, claimSignupCode } from "../../lib/affiliate";
 import { claimStoredInvite } from "../../lib/rewards";
+import { CLAUDE_FIRST_VIDEO_PATH } from "../../data/studioKit";
 
 // A new account that came through a creator's ?ref link and didn't type a code (no survey, or skipped it):
 // the link's creator, and the sign-up credits. The server refuses old or paying accounts, so this is safe anywhere.
@@ -97,14 +98,13 @@ export default function OnboardingGate() {
   if (!showSurvey) return null;
   return (
     <Suspense fallback={null}>
-      <OnboardingSurvey preview={previewSurvey} withPlan={previewSurvey || !location.pathname.startsWith("/long-form")} onDone={() => {
+      <OnboardingSurvey preview={previewSurvey} withPlan={previewSurvey} onDone={() => {
         setShowSurvey(false);
         if (previewSurvey) { navigate(FIRST_VIDEO_PATH); return; }
         claimLink();
         fetchOnboardingStatus(userId, { fresh: true });
-        // Long Form keeps its own free preview, already on its way: no tutorial on top of it.
-        // (2026-11-29) an account with the new UI and a free video lands in Maestro; everyone else: today's first-video page
-        if (!location.pathname.startsWith("/long-form")) import("../../lib/freeVideo").then((m) => m.freeVideoLanding(userId)).catch(() => null).then((to) => navigate(to ?? FIRST_VIDEO_PATH));
+        // Long Form sign-ups continue in the flow they started.
+        if (!location.pathname.startsWith("/long-form")) navigate(CLAUDE_FIRST_VIDEO_PATH);
       }} />
     </Suspense>
   );

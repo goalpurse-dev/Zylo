@@ -78,7 +78,8 @@ Report: "Connected to Studio (<place name>). Tools: <n>. Missing: <list or none>
 ## 4. Install the kit's Studio modules (once per place, Edit mode)
 
 With `multi_edit` (file_path, className `ModuleScript`, one edit with an empty old_string and the file's full text):
+- `game.ReplicatedStorage.ZyvoShotCamera` <- `runtime/ZyvoShotCamera.luau` (install first, shared by Edit and Play)
 - `game.ServerStorage.ZyvoCastLib` <- `luau/cast_lib.luau`
 - `game.ServerStorage.ZyvoFramer` <- `luau/framer.luau`
 - `game.ServerStorage.ZyvoPreview` <- `luau/preview.luau`
-They are edit-time helpers: nothing in them runs in Play, and nothing is saved unless the user saves the place.
+The ServerStorage helpers run in Edit. The camera module also runs in Play. Nothing is saved unless the user saves the place.

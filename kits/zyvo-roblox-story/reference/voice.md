@@ -7,7 +7,7 @@ out to the user, and then times the shot list to whatever comes back. Three ways
 
 1. Right away, report the project to Zyvo with `report_studio_project` (free): the title, the approved script
    (script.md text), the shot plan so far (locations, cast, planned shot count; `shots.json` if it exists) and the
-   status (`voice_needed`), with `kit_version` "zyvo-roblox-story 1.4.0". Tell the user in one line what was sent.
+   status (`voice_needed`), with `kit_version` "zyvo-roblox-story 4.0.0". Tell the user in one line what was sent.
    It is their own story, stored in their Zyvo account.
 2. Tell them exactly: "Open Zyvo → MCP Studio → '<project title>' → Create voice." (Zyvo shows the price there,
    and the user decides there. The kit never buys anything.)

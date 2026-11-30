@@ -42,14 +42,34 @@ end
 
 -- the checks the camera relies on: times touch and grow, every spot exists
 local spots = workspace:FindFirstChild("ZyvoStory") and workspace.ZyvoStory:FindFirstChild("Spots")
-local problems = {}
+local problems, ids = {}, {}
+local function finite(n) return type(n) == "number" and n == n and math.abs(n) < math.huge end
+local function validSpot(name) return type(name) == "string" and spots and spots:FindFirstChild(name) end
+if #SHOTS.shots == 0 then table.insert(problems, "add at least one shot") end
 for i, s in ipairs(SHOTS.shots) do
-	if s.t1 <= s.t0 then table.insert(problems, "shot " .. s.id .. ": t1 <= t0") end
+	local label = "shot " .. i .. ": "
+	if not finite(s.id) or s.id % 1 ~= 0 or ids[s.id] then
+		table.insert(problems, label .. "give every shot a unique integer id")
+	else ids[s.id] = true end
 	local prev = SHOTS.shots[i - 1]
-	if prev and math.abs(prev.t1 - s.t0) > 0.01 then table.insert(problems, "shot " .. s.id .. ": starts at " .. s.t0 .. ", the last one ends at " .. prev.t1) end
-	if not (spots and spots:FindFirstChild(s.spot or "")) then table.insert(problems, "shot " .. s.id .. ": no spot " .. tostring(s.spot)) end
-	if s.spotEnd and not (spots and spots:FindFirstChild(s.spotEnd)) then table.insert(problems, "shot " .. s.id .. ": no spot " .. s.spotEnd) end
+	if not finite(s.t0) or not finite(s.t1) or s.t0 < 0 or s.t1 <= s.t0 then
+		table.insert(problems, label .. "give the cut a positive duration and a nonnegative start time")
+	else
+		local expected = prev and prev.t1 or 0
+		if finite(expected) and math.abs(expected - s.t0) > 0.001 then
+			table.insert(problems, label .. "start at " .. expected .. " so the cuts touch")
+		end
+		for j, action in ipairs(s.actions or {}) do
+			local at = action.at or 0
+			if not finite(at) or at < 0 or at >= s.t1 - s.t0 then
+				table.insert(problems, label .. "action " .. j .. " must happen inside the cut; put boundary actions on the next cut")
+			end
+		end
+	end
+	if not validSpot(s.spot) then table.insert(problems, label .. "no spot " .. tostring(s.spot)) end
+	if s.spotEnd and not validSpot(s.spotEnd) then table.insert(problems, label .. "no end spot " .. tostring(s.spotEnd)) end
 end
+if #problems > 0 then return { ok = false, problems = problems } end
 
 local m = game.ReplicatedStorage:FindFirstChild("ZyvoShots") or Instance.new("ModuleScript")
 m.Name = "ZyvoShots"
@@ -57,4 +77,4 @@ local ok, err = pcall(function() m.Source = "-- written by the Zyvo Studio Kit\n
 if not ok then return { ok = false, why = "can't set the module's Source here: " .. tostring(err) .. " (use multi_edit with the same text)" } end
 m.Parent = game.ReplicatedStorage
 local last = SHOTS.shots[#SHOTS.shots]
-return { ok = #problems == 0, shots = #SHOTS.shots, runtime = last and last.t1 or 0, problems = problems }
+return { ok = true, shots = #SHOTS.shots, runtime = last.t1 }

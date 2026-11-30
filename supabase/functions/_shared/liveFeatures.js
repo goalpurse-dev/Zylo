@@ -7,8 +7,8 @@
 //   referenceScan    "+ Reference video" and the scan (reference-api + the scan machine)
 //   referenceImages  reference pictures with a role (plain uploads to the user's own folder; the Director plans with them)
 export const LIVE = Object.freeze({
-  rewards: false,
-  affiliate: false,
+  rewards: true,
+  affiliate: true,
   referenceScan: false,
   referenceImages: true,
 });

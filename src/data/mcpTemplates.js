@@ -5,7 +5,7 @@
 // A step's `shots` are REAL pictures (from the owner's Bedtime Story test). A step without real pictures shows a
 // `diagram` (or a list of them) instead: our own drawing of the clicks, never a copy of another app's screen. Swapping
 // a diagram for a real screenshot = add { src, alt, caption } to `shots`.
-import { CLAUDE_CODE_COMMAND, CLAUDE_CODE_NAME, MCP_URL } from "./studioKit.js";
+import { CLAUDE_CODE_COMMAND, CLAUDE_CODE_NAME, MCP_URL, ROBLOX_MCP_COMMANDS } from "./studioKit.js";
 
 // the kit is the Claude Code skill "zyvo-roblox-story" (kits/zyvo-roblox-story/SKILL.md): its folder name is the slash command.
 // Kit 1.4.0 (2026-11-21) renamed it from "roblox-story": another creator's skill uses that folder, installing one replaced the other.
@@ -71,8 +71,8 @@ export const MCP_TEMPLATES = [
         bullets: ["Click Assistant (top right) > ... > Settings > MCP Servers", "Switch on Enable Studio as MCP server"],
         between: "Then make an empty folder for your videos (for example Documents\\ZyvoStudio) and open a Code session in it. Ask Claude: \"Connect to Roblox Studio for every folder\". Or paste the line for your computer into a terminal:",
         commands: [
-          { label: "Windows", value: "claude mcp add --scope user Roblox_Studio -- cmd.exe /c %LOCALAPPDATA%\\Roblox\\mcp.bat" },
-          { label: "Mac", value: "claude mcp add --scope user Roblox_Studio -- /Applications/RobloxStudio.app/Contents/MacOS/StudioMCP" },
+          { label: "Windows", value: ROBLOX_MCP_COMMANDS.Windows },
+          { label: "Mac", value: ROBLOX_MCP_COMMANDS.Mac },
         ],
         after: `Then start a NEW Code session in the same folder, with Studio open, and type /mcp: Roblox_Studio and ${CLAUDE_CODE_NAME} should both say connected.`,
         diagram: [

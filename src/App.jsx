@@ -25,7 +25,9 @@ import LongFormScriptReadyNotifier from "./components/LongFormScriptReadyNotifie
 import { BLOCKY_STORIES_PATH } from "./data/blockyStories";
 import { CUTAWAY_PATH } from "./data/cutawayExplainer";
 import { BLOCKY_WORLDS_PATH } from "./data/blockyWorlds";
-import { MCP_CONNECT_PATH, MCP_PATH, MCP_STUDIO_PATH, OLD_CONNECT_CLAUDE_PATH, OLD_STUDIO_PROJECTS_PATH } from "./data/studioKit";
+import { CLAUDE_FIRST_VIDEO_PATH, MCP_CONNECT_PATH, MCP_PATH, MCP_STUDIO_PATH, OLD_CONNECT_CLAUDE_PATH, OLD_STUDIO_PROJECTS_PATH } from "./data/studioKit";
+import { AFFILIATE_PATH, captureRefFromUrl } from "./lib/affiliate";
+import { REWARDS_PATH, captureInviteFromUrl } from "./lib/rewards";
 import BlockyWorldsGate from "./components/viral-tools/blocky-worlds/BlockyWorldsGate";
 import StudioV2Only from "./components/StudioV2Only";
 
@@ -84,6 +86,11 @@ const StudioPage = lazy(() => import("./pages/create/StudioPage"));
 const DirectorPage = lazy(() => import("./pages/create/DirectorPage"));
 const QuickGenerate = lazy(() => import("./pages/create/QuickGenerate"));
 const MaestroPage = lazy(() => import("./pages/maestro/MaestroPage"));
+const ClaudeFirstVideo = lazy(() => import("./pages/maestro/ClaudeFirstVideo"));
+const AffiliatePage = lazy(() => import("./pages/workspace/affiliate/AffiliatePage.jsx"));
+const RewardsPage = lazy(() => import("./pages/workspace/rewards/RewardsPage.jsx"));
+const AffiliatesAdminPage = lazy(() => import("./pages/admin/Affiliates"));
+const RewardsAdminPage = lazy(() => import("./pages/admin/Rewards"));
 const McpTemplates = lazy(() => import("./pages/studio/McpTemplates"));
 const McpTemplateGuide = lazy(() => import("./pages/studio/McpTemplateGuide"));
 const ConnectAuthorize = lazy(() => import("./pages/studio/ConnectAuthorize"));
@@ -449,6 +456,7 @@ export default function App({ ssrPath } = {}) {
 
 function AppWithRouting() {
   const location = useLocation();
+  React.useEffect(() => { captureRefFromUrl(); captureInviteFromUrl(); }, [location.search]);
   const { user } = useAuth();
   // Prefixes where the top navbar should be hidden
   const HIDE_NAV_PREFIXES = [
@@ -839,7 +847,10 @@ return (
       unknown address gives today */}
   <Route path="/create" element={<StudioV2Only><CreateHub /></StudioV2Only>} />
   <Route path="/maestro" element={<StudioV2Only><MaestroPage /></StudioV2Only>} />
+  <Route path={CLAUDE_FIRST_VIDEO_PATH} element={<RequireAuth><ClaudeFirstVideo /></RequireAuth>} />
   <Route path="/maestro/:chatId" element={<StudioV2Only><MaestroPage /></StudioV2Only>} />
+  <Route path={AFFILIATE_PATH} element={<AffiliatePage />} />
+  <Route path={REWARDS_PATH} element={<RewardsPage />} />
   <Route path="/generate" element={<StudioV2Only><QuickGenerate /></StudioV2Only>} />
   <Route path="/ai-studio" element={<StudioV2Only><Navigate replace to="/generate" /></StudioV2Only>} />
   <Route path="/create/director/:draftId" element={<StudioV2Only><DirectorPage /></StudioV2Only>} />
@@ -973,6 +984,8 @@ return (
           <Route path="/admin/ops" element={<OpsPage />} />
           <Route path="/admin/funnel" element={<FunnelPage />} />
           <Route path="/admin/content-machine" element={<ContentMachinePage />} />
+          <Route path="/admin/affiliates" element={<AffiliatesAdminPage />} />
+          <Route path="/admin/rewards" element={<RewardsAdminPage />} />
 
         
           <Route path="/home" element={<Navigate to="/" replace />} />

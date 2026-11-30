@@ -55,7 +55,7 @@ function AnswerCard({ icon, brand, label, picked, onClick, testId }) {
   );
 }
 
-// withPlan: the "Building your plan" screen comes after the last step (not on the way to Long Form, or after a Skip: nothing to build on).
+// withPlan shows the legacy "Building your plan" screen in the owner walkthrough.
 export default function OnboardingSurvey({ onDone, preview = false, withPlan = true }) {
   const [building, setBuilding] = useState(false);
   const [step, setStep] = useState(1);

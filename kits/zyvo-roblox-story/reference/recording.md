@@ -25,26 +25,17 @@
    shots.json (each character spot: its subjects and size), run MODE "check" in batches of ~20 shots, then MODE
    "solve" for the failing close/medium spots (8 a call), then "check" again until every shot passes. Wide spots and
    the spots "solve" can't fix: move them by hand (a new spot position/target/lens) and check again.
-5. **The contact sheet (fast: about 4 minutes for 65 shots).** A 9:16 still of every shot at its middle moment, in
-   the scene state of that moment (who is shown or hidden), tiled with the shot number, time and line. Two passes,
-   never more:
-   - **Pass 1, capture everything without stopping.** `execute_luau`: `require(<clone of ZyvoPreview>).plan()`. It
-     lists the stills in the fastest order: shots that share a spot, lens and scene state reuse ONE still
-     ("REUSE"), and a `preview(K, 0.5)` call ("PREP K": sets the scene state, the lens, clears the selection) is
-     needed only when the state or the lens changes. Then, line by line: for "PREP K" one `execute_luau`
-     `preview(K, 0.5)`; for "CAP K" one `screen_capture` from the given position looking at the given point. Don't
-     stop to judge, fix or comment on single stills in this pass, don't reset the editor camera between stills, and
-     say only one line every ~15 stills ("Stills 30 of 52."). Note each still's image file (the capture's tool
-     result names it). At the end: `restore()` once.
-   - **Tile it:** write `zyvo-project/<slug>/sheet.tsv` (per shot: number, its image file or the reused shot's,
-     "#K t0-t1s", the line's first words) and run `scripts/contact_sheet.sh zyvo-project/<slug>/sheet.tsv
-     zyvo-project/<slug>/screenshots/sheet` (crops each still to its centre 9:16, 8 a row, 24 a sheet). Look at the
-     sheets, list EVERY problem at once (framing, glow, empty corners, gizmos, cut text), fix them all in one batch,
-     run the framing check on the changed shots only.
-   - **Pass 2, only the changed shots:** `plan({ <the changed shot numbers> })`, capture those, re-tile. Shots that
-     already passed are never captured again.
-   The capture is the centered 9:16 crop: when the image is narrower than 9:16, set the FieldOfView to
-   `ZyvoFramer.cropFov(<the shot's vertical fov>)` after each PREP.
+5. **The contact sheet.** Capture each cut at the start and just before the next cut. Use these stills to check
+   the visible cast, props, and camera against the shot cards.
+   - Call `plan()` on a fresh clone of `ZyvoPreview`. For each `CAP <id> preview(<shot index>, <fraction>)`,
+     run that preview call, then take a `screen_capture` from the returned position toward its target. The
+     preview sets the field of view using the same camera code as Play. For a narrower capture, apply
+     `ZyvoFramer.cropFov(result.fov)` before taking it. A `REUSE` entry uses the indicated still.
+   - At the end call `restore()` once. Write `sheet.tsv` with the capture ID (for example `12-start`), image
+     path, timestamp label and narration excerpt. Run `scripts/contact_sheet.sh <sheet.tsv> <output folder>`.
+   - Review the sheet as a batch. Fix failed framing, unreadable faces or text, and mismatched props. Run the
+     geometry checks again and call `plan({ <changed shot indices> })` to retake just those cuts. Watch a Play
+     rehearsal before recording to confirm that walking and other live motion land between the stills.
 6. **Text check on the sheet.** Every number, label and sign in the stills reads upright and whole (not cut by the
    frame, not two numbers on top of each other). Floating labels (BillboardGuis) are turned for the rolled camera by
    the Play run itself (runtime/ZyvoCamera: it turns each one 90 degrees clockwise with width and height swapped), so

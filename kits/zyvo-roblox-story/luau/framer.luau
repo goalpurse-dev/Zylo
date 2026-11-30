@@ -22,8 +22,8 @@ local V3 = Vector3.new
 local story = workspace.ZyvoStory
 local ASPECT = 9 / 16
 
-local function fovOf(lens) return math.deg(2 * math.atan(12 / math.max(8, lens))) end
-local function ease(a) a = math.clamp(a, 0, 1); return a * a * (3 - 2 * a) end
+local ShotCamera = require(game.ReplicatedStorage.ZyvoShotCamera)
+local fovOf = ShotCamera.fovOf
 F.fovOf = fovOf
 
 local data
@@ -33,37 +33,8 @@ function F.load()
 	return data
 end
 
--- the exact camera maths of ZyvoCamera.view (no roll)
-local function spotOf(name)
-	local p = story.Spots:FindFirstChild(name or "")
-	if not p then return nil end
-	return p.Position, p:GetAttribute("Target") or (p.Position + p.CFrame.LookVector * 10), p:GetAttribute("Lens") or 35
-end
 function F.view(shot, a)
-	local pos, target, lens = spotOf(shot.spot)
-	if not pos then return nil end
-	local fov = fovOf(lens)
-	if shot.spotEnd then
-		local p2, t2, l2 = spotOf(shot.spotEnd)
-		if p2 then local e = ease(a); pos, target = pos:Lerp(p2, e), target:Lerp(t2, e); fov += (fovOf(l2) - fov) * e end
-	end
-	local look = target - pos
-	local d = math.max(0.5, look.Magnitude)
-	local dir = look.Unit
-	local m = shot.move or "static"
-	if m == "push_slow" then pos += dir * (d * 0.15 * ease(a))
-	elseif m == "push_fast" then pos += dir * (d * 0.3 * ease(a / 0.35))
-	elseif m == "pull_slow" then pos -= dir * (d * 0.22 * ease(a))
-	elseif m == "orbit" then pos = target + CFrame.Angles(0, math.rad(20) * (a - 0.5), 0):VectorToWorldSpace(pos - target)
-	elseif m == "track" then
-		local right = dir:Cross(Vector3.yAxis)
-		if right.Magnitude > 0.01 then right = right.Unit; pos += right * (4 * (a - 0.5)); target += right * (4 * (a - 0.5)) end
-	elseif m == "crash" then fov = fovOf(lens * (1 + 0.6 * ease(a / 0.25)))
-	elseif m == "dolly_zoom" then
-		local nd = d * (1 - 0.35 * ease(a)); pos = target - dir * nd
-		fov = math.deg(2 * math.atan(math.tan(math.rad(fov / 2)) * d / nd))
-	end
-	return pos, target, math.clamp(fov, 5, 110)
+	return ShotCamera.view(story.Spots, shot, a)
 end
 
 -- visibility at time t (startHidden + every show/hide up to t). The same rule as runtime/ZyvoActions: a part shows
@@ -412,7 +383,7 @@ function F.solve(shot, cfg)
 		bottom = math.min(bottom, m.LowerTorso.Position.Y - 0.3)
 	end
 	local focus = heads / #ms
-	local lens = cfg.lens or (close and 45 or 32)
+	local lens = shot.lens or cfg.lens or (close and 45 or 32)
 	local tanV = math.tan(math.rad(fovOf(lens)) / 2)
 	-- CLOSE = head and shoulders on a 9:16 frame: the head ~30% of the frame height (the check allows up to 34%). A
 	-- blocky avatar is only ~4 heads tall, so a frame sized by the body's width (the old way) showed the whole body.

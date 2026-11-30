@@ -448,6 +448,14 @@
       "destination": "/app-shell"
     },
     {
+      "source": "/affiliate",
+      "destination": "/app-shell"
+    },
+    {
+      "source": "/rewards",
+      "destination": "/app-shell"
+    },
+    {
       "source": "/maestro",
       "destination": "/app-shell"
     },

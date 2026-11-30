@@ -66,7 +66,10 @@ test("rules, Rewards, Affiliate, Use with Claude and the sign-up bonus come from
   assert.ok(K.includes(FAILED_RUNS));
   assert.match(K, /Settings > Billing > Cancel plan/);
   // Rewards and Affiliate only once they are live (_shared/liveFeatures.js); their numbers from their config files
-  assert.doesNotMatch(K, /^REWARDS|^AFFILIATE/m, "not live yet: never explained");
+  const closed = zyvoKnowledge({ prices: PRICES, at: AFTER_DEALS, maestroLimits: MAESTRO.limits, live: { rewards: false, affiliate: false } });
+  assert.doesNotMatch(closed, /^REWARDS|^AFFILIATE/m);
+  assert.match(K, /^REWARDS/m);
+  assert.match(K, /^AFFILIATE/m);
   const KL = zyvoKnowledge({ prices: PRICES, at: AFTER_DEALS, maestroLimits: MAESTRO.limits, live: { rewards: true, affiliate: true } });
   for (const t of REWARDS.videoTiers) assert.ok(KL.includes(`${t.views.toLocaleString("en-US")} views → ${t.credits.toLocaleString("en-US")} credits`));
   assert.ok(KL.includes(`you get ${REWARDS.invite.inviterCredits} credits and they get ${REWARDS.invite.friendCredits}`));

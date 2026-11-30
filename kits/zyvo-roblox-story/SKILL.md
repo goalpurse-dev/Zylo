@@ -4,7 +4,7 @@ description: Make an "In This Town" story video yourself in Roblox Studio, free.
 argument-hint: "[your In This Town rule, or leave empty]"
 ---
 
-# Zyvo Roblox Story (the Zyvo Studio Kit, version 1.4.0)
+# Zyvo Roblox Story (the Zyvo Studio Kit, version 4.0.0)
 
 You help the user make a vertical (9:16) "In This Town" story short in THEIR OWN Roblox Studio, for free. You drive
 Studio through Roblox's built-in Studio MCP server. The user approves every step. At the end they screen-record a Play
@@ -144,7 +144,7 @@ Step 1b. **The tone**: right after the rule, ask: "Which tone? 1. Spooky (mimic 
 Twist". Note it in script.md; it shapes the script (`reference/story.md` 1b: the spooky lane is kid-safe, no gore)
 and the lighting.
 
-Step 2. **Script**: write it with `reference/story.md` (our story shape, beats, craft rules, the chosen tone). Save
+Step 2. **Script**: write it with `reference/story.md` and `reference/v4.md` (story beats, continuity and the chosen tone). Save
 `script.md`. Every monster, creature or villain it names gets a `Monster:` line (its before look, its revealed look,
 the reveal line, the hint lines, a callback ending yes / no: `reference/story.md` "The monster"). Show it; change it
 until the user approves.
@@ -182,9 +182,10 @@ Step 6. **Lighting**: `luau/lighting.luau` (a warm low sun, long hard shadows, a
 cap the glow: `luau/frame_check.luau` with MODE "glow" (lights, neon and sparkles on the cast and rule objects, the
 bloom) and fix any glowing part it lists as bigger than its head. Approve from the screenshots.
 
-Step 7. **Voice**: `reference/voice.md`. With the Zyvo connector: report the project to Zyvo right away
-(`report_studio_project`: script, shot plan, status, kit version) and say "Open Zyvo → MCP Studio → '<project title>' → Create
-voice."; Zyvo makes the voice with word timings and you pick up `voice.mp3` + `words.json` (`get_studio_voice`).
+Step 7. **Voice**: `reference/voice.md`. With the Zyvo connector, save the script to the user's project with
+`report_studio_project` and set `kit_version` to `zyvo-roblox-story 4.0.0`. If the user approves a separate voice
+quote for exact timings, get `voice.mp3` and `words.json` with `get_studio_voice`. For the free first finish, use
+estimated timings and let the finish make the voice. Update the project with the approved shot list after Step 8.
 **"I'll make it myself"** (`reference/voice.md` way 2): in ONE message give the narration as one clean paste-ready
 code block, the recommended ElevenLabs settings (voice Scruffy Duck `8VJBrRk4O7tFoB5kqxa6`, speed 1.0: the kit speeds
 it up itself, about 1.25x) and exactly where the file goes (just download it: the newest ElevenLabs mp3 in Downloads
@@ -192,7 +193,7 @@ is picked up, or drop it in `zyvo-project/<slug>/`). When they say it's there, r
 the shot list to it straight away: no more questions. No voice at all: time the shot list from estimated word
 timings, and say so.
 
-Step 8. **Shot list**: write `shots.json` with `reference/shots.md` (timing from Step 7, sizes, angles, moves, holds).
+Step 8. **Shot cards and shot list**: follow `reference/v4.md`. Save `shot-cards.md` with the exact narration, start and end frames, and motion on words. Translate the cards into `shots.json` with `reference/shots.md` and the timing from Step 7.
 Put it in the place with `luau/shotlist.luau` (a ModuleScript in ReplicatedStorage) and the player with
 `luau/install_director.luau` (camera, life and actions scripts). **End card ON** (Step 0): build its set with
 `luau/endcard.luau` (STATUES = one standing statue per main character, hero first), show it (`show_build`, WHAT =
@@ -200,7 +201,7 @@ Put it in the place with `luau/shotlist.luau` (a ModuleScript in ReplicatedStora
 hint and callback shots (`reference/shots.md` "Monsters on screen") and the `monsters` list. Then the **framing
 check** on EVERY shot (`luau/frame_check.luau`, `reference/recording.md` step 4: framing, cut signs, glow over faces,
 the world's edge, empty ground in wides, prop-only close-ups) until all pass, the **story check** (MODE "story": every
-monster seen at its reveal) and the **contact sheet** (a 9:16 still of every shot from the capture plan, step 5) with
+monster seen at its reveal) and the **contact sheet** (each shot's start and end views from the capture plan, step 5) with
 the text check (step 6: every number and sign upright, none cut, never two on top of each other). Show the sheet;
 approve.
 

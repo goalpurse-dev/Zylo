@@ -13,6 +13,7 @@ import SignUpOffer from "../../components/create/SignUpOffer";
 import { useAuth } from "../../context/AuthContext";
 import { MAESTRO_AVATAR } from "../../components/maestro/avatar";
 import { MAESTRO_PATH, maestroChatPath, styleById } from "../../data/styles";
+import { CLAUDE_FIRST_VIDEO_PATH } from "../../data/studioKit";
 import { MAESTRO_MOCK, compactChat, deleteChat, getChat, listChats, maestroStatus, sendToMaestro } from "../../lib/maestro";
 import { useTypewriter } from "../../components/create/motion";
 import { PageGlow } from "../../components/create/PageGlow";
@@ -387,6 +388,7 @@ export default function MaestroPage() {
           )}
           <div className="mt-7">{composer}</div>
           <div className="mx-auto mt-4 flex max-w-[760px] flex-wrap justify-center gap-2">
+            {signedIn && <Link to={CLAUDE_FIRST_VIDEO_PATH} className="rounded-full border border-lime-300/30 bg-lime-300/[0.08] px-3.5 py-1.5 text-[13px] font-semibold text-lime-100 hover:border-lime-300/60">Make a video with Claude</Link>}
             {STARTS.map((s) => <button key={s.label} type="button" onClick={() => { if (s.text.endsWith(" ")) { setText(s.text); box.current?.focus(); } else send(s.text, s.templateId ?? null); }} className="rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-[13px] font-medium text-white/90 hover:border-lime-300/40">{s.label}</button>)}
           </div>
         </div>

@@ -1,8 +1,10 @@
 import { useEffect, useState, isValidElement } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Clapperboard, Home, Folder, LayoutGrid, Plug, Sparkles, X } from "lucide-react";
+import { Clapperboard, Home, Folder, Gift, HandCoins, LayoutGrid, Plug, Sparkles, X } from "lucide-react";
 import { useStudioOpen } from "../studio-kit/useStudioOpen";
 import { MCP_PATH } from "../../data/studioKit";
+import { AFFILIATE_PATH } from "../../lib/affiliate";
+import { REWARDS_PATH } from "../../lib/rewards";
 import { createPortal } from "react-dom";
 import MobileCreateMenu, { WORKSPACE_TOOLS } from "./CreateMenu";
 import { BLOCKY_STORIES_PATH } from "../../data/blockyStories";
@@ -159,6 +161,10 @@ function NavItem({ name, icon: Icon, iconSrc, active, onClick, expanded, badge }
 }
 
 // owner-only until STUDIO_KIT_PUBLIC: the MCP section in the phone Tools menu, shown only when the server says it's open
+const EARN_TOOLS = [
+  { id: "rewards", label: "Rewards", path: REWARDS_PATH, icon: <Gift className="h-5 w-5" /> },
+  { id: "affiliate", label: "Affiliate", path: AFFILIATE_PATH, icon: <HandCoins className="h-5 w-5" /> },
+];
 const MCP_TOOL = { id: "mcp", label: "MCP", path: MCP_PATH, icon: <Plug className="h-5 w-5" /> };
 
 /* ─── Main component ─────────────────────────────────────────────────────── */
@@ -209,7 +215,7 @@ export default function MobileBottomNav({ hidden }) {
         open={workspaceOpen}
         onClose={() => setWorkspaceOpen(false)}
         title="Tools"
-        items={mcpOpen ? [...WORKSPACE_TOOLS, MCP_TOOL] : WORKSPACE_TOOLS}
+        items={[...WORKSPACE_TOOLS, ...EARN_TOOLS, ...(mcpOpen ? [MCP_TOOL] : [])]}
         columns={2}
       />
       <div

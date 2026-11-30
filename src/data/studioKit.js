@@ -12,6 +12,7 @@ export const mcpTemplatePath = (id) => `${MCP_TEMPLATES_PATH}/${id}`;
 // the names the pages already use, now pointing at the tabs; the old addresses only redirect (App.jsx, vercel.json)
 export const STUDIO_PROJECTS_PATH = MCP_STUDIO_PATH;
 export const CONNECT_CLAUDE_PATH = MCP_CONNECT_PATH;
+export const CLAUDE_FIRST_VIDEO_PATH = "/maestro/first-video";
 export const OLD_STUDIO_PROJECTS_PATH = "/workspace/studio-projects";
 export const OLD_CONNECT_CLAUDE_PATH = "/connect-claude";
 export const CONSENT_PATH = "/connect/authorize";
@@ -26,6 +27,10 @@ export const STUDIO_KIT_PUBLIC = false;
 
 export const MCP_URL = "https://mcp.tryzyvo.com/mcp";
 export const CLAUDE_CODE_COMMAND = `claude mcp add --transport http --scope user zyvo ${MCP_URL}`;
+export const ROBLOX_MCP_COMMANDS = {
+  Windows: "claude mcp add --scope user Roblox_Studio -- cmd.exe /c %LOCALAPPDATA%\\Roblox\\mcp.bat",
+  Mac: "claude mcp add --scope user Roblox_Studio -- /Applications/RobloxStudio.app/Contents/MacOS/StudioMCP",
+};
 /** the Claude app's connector shows up inside Claude Code under this name (so one connector covers both; never add both) */
 export const CLAUDE_CODE_NAME = "claude.ai Zyvo";
 

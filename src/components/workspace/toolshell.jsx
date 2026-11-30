@@ -1,8 +1,10 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { createElement, useEffect, useState } from "react";
-import { ChevronRight, Clapperboard, DollarSign, Folder, Home, LayoutGrid, Pin, Plug, Sparkles, TrendingUp } from "lucide-react";
+import { ChevronRight, Clapperboard, DollarSign, Folder, Gift, HandCoins, Home, LayoutGrid, Pin, Plug, Sparkles, TrendingUp } from "lucide-react";
 import { useStudioOpen } from "../studio-kit/useStudioOpen";
 import { MCP_PATH } from "../../data/studioKit";
+import { AFFILIATE_PATH } from "../../lib/affiliate";
+import { REWARDS_PATH } from "../../lib/rewards";
 import Logo from "../../assets/logo-mark.webp";
 import { optImg } from "../../lib/optImage";
 import { ALL_PINNABLE_TOOLS, DesktopCreatePanel, DesktopWorkspacePanel, useShortFormTools } from "./CreateMenu";
@@ -199,6 +201,9 @@ export default function ToolShell({ onClose }) {
                 onClick={() => go(MCP_PATH)}
               />
             )}
+
+            <NavItem icon={Gift} label="Rewards" active={!anyPanelOpen && isActive(REWARDS_PATH)} onClick={() => go(REWARDS_PATH)} />
+            <NavItem icon={HandCoins} label="Affiliate" active={!anyPanelOpen && isActive(AFFILIATE_PATH)} onClick={() => go(AFFILIATE_PATH)} />
 
             {SHOW_EARN_IN_NAV && (
               <NavItem
