@@ -29,9 +29,9 @@ Both newer clips are vertical 576×1024. The useful visual grammar is simple 2D 
 - See `src/components/viral-tools/thirty-days/videoEditor/ffmpegStitcher.js` for how Zyvo normalizes clips and joins them. It expects mostly silent generated clips and adds a narration track later, so take the concat pattern and preserve the already-mixed audio in each horror episode.
 - Trace the product template entry through `src/components/create/TemplatePicker.jsx` and `src/components/create/useCatalog.js` when wiring the UI. `src/components/video-templates/templates.ts` defines prompt presets, so a preset alone would not supply the series workflow.
 
-## One-minute suspense cut
+## One-minute first-person cut
 
-**The Window Across** follows one killer. The opening jumps toward his face twice, then cuts back to show the witness seeing the victim collapse under the courtyard light. The killer notices the only lit window. The same hood and rust-colored drawstrings identify him through the courtyard, lobby, stair camera and peephole. The witness stays behind a locked apartment door.
+**The Window Across** follows one killer from the witness's point of view. The opening jumps toward his face twice, then cuts back to the witness watching the victim collapse under the courtyard light. Teal sleeves identify the witness's hands at the window, curtains, front-door lock, and phone. The courtyard facade stays dark. The witness's own light appears as a lamp reflected in the glass. The killer is sized against the lobby doorway and recedes as he moves deeper inside. The stairs are shown via the building's camera. The apartment door stays locked.
 
 | Time | Picture and sound |
 | --- | --- |
@@ -39,14 +39,16 @@ Both newer clips are vertical 576×1024. The useful visual grammar is simple 2D 
 | 2–10s | The victim collapses. The killer looks up, then the curtain closes on the lit window. |
 | 10–21s | The killer crosses the courtyard and slips past the lobby door before it closes. |
 | 21–38s | The witness checks the deadbolt, calls the guard and watches the killer climb to the first floor. The guard ETA starts at 29.7s. |
-| 38–48s | The killer is close to the peephole. Two knocks jolt the view while the front door stays locked. He says “Open up.” |
+| 38–48s | The peephole starts with the killer farther back, then jumps in on his face. Two generated bangs jolt the view while the front door stays locked. He says “Open up.” |
 | 48–60s | The guard texts from outside. The hallway light goes out and the killer whispers “I saw you.” |
 
-The [Ray narrator](https://elevenlabs.io/voices/Uh6UEmMIUnnL0GOOUghh) uses ElevenLabs Flash v2.5. The 479-character revision used 106 reported credits within the 850-character cap. The export decodes Ray at native tempo, applies a high-pass filter, and checks that every complete line fits its slot. Only the local villain and guard voices are pitch-shifted and time-fitted. The clock rolls from 01:14 to 01:15. The ETA and pulse share the story timeline with the soundtrack.
+The [Ray narrator](https://elevenlabs.io/voices/Uh6UEmMIUnnL0GOOUghh) uses ElevenLabs Flash v2.5. This pass reused every Ray clip and kept the original tempo. Eldrin plays the night guard with phone filtering. Sawyer plays the killer with muffled door filtering. The renderer verifies that each complete line fits its slot. The clock rolls from 01:14 to 01:15. The guard ETA and pulse share timing with the soundtrack.
 
-Run `node scripts/horror-template/generate-ray.mjs` to fill any missing narration in the local cache, then `node scripts/horror-template/render.mjs` to export offline. The renderer uses Playwright, Chrome, PowerShell 7 with an enabled Windows speech voice, and FFmpeg/ffprobe on PATH. It reads the local Three.js build from the sibling engine worktree. Override that path with `ZYVO_THREE_BUILD` if needed.
+Run `node scripts/horror-template/generate-ray.mjs` to fill any missing narration in the local cache. Run `node scripts/horror-template/audio-pack.mjs` to fill any missing dialogue and effects. The effects cover the door bang, jump hit, concrete footstep, lobby hinge, electrical cut, courtyard rain and heartbeat. ElevenLabs reported 121 credits for all seven effects and three dialogue lines in this pass. The pack's generation code caps the effects at 11 seconds and the dialogue input at 120 characters.
 
-The output is `artifacts/horror-template/the-window-across-suspense.mp4`. Run `python scripts/horror-template/review_stills.py artifacts/horror-template/the-window-across-suspense.mp4 artifacts/horror-template/suspense-stills` with FFmpeg and Pillow installed to extract 120 frames at exact half-second intervals and generate five contact sheets. Each row covers two seconds in four frames. Run `node --test scripts/horror-template/motion.test.mjs` to check the hook cuts, location order, door impacts, timer and speech slots.
+Run `node scripts/horror-template/render.mjs` to export offline with the cached audio. The renderer uses Playwright, Chrome and FFmpeg on PATH. It reads the local Three.js build from the sibling engine worktree. Override that path with `ZYVO_THREE_BUILD` if needed.
+
+The output is `artifacts/horror-template/the-window-across-pov.mp4`. Run `python scripts/horror-template/review_stills.py artifacts/horror-template/the-window-across-pov.mp4 artifacts/horror-template/pov-stills` with FFmpeg and Pillow installed to extract 120 frames at exact half-second intervals and generate five contact sheets. Each row covers two seconds in four frames. Run `node --test scripts/horror-template/motion.test.mjs` to check the hook cuts, location order, door impacts, timer and speech slots.
 
 The first still review caught the figure drifting above the last tread and a blackout that switched sides of the door. The final render keeps the figure's feet on the top landing and holds the peephole viewpoint while its light goes out.
 

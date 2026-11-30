@@ -6,13 +6,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { opening, sampleOverlays } from './motion.mjs';
-import { speech, speechText } from './episode.mjs';
+import { speech } from './episode.mjs';
 import { rayPath } from './generate-ray.mjs';
+import { packPath } from './audio-pack.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const three = resolve(process.env.ZYVO_THREE_BUILD ?? join(root, '../Zylo-threejs/scripts/threejsEngine/node_modules/three/build'));
-const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across-suspense.mp4'));
+const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across-pov.mp4'));
 const { fps, duration: seconds, knocks, stings, blackout } = opening;
 const sampleRate = 48000;
 const selectedFrames = process.argv[3]?.split(',').map((range) => range.split(':').map(Number));
@@ -29,98 +30,84 @@ function run(program, args) {
   return result.stdout;
 }
 
-function encodeAudio(scratch) {
-  const quote = (value) => "'" + value.replaceAll("'", "''") + "'";
-  const voices = speech.map((line, index) => line.speaker ? join(scratch, `voice-${index}.wav`) : rayPath(line));
-  const commands = [
-    "$ErrorActionPreference = 'Stop'",
-    'Add-Type -AssemblyName System.Speech',
-    '$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer',
-    '$installed = $voice.GetInstalledVoices() | Where-Object Enabled | Select-Object -First 1',
-    '$voice.SelectVoice($installed.VoiceInfo.Name)',
-    '$voice.Rate = -1',
-    ...speech.flatMap((line, index) => line.speaker ? [
-      `$voice.SetOutputToWaveFile(${quote(voices[index])})`,
-      `$voice.Speak(${quote(speechText(line))})`,
-      '$voice.SetOutputToNull()',
-    ] : []),
-    '$voice.Dispose()',
-  ];
-  run('pwsh', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(commands.join('\n'), 'utf16le').toString('base64')]);
+function decodeAudio(file, filter) {
+  return run('ffmpeg', ['-v', 'error', '-i', file, '-af', filter, '-ar', String(sampleRate), '-ac', '1', '-f', 's16le', 'pipe:1']);
+}
 
+function encodeAudio() {
   const mix = new Float32Array(sampleRate * seconds);
-  let noise = 0;
-  let seed = 42;
-  let beat = 0;
-  let pulse = 76;
-  for (let i = 0; i < mix.length; i++) {
+  const effect = (name, filter = 'highpass=f=32', align = true) => {
+    const pcm = decodeAudio(packPath(name), filter);
+    const count = pcm.length / 2;
+    let peak = 1;
+    for (let i = 0; i < count; i++) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i * 2)));
+    let onset = 0;
+    if (align) {
+      while (onset < count && Math.abs(pcm.readInt16LE(onset * 2)) < peak * 0.095) onset++;
+      onset = Math.max(0, onset - 240);
+    }
+    const normalized = new Float32Array(count - onset);
+    for (let i = 0; i < normalized.length; i++) normalized[i] = pcm.readInt16LE((i + onset) * 2) / peak;
+    return normalized;
+  };
+  const playEffect = (sample, start, gain, maxSeconds = Infinity) => {
+    const offset = Math.round(start * sampleRate);
+    const count = Math.min(sample.length, Math.round(maxSeconds * sampleRate), mix.length - offset);
+    for (let i = 0; i < count; i++) {
+      const fade = Math.min(1, (i + 1) / 80, (count - i) / 1000);
+      mix[offset + i] += sample[i] * gain * fade;
+    }
+  };
+
+  const rain = effect('courtyard-rain', 'highpass=f=100,lowpass=f=3800', false);
+  for (let i = 0; i < 15.52 * sampleRate; i++) {
     const time = i / sampleRate;
-    if (i % 4800 === 0) ({ pulse } = sampleOverlays(time));
-    beat = (beat + pulse / (60 * sampleRate)) % 1;
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    noise = noise * 0.72 + (seed / 2147483648 - 1) * 0.28;
-    const room = 0.023 * Math.sin(2 * Math.PI * 53 * time) + 0.016 * Math.sin(2 * Math.PI * 78 * time);
-    mix[i] = (room * Math.min(1, time * 6) + noise * (time < 15.52 ? 0.05 : 0.012))
-      * (time >= blackout ? 0.24 : 1);
-    if (time > 28) {
-      const age = beat * 60 / pulse;
-      const second = age - 0.12;
-      const lub = Math.sin(2 * Math.PI * 63 * age) * Math.exp(-age * 23);
-      const dub = second > 0 ? Math.sin(2 * Math.PI * 48 * second) * Math.exp(-second * 35) : 0;
-      mix[i] += (time > 47 ? 0.078 : 0.039) * (lub + 0.44 * dub);
-    }
-    for (const { time: knock, strength } of knocks) {
-      const age = time - knock;
-      if (age >= 0 && age < 0.34) {
-        const thud = 0.52 * Math.sin(2 * Math.PI * 74 * age) + 0.16 * Math.sin(2 * Math.PI * 150 * age);
-        const rattle = (0.14 * noise + 0.06 * Math.sin(2 * Math.PI * 540 * age)) * Math.exp(-age * 53);
-        mix[i] += strength * (thud * Math.exp(-age * 18) + rattle);
-      }
-    }
-    for (const cut of stings) {
-      const age = time - cut;
-      if (age >= 0 && age < 0.38) {
-        mix[i] += (0.24 * Math.sin(2 * Math.PI * (79 * age - 28 * age * age)) + noise * 0.15)
-          * Math.exp(-age * 11);
-      }
-    }
-    if (time >= 30 && time <= 37.22) {
-      const footfall = (time - 30) % 0.62;
-      const proximity = 0.5 + (time - 30) / 12;
-      mix[i] += proximity * (0.089 * Math.sin(2 * Math.PI * 68 * footfall) + 0.12 * noise) * Math.exp(-footfall * 28);
-    }
-    for (const buzz of opening.phoneBuzz) {
-      const age = time - buzz;
-      if (age >= 0 && age < 0.28) {
-        mix[i] += 0.075 * Math.sin(2 * Math.PI * 154 * age) * (0.35 + Math.sin(age * 56) ** 2) * Math.exp(-age * 6);
-      }
+    const gain = time >= 7.05 && time < 10.4 ? 0.027 : 0.065;
+    mix[i] += rain[i % rain.length] * gain * Math.min(1, (15.52 - time) * 8);
+  }
+  const jump = effect('face-hit');
+  for (const cut of stings) playEffect(jump, cut, cut === 40.12 ? 0.35 : 0.22, 0.8);
+  playEffect(jump, 40.58, 0.40, 0.75);
+  const knock = effect('door-knock');
+  for (const { time, strength } of knocks) playEffect(knock, time, strength * 0.47, 0.72);
+  const step = effect('stair-step');
+  for (let time = 30; time < 34.52; time += 0.625) playEffect(step, time, 0.15 + (time - 30) * 0.024, 0.62);
+  for (let time = 35.4; time < 37.22; time += 0.625) playEffect(step, time, 0.14, 0.58);
+  playEffect(effect('lobby-hinge', 'highpass=f=60', false), 18.98, 0.23);
+  playEffect(effect('light-cut', 'highpass=f=64', false), blackout - 0.23, 0.30);
+
+  const heartbeat = effect('heartbeat', 'lowpass=f=240');
+  for (let time = 29.7; time < blackout; time += 60 / sampleOverlays(time).pulse) {
+    playEffect(heartbeat, time, time >= 42 ? 0.13 : 0.06, 0.48);
+  }
+  for (const buzz of opening.phoneBuzz) {
+    for (let i = 0; i < 0.28 * sampleRate; i++) {
+      const age = i / sampleRate;
+      mix[Math.round(buzz * sampleRate) + i] += Math.sin(2 * Math.PI * 154 * age) * 0.07 * Math.exp(-age * 6);
     }
   }
 
-  for (const [index, { start, length, speaker }] of speech.entries()) {
-    let filter = 'highpass=f=90';
-    if (speaker) {
-      const duration = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', voices[index]]));
-      const pitch = speaker === 'GUARD' ? 0.88 : 0.68;
-      const tempo = Math.max(0.5, duration / (pitch * length));
-      filter = `aresample=${sampleRate},asetrate=${Math.round(sampleRate * pitch)},aresample=${sampleRate},atempo=${tempo},highpass=f=${speaker === 'GUARD' ? 300 : 96},lowpass=f=${speaker === 'GUARD' ? 2900 : 1750}`;
-    }
-    const samples = run('ffmpeg', ['-v', 'error', '-i', voices[index], '-af', filter, '-ar', String(sampleRate), '-ac', '1', '-f', 's16le', 'pipe:1']);
-    if (!speaker && samples.length / 2 > Math.round(length * sampleRate)) {
-      throw new Error(`Ray narration at ${start}s exceeds its slot at native speed.`);
-    }
+  for (const line of speech) {
+    const { start, length, speaker } = line;
+    const file = speaker ? packPath(line.audio) : rayPath(line);
+    const filter = speaker === 'GUARD' ? 'highpass=f=310,lowpass=f=2750'
+      : speaker ? 'highpass=f=75,lowpass=f=1900' : 'highpass=f=90';
+    const samples = decodeAudio(file, filter);
+    const count = samples.length / 2;
+    if (count > Math.round(length * sampleRate)) throw new Error(`The line at ${start}s exceeds its slot at native speed.`);
     const offset = Math.round(start * sampleRate);
-    const count = Math.min(samples.length / 2, Math.round(length * sampleRate), mix.length - offset);
     for (let i = 0; i < count; i++) {
       const fade = Math.min(1, i / 180, (count - i) / 480);
-      mix[offset + i] += samples.readInt16LE(i * 2) / 32768 * fade * (speaker ? 1.03 : 0.9);
+      mix[offset + i] += samples.readInt16LE(i * 2) / 32768 * fade * (speaker ? 1.04 : 0.9);
     }
   }
 
   const pcm = Buffer.alloc(mix.length * 2);
   for (let i = 0; i < mix.length; i++) {
     const fade = Math.min(1, (mix.length - i) / (sampleRate * 0.13));
-    pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, mix[i] * fade)) * 32767), i * 2);
+    const sample = mix[i] * fade;
+    const limited = Math.abs(sample) > 0.86 ? Math.sign(sample) * (0.86 + 0.11 * Math.tanh((Math.abs(sample) - 0.86) / 0.11)) : sample;
+    pcm.writeInt16LE(Math.round(limited * 32767), i * 2);
   }
   return pcm;
 }
@@ -140,7 +127,7 @@ let encoder;
 try {
   await mkdir(dirname(output), { recursive: true });
   const pcmPath = join(scratch, 'mix.pcm');
-  if (!selectedFrames) await writeFile(pcmPath, encodeAudio(scratch));
+  if (!selectedFrames) await writeFile(pcmPath, encodeAudio());
 
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
