@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { opening, sampleMotion, sampleOverlays, steps } from './motion.mjs';
 import { speech } from './episode.mjs';
+import { opening as secondOpening, sampleMotion as sampleSecond, shots as secondShots } from './part2-motion.mjs';
+import { speech as secondSpeech } from './part2-episode.mjs';
 
 test('the hook jump-cuts twice and the story tracks the same figure to the apartment', () => {
   assert.deepEqual([0, 0.5, 1, 1.5].map(time => sampleMotion(time).snap), [0, 1, 2, 2]);
@@ -51,5 +53,22 @@ test('security feeds exclude POV hands, and each step has a fixed number and end
   for (const [index, { start, end }] of steps.entries()) {
     assert.equal(sampleOverlays(start).step.number, index + 1);
     assert.equal(sampleOverlays(end).step, null);
+  }
+});
+
+test('part two keeps the cuts short and CCTV separate from live POV', () => {
+  for (const [index, [start]] of secondShots.entries()) {
+    const end = secondShots[index + 1]?.[0] ?? secondOpening.duration;
+    assert.ok(end > start && end - start <= 3);
+    const shot = sampleSecond((start + end) / 2);
+    if (shot.cameraFeed) assert.equal(shot.hands, false);
+    assert.equal(shot.boltLocked, true);
+  }
+  assert.equal(sampleSecond(23.5).shot, 'behindGuard');
+  assert.equal(sampleSecond(29).shot, 'feedLost');
+  assert.equal(sampleSecond(43).shot, 'killerPhone');
+  for (const [index, line] of secondSpeech.entries()) {
+    assert.ok(line.start + line.length <= (secondSpeech[index + 1]?.start ?? secondOpening.duration));
+    assert.ok(line.chunks.at(-1)[0] < line.length);
   }
 });

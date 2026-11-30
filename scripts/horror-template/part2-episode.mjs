@@ -1,0 +1,17 @@
+export const speech = [
+  { start: 0.06, length: 1.28, speaker: 'AT YOUR DOOR', audio: 'killer-i-saw-you', chunks: [[0, 'I saw you.']] },
+  { start: 1.43, length: 3.08, chunks: [[0, 'You keep'], [0.56, 'the door locked.'], [1.72, 'The guard texts.']] },
+  { start: 4.55, length: 3.16, chunks: [[0, 'At the gate.'], [1.04, 'Then the footsteps'], [2.10, 'move away.']] },
+  { start: 8.29, length: 1.35, speaker: 'GUARD', audio: 'guard-coming-in', chunks: [[0, 'I’m coming in.']] },
+  { start: 9.81, length: 3.16, chunks: [[0, 'The guard enters.'], [1.20, 'The killer is'], [2.02, 'coming down.']] },
+  { start: 13.27, length: 2.15, chunks: [[0, 'They’re heading'], [0.80, 'for the same door.']] },
+  { start: 15.64, length: 2.06, chunks: [[0, 'You call'], [0.62, 'to warn him.']] },
+  { start: 17.92, length: 1.45, speaker: 'GUARD', audio: 'guard-hear-him', chunks: [[0, 'I hear him.']] },
+  { start: 19.82, length: 3.34, chunks: [[0, 'But the stairwell'], [1.15, 'is empty now.'], [2.30, 'You switch feeds.']] },
+  { start: 23.24, length: 2.01, chunks: [[0, 'He’s right'], [0.62, 'behind him.']] },
+  { start: 25.40, length: 2.18, chunks: [[0, 'You tell him'], [0.78, 'to turn around.']] },
+  { start: 28.80, length: 2.81, chunks: [[0, 'The feed cuts.'], [1.22, 'Then the call.']] },
+  { start: 32.17, length: 3.55, chunks: [[0, 'The picture comes back.'], [1.58, 'The guard is gone.']] },
+  { start: 36.87, length: 2.71, chunks: [[0, 'Your phone rings.'], [1.21, 'The guard’s number.']] },
+  { start: 40.09, length: 3.72, chunks: [[0, 'Then you see'], [1.16, 'who’s holding'], [2.18, 'his phone.']] },
+];

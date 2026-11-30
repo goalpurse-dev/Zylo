@@ -5,15 +5,19 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { opening, sampleOverlays, steps } from './motion.mjs';
-import { speech } from './episode.mjs';
 import { rayPath } from './generate-ray.mjs';
 import { packPath } from './audio-pack.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const three = resolve(process.env.ZYVO_THREE_BUILD ?? join(root, '../Zylo-threejs/scripts/threejsEngine/node_modules/three/build'));
-const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across-steps.mp4'));
+const partTwo = process.env.ZYVO_HORROR_PART === '2';
+const motionFile = partTwo ? 'part2-motion.mjs' : 'motion.mjs';
+const episodeFile = partTwo ? 'part2-episode.mjs' : 'episode.mjs';
+const { opening, sampleOverlays, steps } = await import(`./${motionFile}`);
+const { speech } = await import(`./${episodeFile}`);
+const defaultOutput = partTwo ? 'the-window-across-part-2.mp4' : 'the-window-across-steps.mp4';
+const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template', defaultOutput));
 const { fps, duration: seconds, knocks, stings, blackout } = opening;
 const sampleRate = 48000;
 const selectedFrames = process.argv[3]?.split(',').map((range) => range.split(':').map(Number));
@@ -60,28 +64,41 @@ function encodeAudio() {
   };
 
   const rain = effect('courtyard-rain', 'highpass=f=100,lowpass=f=3800', false);
-  for (let i = 0; i < 15.52 * sampleRate; i++) {
+  const rainEnd = partTwo ? 11.45 : 15.52;
+  for (let i = 0; i < rainEnd * sampleRate; i++) {
     const time = i / sampleRate;
-    const gain = time >= 7.05 && time < 10.4 ? 0.027 : 0.065;
-    mix[i] += rain[i % rain.length] * gain * Math.min(1, (15.52 - time) * 8);
+    const gain = partTwo ? 0.038 : time >= 7.05 && time < 10.4 ? 0.027 : 0.065;
+    mix[i] += rain[i % rain.length] * gain * Math.min(1, (rainEnd - time) * 8);
   }
   const jump = effect('face-hit');
   for (const cut of stings) playEffect(jump, cut, cut === 40.12 ? 0.35 : 0.22, 0.8);
-  playEffect(jump, 40.58, 0.40, 0.75);
-  playEffect(jump, 16.54, 0.14, 0.52);
   const knock = effect('door-knock');
   for (const { time, strength } of knocks) playEffect(knock, time, strength * 0.47, 0.72);
   const step = effect('stair-step');
-  for (let time = 30; time < 34.52; time += 0.625) playEffect(step, time, 0.15 + (time - 30) * 0.024, 0.62);
-  for (let time = 35.4; time < 37.22; time += 0.625) playEffect(step, time, 0.14, 0.58);
-  playEffect(effect('lobby-hinge', 'highpass=f=60', false), 18.98, 0.23);
-  playEffect(effect('light-cut', 'highpass=f=64', false), blackout - 0.23, 0.30);
+  const hinge = effect('lobby-hinge', 'highpass=f=60', false);
+  const lightCut = effect('light-cut', 'highpass=f=64', false);
+  if (partTwo) {
+    for (const [from, to, gain] of [[4.38, 6.9, 0.24], [11.46, 13.42, 0.27], [23.40, 25.1, 0.16]]) {
+      for (let time = from; time < to; time += 0.49) playEffect(step, time, gain, 0.46);
+    }
+    playEffect(hinge, 9.64, 0.28);
+    playEffect(lightCut, 28.45, 0.32);
+    playEffect(lightCut, 31.83, 0.21, 0.45);
+    playEffect(jump, 36.36, 0.34, 0.65);
+  } else {
+    playEffect(jump, 40.58, 0.40, 0.75);
+    playEffect(jump, 16.54, 0.14, 0.52);
+    for (let time = 30; time < 34.52; time += 0.625) playEffect(step, time, 0.15 + (time - 30) * 0.024, 0.62);
+    for (let time = 35.4; time < 37.22; time += 0.625) playEffect(step, time, 0.14, 0.58);
+    playEffect(hinge, 18.98, 0.23);
+    playEffect(lightCut, blackout - 0.23, 0.30);
+  }
   const stepTick = effect('light-cut', 'highpass=f=680');
   for (const { start } of steps) playEffect(stepTick, start, 0.095, 0.18);
 
   const heartbeat = effect('heartbeat', 'lowpass=f=240');
-  for (let time = 29.7; time < blackout; time += 60 / sampleOverlays(time).pulse) {
-    playEffect(heartbeat, time, time >= 42 ? 0.13 : 0.06, 0.48);
+  for (let time = partTwo ? 0.9 : 29.7; time < blackout; time += 60 / sampleOverlays(time).pulse) {
+    if (!partTwo || time < 28.65 || time >= 31.92) playEffect(heartbeat, time, time >= 42 ? 0.13 : 0.06, 0.48);
   }
   for (const buzz of opening.phoneBuzz) {
     for (let i = 0; i < 0.28 * sampleRate; i++) {
@@ -118,8 +135,8 @@ function encodeAudio() {
 const assets = new Map([
   ['/', [join(here, 'index.html'), 'text/html']],
   ['/opening.js', [join(here, 'opening.js'), 'text/javascript']],
-  ['/motion.mjs', [join(here, 'motion.mjs'), 'text/javascript']],
-  ['/episode.mjs', [join(here, 'episode.mjs'), 'text/javascript']],
+  ['/motion.mjs', [join(here, motionFile), 'text/javascript']],
+  ['/episode.mjs', [join(here, episodeFile), 'text/javascript']],
   ['/anton.ttf', [join(root, 'render-worker/assets/fonts/Anton-Regular.ttf'), 'font/ttf']],
   ['/three/three.module.js', [join(three, 'three.module.js'), 'text/javascript']],
   ['/three/three.core.js', [join(three, 'three.core.js'), 'text/javascript']],

@@ -3,7 +3,7 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
-import { narratorVoice, speech, speechText } from './episode.mjs';
+import { narratorVoice, speechText } from './episode.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const cache = join(root, 'artifacts/horror-template/ray');
@@ -16,6 +16,7 @@ export function rayPath(line) {
 }
 
 async function generateNarration() {
+  const { speech } = await import(process.env.ZYVO_HORROR_PART === '2' ? './part2-episode.mjs' : './episode.mjs');
   const lines = speech.filter(({ speaker }) => !speaker);
   const characters = lines.reduce((total, line) => total + speechText(line).length, 0);
   if (characters > characterBudget) throw new Error(`Narration has ${characters} characters and exceeds the ${characterBudget}-character budget.`);
