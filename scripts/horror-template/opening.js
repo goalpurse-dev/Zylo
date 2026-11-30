@@ -97,10 +97,9 @@ function skyline(ctx) {
     box(ctx, '#101e29', 0, y + 67, 720, 5);
     for (let column = 0; column < 8; column++) {
       const x = 26 + column * 95;
-      const lit = (floor * 5 + column * 3) % 11 < 2;
       box(ctx, '#3a4950', x - 4, y - 4, 57, 57);
-      box(ctx, lit ? '#887458' : '#121f2b', x, y, 49, 49);
-      box(ctx, lit ? '#c1a076' : '#263945', x + 3, y + 3, 43, 4);
+      box(ctx, '#121f2b', x, y, 49, 49);
+      box(ctx, '#263945', x + 3, y + 3, 43, 4);
       box(ctx, '#26343a', x + 23, y, 3, 49);
       box(ctx, '#202c32', x - 5, y + 48, 59, 5);
     }
@@ -123,7 +122,7 @@ function witnessWindow(ctx) {
   shape(ctx, '#a7c7cb0b', [[530, 0], [633, 0], [409, 1085], [337, 1085]]);
 }
 
-function killer(ctx, x, y, scale, { stride = 0, tilt = 0, turned = true, reaching = 0 } = {}) {
+function killer(ctx, x, y, scale, { stride = 0, tilt = 0, turned = true, reaching = 0, stare = 0 } = {}) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
@@ -154,13 +153,18 @@ function killer(ctx, x, y, scale, { stride = 0, tilt = 0, turned = true, reachin
     shape(ctx, '#55454a', [[-44, -30], [-15, -29], [-5, -12], [-13, 3], [-38, -4]]);
     oval(ctx, '#ecd0b5', -24, -14, 11, 5);
     oval(ctx, '#ccb09b', 22, -17, 10, 4);
-    oval(ctx, '#16181e', -24, -15, 3.8, 4);
-    oval(ctx, '#16181e', 21, -18, 3.5, 4);
+    oval(ctx, '#16181e', -24, -15, 3.8 - stare * 1.7, 4 - stare * 1.6);
+    oval(ctx, '#16181e', 21, -18, 3.5 - stare * 1.5, 4 - stare * 1.6);
     oval(ctx, '#fff0d4', -25, -17, 1.4, 1.4);
     oval(ctx, '#fce4c5', 20, -19, 1.2, 1.2);
     shape(ctx, '#67504f', [[-2, -15], [-10, 12], [1, 19], [11, 12], [5, 5]]);
     shape(ctx, '#35232c', [[-20, 30], [-6, 31], [20, 23], [14, 35], [-2, 39], [-16, 36]]);
     line(ctx, '#b78c7a', 2, [[-17, 35], [-4, 39], [13, 34]]);
+    if (stare > 0) {
+      line(ctx, '#735755', 1.4, [[-43, -4], [-34, 3], [-19, 5]]);
+      line(ctx, '#605052', 1.2, [[33, -6], [26, 4], [20, 7]]);
+      line(ctx, '#8e6e60', 1.4, [[-17, 23], [-23, 30], [-23, 36]]);
+    }
   } else {
     shape(ctx, '#252d36', [[-57, -43], [-30, -72], [10, -82], [43, -66], [53, -45], [19, -51], [-28, -34]]);
   }
@@ -192,20 +196,15 @@ function witnessAction(ctx, { collapse, local }) {
 }
 
 function windowTarget(ctx) {
-  gradient(ctx, '#17232e', '#233038');
-  box(ctx, '#303943', 47, 105, 626, 860);
-  for (let floor = 0; floor < 4; floor++) {
-    for (let unit = 0; unit < 3; unit++) {
-      const x = 89 + unit * 201;
-      const y = 160 + floor * 202;
-      const lit = floor === 1 && unit === 1;
-      box(ctx, '#131c25', x - 6, y - 6, 155, 125);
-      box(ctx, lit ? '#dba87a' : '#26343d', x, y, 143, 113);
-      box(ctx, '#3a4850', x + 72, y, 4, 113);
-      box(ctx, '#52606a', x - 9, y + 113, 161, 6);
-      if (lit) glow(ctx, x + 69, y + 52, 121, '#eab28354');
-    }
-  }
+  skyline(ctx);
+  witnessWindow(ctx);
+  box(ctx, '#30252a', 0, 0, 114, height);
+  box(ctx, '#30252a', 606, 0, 114, height);
+  line(ctx, '#6d493a', 6, [[115, 0], [115, 1100], [605, 1100], [605, 0]]);
+  // The pane reflects the lamp inside the witness's own room.
+  glow(ctx, 360, 553, 293, '#d7a26846');
+  shape(ctx, '#e9bd7a42', [[315, 457], [380, 457], [406, 543], [286, 543]]);
+  line(ctx, '#c1916152', 6, [[346, 543], [346, 655]]);
 }
 
 function lobby(ctx) {
@@ -292,13 +291,31 @@ const phoneMessages = {
   callConnected: ['NIGHT GUARD', 'Connected'],
   guardText: ['NIGHT GUARD', 'Still outside. Stay put.'],
 };
+function witnessHand(ctx, x, y, scale, angle, mirrored = false) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.scale(mirrored ? -scale : scale, scale);
+  shape(ctx, '#345355', [[-41, 106], [42, 97], [69, 284], [-67, 284]]);
+  shape(ctx, '#253b40', [[-41, 126], [48, 113], [51, 142], [-42, 158]]);
+  const skin = '#be9175';
+  shape(ctx, skin, [[-40, 100], [-49, 45], [-26, -6], [24, -13], [50, 40], [40, 101]]);
+  for (const [finger, top] of [[-25, -53], [-8, -71], [10, -62], [28, -46]]) {
+    line(ctx, skin, 16, [[finger + 3, 27], [finger, top + 16], [finger + 2, top]]);
+    line(ctx, '#d7a689', 4, [[finger - 2, top + 4], [finger - 4, top + 19]]);
+  }
+  line(ctx, '#b08469', 17, [[39, 67], [63, 43], [62, 16]]);
+  line(ctx, '#8d665a', 2, [[-17, 54], [-2, 44], [14, 46]]);
+  ctx.restore();
+}
+
 function phoneInsert(time, shot, clock) {
   const [name, status] = phoneMessages[shot];
   const tilt = Math.sin(time * 2.4) * 0.018 - 0.035;
   overlay.save();
   overlay.translate(360 + Math.sin(time * 1.6) * 7, 597 + Math.cos(time * 2) * 5);
   overlay.rotate(tilt);
-  shape(overlay, '#685147', [[44, 244], [104, 162], [189, 89], [215, 112], [212, 215], [152, 319], [85, 443], [15, 412]]);
+  witnessHand(overlay, 158, 177, 0.94, 0.27, true);
   overlay.fillStyle = '#171d23';
   overlay.beginPath();
   overlay.roundRect(-187, -276, 374, 566, 32);
@@ -332,10 +349,13 @@ function phoneInsert(time, shot, clock) {
     overlay.fillStyle = '#a4b9b8';
     overlay.fillText('JUST NOW', -81, 46);
   }
+  line(overlay, '#bc9076', 13, [[181, 100], [188, 118], [182, 149]]);
+  line(overlay, '#d0a087', 10, [[181, 147], [184, 165], [178, 181]]);
   overlay.restore();
 }
 
-function drawTitles(time, outside, shot) {
+function drawTitles(time, outside, motion) {
+  const { shot, local, snap } = motion;
   overlay.clearRect(0, 0, width, height);
   const { clock, countdown, pulse } = sampleOverlays(time);
   if (outside) {
@@ -349,6 +369,21 @@ function drawTitles(time, outside, shot) {
       overlay.lineTo(x - 8, y + 20 + i % 21);
     }
     overlay.stroke();
+  }
+  if (shot === 'witness' || shot === 'crossing' || shot === 'lobby') {
+    const sway = Math.sin(time * 2.4) * 7;
+    witnessHand(overlay, 85 + sway, 1120, 0.95, 0.32);
+    witnessHand(overlay, 639 + sway, 1146, 0.98, -0.28, true);
+  } else if (shot === 'curtain') {
+    const slide = Math.min(1, local / 1.48) * 211;
+    witnessHand(overlay, 119 + slide, 686 + Math.sin(time * 2) * 8, 0.9, -0.30);
+    witnessHand(overlay, 601 - slide, 731 + Math.sin(time * 2) * 8, 0.9, 0.22, true);
+  } else if (shot === 'bolt') {
+    const reach = Math.min(1, local / 0.62);
+    witnessHand(overlay, 503 - reach * 30, 953 - reach * 248, 0.99, 0.58, true);
+  } else if (shot === 'entryClose' && time < 40.12) {
+    const reach = Math.min(1, local / 0.8);
+    witnessHand(overlay, 581 - reach * 28, 1040 - reach * 158, 0.97, 0.55, true);
   }
   if (phoneMessages[shot]) {
     box(overlay, '#071016a8', 0, 0, width, height);
@@ -375,6 +410,12 @@ function drawTitles(time, outside, shot) {
   shade.addColorStop(0, '#060a1200');
   shade.addColorStop(1, '#060a12b8');
   box(overlay, shade, 0, 0, width, height);
+  if ((shot === 'hook' && snap === 2) || (shot === 'peephole' && local < 0.23)) {
+    const edge = overlay.createRadialGradient(360, 530, 230, 360, 590, 680);
+    edge.addColorStop(0, '#410c1300');
+    edge.addColorStop(1, '#7b1e2b70');
+    box(overlay, edge, 0, 0, width, height);
+  }
   overlay.font = 'bold 22px Consolas, monospace';
   overlay.fillStyle = '#e5ddd3';
   overlay.fillText(clock + ' AM', 49, 99);
@@ -432,7 +473,7 @@ function renderFrame(time) {
       zoom = shot === 'hook' ? [2.4, 3.72, 4.77][motion.snap] : 3.94 + local * 0.18;
       centerX = shot === 'hook' && motion.snap === 2 ? 338 : 360;
       centerY = 482;
-      repaint(actors, (ctx) => killer(ctx, 360, 482, 1.1, { tilt: hoodTilt }));
+      repaint(actors, (ctx) => killer(ctx, 360, 482, 1.1, { tilt: hoodTilt, stare: 1 }));
       break;
     case 'witness':
       scene = courtyard;
@@ -456,21 +497,23 @@ function renderFrame(time) {
       break;
     case 'curtain':
       scene = target;
-      outside = true;
-      zoom = 1.27 + local * 0.06;
-      centerY = 447;
       repaint(curtains, (ctx) => {
-        const slide = Math.min(1, local / 1.48) * 70;
-        box(ctx, '#665343', 291, 362, slide, 113);
-        box(ctx, '#665343', 434 - slide, 362, slide, 113);
-        line(ctx, '#3e3940', 2, [[291 + slide, 362], [291 + slide, 475]]);
+        const slide = 108 + Math.min(1, local / 1.48) * 213;
+        box(ctx, '#442e32', 0, 0, slide, height);
+        box(ctx, '#442e32', width - slide, 0, slide, height);
+        for (let fold = 22; fold < slide; fold += 28) {
+          box(ctx, '#654047', slide - fold, 0, 6, height);
+          box(ctx, '#58383e', width - slide + fold, 0, 7, height);
+        }
       });
       break;
     case 'lobby':
       scene = exterior;
       repaint(lobbyActor, (ctx) => {
         const doorEdge = 348 + Math.min(1, local / 5.22) * 142;
-        killer(ctx, 480 - progress * 122, 559 + (1 - progress) * 171 - Math.abs(stride) * 7, 0.57 - progress * 0.21, { stride, turned: false });
+        const scale = 1.21 - progress * 0.22;
+        const floor = 953 - progress * 58;
+        killer(ctx, 480 - progress * 106, floor - 344 * scale - Math.abs(stride) * 5, scale, { stride, turned: false });
         shape(ctx, '#24343c', [[220, 298], [doorEdge, 318], [doorEdge, 901], [220, 922]]);
         shape(ctx, '#34474c', [[236, 331], [doorEdge - 14, 346], [doorEdge - 14, 591], [236, 602]]);
         line(ctx, '#a08c72', 7, [[doorEdge - 18, 646], [doorEdge - 18, 697]]);
@@ -483,7 +526,8 @@ function renderFrame(time) {
       scene = stairwell;
       if (shot === 'peephole' || shot === 'darkDoor') {
         const hold = shot === 'darkDoor' ? opening.blackout - 52.82 : local;
-        zoom = (time < 45 ? 3.22 : 2.56) + hold * 0.15;
+        const jab = time < 45 && hold >= 0.46 ? 0.94 : 0;
+        zoom = (time < 45 ? 2.96 : 2.56) + jab + hold * 0.15;
         centerY = 482;
       }
       repaint(stairActor, (ctx) => {
@@ -497,7 +541,7 @@ function renderFrame(time) {
           killer(ctx, 355 + across * 140, 746 + across * 20 - 344 * scale, scale,
             { stride: across > 0 && across < 1 ? Math.sin((local - 0.62) * 8) * 0.72 : 0, tilt: hoodTilt });
         } else {
-          killer(ctx, 360, 482 + Math.sin(local * 3) * 3, 1.18, { tilt: hoodTilt });
+          killer(ctx, 360, 482 + Math.sin(local * 3) * 3, 1.18, { tilt: hoodTilt, stare: 1 });
         }
       });
       break;
@@ -519,7 +563,7 @@ function renderFrame(time) {
     plane.material.color.setScalar(1 - fade * 0.91);
   }
   renderer.render(scene, camera);
-  drawTitles(time, outside, shot);
+  drawTitles(time, outside, motion);
 }
 
 await document.fonts.load('52px Anton');
