@@ -54,4 +54,10 @@ The output is `artifacts/horror-template/the-window-across-steps.mp4`. Run `pyth
 
 The first still review caught the figure drifting above the last tread and a blackout that switched sides of the door. The final render keeps the figure's feet on the top landing and holds the peephole viewpoint while its light goes out.
 
-The next step after reviewing this episode is to extend the same art and shot language to a second episode and a local Full story export.
+## Part 2
+
+The 45-second sequel picks up at the locked door. The witness watches the guard enter the lobby while the killer comes down the stairs. The feed cuts as the guard turns. When it returns, someone has the guard's phone and calls the witness. The episode uses 25 shots, with each shot under three seconds. Steps 4–6 continue the first episode's numbering. The lobby and stair feeds keep the hands outside the CCTV frame.
+
+Set `$env:ZYVO_HORROR_PART='2'` in PowerShell before running the same generation or render commands. Part 1 remains the default. Part 2 writes `artifacts/horror-template/the-window-across-part-2.mp4`. Its new Ray and Eldrin clips used 98 ElevenLabs credits. It reused the Part 1 killer line and the existing effects. The render and half-second still review run offline.
+
+The next step after reviewing both episodes is a local Full story export.

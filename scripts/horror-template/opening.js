@@ -269,6 +269,40 @@ function frontEntry(ctx) {
   oval(ctx, '#392c27', 613, 550, 4, 4);
 }
 
+function nightGuard(ctx, x, y, scale, { stride = 0, turn = 0, radio = false } = {}) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  for (const side of [-1, 1]) {
+    const footX = side * (26 + stride * 20);
+    const footY = 344 - Math.max(0, side * stride) * 18;
+    line(ctx, side < 0 ? '#263039' : '#303d46', 26, [[side * 26, 206], [footX + stride * 4, 277], [footX, footY]]);
+    line(ctx, '#18232a', 13, [[footX - 6, footY], [footX + 15, footY]]);
+  }
+  shape(ctx, '#293a48', [[-41, 52], [38, 52], [69, 98], [58, 211], [-55, 215], [-70, 96]]);
+  shape(ctx, '#a99549', [[-42, 68], [-24, 76], [-16, 193], [-52, 200], [-56, 103]]);
+  shape(ctx, '#b8a653', [[28, 73], [43, 62], [56, 105], [52, 193], [16, 195]]);
+  line(ctx, '#d3cf9b', 8, [[-50, 149], [-22, 145]]);
+  line(ctx, '#d3cf9b', 8, [[22, 145], [54, 145]]);
+  line(ctx, '#22313c', 26, [[-60, 98], [-82, 148], [-76 + stride * 14, 177]]);
+  line(ctx, '#344652', 24, [[57, 98], [79, 145], [radio ? 32 : 76, radio ? 107 : 178]]);
+  oval(ctx, '#8a6454', radio ? 30 : 76, radio ? 104 : 179, 14, 13);
+  if (radio) {
+    box(ctx, '#171f28', 19, 80, 19, 35);
+    box(ctx, '#43565b', 32, 72, 4, 15);
+  }
+  ctx.translate(turn * 22, 0);
+  ctx.rotate(turn * 0.21);
+  shape(ctx, '#ab7b63', [[-39, -36], [40, -36], [43, 5], [28, 41], [-15, 53], [-39, 31]]);
+  shape(ctx, '#5e423b', [[-38, 8], [-21, 28], [1, 39], [27, 21], [28, 41], [-15, 53], [-39, 31]]);
+  box(ctx, '#252f42', -48, -57, 88, 30);
+  line(ctx, '#17232c', 12, [[-46, -31], [56, -34]]);
+  oval(ctx, '#c6b56c', 11, -43, 8, 7);
+  oval(ctx, '#262329', -16, -12, 4, 3.5);
+  oval(ctx, '#262329', 18, -12, 4, 3.5);
+  ctx.restore();
+}
+
 const courtyard = new THREE.Scene();
 layer(courtyard, skyline, 0, 0.4);
 layer(courtyard, outdoorLight, 1, 0.4);
@@ -291,6 +325,13 @@ const phoneMessages = {
   call: ['NIGHT GUARD', 'Calling…'],
   callConnected: ['NIGHT GUARD', 'Connected'],
   guardText: ['NIGHT GUARD', 'Still outside. Stay put.'],
+  gateText: ['NIGHT GUARD', 'At the courtyard gate.'],
+  guardGateCall: ['NIGHT GUARD', 'Connected'],
+  warnCall: ['NIGHT GUARD', 'Calling…'],
+  warnConnected: ['NIGHT GUARD', 'Connected'],
+  feedSwitch: ['BUILDING CAMERAS', 'STAIR 02 → LOBBY 01'],
+  callEnded: ['NIGHT GUARD', 'Call ended'],
+  guardRinging: ['NIGHT GUARD', 'Incoming call…'],
 };
 function witnessHand(ctx, x, y, scale, angle, mirrored = false) {
   ctx.save();
@@ -341,9 +382,16 @@ function phoneInsert(time, shot, clock) {
   overlay.font = shot === 'guardText' ? '21px sans-serif' : '24px sans-serif';
   overlay.fillStyle = '#ede3db';
   overlay.fillText(status, -81, -31);
-  if (shot === 'call' || shot === 'callConnected') {
-    oval(overlay, '#a24442', 0, 135, 32, 32);
+  if (['call', 'callConnected', 'guardGateCall', 'warnCall', 'warnConnected', 'guardRinging'].includes(shot)) {
+    oval(overlay, shot === 'guardRinging' ? '#9a453f' : '#a24442', 0, 135, 32, 32);
     line(overlay, '#f4d0c0', 5, [[-19, 140], [-11, 130], [11, 130], [19, 140]]);
+    if (shot === 'guardRinging') {
+      overlay.strokeStyle = '#d67a656d';
+      overlay.lineWidth = 2;
+      overlay.beginPath();
+      overlay.arc(0, 135, 38 + (time * 46) % 25, 0, Math.PI * 2);
+      overlay.stroke();
+    }
   } else {
     box(overlay, '#53676c', -140, 16, 280, 1);
     overlay.font = '16px Consolas, monospace';
@@ -432,7 +480,17 @@ function drawTitles(time, outside, motion) {
     box(overlay, '#071016a8', 0, 0, width, height);
     phoneInsert(time, shot, clock);
   }
-  if (cameraFeed) drawSecurityFeed(time, cameraFeed, local);
+  if (cameraFeed && shot !== 'feedLost') drawSecurityFeed(time, cameraFeed, local);
+  if (shot === 'feedLost') {
+    box(overlay, '#091017', 0, 0, width, height);
+    for (let y = 16; y < height; y += 14) {
+      const shift = Math.sin(time * 73 + y * 0.017);
+      box(overlay, '#6d7f7b19', 0, y + shift * 12, width, 3);
+    }
+    overlay.font = 'bold 22px Consolas, monospace';
+    overlay.fillStyle = '#ff9276';
+    overlay.fillText('LOBBY CAM 01  /  SIGNAL LOST', 62, 592);
+  }
   if (shot === 'peephole' || shot === 'darkDoor') {
     const mask = overlay.createRadialGradient(360, 576, 232, 360, 576, 312);
     mask.addColorStop(0, '#070a0f00');
@@ -455,14 +513,16 @@ function drawTitles(time, outside, motion) {
   overlay.fillText(clock + ' AM', 49, 99);
   box(overlay, '#ff8b67', 49, 72, 21, 3);
 
-  if (countdown !== null) {
-    box(overlay, '#161e25e8', 516, 64, 154, 89);
-    overlay.font = 'bold 14px Consolas, monospace';
-    overlay.fillStyle = '#c9cfcd';
-    overlay.fillText('GUARD ETA', 535, 89);
-    overlay.font = '36px Anton, sans-serif';
-    overlay.fillStyle = countdown <= 10 ? '#ff8e72' : '#f1ded0';
-    overlay.fillText(`00:${String(countdown).padStart(2, '0')}`, 535, 134);
+  if (countdown !== null || opening.part === 2) {
+    if (countdown !== null) {
+      box(overlay, '#161e25e8', 516, 64, 154, 89);
+      overlay.font = 'bold 14px Consolas, monospace';
+      overlay.fillStyle = '#c9cfcd';
+      overlay.fillText('GUARD ETA', 535, 89);
+      overlay.font = '36px Anton, sans-serif';
+      overlay.fillStyle = countdown <= 10 ? '#ff8e72' : '#f1ded0';
+      overlay.fillText(`00:${String(countdown).padStart(2, '0')}`, 535, 134);
+    }
     overlay.font = 'bold 18px Consolas, monospace';
     overlay.fillStyle = '#ff9276';
     overlay.fillText(`PULSE  ${pulse}`, 49, 137);
@@ -476,6 +536,10 @@ function drawTitles(time, outside, motion) {
       }
       line(overlay, '#e28174', 1.5, points);
     }
+  }
+  if (shot === 'p2Blackout') {
+    box(overlay, '#060a10', 0, 0, width, height);
+    return;
   }
   if (step) drawStep(time, step);
   const caption = speech.find(({ start, length }) => time >= start && time < start + length);
@@ -566,15 +630,91 @@ function renderFrame(time) {
         line(ctx, '#a08c72', 7, [[doorEdge - 18, 646], [doorEdge - 18, 697]]);
       });
       break;
+    case 'guardArrives':
+    case 'guardListen':
+    case 'guardListenTight':
+    case 'behindGuard':
+    case 'guardTurns':
+    case 'lobbyReturn':
+    case 'lobbyThreat':
+    case 'lobbyFace':
+    case 'killerPhone':
+      scene = exterior;
+      if (shot === 'guardListenTight' || shot === 'guardTurns') {
+        zoom = 1.43;
+        centerX = 404;
+        centerY = 609;
+      }
+      if (shot === 'lobbyFace') {
+        zoom = local < 0.43 ? 2.45 : 3.08;
+        centerX = 390;
+        centerY = 477;
+      }
+      if (shot === 'killerPhone') {
+        zoom = 1.54 + local * 0.075;
+        centerX = 406;
+        centerY = 552;
+      }
+      repaint(lobbyActor, (ctx) => {
+        if (shot === 'lobbyReturn' || shot === 'lobbyThreat' || shot === 'lobbyFace' || shot === 'killerPhone') {
+          if (shot === 'lobbyReturn') {
+            box(ctx, '#27343a', 450, 916, 19, 34);
+            box(ctx, '#616e71', 462, 902, 4, 17);
+            oval(ctx, '#d19875', 459, 925, 3, 3);
+          } else {
+            const withPhone = shot === 'killerPhone';
+            const x = shot === 'lobbyThreat' ? 350 + progress * 40 : 390;
+            const y = shot === 'lobbyThreat' ? 505 - progress * 26 : 477;
+            killer(ctx, x, y, 1.15, { stride: shot === 'lobbyThreat' ? stride * 0.7 : 0, tilt: hoodTilt, stare: 1 });
+            if (withPhone) {
+              const raise = Math.min(1, local / 0.7) * 55;
+              line(ctx, '#233139', 27, [[x + 60, y + 112], [x + 98, y + 154], [x + 112, y + 157 - raise]]);
+              oval(ctx, '#8a6c58', x + 112, y + 157 - raise, 15, 11);
+              box(ctx, '#122028', x + 103, y + 121 - raise, 23, 38);
+              box(ctx, '#b29178', x + 107, y + 125 - raise, 15, 27);
+              glow(ctx, x + 114, y + 137 - raise, 63, '#edab8127');
+            }
+          }
+          return;
+        }
+        const arriving = shot === 'guardArrives';
+        const nearThreat = shot === 'behindGuard' || shot === 'guardTurns';
+        const guardX = arriving ? 447 - progress * 35 : 421;
+        if (nearThreat) {
+          const approach = shot === 'guardTurns' ? 1 : progress;
+          killer(ctx, 282 + approach * 49, 533 + approach * 12, 0.94,
+            { stride: stride * 0.36, tilt: hoodTilt, turned: true });
+        }
+        nightGuard(ctx, guardX, arriving ? 504 + progress * 22 : 526, 1.14, {
+          stride: arriving ? stride * 0.68 : 0,
+          turn: shot === 'guardTurns' ? -Math.min(1, local / 0.9) : Math.sin(local * 1.75) * 0.37,
+          radio: !arriving,
+        });
+      });
+      break;
+    case 'stairsDown':
+    case 'stairsRush':
+    case 'emptyStairs':
+      scene = stairwell;
+      repaint(stairActor, (ctx) => {
+        if (shot === 'emptyStairs') return;
+        const lower = shot === 'stairsRush';
+        const scale = lower ? 0.64 + progress * 0.18 : 0.46 + progress * 0.18;
+        const foot = lower ? 928 + progress * 192 : 744 + progress * 182;
+        killer(ctx, lower ? 391 + progress * 47 : 356 + progress * 35, foot - scale * 344, scale,
+          { stride, tilt: hoodTilt, stare: lower ? 1 : 0 });
+      });
+      break;
     case 'stairs':
     case 'landing':
     case 'peephole':
     case 'darkDoor':
       scene = stairwell;
       if (shot === 'peephole' || shot === 'darkDoor') {
-        const hold = shot === 'darkDoor' ? opening.blackout - 52.82 : local;
-        const jab = time < 45 && hold >= 0.46 ? 0.94 : 0;
-        zoom = (time < 45 ? 2.96 : 2.56) + jab + hold * 0.15;
+        const hold = shot === 'darkDoor' ? 2.18 : local;
+        const firstLook = opening.part !== 2 && time < 45;
+        const jab = firstLook && hold >= 0.46 ? 0.94 : 0;
+        zoom = (firstLook ? 2.96 : 2.56) + jab + hold * 0.15;
         centerY = 482;
       }
       repaint(stairActor, (ctx) => {
@@ -602,10 +742,11 @@ function renderFrame(time) {
       centerY = 520;
       break;
   }
-  thresholdShadow.visible = scene === entry && time >= 42.87 && time < 45.14;
+  const retreating = shot === 'stepAway';
+  thresholdShadow.visible = retreating || (opening.part !== 2 && scene === entry && time >= 42.87 && time < 45.14);
   if (thresholdShadow.visible) {
     repaint(thresholdShadow, (ctx) => {
-      const shift = Math.min(1, (time - 42.87) / 0.72) * 115;
+      const shift = retreating ? 91 - Math.min(1, local / 1.1) * 204 : Math.min(1, (time - 42.87) / 0.72) * 115;
       box(ctx, '#9a795829', 181, 942, 350, 4);
       box(ctx, '#11171d', 214 + shift, 942, 51, 4);
       box(ctx, '#11171d', 284 + shift, 942, 38, 4);

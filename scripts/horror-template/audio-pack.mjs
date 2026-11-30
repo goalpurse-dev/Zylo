@@ -2,7 +2,7 @@ import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
-import { speech, speechText } from './episode.mjs';
+import { speechText } from './episode.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const directory = join(root, 'artifacts/horror-template/pov-audio-pack');
@@ -31,6 +31,7 @@ async function generatePack() {
     ?? parseEnv(await readFile(join(root, '.env.local'), 'utf8')).ELEVENLABS_KEY;
   if (!key) throw new Error('ElevenLabs key is missing.');
 
+  const { speech } = await import(process.env.ZYVO_HORROR_PART === '2' ? './part2-episode.mjs' : './episode.mjs');
   const dialogue = speech.filter(({ speaker }) => speaker);
   const seconds = effects.reduce((total, [, duration]) => total + duration, 0);
   const characters = dialogue.reduce((total, line) => total + speechText(line).length, 0);
