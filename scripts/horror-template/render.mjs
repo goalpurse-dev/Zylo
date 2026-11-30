@@ -5,13 +5,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { opening } from './motion.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const three = resolve(process.env.ZYVO_THREE_BUILD ?? join(root, '../Zylo-threejs/scripts/threejsEngine/node_modules/three/build'));
 const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template/the-window-across.mp4'));
-const fps = 24;
-const seconds = 10;
+const { fps, duration: seconds, knocks, cuts, doorOpens } = opening;
 const sampleRate = 48000;
 const narration = [
   { start: 0.14, length: 2.85, text: 'You saw him drag someone into the dark.' },
@@ -54,12 +54,19 @@ function encodeAudio(scratch) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     noise = noise * 0.72 + (seed / 2147483648 - 1) * 0.28;
     const room = 0.023 * Math.sin(2 * Math.PI * 53 * time) + 0.016 * Math.sin(2 * Math.PI * 78 * time);
-    mix[i] = room * Math.min(1, time * 6) + noise * (time < 5.57 ? 0.036 : 0.012);
-    for (const knock of [7.23, 7.55]) {
+    mix[i] = room * Math.min(1, time * 6) + noise * (time < cuts.hallway ? 0.036 : 0.012);
+    for (const { time: knock, strength } of knocks) {
       const age = time - knock;
-      if (age >= 0 && age < 0.28) {
-        mix[i] += (0.32 * Math.sin(2 * Math.PI * 90 * age) + 0.14 * noise) * Math.exp(-age * 21);
+      if (age >= 0 && age < 0.34) {
+        const thud = 0.52 * Math.sin(2 * Math.PI * 74 * age) + 0.16 * Math.sin(2 * Math.PI * 150 * age);
+        const rattle = (0.14 * noise + 0.06 * Math.sin(2 * Math.PI * 540 * age)) * Math.exp(-age * 53);
+        mix[i] += strength * (thud * Math.exp(-age * 18) + rattle);
       }
+    }
+    const creak = time - doorOpens.start;
+    if (creak >= 0 && time < doorOpens.end) {
+      const envelope = Math.sin(Math.PI * creak / (doorOpens.end - doorOpens.start));
+      mix[i] += envelope * 0.022 * Math.sin(2 * Math.PI * (152 * creak + 35 * creak * creak)) * (0.7 + noise);
     }
   }
 
@@ -83,6 +90,7 @@ function encodeAudio(scratch) {
 const assets = new Map([
   ['/', [join(here, 'index.html'), 'text/html']],
   ['/opening.js', [join(here, 'opening.js'), 'text/javascript']],
+  ['/motion.mjs', [join(here, 'motion.mjs'), 'text/javascript']],
   ['/anton.ttf', [join(root, 'render-worker/assets/fonts/Anton-Regular.ttf'), 'font/ttf']],
   ['/three/three.module.js', [join(three, 'three.module.js'), 'text/javascript']],
   ['/three/three.core.js', [join(three, 'three.core.js'), 'text/javascript']],

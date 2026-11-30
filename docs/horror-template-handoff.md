@@ -35,4 +35,17 @@ The first deliverable is **The Window Across**, a 10-second opening with a €0 
 
 From the product workspace, run `node scripts/horror-template/render.mjs`. It uses the repo's Playwright, installed Chrome, PowerShell 7 with an enabled Windows speech voice, and FFmpeg/ffprobe on PATH. The Three.js build defaults to the sibling engine worktree. Set `ZYVO_THREE_BUILD` to another local Three.js build folder if needed. The default export is `artifacts/horror-template/the-window-across.mp4`, with an optional output path as the first argument. Capture runs locally with no dev server.
 
+### Motion pass
+
+I sampled the standalone reference at four frames per second over its opening four seconds. The background holds while the figures' shoulders, arms, and heads change pose. At the look-up reveal there is a brief color-offset flash and then a held face close-up. In the older compilation around 48–54 seconds, the figure advances into the landing, the cut isolates the door and shadow, and the reaction shot holds before the door rattles. Use clear silhouettes, short pose changes and inserts, then give the viewer time to register what moved.
+
+The prototype has an editable timeline in `scripts/horror-template/motion.mjs`. The draw functions in `opening.js` turn sampled values into poses on separate Three.js texture layers. The FFmpeg render script uses the same knock and door cues for audio.
+
+| Time | What moves |
+| --- | --- |
+| 0.00–2.85s | The figure crosses the courtyard with alternating knee and foot poses, a swinging arm and a pulsing tug on the trailing silhouette. The strides settle into a stop. |
+| 3.07–3.67s | The head rises and turns toward the window in close-up. A blink around 4.20s and light breathing keep the held pose alive. |
+| 7.18s, 7.56s | Each strike starts a damped door-panel swing, latch rattle and short camera jolt. The second hit is stronger. |
+| 7.84–9.55s | The door eases open on its hinge, with a widening strip of light, a floor shadow and a quiet creak. |
+
 The next step after reviewing the opener is to extend the same art and shot language to the original two-episode sample and local Full story export.
