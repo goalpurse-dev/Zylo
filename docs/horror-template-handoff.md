@@ -29,11 +29,13 @@ Both newer clips are vertical 576×1024. The useful visual grammar is simple 2D 
 - See `src/components/viral-tools/thirty-days/videoEditor/ffmpegStitcher.js` for how Zyvo normalizes clips and joins them. It expects mostly silent generated clips and adds a narration track later, so take the concat pattern and preserve the already-mixed audio in each horror episode.
 - Trace the product template entry through `src/components/create/TemplatePicker.jsx` and `src/components/create/useCatalog.js` when wiring the UI. `src/components/video-templates/templates.ts` defines prompt presets, so a preset alone would not supply the series workflow.
 
-## Twenty-second prototype
+## One-minute prototype
 
-**The Window Across** now runs 20 seconds with a €0 paid-service budget. The opener returns to the courtyard after the knocks to show that the figure is still outside. It then identifies the sound as coming from the witness's bedroom and cuts to the handle before the door opens. The visuals use original Canvas textures on orthographic Three.js planes. The demo uses Windows speech synthesis and locally generated ambience and effects.
+**The Window Across** now runs 60 seconds. The opener returns to the courtyard after the knocks to show that the figure is still outside. It identifies the sound as coming from the witness's bedroom, introduces a second speaker there, and shows the handle turning before the door opens. The witness retreats to the kitchen and calls the night guard while watching two different doors. The voice at the front door claims to be security while the actual guard is still in the lift.
 
-From the product workspace, run `node scripts/horror-template/render.mjs`. It uses the repo's Playwright, installed Chrome, PowerShell 7 with an enabled Windows speech voice, and FFmpeg/ffprobe on PATH. The Three.js build defaults to the sibling engine worktree. Set `ZYVO_THREE_BUILD` to another local Three.js build folder if needed. The default export is `artifacts/horror-template/the-window-across-20s.mp4`, with an optional output path as the first argument. Capture runs locally with no dev server.
+The [Ray narrator](https://elevenlabs.io/voices/Uh6UEmMIUnnL0GOOUghh) uses ElevenLabs Flash v2.5. The 605-character script used 134 credits as reported by ElevenLabs, including the first-line access check. The generation script caps input at 850 characters and caches each exact line locally. The villain and guard use different pitch and filtering on local speech synthesis. Ambience, pulse, knocks, buzzer and render run locally. Re-exporting the cached narration costs no additional credits.
+
+From the product workspace, run `node scripts/horror-template/generate-ray.mjs` to generate any missing narrator clips with the configured ElevenLabs key. Then run `node scripts/horror-template/render.mjs` offline. It uses the repo's Playwright, installed Chrome, PowerShell 7 with an enabled Windows speech voice, and FFmpeg/ffprobe on PATH. The Three.js build defaults to the sibling engine worktree. Set `ZYVO_THREE_BUILD` to another local Three.js build folder if needed. The default export is `artifacts/horror-template/the-window-across-60s.mp4`, with an optional output path as the first argument. The MP3 cache and exported video stay local.
 
 ### Motion pass
 
@@ -49,7 +51,9 @@ The prototype has an editable timeline in `scripts/horror-template/motion.mjs`. 
 | 7.95–9.92s | A cut back to the courtyard confirms the first figure's location before the witness looks toward the bedroom again. |
 | 13.78–14.61s | The handle turns in close-up. The latch retracts and a click marks when it clears the strike plate. |
 | 15.04–18.85s | The bedroom door swings inward. Light and the silhouette behind it become visible through the growing gap. The lever returns and the latch extends again after the door clears the jamb. The witness steps back before the door comes to a stop. |
+| 20.05–29.70s | The witness backs into the kitchen and calls the night guard. His 30-second estimate starts the countdown. |
+| 29.70–59.70s | The ETA and pulse share the story timeline. The clock moves from 01:14 to 01:15 at 24 seconds. The guard reports passing floor three, the front-door buzzer interrupts, and his last text confirms he is still in the lift. The front-door bolt stays locked. |
 
-Run `node --test scripts/horror-template/motion.test.mjs` to check the location sequence, the closed door on both impacts, and the latch and hinge order. The bedroom uses an ordinary passage latch linked to a handle on both sides. A scene with a locked door would need a separate shot or sound cue showing the lock release before the handle can open it.
+Run `node --test scripts/horror-template/motion.test.mjs` to check the location sequence, latch order, countdown, clock and speech slots. The bedroom uses an ordinary passage latch linked to a handle on both sides. The front door has its own deadbolt and never opens.
 
 The next step after reviewing the opener is to extend the same art and shot language to the original two-episode sample and local Full story export.

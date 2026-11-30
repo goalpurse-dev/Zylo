@@ -1,6 +1,6 @@
 export const opening = {
   fps: 24,
-  duration: 20,
+  duration: 60,
   cuts: { closeup: 3.04, hallway: 5.57, checkWindow: 7.95, bedroom: 9.92, handle: 12.96, doorway: 15.63 },
   turn: { start: 3.07, end: 3.67 },
   stride: { end: 2.85, cycles: 2.2, distance: 134 },
@@ -11,7 +11,17 @@ export const opening = {
   handleTurn: { start: 13.78, latchClear: 14.61, release: 17.32, reset: 17.57 },
   doorOpens: { start: 15.04, end: 18.85 },
   stepBack: { start: 17.7, end: 18.67 },
+  guardEta: { start: 29.7, seconds: 30 },
+  phoneBuzz: [38.85, 53.65],
+  doorBuzz: 48.2,
 };
+
+const laterShots = [
+  [20.05, 'kitchen'], [23.86, 'call'], [26.65, 'callConnected'],
+  [29.73, 'entry'], [32.18, 'bolt'], [34.62, 'bedroomWatch'],
+  [38.79, 'floorText'], [43.65, 'bedroomWatch'], [48.14, 'entry'],
+  [50.52, 'entryClose'], [53.62, 'guardText'], [58.0, 'entryClose'],
+];
 
 function smoothstep(start, end, time) {
   const progress = Math.max(0, Math.min(1, (time - start) / (end - start)));
@@ -45,6 +55,8 @@ export function sampleMotion(time) {
   else if (time >= checkWindow) shot = 'checkWindow';
   else if (time >= hallway) shot = 'hallway';
   else if (time >= closeup) shot = 'closeup';
+  const later = laterShots.findLast(([start]) => time >= start);
+  if (later) [, shot] = later;
   return {
     shot,
     walker: {
@@ -67,4 +79,14 @@ export function sampleMotion(time) {
     },
     retreat: smoothstep(opening.stepBack.start, opening.stepBack.end, time),
   };
+}
+
+export function sampleOverlays(time) {
+  const minutes = 74 + Math.floor((36 + time) / 60);
+  const clock = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  const { start, seconds } = opening.guardEta;
+  const countdown = time < start ? null : Math.max(0, Math.ceil(seconds - (time - start)));
+  const pulse = Math.round(76 + 28 * smoothstep(5, 15, time) + 35 * smoothstep(46, 58, time)
+    + 7 * Math.sin(time * 0.38) * smoothstep(3, 10, time));
+  return { clock, countdown, pulse };
 }
