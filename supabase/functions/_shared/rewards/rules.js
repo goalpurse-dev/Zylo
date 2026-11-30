@@ -52,14 +52,10 @@ export const upgradeCredits = (tierCredits, alreadyPaid) => Math.max(0, Math.rou
 
 export const maxCredits = (cfg = REWARDS) => Math.max(...cfg.videoTiers.map((t) => t.credits));
 
-/**
- * "≈ N free videos": credits ÷ one In This Town video's price, rounded down; the first tier shows at least 1.
- * videoPrice: the live price (rewards-api reads it), else the config's fallback.
- */
-export function freeVideos(credits, tierIndex, videoPrice, cfg = REWARDS) {
-  const price = Number(videoPrice) > 0 ? Number(videoPrice) : cfg.freeVideo.fallbackCredits;
-  const n = Math.floor((Number(credits) || 0) / price);
-  return tierIndex === 0 ? Math.max(1, n) : n;
+/** The number of whole In This Town videos the reward credits cover. */
+export function freeVideos(credits, videoPrice) {
+  const price = Number(videoPrice) > 0 ? Number(videoPrice) : REWARDS.freeVideo.credits;
+  return Math.floor((Number(credits) || 0) / price);
 }
 export const freeVideosLabel = (n) => `≈ ${n.toLocaleString("en")} free video${n === 1 ? "" : "s"}`;
 

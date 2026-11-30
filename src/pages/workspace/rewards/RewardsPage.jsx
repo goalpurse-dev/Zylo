@@ -51,7 +51,7 @@ function Tiers({ config }) {
   return (
     <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Views and credits" data-testid="rewards-tiers">
       {config.tiers.map((t, i) => {
-        const nv = freeVideos(t.credits, i, price);
+        const nv = freeVideos(t.credits, price);
         return (
           <li key={t.views} className={`rounded-2xl border p-3 ${i === config.tiers.length - 1 ? "col-span-2 border-lime-300/40 bg-lime-300/[0.08] sm:col-span-1" : "border-white/10 bg-white/[0.035]"}`}>
             <p className="text-[12px] font-semibold text-white/55">{viewsLabel(t.views)} views</p>
@@ -231,7 +231,7 @@ function RulesFaq() {
 export default function RewardsPage() {
   const { user, loading } = useAuth();
   const [me, setMe] = useState(null);
-  const [config, setConfig] = useState({ tiers: REWARDS.videoTiers, freeVideo: { credits: REWARDS.freeVideo.fallbackCredits } });
+  const [config, setConfig] = useState({ tiers: REWARDS.videoTiers, freeVideo: REWARDS.freeVideo });
   const [error, setError] = useState(null);
 
   useEffect(() => { document.title = "Rewards · Free credits on Zyvo"; }, []);
@@ -276,7 +276,10 @@ export default function RewardsPage() {
           <span className="inline-flex items-center gap-1.5 rounded-full border border-lime-300/30 bg-lime-300/10 px-3 py-1 text-[12px] font-bold text-lime-200"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" />Rewards · free credits</span>
           <h1 className="mt-3.5 text-[30px] font-black leading-[1.08] tracking-[-0.03em] text-white sm:text-[40px]">Post your Zyvo videos. Earn up to {fmt(maxCredits())} credits.</h1>
           {me && !paid && <p className="mt-2 text-[13.5px] text-white/55">You're on the free plan: everything below unlocks with any paid plan.</p>}
-          <div className="mt-5"><Tiers config={config} /></div>
+          <div className="mt-5">
+            <Tiers config={config} />
+            <p className="mt-3 text-xs text-white/55">Based on {fmt(config.freeVideo?.credits ?? REWARDS.freeVideo.credits)} credits per In This Town video.</p>
+          </div>
         </section>
 
         <ol className="grid gap-2.5 sm:grid-cols-3" aria-label="How it works">

@@ -13,13 +13,13 @@ test("the owner's numbers are the config", () => {
   assert.equal(maxCredits(), 10000);
   assert.equal(REWARDS.submissionsPerWeek, 10);
   assert.deepEqual([REWARDS.invite.inviterCredits, REWARDS.invite.friendCredits, REWARDS.invite.windowDays, REWARDS.invite.maxPerMonth, REWARDS.invite.ipCooldownDays, REWARDS.invite.clawbackDays], [500, 300, 7, 25, 7, 30]);
-  assert.equal(REWARDS.freeVideo.toolKey, "blocky-worlds:video-90");
+  assert.equal(REWARDS.freeVideo.credits, 200);
 });
 
-test("'≈ N free videos': credits ÷ the video price, rounded down, the first tier at least 1", () => {
-  assert.deepEqual(REWARDS.videoTiers.map((t, i) => freeVideos(t.credits, i, 313)), [1, 1, 4, 15, 31]);
-  assert.deepEqual(REWARDS.videoTiers.map((t, i) => freeVideos(t.credits, i, 124)), [2, 4, 12, 40, 80], "a cheaper video: more");
-  assert.equal(freeVideos(300, 0, null), 1, "no live price: the fallback");
+test("'≈ N free videos': credits ÷ the video price, rounded down, using the 200-credit price", () => {
+  assert.deepEqual(REWARDS.videoTiers.map((t) => freeVideos(t.credits, 200)), [1, 3, 7, 25, 50]);
+  assert.equal(freeVideos(300, null), 1);
+  assert.equal(freeVideos(199, 200), 0);
   assert.equal(freeVideosLabel(1), "≈ 1 free video");
   assert.equal(freeVideosLabel(31), "≈ 31 free videos");
 });
