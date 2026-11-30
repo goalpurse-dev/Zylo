@@ -5,7 +5,7 @@
 --   invite_codes        each user's invite code (?invite=CODE)
 --   invites             who invited whom; rewarded on the friend's FIRST purchase; refunds take unspent credits back
 -- Server only: RLS on, no policies (rewards-api and stripe-webhook use the service role).
--- Run after the affiliate migrations (20261217100000…120000). Rollback: supabase/rollbacks/20261218100000_rewards_rollback.sql
+-- Run after the affiliate migrations (20261217100000…120000). Rollback: supabase/rollbacks/20261218150000_rewards_rollback.sql
 
 create table if not exists public.reward_submissions (
   id            uuid primary key default gen_random_uuid(),
