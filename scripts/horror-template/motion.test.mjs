@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { opening, sampleMotion, sampleOverlays, steps } from './motion.mjs';
 import { speech } from './episode.mjs';
-import { opening as secondOpening, sampleMotion as sampleSecond, shots as secondShots } from './part2-motion.mjs';
+import { opening as secondOpening, sampleMotion as sampleSecond, shots as secondShots, insertCuts } from './part2-motion.mjs';
 import { speech as secondSpeech } from './part2-episode.mjs';
 
 test('the hook jump-cuts twice and the story tracks the same figure to the apartment', () => {
@@ -57,6 +57,13 @@ test('security feeds exclude POV hands, and each step has a fixed number and end
 });
 
 test('part two keeps the cuts short and CCTV separate from live POV', () => {
+  const cutTimes = [...secondShots, ...insertCuts].map(([time]) => time).sort((a, b) => a - b);
+  for (const [index, time] of cutTimes.entries()) {
+    assert.ok((cutTimes[index + 1] ?? secondOpening.duration) - time <= 2.4);
+  }
+  assert.deepEqual([0, 0.5, 1].map(time => sampleSecond(time).recap),
+    ['YOU SAW HIM', 'HE SAW YOU', 'HE FOUND YOUR DOOR']);
+  assert.equal(sampleSecond(43.5).shot, 'partTwoEnd');
   for (const [index, [start]] of secondShots.entries()) {
     const end = secondShots[index + 1]?.[0] ?? secondOpening.duration;
     assert.ok(end > start && end - start <= 3);

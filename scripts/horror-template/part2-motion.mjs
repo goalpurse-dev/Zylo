@@ -15,15 +15,29 @@ export const steps = [
 ];
 
 export const shots = [
-  [0, 'darkDoor'], [1.2, 'bolt'], [2.35, 'gateText'], [4.35, 'stepAway'],
+  [0, 'recapWitness'], [0.42, 'recapLook'], [0.83, 'recapDoor'],
+  [1.2, 'bolt'], [2.35, 'gateText'], [4.35, 'stepAway'],
   [6.24, 'stairsDown'], [8.18, 'guardGateCall'], [9.64, 'guardArrives'],
   [11.45, 'stairsRush'], [13.51, 'guardListen'], [15.5, 'warnCall'],
   [17.78, 'guardListenTight'], [19.53, 'emptyStairs'], [21.38, 'feedSwitch'],
   [23.18, 'behindGuard'], [25.24, 'warnConnected'], [26.65, 'guardTurns'],
   [28.65, 'feedLost'], [30.07, 'callEnded'], [31.92, 'lobbyReturn'],
   [34.21, 'lobbyThreat'], [36.36, 'lobbyFace'], [37.54, 'guardRinging'],
-  [39.35, 'bolt'], [41.68, 'killerPhone'], [44.65, 'p2Blackout'],
+  [39.35, 'bolt'], [41.68, 'killerPhone'], [43.5, 'partTwoEnd'],
 ];
+
+export const insertCuts = [
+  [3.25, 'gateText'], [5.18, 'stepAway'], [10.55, 'guardArrives'],
+  [14.51, 'guardListen'], [24.25, 'behindGuard'], [32.95, 'lobbyReturn'],
+  [35.28, 'lobbyThreat'], [42.55, 'killerPhone'],
+];
+
+const insertTimes = new Map(insertCuts.map(([time, shot]) => [shot, time]));
+const recapText = {
+  recapWitness: 'YOU SAW HIM',
+  recapLook: 'HE SAW YOU',
+  recapDoor: 'HE FOUND YOUR DOOR',
+};
 
 const cameraFeeds = {
   stairsDown: 'STAIR CAM 02', stairsRush: 'STAIR CAM 02', emptyStairs: 'STAIR CAM 02',
@@ -41,6 +55,8 @@ export function sampleMotion(time) {
     shot, local, impact: 0, boltLocked: true,
     cameraFeed: cameraFeeds[shot],
     hands: handheld.includes(shot),
+    detail: time >= (insertTimes.get(shot) ?? Infinity),
+    recap: recapText[shot],
     stride: Math.sin(local * Math.PI * 4.3),
     progress: Math.min(1, local / 1.8),
     hoodTilt: Math.sin(time * 2.7) * 0.039,
