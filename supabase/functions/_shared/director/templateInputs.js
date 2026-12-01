@@ -7,10 +7,17 @@
 // Shared by the site, director-api and maestro-api (plain JS). The price stays where it is computed today (`price`).
 //   NEXT (after launch): the template pages read their options from here too, so the three can never drift; until then
 //   tests/templateInputs.test.mjs fails when a page's own option list stops matching this file.
+import { WITNESS_EPISODES } from "./styles.js";
+
 const Q = (id, label, o = {}) => ({ id, label, ask: "chat", required: true, ...o });
 const QUALITY = (prefix) => Q("quality", "Quality", { options: ["v2", "v3", "v4"].map((v) => (prefix ? `${prefix}-${v}` : v)), default: prefix ? `${prefix}-v2` : "v2", labels: ["Standard", "Better", "Best"], note: "higher plans unlock the better ones", required: false, ask: "page" });
 
 export const TEMPLATE_INPUTS = Object.freeze({
+  "the-witness": { made: "plan", questions: [
+    Q("idea", "What did the witness see?"),
+    Q("episodes", "How many episodes?", { options: WITNESS_EPISODES, default: 2, strict: true }),
+    Q("episode", "Episode to plan", { options: WITNESS_EPISODES, default: 1, strict: true, required: false, ask: "selection" }),
+  ] },
   "in-this-town": { made: "chat", price: "styles.js TOWN_PRICES (the chat) = the server's blocky-worlds:video-<s>", questions: [
     Q("idea", "The idea or your own script", { note: "a topic, or your own lines (they stay word for word)" }),
     Q("length", "Length", { options: [60, 90, 120], default: 60 }),
@@ -119,7 +126,7 @@ export function cleanInputs(styleId, raw = {}) {
     // only answers actually given (never a default for an unasked question: that's how a missing one is found)
     if (raw?.[q.id] == null || raw[q.id] === "") continue;
     let v = raw?.[q.id];
-    if (q.options) { const hit = q.options.find((o) => String(o) === String(v)); v = hit ?? q.default ?? null; }
+    if (q.options) { const hit = q.options.find((o) => String(o) === String(v)); v = hit ?? (q.strict ? null : q.default ?? null); }
     else if (typeof v === "string") v = v.trim().slice(0, q.max ?? 200) || null;
     if (v != null) out[q.id] = v;
   }

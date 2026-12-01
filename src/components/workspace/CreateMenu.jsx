@@ -14,6 +14,7 @@ import useCutawayAccess from "../viral-tools/cutaway-explainer/api/cutawayAccess
 import useBlockyWorldsAccess from "../viral-tools/blocky-worlds/api/blockyWorldsAccess";
 import { useAuth } from "../../context/AuthContext";
 import { useFeatureFlag } from "../../lib/featureFlags";
+import { useStudioV2 } from "../../lib/studioV2";
 
 // ─── Add new tools here as they launch ───────────────────────────────────────
 export const CREATE_TOOLS = [
@@ -138,6 +139,16 @@ export const FLAGGED_CREATE_TOOLS = [
     color: "#4ADE80",
     enabled: CUTAWAY_ENABLED,
     after: "cartoon-drive-by",
+  },
+  {
+    id: "the-witness",
+    label: "The Witness",
+    sublabel: "1–6 episodes",
+    path: "/create/short-form?template=the-witness",
+    preview: "/styles/posters/the-witness.webp",
+    previewPosition: "object-center",
+    color: "#fb9b82",
+    after: "ai-fruit-story",
   },
   {
     // Blocky Worlds: never on by build; shown only when the server's `access` answer says this visitor may see it
@@ -440,12 +451,13 @@ export function shortFormTools(flagsOn = {}) {
 
 export function useShortFormTools() {
   const auth = useAuth();
+  const { on: studioOn } = useStudioV2();
   const blocky = useFeatureFlag(BLOCKY_STORIES_FLAG, auth?.user?.id);
   // Cutaway while it is off for customers: shown to a tester (the cutaway-api `access` action, once per session)
   const cutaway = useCutawayAccess();
   // Blocky Worlds: the server's answer only (fails closed: loading / error = not in the list)
   const worlds = showBlockyWorlds(useBlockyWorldsAccess());
-  return useMemo(() => shortFormTools({ [BLOCKY_STORIES_FLAG]: blocky.enabled, "cutaway-explainer": cutaway.tester, "blocky-worlds": worlds }), [blocky.enabled, cutaway.tester, worlds]);
+  return useMemo(() => shortFormTools({ [BLOCKY_STORIES_FLAG]: blocky.enabled, "cutaway-explainer": cutaway.tester, "blocky-worlds": worlds, "the-witness": studioOn }), [blocky.enabled, cutaway.tester, worlds, studioOn]);
 }
 
 /* ─── Desktop Create panel ────────────────────────────────────────────────── */

@@ -97,8 +97,28 @@ export const CATEGORIES = Object.freeze([
 
 const NARRATOR = "Story narrator";
 const ALL_VOICE = { voice: true, captions: true, music: true };
+export const WITNESS_EPISODES = Object.freeze([1, 2, 3, 4, 5, 6]);
 
 export const STYLES = Object.freeze([
+  {
+    id: "the-witness", name: "The Witness", category: "stories", studios: ["short-form"],
+    poster: "/styles/posters/the-witness.webp", preview: null,
+    examples: [{ src: "/styles/the-witness/part-1.mp4" }, { src: "/styles/the-witness/part-2.mp4" }],
+    direction: "Fast first-person horror with a witness, a ticking deadline, and a new reveal every few seconds.",
+    hook: "What did you see, and who saw you watching?",
+    ideas: ["You see someone collapse across the courtyard, and the hooded figure looks up.", "You see someone moving in the closed station after the last train.", "Your building camera shows a stranger on the landing, looking right into the lens."],
+    examplePrompt: "You witness something across the courtyard at 1:15 a.m. and the figure looks right at your window.",
+    sceneRules: [
+      "Open with a fast reveal. Use cuts about every one to three seconds, including short inserts within longer narration beats.",
+      "Use first-person action and hands in POV shots. Clearly label CCTV and keep the witness outside its frame.",
+      "Use short in-story step cards, a readable clock or countdown, and distinct voices for characters.",
+      "Keep geography and character continuity clear. Build fictional suspense with implication and sound.",
+      "Number each episode from its first shot. Later episodes open with a flash recap. Use a short title and next-part teaser only before the finale.",
+    ],
+    voice: "Ray", inputKind: "script", formats: ["9:16"], lengths: [45, 60], defaultLength: 45,
+    included: { voice: true, captions: true, music: false },
+    episodeOptions: WITNESS_EPISODES, planningOnly: true, tier: "free", worksInClaude: false, sort: 1.5, badge: "NEW",
+  },
   {
     id: "in-this-town", name: "In This Town", category: "stories", studios: ["short-form", "3d"],
     poster: "/in-this-town/stories/milo.webp", preview: "/in-this-town/clips/milo-a.mp4",
@@ -327,7 +347,8 @@ export function snapLength(style, seconds) {
 
 /** what the connector's list_styles / get_style show (no paths into our site internals) */
 export function publicStyle(s) {
-  return { style_id: s.id, name: s.name, category: s.category, studios: s.studios, direction: s.direction, hook_formula: s.hook, example_ideas: s.ideas, tier: s.tier, works_in_claude: s.worksInClaude, formats: s.formats, lengths_sec: s.lengths, default_voice: s.voice };
+  return { style_id: s.id, name: s.name, category: s.category, studios: s.studios, direction: s.direction, hook_formula: s.hook, example_ideas: s.ideas, tier: s.tier, works_in_claude: s.worksInClaude, formats: s.formats, lengths_sec: s.lengths, default_voice: s.voice,
+    ...(s.episodeOptions ? { episode_counts: s.episodeOptions } : {}), ...(s.planningOnly ? { planning_only: true } : {}) };
 }
 
 // every row is checked once at load (a typo in a new row fails the tests, never the page)
@@ -339,9 +360,9 @@ export function registryProblems() {
     if (!cats.has(s.category)) out.push(`${s.id}: unknown category ${s.category}`);
     if (!s.studios?.length || s.studios.some((x) => !studioIds.has(x))) out.push(`${s.id}: unknown studio`);
     if (!s.name || !s.direction || !s.hook || s.ideas?.length !== 3 || !s.examplePrompt) out.push(`${s.id}: missing words`);
-    if (!s.engine?.path || !["cutaway-topic", "fruit-stash", "town-stash", "prompt-stash"].includes(s.engine.handoff)) out.push(`${s.id}: bad engine`);
+    if (!s.planningOnly && (!s.engine?.path || !["cutaway-topic", "fruit-stash", "town-stash", "prompt-stash"].includes(s.engine.handoff))) out.push(`${s.id}: bad engine`);
     if (!["topic", "script", "scenes"].includes(s.inputKind)) out.push(`${s.id}: bad inputKind`);
-    if (!s.formats?.length || !s.lengths?.length || !s.price?.length) out.push(`${s.id}: formats/lengths/price`);
+    if (!s.formats?.length || !s.lengths?.length || (!s.planningOnly && !s.price?.length)) out.push(`${s.id}: formats/lengths/price`);
     if (!["free", "paid"].includes(s.tier)) out.push(`${s.id}: bad tier`);
     if (s.worksInClaude && !s.claude?.honest) out.push(`${s.id}: works in Claude without the honest line`);
     const vids = new Set();

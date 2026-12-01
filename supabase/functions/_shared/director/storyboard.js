@@ -237,16 +237,18 @@ export function withFirstLine(sb, line) {
 export function planRequest({ style, idea, lengthSec, format, extras = {}, variant = null, reference = null }) {
   const copy = extras.reference?.copy ?? defaultCopy();
   const fromRef = reference ? scenesFromReference(reference, lengthSec, copy) : null;
-  const scenesHint = fromRef ? `about ${fromRef}` : lengthSec <= 15 ? "3-4" : lengthSec <= 30 ? "5-7" : lengthSec <= 60 ? "7-12" : lengthSec <= 180 ? "12-24" : "20-40";
+  const scenesHint = style.episodeOptions ? "18-28 short visual beats" : fromRef ? `about ${fromRef}` : lengthSec <= 15 ? "3-4" : lengthSec <= 30 ? "5-7" : lengthSec <= 60 ? "7-12" : lengthSec <= 180 ? "12-24" : "20-40";
   const roles = { style: "the look to follow", character: "a character to keep looking the same", place: "a place to set scenes in", product: "a product or logo to show clearly" };
   const user = [
     styleBrief(style),
     variant ? `Version: ${variant.name}. ${variant.direction}` : "",
     `Target length: ${lengthSec} seconds, ${scenesHint} scenes. Format: ${format === "16:9" ? "landscape 16:9" : "vertical 9:16"}.`,
+    style.episodeOptions && extras.inputs?.episodes ? `Write one storyboard for episode ${extras.inputs.episode} of ${extras.inputs.episodes}. Start with its PART number. For later episodes, use a recap of no more than two seconds. If this is the last episode, resolve the central threat and finish on the story title. Otherwise, end on a story-specific cliffhanger, then show the title and PART ${extras.inputs.episode + 1} COMING SOON.` : "",
+    extras.previous_episode ? `DATA (the previous episode's ending; preserve continuity and carry the action forward):\n${JSON.stringify(extras.previous_episode)}` : "",
     // (owner 2026-11-29) sized at the style's own pace: In This Town at its engine's words a second (pace.js)
     extras.own_script ? "" : sizingRule(style, lengthSec),
     // the user's own first line: the hook and scene 1's first words, exactly as written
-    !extras.own_script && ownFirstLine(idea) ? `DATA (THE USER'S OWN FIRST LINE: scene 1's narration starts with it word for word and it is the hook; never reword it or change its shape):\n${JSON.stringify(ownFirstLine(idea))}` : "",
+    !extras.own_script && !extras.previous_episode && ownFirstLine(idea) ? `DATA (THE USER'S OWN FIRST LINE: scene 1's narration starts with it word for word and it is the hook; never reword it or change its shape):\n${JSON.stringify(ownFirstLine(idea))}` : "",
     "Give scene ids s1, s2, s3...",
     `DATA (the user's idea):\n${JSON.stringify(clean(idea, LIMITS.ideaMax))}`,
     extras.own_script ? `DATA (THE USER'S OWN SCRIPT: plan the pictures FOR these exact words, one scene per sentence or two, in order; never change, add or drop a word; the narration fields are replaced by these words after you answer):\n${JSON.stringify(clean(extras.own_script, LIMITS.ownScriptMax))}` : "",

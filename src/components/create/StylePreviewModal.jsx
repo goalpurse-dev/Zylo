@@ -74,8 +74,9 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
             {videos.length > 1 && (
               <div className="mt-2 flex snap-x gap-2 overflow-x-auto pb-1" aria-label="More examples">
                 {videos.map((v, i) => (
-                  <button key={v.src} type="button" onClick={() => setActive(i)} aria-label={`Example ${i + 1}`} aria-pressed={i === active} className={`relative aspect-[9/16] w-16 shrink-0 snap-start overflow-hidden rounded-lg border ${i === active ? "border-lime-300" : "border-white/10"}`}>
+                    <button key={v.src} type="button" onClick={() => setActive(i)} aria-label={style.episodeOptions ? `Play Part ${i + 1}` : `Example ${i + 1}`} aria-pressed={i === active} className={`relative aspect-[9/16] w-16 shrink-0 snap-start overflow-hidden rounded-lg border ${i === active ? "border-lime-300" : "border-white/10"}`}>
                     <LoopVideo src={v.src} poster={v.poster ?? style.poster} className="h-full w-full object-cover" />
+                      {style.episodeOptions && <span className="absolute inset-x-0 bottom-0 bg-black/75 py-1 text-[11px] text-white">Part {i + 1}</span>}
                   </button>
                 ))}
               </div>
@@ -102,17 +103,18 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
               <p className="text-[11px] font-semibold uppercase tracking-wide text-white/40">Example idea</p>
               <p className="mt-1 text-[14px] text-white">“{(variant && style.variants?.find((x) => x.id === variant)?.ideas?.[0]) || style.examplePrompt}”</p>
             </div>
-            <ul className="mt-4 grid grid-cols-3 gap-2 text-[13px]">
+            {!style.planningOnly && <ul className="mt-4 grid grid-cols-3 gap-2 text-[13px]">
               {[["Voice", inc.voice], ["Captions", inc.captions], ["Music", inc.music]].map(([k, on]) => (
                 <li key={k} className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${on ? "bg-lime-300/[0.08] text-lime-200" : "bg-white/[0.03] text-white/35 line-through"}`}>{on && <Check className="h-3.5 w-3.5" />}{k}</li>
               ))}
-            </ul>
-            <p className="mt-4 text-[14px] text-white/70">Price: <span className="font-semibold text-white">{lo === hi ? `about ${lo}` : `about ${lo}–${hi}`} credits</span>{style.tier === "paid" ? " · paid plans" : " · free plan too"}</p>
+            </ul>}
+            {style.planningOnly ? <p className="mt-4 text-[14px] text-white/70">Choose a standalone story or up to {style.episodeOptions.at(-1)} episodes. Plan one episode at a time. Video rendering is coming later.</p> :
+              <p className="mt-4 text-[14px] text-white/70">Price: <span className="font-semibold text-white">{lo === hi ? `about ${lo}` : `about ${lo}–${hi}`} credits</span>{style.tier === "paid" ? " · paid plans" : " · free plan too"}</p>}
             {style.worksInClaude && <p className="mt-1 text-[13px] text-white/50">Can also be made with your own Claude for fewer credits.</p>}
             <button type="button" onClick={() => onUse(style, variant)} className="mt-auto w-full rounded-xl bg-lime-300 px-4 py-3.5 text-[16px] font-black text-[#11150D] hover:bg-lime-200 active:scale-[.99] sm:mt-6" data-testid="use-template">
               Use this template
             </button>
-            {!(v2.on && isTownStyle(style)) && <a href={style.engine.path} className="mt-2 text-center text-[12px] text-white/45 underline-offset-2 hover:text-white/70 hover:underline">Open the classic {style.name} page</a>}
+            {style.engine?.path && !(v2.on && isTownStyle(style)) && <a href={style.engine.path} className="mt-2 text-center text-[12px] text-white/45 underline-offset-2 hover:text-white/70 hover:underline">Open the classic {style.name} page</a>}
           </div>
         </div>
       </section>

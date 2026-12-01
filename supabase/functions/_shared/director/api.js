@@ -8,6 +8,7 @@ import { creditsFor, studioById, styleById, variantOf } from "./styles.js";
 import { applyRevision, cleanStoryboard, fitToLength, formatOk, LIMITS, monthStart, ownFirstLine, planRequest, reviseRequest, totalSeconds, withFirstLine, withOwnScript } from "./storyboard.js";
 import { COPY_PARTS, REFERENCE, cardSummary, defaultCopy, engineSettings, townNote } from "../reference/breakdown.js";
 import { applyFixes, cleanFixes, spellLines, spellRequest } from "./spelling.js";
+import { cleanInputs } from "./templateInputs.js";
 
 // (owner 2026-11-30) plans a day: free accounts 3, paying accounts 30; changes: free 10, paying 60 (a change is a
 // Director call too). The friendly limit line, with the upgrade button on the page (code DAILY_LIMIT, upgrade_url)
@@ -104,6 +105,23 @@ export function makeDirector({ store, llm, user, references = null, spell = null
       if ((await store.countDrafts(userId)) >= LIMITS.draftsPerUser) throw new DirectorError("LIMIT", "You have a lot of drafts. Delete a few old ones first.");
       const planMax = await cap(userId, "plan");
       const extras = cleanExtras(b.extras, userId);
+      if (style.episodeOptions) {
+        const inputs = cleanInputs(style.id, extras.inputs);
+        const episode = inputs.episode ?? 1;
+        if (!inputs.episodes) throw new DirectorError("BAD_INPUT", "Choose how many episodes you want (1–6).");
+        if (episode > inputs.episodes || (extras.inputs?.episode != null && inputs.episode == null)) {
+          throw new DirectorError("BAD_INPUT", "Choose an episode within the series length.");
+        }
+        extras.inputs = { episodes: inputs.episodes, episode };
+        if (b.previousDraftId) {
+          const previous = await mine(userId, b.previousDraftId);
+          if (previous.style_id !== style.id || previous.extras?.inputs?.episodes !== inputs.episodes
+            || previous.extras.inputs.episode !== episode - 1) {
+            throw new DirectorError("BAD_INPUT", "Pick the previous episode of this series.");
+          }
+          extras.previous_episode = { draft_id: previous.id, title: previous.title, hook: previous.hook, ending: previous.scenes.slice(-4) };
+        }
+      }
       const variant = variantOf(style, String(b.variantId ?? ""));
       if (variant) extras.variant = variant.id;
       if (extras.where === "claude" && !style.worksInClaude) delete extras.where;
@@ -127,7 +145,7 @@ export function makeDirector({ store, llm, user, references = null, spell = null
         // their own script: every word kept (the scenes' pictures stay the planner's); its length is the script's own
         sb = extras.own_script ? withOwnScript(sb, extras.own_script) : fitToLength(sb, lengthSec);
         // (owner 2026-11-29) their own first line is the hook and opens scene 1, word for word
-        if (!extras.own_script) sb = withFirstLine(sb, ownFirstLine(idea));
+        if (!extras.own_script && !extras.previous_episode) sb = withFirstLine(sb, ownFirstLine(idea));
         if (!sb.scenes.length) throw new Error("no scenes");
       } catch (e) {
         console.error("[director] plan failed:", e?.message ?? e);
@@ -222,6 +240,7 @@ export function makeDirector({ store, llm, user, references = null, spell = null
     /** the user picked where it gets made (Zyvo's page opened, or the Claude prompt copied) */
     async sent(userId, b) {
       const d = await mine(userId, b.draftId);
+      if (styleById(d.style_id)?.planningOnly) throw new DirectorError("BAD_INPUT", "This template is available for story planning.");
       const where = b.where === "claude" ? "claude" : "zyvo";
       const patch = { status: where === "claude" ? "sent_claude" : "sent_zyvo", made_where: where };
       if (where === "zyvo") patch.result_url = text(b.resultUrl, 300) || null;

@@ -44,6 +44,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const [idea, setIdea] = useState(location.state?.idea ?? (peekPendingPrompt("create") || saved?.idea) ?? "");
   useEffect(() => { if (user) clearPendingPrompt("create"); }, [user]);
   const [lengthSec, setLengthSec] = useState(saved?.lengthSec ?? studio.defaultLength);
+  const [episodes, setEpisodes] = useState(saved?.episodes ?? 2);
+  const [episode, setEpisode] = useState(saved?.episode ?? 1);
   const [format, setFormat] = useState(saved?.format ?? studio.format);
   const [copyScript, setCopyScript] = useState(saved?.copyScript ?? "");
   const [avoid, setAvoid] = useState(saved?.avoid ?? "");
@@ -61,6 +63,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const box = useRef(null);
 
   const style = styleId ? styleById(styleId) : null;
+  const episodeOptions = style?.episodeOptions;
   const variant = variantOf(style, variantId);
   const canClaude = Boolean(style?.worksInClaude);
   const inClaude = where === "claude" && (canClaude || !style);
@@ -79,8 +82,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   useEffect(() => { if (style && !formats.includes(format)) setFormat(formats.includes(studio.format) ? studio.format : formats[0]); }, [style, formats, format, studio.format]);
   // the bar survives a sign-in (and a reload) in this tab
   useEffect(() => {
-    try { sessionStorage.setItem(stateKey(studioId), JSON.stringify({ styleId, variantId, where, idea, lengthSec, format, copyScript, avoid, refImages: refImages.map((x) => ({ path: x.path, name: x.name, role: x.role })) })); } catch { /* private mode */ }
-  }, [studioId, styleId, variantId, where, idea, lengthSec, format, copyScript, avoid, refImages]);
+    try { sessionStorage.setItem(stateKey(studioId), JSON.stringify({ styleId, variantId, where, idea, lengthSec, episodes, episode, format, copyScript, avoid, refImages: refImages.map((x) => ({ path: x.path, name: x.name, role: x.role })) })); } catch { /* private mode */ }
+  }, [studioId, styleId, variantId, where, idea, lengthSec, episodes, episode, format, copyScript, avoid, refImages]);
   // the text box grows with the text (never cut off; it scrolls only past 40% of the screen)
   useEffect(() => {
     const el = box.current;
@@ -116,6 +119,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
       const lookImage = refImages.find((x) => x.role === "style") ?? null;
       const extras = {
         where: inClaude ? "claude" : "zyvo",
+        ...(episodeOptions ? { inputs: { episodes, episode } } : {}),
         ...(lookImage ? { reference_image: lookImage.path } : {}),
         ...(refImages.length ? { reference_images: refImages.map(({ path, role }) => ({ path, role })) } : {}),
         ...(rs.ready ? { reference: rs.ready } : {}),
@@ -139,13 +143,13 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const compact = slim && !style && !opened && !idea;
   const planButton = (
     <button type="button" onClick={plan} disabled={busy === "plan"} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-bold text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.25)] transition hover:bg-lime-200 active:scale-[.98] disabled:opacity-70" data-testid="plan-my-video">
-      {busy === "plan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy === "plan" ? "Planning…" : "Plan my video"}
+      {busy === "plan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy === "plan" ? "Planning…" : episodeOptions ? "Plan episode" : "Plan my video"}
     </button>
   );
 
   // (owner 2026-11-29) an account with its free video waiting, typing here: pointed to Maestro, where the free video is made
   const freeVideo = useFreeVideo();
-  const pointFree = freeAvailable(freeVideo) && idea.trim().length > 0;
+  const pointFree = !style?.planningOnly && freeAvailable(freeVideo) && idea.trim().length > 0;
   return (
     <div className="sticky bottom-[calc(78px+env(safe-area-inset-bottom))] z-40 mt-6 px-3 pb-3 lg:bottom-0 lg:px-6 lg:pb-5" data-testid="prompt-bar">
       {pointFree && (
@@ -172,7 +176,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
                   <Sparkles className="h-3.5 w-3.5" /> Pick a template
                 </button>
               )}
-              <div className="ml-auto flex items-center gap-0.5 rounded-full bg-white/[0.05] p-0.5" role="radiogroup" aria-label="Where should we make it?" data-testid="where-switch">
+              {!style?.planningOnly && <div className="ml-auto flex items-center gap-0.5 rounded-full bg-white/[0.05] p-0.5" role="radiogroup" aria-label="Where should we make it?" data-testid="where-switch">
                 <button type="button" role="radio" aria-checked={!inClaude} onClick={() => setWhere("zyvo")}
                   className={`rounded-full px-2.5 py-1 text-[12px] font-bold transition ${!inClaude ? "bg-white text-black" : "text-white/70 hover:text-white"}`}>
                   On Zyvo
@@ -182,8 +186,23 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
                   className={`rounded-full px-2.5 py-1 text-[12px] font-bold transition disabled:cursor-not-allowed disabled:opacity-35 ${inClaude ? "bg-[#D97757] text-white" : "text-white/70 hover:text-white"}`}>
                   With your Claude
                 </button>
-              </div>
+              </div>}
             </div>
+            {episodeOptions && (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px] text-white/75" data-testid="episode-options">
+                <label className="flex items-center gap-2">Episodes
+                  <select value={episodes} onChange={(e) => { const count = Number(e.target.value); setEpisodes(count); setEpisode(Math.min(episode, count)); }} className="rounded-lg border border-white/15 bg-[#202225] px-2 py-1 text-white">
+                    {episodeOptions.map((count) => <option key={count} value={count}>{count === 1 ? "1 · Standalone" : count}</option>)}
+                  </select>
+                </label>
+                {episodes > 1 && <label className="flex items-center gap-2">Plan episode
+                  <select value={episode} onChange={(e) => setEpisode(Number(e.target.value))} className="rounded-lg border border-white/15 bg-[#202225] px-2 py-1 text-white">
+                    {episodeOptions.filter((n) => n <= episodes).map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>}
+                <span className="text-white/60">Storyboard preview</span>
+              </div>
+            )}
             {/* example ideas: the template's, or general ones; one row that scrolls sideways */}
             <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
               {examples.map((t) => (

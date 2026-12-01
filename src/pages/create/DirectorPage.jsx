@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, ChevronLeft, Clapperboard, Loader2, Plus, Send, Trash2 } from "lucide-react";
-import { CREATE_PATH, DIRECTOR_LIMITS, QUICK_ASKS, creditsFor, newSceneId, speakSeconds, studioPath, styleById, variantOf } from "../../data/styles";
+import { CREATE_PATH, DIRECTOR_LIMITS, QUICK_ASKS, creditsFor, directorPath, newSceneId, speakSeconds, studioPath, styleById, variantOf } from "../../data/styles";
 import { ChatScroll, ComposerDock, MetaChip, Thinking, UserBubble, ZyvoBubble } from "../../components/create/Chat";
 import { PageGlow } from "../../components/create/PageGlow";
-import { getDraft, reviseDraft, saveDraft } from "../../lib/director";
+import { getDraft, planVideo, reviseDraft, saveDraft } from "../../lib/director";
 import { trackCreate } from "../../components/create/useCatalog";
 import MakeChoice from "../../components/create/MakeChoice";
 import ClaudeOption from "../../components/create/ClaudeOption";
@@ -34,6 +34,7 @@ export default function DirectorPage() {
   const [pending, setPending] = useState(null); // the change being asked right now (shown as your message)
   const [editing, setEditing] = useState(false);
   const [choose, setChoose] = useState(false);
+  const [planningNext, setPlanningNext] = useState(false);
   const v2 = useStudioV2();
   const timer = useRef(null);
   const latest = useRef(null);
@@ -53,7 +54,7 @@ export default function DirectorPage() {
     if (!d) return d;
     setSaving("saving");
     try { const r = await saveDraft(d.id, { title: d.title, hook: d.hook, scenes: d.scenes }); setSaving("saved"); return r.draft; }
-    catch { setSaving("error"); return d; }
+    catch { setSaving("error"); return null; }
   }, []);
 
   /** a local edit: shown at once, saved a moment later */
@@ -97,9 +98,22 @@ export default function DirectorPage() {
   if (!draft) return <div className="grid place-items-center py-24"><Loader2 className="h-6 w-6 animate-spin text-lime-300" aria-label="Loading" /></div>;
 
   const style = styleById(draft.style_id);
+  const series = style?.episodeOptions ? draft.extras?.inputs : null;
   const total = draft.scenes.reduce((a, s) => a + (Number(s.seconds) || 0), 0);
   const credits = style ? creditsFor(style, total) : null;
   const target = draft.length_sec;
+  const planNext = async () => {
+    if (planningNext || !series || series.episode >= series.episodes) return;
+    setPlanningNext(true);
+    setError(null);
+    try {
+      if (saving !== "saved" && !await flush()) throw new Error("Save this episode before continuing.");
+      const { draft: next } = await planVideo({ styleId: style.id, studioId: draft.studio_id, idea: draft.idea, lengthSec: target, format: draft.format,
+        previousDraftId: draft.id, extras: { inputs: { episodes: series.episodes, episode: series.episode + 1 } } });
+      navigate(directorPath(next.id));
+    } catch (e) { setError(e.message); }
+    finally { setPlanningNext(false); }
+  };
 
   const variant = variantOf(style, draft.extras?.variant);
   const sceneEditor = (
@@ -152,6 +166,7 @@ export default function DirectorPage() {
           {/* your idea */}
           <UserBubble meta={<>
             {style && <MetaChip>{style.name}{variant ? ` · ${variant.name}` : ""}</MetaChip>}
+            {series && <MetaChip>Episode {series.episode} of {series.episodes}</MetaChip>}
             <MetaChip>{fmt(target)}</MetaChip>
             <MetaChip>{draft.format === "16:9" ? "Wide" : "Tall"}</MetaChip>
             {draft.extras?.where === "claude" && <MetaChip>With your Claude</MetaChip>}
@@ -185,9 +200,12 @@ export default function DirectorPage() {
             )}
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setEditing((v) => !v)} className="rounded-xl border border-white/15 px-3 py-2 text-[13px] font-bold text-white hover:border-white/30" data-testid="edit-scenes">{editing ? "Done editing" : "Edit scenes"}</button>
-              <button type="button" onClick={async () => { await flush(); setChoose(true); }} className="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-4 py-2 text-[14px] font-black text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.3)] hover:bg-lime-200" data-testid="make-video">
+              {!style?.planningOnly && <button type="button" onClick={async () => { await flush(); setChoose(true); }} className="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-4 py-2 text-[14px] font-black text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.3)] hover:bg-lime-200" data-testid="make-video">
                 <Clapperboard className="h-4 w-4" />Make video
-              </button>
+              </button>}
+              {series && series.episode < series.episodes && <button type="button" onClick={planNext} disabled={planningNext} className="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-4 py-2 text-[14px] font-black text-[#11150D] hover:bg-lime-200 disabled:opacity-60">
+                {planningNext && <Loader2 className="h-4 w-4 animate-spin" />}{planningNext ? "Planning…" : `Plan episode ${series.episode + 1}`}
+              </button>}
               {credits != null && <span className="text-[13px] text-white/70">about <b className="text-white">{credits}</b> credits on Zyvo</span>}
             </div>
           </ZyvoBubble>
@@ -206,7 +224,7 @@ export default function DirectorPage() {
             </div>
           )}
           {draft.status === "sent_claude" && <ZyvoBubble>You took this plan to your Claude. Paste the prompt into a new Claude chat; the finished video lands in your Library.</ZyvoBubble>}
-          {draft.status === "sent_zyvo" && !(v2.on && isTownStyle(style)) && <ZyvoBubble>This plan was sent to {style?.name ?? "its template"} on Zyvo. <Link to={draft.result_url || style?.engine.path || CREATE_PATH} className="font-bold text-lime-300 hover:underline">Open it</Link></ZyvoBubble>}
+          {draft.status === "sent_zyvo" && !(v2.on && isTownStyle(style)) && <ZyvoBubble>This plan was sent to {style?.name ?? "its template"} on Zyvo. <Link to={draft.result_url || style?.engine?.path || CREATE_PATH} className="font-bold text-lime-300 hover:underline">Open it</Link></ZyvoBubble>}
           {error && <ZyvoBubble><span className="text-rose-300">{error}</span></ZyvoBubble>}
         </ChatScroll>
       </div>
@@ -224,7 +242,7 @@ export default function DirectorPage() {
         </form>
         <p className="mt-1 hidden text-[11.5px] text-white/55 sm:block">Changes are free and only what you ask for changes. Try: &quot;change scene 2 so he finds a door&quot;.</p>
       </ComposerDock>
-      {choose && style && <MakeChoice draft={latest.current ?? draft} style={style} plan={plan} onClose={() => setChoose(false)} navigate={navigate} ClaudeOption={ClaudeOption} />}
+      {choose && style && !style.planningOnly && <MakeChoice draft={latest.current ?? draft} style={style} plan={plan} onClose={() => setChoose(false)} navigate={navigate} ClaudeOption={ClaudeOption} />}
     </div>
   );
 }

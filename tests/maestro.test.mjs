@@ -28,7 +28,7 @@ function fakes({ plan = "free", paid = false, script = [] } = {}) {
   const director = {
     async handle(userId, b) {
       t.director.push({ userId, ...b });
-      if (b.action === "plan") return { draft: { ...draft, style_id: b.styleId, length_sec: b.lengthSec } };
+      if (b.action === "plan") return { draft: { ...draft, style_id: b.styleId, length_sec: b.lengthSec, extras: { ...draft.extras, ...b.extras } } };
       if (b.action === "revise") return { draft: { ...draft, hook: "BIGGER hook" }, reply: "Hook changed." };
       if (b.action === "get") return { draft };
       throw new Error("?");
@@ -74,6 +74,20 @@ test("what Maestro knows: every template with its lengths, versions, price and h
   assert.deepEqual(generatePrice(styleById("in-this-town"), 60), { credits: TOWN_PRICES[60], exact: true });
   assert.deepEqual(generatePrice(styleById("in-this-town"), 120), { credits: TOWN_PRICES[120], exact: true });
   assert.deepEqual(toolDefs().map((t) => t.name), ["make_plan", "change_plan", "offer_generate", "offer_quick", "offer_plan", "offer_credits"]);
+});
+
+test("The Witness asks for an episode count before spending a Director plan", async () => {
+  const tool = (id, inputs) => ({ stop_reason: "tool_use", content: [{ type: "tool_use", id, name: "make_plan", input: {
+    style_id: "the-witness", idea: "You see someone in the courtyard.", length_sec: 45, inputs,
+  } }] });
+  const { m, t } = fakes({ script: [tool("count", {}), undefined, tool("plan", { episodes: 3, episode: 1 }), undefined] });
+  const asked = await m.handle(U, { action: "send", text: "Plan The Witness", templateId: "the-witness" });
+  assert.equal(t.director.length, 0);
+  assert.match(JSON.stringify(t.calls[1].messages), /Ask how many episodes/);
+  const planned = await m.handle(U, { action: "send", chatId: asked.chat.id, text: "Three episodes" });
+  assert.deepEqual(t.director[0].extras.inputs, { episodes: 3, episode: 1 });
+  const plan = planned.messages[1].cards.find((card) => card.type === "plan");
+  assert.deepEqual([plan.episode, plan.episodes], [1, 3]);
 });
 
 test("a chat: the template tag, a plan via the Director, a Generate card; the turn is replayed unchanged next time", async () => {

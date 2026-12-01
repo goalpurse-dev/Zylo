@@ -93,6 +93,7 @@ function templateLine(s) {
   const lengths = s.lengths.map((l) => (l < 60 ? `${l}s` : `${l / 60} min`)).join(", ");
   const versions = s.variants?.length ? ` Versions: ${s.variants.map((v) => `${v.name} (${v.id})`).join(", ")}.` : "";
   const shape = s.formats.length > 1 ? "tall 9:16 or wide 16:9" : s.formats[0] === "16:9" ? "wide 16:9" : "tall 9:16";
+  if (s.planningOnly) return `- ${s.id} · ${s.name}: ${s.direction} Single story or series, ${s.episodeOptions.join(", ")} episodes, ${lengths} each, ${shape}. Storyboard planning and example videos. Video rendering is not available yet. ${questionsLine(s.id)}`;
   const lo = creditsFor(s, Math.min(...s.lengths)), hi = creditsFor(s, Math.max(...s.lengths));
   const price = howMade(s) === "town" ? `exactly ${TOWN_LENGTHS.map((l) => `${l} s ${townPrice(l)} credits`).join(", ")}` : lo === hi ? `about ${lo} credits` : `about ${lo}-${hi} credits`;
   const where = howMade(s) === "page" ? "Opens its own page to make it." : "Can be made right here in the chat.";
@@ -117,6 +118,7 @@ export function systemPrompt(styles = STYLES, live = LIVE) {
     "2. Ask that template's questions in ONE short message, each with a default so the user can just say \"go\": the idea (only if missing), the length (only its lengths), the version (only if it has versions), the shape (only if it has two). Skip questions the user already answered.",
     "3. Call make_plan. Then tell the user in one line what the plan is (the card shows every scene) and ask if they want anything changed.",
     "   And that template's own questions from its 'Ask:' list (the same ones its own page asks), each with its default. Pass the answers to make_plan and offer_generate as inputs, by the [name] in brackets; a default the user accepted with \"go\" is passed too. Questions its page asks ('Its page asks:') are answered on that page: say so in one line when you offer it.",
+    "   For The Witness, ask how many episodes (1–6, default 2) if they have not chosen. Plan only one episode at a time; start at episode 1 unless they request another. For the next episode, pass the previous plan's draft_id as previous_draft_id, the same count in inputs.episodes, and the next number in inputs.episode. This template is for planning and previews; never offer generation or quote a render price for it.",
     "4. For any change (\"make the hook better\", \"change scene 2\", \"shorter\"), call change_plan with their words. Only what they asked changes.",
     "   The user's own premise or first line (\"In this town, something knocks on every door at midnight...\") goes to make_plan as the idea WORD FOR WORD: never reshape it into another hook, never add \"Except me\". With no line of their own, any hook shape that fits the idea is fine; \"Except me\" is only one of them.",
     "   In This Town lengths: the plan's script_length says its words and the range for its length. A script over words_at_most must be shortened (or the video made longer); a script under words_needed is FINE (the engine adds lines and keeps every line as written): never cut or trim it to fix a length message. When a change was asked, say you changed it only after change_plan returned the new plan.",
@@ -163,6 +165,7 @@ export function toolDefs() {
         properties: {
           style_id: { type: "string", enum: styleIds(), description: "the template id" },
           variant_id: { type: "string", description: "the version id, if the template has versions" },
+          previous_draft_id: { type: "string", description: "the previous The Witness episode's draft id, when continuing its story" },
           idea: { type: "string", description: "the user's idea in their words (and any details they gave)" },
           length_sec: { type: "integer", description: "one of the template's lengths, in seconds" },
           format: { type: "string", enum: ["9:16", "16:9"], description: "the shape, if the template has two" },
@@ -222,6 +225,7 @@ function planCard(d) {
   return {
     type: "plan", draftId: d.id, styleId: d.style_id, title: d.title, hook: d.hook, seconds: totalSeconds(d) || d.length_sec, format: d.format,
     variant: d.extras?.variant ?? null, scenes: (d.scenes ?? []).map((s) => ({ narration: String(s.narration ?? ""), seconds: s.seconds })),   // (owner 2026-11-29) every line in full: never cut
+    ...(styleById(d.style_id)?.episodeOptions && d.extras?.inputs ? { episode: d.extras.inputs.episode, episodes: d.extras.inputs.episodes } : {}),
   };
 }
 function planForClaude(d) {
@@ -229,6 +233,7 @@ function planForClaude(d) {
   // In This Town: the script's words against the engine's range for its length (pace.js), so a fix aims at real numbers
   const fit = isTownStyle(style) ? lengthFit(narrationOf(d), seconds, paceOf(style)) : null;
   return { draft_id: d.id, template: d.style_id, title: d.title, hook: d.hook, seconds, scenes: (d.scenes ?? []).map((s, i) => ({ n: i + 1, says: s.narration, we_see: s.visual, seconds: s.seconds })),
+    ...(style?.episodeOptions && d.extras?.inputs ? { episode: d.extras.inputs.episode, episodes: d.extras.inputs.episodes } : {}),
     ...(fit ? { script_length: { words: fit.words, words_needed: fit.need, words_at_most: fit.most, runs_about_s: fit.runs, verdict: fit.status } } : {}) };
 }
 
@@ -294,7 +299,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
         const eq = planEquivalents(f.credits);
         const style = a.style_id ? styleById(String(a.style_id)) : null;
         let theirs = null;
-        if (style) {
+        if (style && !style.planningOnly) {
           const rows = videoPrices(style);
           const row = rows.find((x) => x.seconds === Number(a.length_sec)) ?? rows[0];
           theirs = { styleId: style.id, name: style.name, length: row.label, perVideo: row.credits, exact: row.exact, count: videosFor(f.credits, row.credits) };
@@ -338,8 +343,12 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
         // the reference this chat attached (its copy choices), or one the model names from an earlier turn (default choices)
         const ref = !live.referenceScan ? null : ctx.reference && (!a.reference_id || a.reference_id === ctx.reference.id) ? ctx.reference : UUID.test(String(a.reference_id ?? "")) ? { id: a.reference_id, copy: defaultCopy() } : null;
         const answers = cleanInputs(style.id, a.inputs ?? {});
+        if (style.episodeOptions && missingInputs(style.id, answers).length) {
+          return { ok: false, note: "Ask how many episodes (1–6, default 2), then pass the answer in inputs.episodes." };
+        }
         const extras = { where: "zyvo", ...(Object.keys(answers).length ? { inputs: answers } : {}), ...(ref ? { reference: ref } : {}), ...(ctx.referenceImages?.length ? { reference_images: ctx.referenceImages } : {}), ...(ctx.ownScript ? { own_script: ctx.ownScript } : {}) };
-        const r = await director.handle(userId, { action: "plan", styleId: style.id, variantId: variant?.id ?? null, idea: clean(a.idea, 600), lengthSec: Number(a.length_sec), format: a.format, extras });
+        const r = await director.handle(userId, { action: "plan", styleId: style.id, variantId: variant?.id ?? null, idea: clean(a.idea, 600), lengthSec: Number(a.length_sec), format: a.format, extras,
+          ...(style.episodeOptions && a.previous_draft_id ? { previousDraftId: String(a.previous_draft_id) } : {}) });
         cards.push(planCard(r.draft));
         return { ok: true, plan: planForClaude(r.draft) };
       }
@@ -353,6 +362,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
         if (!UUID.test(String(a.draft_id ?? ""))) throw new MaestroError("BAD_INPUT", "draft_id: the id make_plan gave.");
         const { draft } = await director.handle(userId, { action: "get", draftId: a.draft_id });
         const style = styleById(draft.style_id);
+        if (style?.planningOnly) return { ok: false, note: "The Witness is available for story planning and episode previews. There is no video generation for this template yet." };
         const seconds = totalSeconds(draft) || draft.length_sec;
         // (owner 2026-11-29) every required question of the template answered first (the same ones as its own page)
         const answers = { ...(draft.extras?.inputs ?? {}), ...cleanInputs(style.id, a.inputs ?? {}) };
