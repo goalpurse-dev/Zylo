@@ -12,8 +12,11 @@ test("registry: every row is complete and points at a real template page", () =>
   assert.deepEqual(registryProblems(), []);
   const app = read("src/App.jsx");
   for (const s of STYLES) {
-    const p = s.engine.path;
-    assert.ok(app.includes(`"${p}"`) || ["/workspace/in-this-town", "/workspace/cutaway-explainer", "/workspace/blocky-stories"].includes(p), `${s.id}: ${p} is a route`);
+    if (s.planningOnly) assert.equal(s.engine, undefined);
+    else {
+      const p = s.engine.path;
+      assert.ok(app.includes(`"${p}"`) || ["/workspace/in-this-town", "/workspace/cutaway-explainer", "/workspace/blocky-stories"].includes(p), `${s.id}: ${p} is a route`);
+    }
     for (const f of [s.poster, s.preview, ...(s.examples ?? []).map((e) => e.src)].filter(Boolean)) assert.ok(fs.existsSync(new URL(`../public${f}`, import.meta.url)), `${s.id}: ${f} exists`);
   }
   for (const st of STUDIOS) for (const f of [st.preview, st.poster]) assert.ok(fs.existsSync(new URL(`../public${f}`, import.meta.url)), `${st.id}: ${f}`);
@@ -151,6 +154,24 @@ test("director: the daily plan cap counts only plans that worked", async () => {
   for (let i = 0; i < 20; i++) g.store.t.usage.push({ user_id: U, kind: "plan", ok: true });
   await assert.rejects(g.director.handle(U, { action: "plan", styleId: "in-this-town", idea: "abc", lengthSec: 60 }), (e) => e instanceof DirectorError && e.code === "DAILY_LIMIT" && e.status === 429);
   assert.equal(g.calls.length, 0, "no model call over the cap");
+});
+
+test("The Witness saves the selected episode and uses only the owner's previous draft", async () => {
+  const f = fakes();
+  const request = { action: "plan", styleId: "the-witness", studioId: "short-form", idea: "You see someone in the courtyard.", lengthSec: 45 };
+  await assert.rejects(f.director.handle(U, request), /how many episodes/i);
+  await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, episode: 3 } } }), /within the series/);
+  assert.equal(f.calls.length, 0);
+  const { draft: first } = await f.director.handle(U, { ...request, extras: { inputs: { episodes: 2 } } });
+  assert.deepEqual(first.extras.inputs, { episodes: 2, episode: 1 });
+  assert.equal(first.credits, null);
+  const next = { ...request, previousDraftId: first.id, extras: { inputs: { episodes: 2, episode: 2 } } };
+  await assert.rejects(f.director.handle(V, next), (e) => e.code === "NOT_FOUND");
+  const { draft: second } = await f.director.handle(U, next);
+  assert.deepEqual(second.extras.inputs, { episodes: 2, episode: 2 });
+  assert.match(f.calls[1].req.messages[1].content, /episode 2 of 2/);
+  assert.match(f.calls[1].req.messages[1].content, /previous episode's ending/);
+  await assert.rejects(f.director.handle(U, { action: "sent", draftId: second.id, where: "zyvo" }), /story planning/);
 });
 
 test("director: chat changes only what was asked, keeps a short history; another user can't touch it", async () => {

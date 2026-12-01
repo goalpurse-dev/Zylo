@@ -35,6 +35,7 @@ export function money(amount, currency = "eur") {
 const lengthLabel = (sec) => (sec < 60 ? `${sec} s` : `${sec / 60} min`);
 /** credits per video at each length; In This Town is one flat price at every length */
 export function videoPrices(style) {
+  if (style.planningOnly) return [];
   if (style.engine?.direct === "town") return TOWN_LENGTHS.map((s) => ({ seconds: s, credits: townPrice(s), label: `${s} s`, exact: true }));
   return style.lengths.map((seconds) => ({ seconds, credits: creditsFor(style, seconds), label: lengthLabel(seconds), exact: false }));
 }
@@ -83,6 +84,7 @@ export function zyvoKnowledge({ prices = null, at = Date.now(), maestroLimits = 
   L.push("");
   L.push("WHAT EACH TEMPLATE COSTS, AND HOW MANY A PLAN'S MONTHLY CREDITS MAKE (credits ÷ price, rounded down; use these counts, never your own math):");
   for (const s of styles) {
+    if (s.planningOnly) { L.push(`- ${s.name}: story planning and episode previews are available. Video rendering is not available yet.`); continue; }
     const rows = videoPrices(s).map((v) => `${v.label}: ${v.exact ? "" : "about "}${fmt(v.credits)} credits → ${plans.map((p) => `${p.name} ${videosFor(p.credits, v.credits)}`).join(", ")}`);
     L.push(`- ${s.name}${s.tier === "paid" ? " (paid plans)" : ""}: ${rows.join(" | ")}`);
   }

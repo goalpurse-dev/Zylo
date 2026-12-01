@@ -506,6 +506,7 @@ export function makeTools(deps) {
       const style = styleById(String(a.style_id ?? ""));
       if (!style) throw new ToolError("NOT_FOUND", "No such style. list_styles gives the ids.");
       const status = await claudeStatus(ctx.userId);
+      if (style.planningOnly) throw new ToolError("ZYVO_ONLY", `${style.name} is available for story planning in Short Form Studio.`, { style_url: `${URLS.site}/create/short-form` });
       if (!style.worksInClaude) throw new ToolError("ZYVO_ONLY", `${style.name} is made on Zyvo only: ${URLS.site}${style.engine.path}`, { style_url: `${URLS.site}${style.engine.path}` });
       if (style.tier === "paid" && !status.paid) throw new ToolError("UPGRADE", `${style.name} needs a paid Zyvo plan. Upgrade: ${UPGRADE_URL}`, { upgrade_url: UPGRADE_URL });
       return textResult(styleGuide(style), {

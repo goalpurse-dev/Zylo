@@ -146,7 +146,7 @@ export function PlanCard({ card, onAsk }) {
         {style && <img src={version?.poster ?? style.poster} alt="" className="h-9 w-9 rounded-xl object-cover" />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-black text-white">{card.title}</p>
-          <p className="text-[12px] text-white/70">{style?.name}{version ? ` · ${version.name}` : ""} · {scenes.length} scenes · {fmt(card.seconds)} · {card.format === "16:9" ? "Wide" : "Tall"}</p>
+          <p className="text-[12px] text-white/70">{style?.name}{version ? ` · ${version.name}` : ""}{card.episodes ? ` · Episode ${card.episode} of ${card.episodes}` : ""} · {scenes.length} scenes · {fmt(card.seconds)} · {card.format === "16:9" ? "Wide" : "Tall"}</p>
         </div>
       </div>
       <div className="px-3.5 py-3">
@@ -175,15 +175,16 @@ export function PlanCard({ card, onAsk }) {
             {spell.error && <p className="mt-1.5 text-rose-200">{spell.error}</p>}
           </div>
         )}
-        {!generate && (
+        {!generate && !style?.planningOnly && (
           <button type="button" onClick={() => setGenerate(true)} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14.5px] font-black text-[#11150D] hover:bg-lime-200" data-testid="plan-generate">
             <Sparkles className="h-4 w-4" />{how === "page" ? `Open ${style?.name ?? "the template"} with this plan` : `Generate · ${genCard.credits} credits`}
           </button>
         )}
-        {generate && <GenerateCard card={genCard} onAsk={onAsk} />}
+        {generate && !style?.planningOnly && <GenerateCard card={genCard} onAsk={onAsk} />}
+        {style?.planningOnly && <Link to={directorPath(card.draftId)} className="mt-3 inline-flex rounded-xl bg-lime-300 px-4 py-2 text-[14px] font-black text-[#11150D] hover:bg-lime-200">Open episode plan</Link>}
         {!made && <div className="mt-3 flex flex-wrap gap-1.5" data-testid="plan-script-chips">
           {["Make the hook better", "Make it shorter", "Change the ending"].map((t) => <button key={t} type="button" onClick={() => onAsk(t)} className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-[12.5px] font-semibold text-white/90 hover:border-lime-300/40">{t}</button>)}
-          <Link to={directorPath(card.draftId)} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12.5px] font-semibold text-lime-200 hover:underline">Edit scenes<ExternalLink className="h-3 w-3" /></Link>
+          {!style?.planningOnly && <Link to={directorPath(card.draftId)} className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[12.5px] font-semibold text-lime-200 hover:underline">Edit scenes<ExternalLink className="h-3 w-3" /></Link>}
         </div>}
       </div>
     </div>
