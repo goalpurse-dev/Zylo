@@ -1,0 +1,120 @@
+// THE SCARY STORIES WORKER (owner 2026-12-03: "go A", an on-demand Fly machine). Started by a /wake call from
+// scary-api when a run is queued; takes queued runs one at a time (scary_claim), writes a fresh script (writer/write.mjs,
+// Claude Sonnet 5.5), renders it (engine.mjs, free voice), uploads the MP4, saves the story for the next episode, and
+// on any failure marks the run failed and refunds it in full. With nothing queued for IDLE_SEC it exits: the machine
+// stops and costs nothing until the next wake.
+// Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, WORKER_TOKEN (the /wake password), plus the engine's
+// SCARY_CACHE, SCARY_FONT, ZYVO_KOKORO_DIR, PYTHON, CHROME_CHANNEL=none.
+import http from 'node:http';
+import { readFile, rm } from 'node:fs/promises';
+import { tmpdir, hostname } from 'node:os';
+import { join } from 'node:path';
+import { createClient } from '@supabase/supabase-js';
+import { renderStory } from '../engine.mjs';
+import { writeEpisode } from '../writer/write.mjs';
+import { SCARY_SCENARIOS } from '../../../supabase/functions/_shared/director/scaryScenarios.js';
+
+const IDLE_SEC = Number(process.env.IDLE_SEC ?? 90);
+const MACHINE_USD_PER_SEC = Number(process.env.MACHINE_USD_PER_SEC ?? 0.0000248);
+const WORKER = process.env.FLY_MACHINE_ID ?? hostname();
+const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+const log = (...a) => console.log(new Date().toISOString(), ...a);
+
+async function update(id, patch) {
+  const { error } = await db.from('scary_runs').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id);
+  if (error) log('update failed', id, error.message);
+}
+
+async function processRun(run) {
+  const t0 = Date.now();
+  const cost = { writer: 0, server: 0 };
+  try {
+    const { data: series, error } = await db.from('scary_series').select('*').eq('id', run.series_id).single();
+    if (error) throw new Error(`SERIES: ${error.message}`);
+    const scenario = SCARY_SCENARIOS.find((s) => s.id === series.scenario);
+    if (!scenario) throw new Error(`UNKNOWN_STORY ${series.scenario}`);
+    const twist = scenario.twists.find((t) => t.id === series.twist) ?? null;
+    // the duplicate guard: the last 40 episodes of this story type, anyone's
+    const { data: recentRows } = await db.from('scary_runs').select('fingerprint, scary_series!inner(scenario)')
+      .eq('scary_series.scenario', series.scenario).not('fingerprint', 'is', null).order('created_at', { ascending: false }).limit(40);
+    const recent = (recentRows ?? []).map((r) => { try { return JSON.parse(r.fingerprint); } catch { return []; } });
+    const earlier = Array.isArray(series.memory?.episodes) ? series.memory.episodes : [];
+
+    log(run.id, `episode ${run.episode}/${series.episodes} of ${series.scenario}: writing`);
+    await update(run.id, { status: 'writing', progress: 5 });
+    const written = await writeEpisode({
+      scenario, twist, idea: series.idea, episode: run.episode, episodes: series.episodes, title: series.title || scenario.title,
+      memory: earlier, recent, seed: parseInt(run.id.replace(/-/g, '').slice(0, 8), 16),
+    }, { log: (m) => log(run.id, m) });
+    cost.writer = written.costUsd;
+    const story = { ...written.story, part: run.episode, parts: series.episodes };
+    await update(run.id, { status: 'rendering', progress: 20, script: story, fingerprint: JSON.stringify(written.fingerprint), cost: { ...cost, writerUsage: written.usage, writerCalls: written.calls, notes: written.notes } });
+    if (written.wishes.length) {
+      await db.from('scary_action_wishes').insert(written.wishes.map((w) => ({ run_id: run.id, scenario: series.scenario, wanted: w.wanted, used: w.used, why: w.why })));
+    }
+
+    const out = join(tmpdir(), `${run.id}.mp4`);
+    let last = 0;
+    const { duration } = await renderStory(story, out, {
+      crf: 23,
+      onProgress: (p) => { const pct = 20 + Math.round(p * 75); if (pct - last >= 5) { last = pct; update(run.id, { progress: pct }); } },
+    });
+    const path = `${run.user_id}/${run.series_id}/episode-${run.episode}-${run.id.slice(0, 8)}.mp4`;
+    const { error: upErr } = await db.storage.from('scary-stories').upload(path, await readFile(out), { contentType: 'video/mp4', upsert: true });
+    await rm(out, { force: true });
+    if (upErr) throw new Error(`UPLOAD: ${upErr.message}`);
+
+    // the story so far, for the next episode (nothing re-watches the video)
+    const memory = { episodes: [...earlier.filter((e) => e.episode !== run.episode), { episode: run.episode, ...written.memory }] };
+    await db.from('scary_series').update({ memory, title: written.story.title, updated_at: new Date().toISOString() }).eq('id', series.id);
+    cost.server = Number((((Date.now() - t0) / 1000) * MACHINE_USD_PER_SEC).toFixed(4));
+    const total = Number((cost.writer + cost.server + 0.003).toFixed(4));
+    await update(run.id, { status: 'done', progress: 100, video_path: path, duration_sec: duration, cost: { ...cost, storage: 0.003, total, writerUsage: written.usage, writerCalls: written.calls, seconds: Math.round((Date.now() - t0) / 1000) }, cost_usd: total, finished_at: new Date().toISOString() });
+    log(run.id, `done in ${Math.round((Date.now() - t0) / 1000)} s, $${total}`);
+  } catch (e) {
+    log(run.id, 'FAILED', e?.message ?? e);
+    cost.server = Number((((Date.now() - t0) / 1000) * MACHINE_USD_PER_SEC).toFixed(4));
+    await update(run.id, { status: 'failed', error: String(e?.message ?? e).slice(0, 500), cost, cost_usd: cost.writer + cost.server });
+    const { error } = await db.rpc('scary_refund', { p_run: run.id });
+    if (error) log(run.id, 'REFUND FAILED, refund by hand:', error.message);
+  }
+}
+
+let busy = false;
+let lastWork = Date.now();
+async function drain() {
+  if (busy) return;
+  busy = true;
+  try {
+    for (;;) {
+      const { data: run, error } = await db.rpc('scary_claim', { p_worker: WORKER });
+      if (error) { log('claim failed', error.message); break; }
+      if (!run?.id) break;
+      await processRun(run);
+      lastWork = Date.now();
+    }
+  } finally {
+    busy = false;
+  }
+}
+
+const server = http.createServer((req, res) => {
+  if (req.url === '/health') { res.writeHead(200); return res.end('ok'); }
+  if (req.url === '/wake' && req.method === 'POST') {
+    if (req.headers.authorization !== `Bearer ${process.env.WORKER_TOKEN}`) { res.writeHead(401); return res.end(); }
+    lastWork = Date.now();
+    drain();
+    res.writeHead(202);
+    return res.end('awake');
+  }
+  res.writeHead(404);
+  res.end();
+});
+server.listen(Number(process.env.PORT ?? 8080), () => log(`worker ${WORKER} listening`));
+drain();
+// poll a little while awake (a run queued while we work), then stop the machine
+setInterval(() => {
+  if (busy) return;
+  if (Date.now() - lastWork > IDLE_SEC * 1000) { log('idle: stopping'); process.exit(0); }
+  drain();
+}, 10_000);

@@ -1,0 +1,11 @@
+{
+  "name": "zyvo-scary-worker",
+  "private": true,
+  "type": "module",
+  "description": "Scary Stories: the engine, the AI writer and the Fly worker (scripts/horror-template).",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@supabase/supabase-js": "^2.99.1",
+    "playwright": "1.63.0"
+  }
+}

@@ -10,7 +10,7 @@ import { speechText } from './episode.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
-const cache = join(root, 'artifacts/horror-template/kokoro');
+const cache = join(process.env.SCARY_CACHE ?? join(root, 'artifacts/horror-template'), 'kokoro');
 const models = resolve(process.env.ZYVO_KOKORO_DIR ?? join(root, '../Zylo-threejs/reference/blocky-worlds/threejs/tts'));
 
 export const FREE_VOICES = {
@@ -26,7 +26,7 @@ const keyOf = (voice, speed, text) => createHash('sha256').update(JSON.stringify
 function run(jobs) {
   const file = join(cache, `jobs-${process.pid}.json`);
   return writeFile(file, JSON.stringify(jobs)).then(() => {
-    const r = spawnSync('python', [join(here, 'kokoro.py'), file, models], { windowsHide: true, encoding: 'utf8' });
+    const r = spawnSync(process.env.PYTHON ?? 'python', [join(here, 'kokoro.py'), file, models], { windowsHide: true, encoding: 'utf8' });
     if (r.status !== 0) throw new Error(`Kokoro failed: ${r.stderr}`);
     return JSON.parse(r.stdout.trim().split('\n').at(-1));
   });
