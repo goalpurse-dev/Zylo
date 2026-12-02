@@ -244,7 +244,7 @@ export function planRequest({ style, idea, lengthSec, format, extras = {}, varia
     styleBrief(style),
     variant ? `Version: ${variant.name}. ${variant.direction}` : "",
     `Target length: ${lengthSec} seconds, ${scenesHint} scenes. Format: ${format === "16:9" ? "landscape 16:9" : "vertical 9:16"}.`,
-    style.episodeOptions && extras.inputs?.episodes ? `Write one storyboard for episode ${extras.inputs.episode} of ${extras.inputs.episodes}. Start with its PART number. For later episodes, use a recap of no more than two seconds. If this is the last episode, resolve the central threat and finish on the story title. Otherwise, end on a story-specific cliffhanger, then show the title and PART ${extras.inputs.episode + 1} COMING SOON.` : "",
+    style.episodeOptions && extras.inputs?.episodes ? `Write one storyboard for episode ${extras.inputs.episode} of ${extras.inputs.episodes}. Start with its PART number. Episodes 2 and later open with a PREVIOUSLY hook of one to two seconds (the scariest moment of the episode before). If this is the last episode, land the story's twist and finish on the story title and THE END. Otherwise, end on a story-specific cliffhanger, then show the title and PART ${extras.inputs.episode + 1}.` : "",
     style.scenarios && pickedStory(extras.inputs?.scenario, extras.inputs?.twist) ? scenarioBrief(pickedStory(extras.inputs.scenario, extras.inputs.twist)) : "",
     extras.previous_episode ? `DATA (the previous episode's ending; preserve continuity and carry the action forward):\n${JSON.stringify(extras.previous_episode)}` : "",
     // (owner 2026-11-29) sized at the style's own pace: In This Town at its engine's words a second (pace.js)

@@ -18,8 +18,8 @@ export const TEMPLATE_INPUTS = Object.freeze({
     // (owner 2026-12-02) picked from a list, never typed: a typed idea can ask for a scene the renderer cannot draw
     Q("scenario", "Which story", { options: OFFERED_SCENARIOS.map((x) => x.id), labels: OFFERED_SCENARIOS.map((x) => x.label), default: "window-witness", strict: true }),
     Q("twist", "The twist", { options: SCARY_TWIST_IDS, labels: ["Surprise me", ...OFFERED_SCENARIOS.flatMap((x) => x.twists.map((t) => t.label))], default: "surprise", strict: true, required: false, note: "only the picked story's own twists, or Surprise me" }),
-    Q("episodes", "How many episodes?", { options: WITNESS_EPISODES, default: 2, strict: true }),
-    Q("episode", "Episode to plan", { options: WITNESS_EPISODES, default: 1, strict: true, required: false, ask: "selection" }),
+    Q("episodes", "How many episodes?", { options: WITNESS_EPISODES, default: 3, strict: true }),
+    Q("episode", "Episode to plan", { options: [1, ...WITNESS_EPISODES], default: 1, strict: true, required: false, ask: "selection" }),
   ] },
   "in-this-town": { made: "chat", price: "styles.js TOWN_PRICES (the chat) = the server's blocky-worlds:video-<s>", questions: [
     Q("idea", "The idea or your own script", { note: "a topic, or your own lines (they stay word for word)" }),
