@@ -257,7 +257,7 @@ export function cleanAction(raw, wishes = []) {
 
 let layer = null;
 /** draw a shot's actions onto the set (before the camera crop), each lit by its own `light` */
-export function drawActions(ctx, acts = [], look, local, duration) {
+export function drawActions(ctx, acts = [], look, local, duration, { nv = false } = {}) {
   if (!acts.length) return;
   if (!layer) { layer = document.createElement('canvas'); layer.width = 720; layer.height = 1280; }
   const lc = layer.getContext('2d');
@@ -269,7 +269,8 @@ export function drawActions(ctx, acts = [], look, local, duration) {
     lc.clearRect(0, 0, 720, 1280);
     ACTIONS[a.a]?.draw(lc, a, k, look, local);
     ctx.save();
-    ctx.filter = `brightness(${a.light})`;
+    // on a night-vision camera he is green like everything else on it
+    ctx.filter = nv ? `grayscale(1) sepia(1) hue-rotate(65deg) saturate(0.7) brightness(${a.light * 1.1})` : `brightness(${a.light})`;
     ctx.drawImage(layer, 0, 0);
     ctx.restore();
   }

@@ -5,7 +5,7 @@ import { drawActions } from './actions.js';
 
 // the villain's look when a story doesn't give one (story.villain)
 const DEFAULT_VILLAIN = { coat: '#1c1a1e', coatShade: '#121014', skin: '#d6d0c4', look: 'hood' };
-import { box, glow, hand, hash, line, oval, width, height } from './paint.js';
+import { box, glow, hand, hash, line, oval, setVillain, width, height } from './paint.js';
 
 const main = document.getElementById('frame');
 const out = main.getContext('2d', { willReadFrequently: true });
@@ -232,7 +232,7 @@ function glitch(t, age) {
   out.fillRect(0, 0, width, height);
 }
 
-window.loadTimeline = (timeline, meta) => { T = timeline; story = meta; };
+window.loadTimeline = (timeline, meta) => { T = timeline; story = meta; setVillain(meta?.villain ?? null); };
 
 window.captureFrame = (t) => {
   const shot = T.shots.findLast((s) => t >= s.start) ?? T.shots[0];
@@ -249,7 +249,8 @@ window.captureFrame = (t) => {
     paintCtx.clearRect(0, 0, width, height);
     SETS[shot.set].paint(paintCtx, { ...opts, t: local });
     // the villain's actions for this shot (actions.js), drawn on the set before the camera crops it
-    drawActions(paintCtx, shot.act, story.villain ?? DEFAULT_VILLAIN, local, shot.end - shot.start);
+    const nv = ['porch', 'gardenCam', 'nursery'].includes(shot.set) || Boolean(opts.nv);
+    drawActions(paintCtx, shot.act, story.villain ?? DEFAULT_VILLAIN, local, shot.end - shot.start, { nv });
     const zoom = lerp(shot.zoom ?? 1, p);
     const [cx, cy] = lerpPoint(shot.at ?? [360, 640], p);
     const shake = shot.shake ? Math.sin(local * 60) * shot.shake * Math.exp(-local * 6) : 0;

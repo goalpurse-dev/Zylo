@@ -104,7 +104,13 @@ export function nightVision(ctx, seed = 0, tint = [150, 220, 160]) {
  * A figure (the threat, or a person), feet at (x, y), `scale` 1 = 344 px from hips to feet. Looks:
  * hood | bald | hat | hair; `pale` skin; `stare` = the wide-eyed grin; `back` = seen from behind.
  */
-export function figure(ctx, x, y, scale, o = {}) {
+// (owner 2026-12-03) one villain per video: a story's own villain look replaces the built-in threat figures of every
+// place (a staring figure that isn't you in your teal coat); null = the places' own figures (the finished stories)
+let VILLAIN = null;
+export function setVillain(look) { VILLAIN = look ?? null; }
+
+export function figure(ctx, x, y, scale, opts = {}) {
+  const o = VILLAIN && opts.stare && opts.coat !== '#345355' ? { ...opts, ...VILLAIN } : opts;
   const { coat = '#20262c', coatShade = '#151a20', skin = '#c6a592', look = 'hood', stare = 0, back = false,
     tilt = 0, stride = 0, reach = 0, legs = '#141a20', thin = 1, crouch = 0, hair = '#2a1d16', faceless = false } = o;
   ctx.save();
