@@ -1,0 +1,89 @@
+// SCARY STORIES API (owner 2026-12-03): users make their own episodes (_shared/scary/api.js has the rules).
+// Signed-in users only; credits checked and charged before anything runs; the worker (Fly app zyvo-scary-stories)
+// is woken with WORKER_TOKEN. WHO may use it: SCARY_STORIES_ACCESS = owner (default; the Blocky owner list +
+// STUDIO_V2_TESTERS) | all | off (the rollback). Everyone else gets a 404 before anything is read or written.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { cors, ok, err } from "../shared/cors.ts";
+import { requireUser } from "../shared/auth.ts";
+import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
+import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
+import { ScaryError, makeScary } from "../_shared/scary/api.js";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
+const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
+const WORKER_URL = Deno.env.get("SCARY_WORKER_URL") ?? "https://zyvo-scary-stories.fly.dev";
+const ENV = Deno.env.get("SCARY_ENV") ?? "prod";
+
+const db = {
+  async price() {
+    const { data, error } = await admin.rpc("compute_tool_price", { p_tool_key: "scary-stories:episode", p_input: {} });
+    if (error) throw new Error(error.message);
+    return Number(data);
+  },
+  async balance(userId: string) {
+    const { data } = await admin.from("profiles").select("credit_balance").eq("id", userId).maybeSingle();
+    return Number(data?.credit_balance ?? 0);
+  },
+  async createSeries(row: Record<string, unknown>) {
+    const { data, error } = await admin.from("scary_series").insert(row).select().single();
+    if (error) throw new Error(error.message);
+    return data;
+  },
+  async deleteSeries(id: string) { await admin.from("scary_series").delete().eq("id", id); },
+  async series(userId: string, id: string) {
+    const { data } = await admin.from("scary_series").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
+    return data;
+  },
+  async start(userId: string, seriesId: string, episode: number, credits: number) {
+    const { data, error } = await admin.rpc("scary_start", { p_user: userId, p_series: seriesId, p_episode: episode, p_credits: credits, p_env: ENV });
+    if (error) throw new Error(error.message);
+    return { id: data.id, episode: data.episode, status: data.status };
+  },
+  async run(userId: string, id: string) {
+    const { data } = await admin.from("scary_runs").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
+    return data;
+  },
+  async runs(userId: string, seriesId: string) {
+    const { data } = await admin.from("scary_runs").select("id, episode, status").eq("series_id", seriesId).eq("user_id", userId);
+    return data ?? [];
+  },
+  async listSeries(userId: string) {
+    const { data } = await admin.from("scary_series").select("id, title, scenario, episodes, created_at, scary_runs(id, episode, status, progress, duration_sec)").eq("user_id", userId).order("created_at", { ascending: false }).limit(20);
+    return data ?? [];
+  },
+  async signedUrl(path: string) {
+    const { data } = await admin.storage.from("scary-stories").createSignedUrl(path, 60 * 60 * 6);
+    return data?.signedUrl ?? null;
+  },
+};
+
+async function wake() {
+  // the worker machine starts on this request (Fly's proxy starts a stopped machine) and drains the queue
+  await fetch(`${WORKER_URL}/wake`, { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("SCARY_WORKER_TOKEN") ?? ""}` }, signal: AbortSignal.timeout(20_000) });
+}
+
+const scary = makeScary({ db, wake });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
+  if (req.method !== "POST") return err(req, "Method not allowed", 405);
+  const text = await req.text();
+  if (text.length > 5_000) return err(req, "Bad request.", 413, { code: "BAD_INPUT" });
+  let body: any;
+  try { body = JSON.parse(text || "{}"); } catch { return err(req, "Bad request.", 400, { code: "BAD_INPUT" }); }
+  // nothing for logged-out visitors: sign in first
+  const { user: u, authError } = await requireUser(req);
+  if (authError || !u) return err(req, "Sign in to make a video.", 401, { code: "SIGN_IN" });
+  const allowed = studioV2Allowed({ mode: Deno.env.get("SCARY_STORIES_ACCESS"), user: u, owners: OWNERS, testers: TESTERS });
+  if (body?.action === "access" && !allowed) return ok(req, { allowed: false });
+  if (!allowed) return new Response(JSON.stringify(STUDIO_V2_CLOSED), { status: 404, headers: { ...cors(req), "content-type": "application/json" } });
+  try {
+    return ok(req, await scary.handle(u.id, body));
+  } catch (e: any) {
+    if (e instanceof ScaryError) return err(req, e.message, e.status, { code: e.code, ...e.extra });
+    console.error("[scary-api]", e?.message ?? e);
+    return err(req, "Something went wrong, try again in a minute.", 500, { code: "SERVER" });
+  }
+});

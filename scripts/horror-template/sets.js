@@ -3,6 +3,7 @@
 // sway) and set-specific ones. The Witness sets still live in opening.js.
 import { DETAILS } from './set-details.js';
 import { MORE } from './sets-more.js';
+import { WITNESS_SETS } from './sets-witness.js';
 import { beam, box, darkness, figure, glow, gradient, hand, hash, line, nightVision, oval, shape, text, width, height } from './paint.js';
 
 const flicker = (t, seed = 0) => (hash(Math.floor(t * 12) + seed) > 0.86 ? 0.35 : 1);
@@ -639,7 +640,7 @@ const BASE = {
 };
 
 // every set = its base painting + its details (props, clutter, movement: set-details.js)
-export const SETS = Object.fromEntries(Object.entries({ ...BASE, ...MORE }).map(([id, set]) => [id, {
+export const SETS = Object.fromEntries(Object.entries({ ...BASE, ...MORE, ...WITNESS_SETS }).map(([id, set]) => [id, {
   ...set,
   paint(ctx, options = {}) {
     set.paint(ctx, options);
