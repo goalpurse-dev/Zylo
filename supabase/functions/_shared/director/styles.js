@@ -3,6 +3,7 @@
 // file, so adding a niche = adding a row here (no code). Plain JS (its one import, scaryScenarios.js, is plain JS too):
 // the site, the edge functions and the Node tests share it.
 import { OFFERED_SCENARIOS } from "./scaryScenarios.js";
+import { scaryEpisodeCredits } from "./scaryPricing.js";
 //
 // A style row:
 //   id            short unique id (letters, digits, -). Used in drafts and analytics: never rename a live one
@@ -100,8 +101,9 @@ const NARRATOR = "Story narrator";
 const ALL_VOICE = { voice: true, captions: true, music: true };
 // (owner 2026-12-03) a Scary Stories series is 2, 3, 4 or 5 episodes: each ends on a cliffhanger, the last on the twist
 export const WITNESS_EPISODES = Object.freeze([2, 3, 4, 5]);
-// the price of ONE episode in credits: the owner sets it (null = not set; the picker shows the formula, never a number)
-export const SCARY_EPISODE_PRICE = null;
+// the price of ONE episode in credits (owner 2026-12-03): our measured cost x3 (under $0.50) at $0.02 a credit, from
+// scaryPricing.js; currently 11 credits ($0.067 our cost)
+export const SCARY_EPISODE_PRICE = scaryEpisodeCredits();
 /** what N episodes would cost: { episodes, perEpisode, total } (perEpisode/total null until the owner sets a price) */
 export function seriesCost(episodes, perEpisode = SCARY_EPISODE_PRICE) {
   return { episodes, perEpisode, total: perEpisode == null ? null : episodes * perEpisode };

@@ -235,3 +235,16 @@ test("director: a style's version goes into the plan request; 'where' is kept (C
   await f.director.handle(U, { action: "plan", styleId: "ai-fruit-story", variantId: "spooky", idea: "a mango", lengthSec: 30, extras: { where: "claude" } });
   assert.deepEqual(f.store.t.drafts[1].extras, {}, "no such version, and Fruit is Zyvo only");
 });
+
+test("Scary Stories price: our cost x3 under $0.50 at Zyvo's $0.02 credit; series = episodes x price", async () => {
+  const P = await import("../supabase/functions/_shared/director/scaryPricing.js");
+  const { CREDIT } = await import("../supabase/functions/_shared/blockyWorlds/pricing.js");
+  const S = await import("../supabase/functions/_shared/director/styles.js");
+  assert.equal(P.CREDIT_USER_USD, CREDIT.userUsd);
+  assert.equal(P.scaryMultiplier(0.49), 3);
+  assert.equal(P.scaryMultiplier(0.5), 2);
+  assert.equal(P.scaryEpisodeCredits(0.1), 15);
+  assert.equal(P.scaryEpisodeCredits(0.6), 60);
+  assert.equal(S.SCARY_EPISODE_PRICE, P.scaryEpisodeCredits());
+  assert.deepEqual(S.seriesCost(3), { episodes: 3, perEpisode: S.SCARY_EPISODE_PRICE, total: 3 * S.SCARY_EPISODE_PRICE });
+});
