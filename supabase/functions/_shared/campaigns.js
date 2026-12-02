@@ -17,6 +17,9 @@ export const TOWN_URL = `${APP_URL}/workspace/in-this-town`;
 // The free In This Town: the MCP template page with the free Roblox Studio kit (src/data/studioKit.js:
 // mcpTemplatePath("in-this-town"); open to every signed-in account since 2026-11-21, no plan or credits needed).
 export const TOWN_FREE_URL = `${APP_URL}/workspace/mcp/templates/in-this-town`;
+// The Scary Stories page: the Short Form studio with the Scary Stories template (style id the-witness; main
+// src/components/scary/ScaryHomeSection.jsx TEMPLATE_PATH). Open to every account since 2026-12-02 (SCARY_STORIES_ACCESS=all).
+export const SCARY_URL = `${APP_URL}/create/short-form?template=the-witness`;
 
 const esc = (s = "") =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -285,6 +288,26 @@ const townFree2 = {
   ], "Niko", { fullLinkText: true }),
 };
 
+// "We just made something scary" (owner, 2026-12-02): Scary Stories, Thu 3 Dec. One link (the Scary Stories page)
+// plus the unsubscribe; shown in full like town_update1.
+const scary1 = {
+  from: ROOT_NIKO,
+  replyTo: REPLY_TO.niko,
+  subject: "we just made something scary",
+  why: CAMPAIGN_WHY,
+  plain: true,
+  opensTracked: true,
+  linkTo: "scary",
+  render: plainEmailInlineLink([
+    "Hey,",
+    "It's Niko from Zyvo.",
+    "Horror story shorts are pulling millions of views right now, so we built a template for them.",
+    "It's called Scary Stories. Give it an idea and it makes a full horror story in episodes, up to 5 parts, so people keep coming back for the next one.",
+    "Make your first one here: tryzyvo.com",
+    "Send me what you make, I want to see it.",
+  ], "Niko", { fullLinkText: true }),
+};
+
 // "In this town got a big update" (owner, 2026-11-29): the new engine, the scenes before the video, 60-120 s.
 // One link (the In This Town page; since the 2026-11-29 release it opens the new In This Town in Maestro) plus the
 // unsubscribe. The free-10-seconds line is in: existing free accounts get the free first 10 seconds
@@ -369,6 +392,7 @@ export const CAMPAIGNS = {
   // Owner, 2026-11-29: Mon 30 Nov 13:00–20:00 Finnish, 5,000: In This Town openers, came back, openers since 4 Nov,
   // never had marketing, then (only after groups 1–4 reach 5% real Gmail opens) the "2 emails, no open" people.
   town_update1: townUpdate1,
+  scary1,
 };
 
 // The 12-hour open check (owner, 2026-10-29): opens of a day under its min_open_rate 12 hours after
