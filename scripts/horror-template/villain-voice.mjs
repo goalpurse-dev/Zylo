@@ -3,7 +3,7 @@
 //   node scripts/horror-template/villain-voice.mjs            -> the 4 samples for the owner to pick from
 // `villainize(input, output, preset)` is what the episodes use once a preset is picked.
 import { spawnSync } from 'node:child_process';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { freeVoicePaths } from './free-voice.mjs';
@@ -66,7 +66,7 @@ async function samples() {
   ff(['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=mono', '-t', '1.2', gap]);
   await writeFile(list, files.flatMap((f) => [`file '${f.replace(/\\/g, '/')}'`, `file '${gap.replace(/\\/g, '/')}'`]).join('\n'));
   ff(['-f', 'concat', '-safe', '0', '-i', list, '-c:a', 'libmp3lame', '-q:a', '3', join(outDir, 'all-four-A-B-C-D.mp3')]);
-  for (const f of [list, gap]) spawnSync('cmd', ['/c', 'del', f.replace(///g, '\')], { windowsHide: true });
+  for (const f of [list, gap]) await rm(f, { force: true });
   console.log(files.join('\n'));
 }
 
