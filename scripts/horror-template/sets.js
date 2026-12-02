@@ -162,6 +162,45 @@ function kitchenWindow(ctx, { threat = 0, t = 0 } = {}) {
 }
 
 // ---------------------------------------------------------------- RING TWICE (doorbell camera at 3 AM)
+function bedPhone(ctx, { threat = 1, t = 0 } = {}) {
+  // in bed in the dark, the phone in both hands: the doorbell app's motion alert and its live view
+  box(ctx, '#03040a', 0, 0, width, height);
+  shape(ctx, '#141a2c', [[0, 900], [720, 860], [720, 1280], [0, 1280]]);
+  oval(ctx, '#1a2238', 120, 1000, 200, 70);
+  glow(ctx, 360, 640, 520, '#7aa0ff22');
+  ctx.save();
+  ctx.translate(360, 620);
+  ctx.rotate(-0.03);
+  ctx.fillStyle = '#0d0f14';
+  ctx.beginPath();
+  ctx.roundRect(-200, -380, 400, 760, 40);
+  ctx.fill();
+  box(ctx, '#11161e', -180, -350, 360, 700);
+  text(ctx, '03:07', 0, -300, 'bold 26px sans-serif', '#d8e0ea', 'center');
+  // the motion banner
+  ctx.fillStyle = '#e8eaee';
+  ctx.beginPath();
+  ctx.roundRect(-170, -270, 340, 92, 18);
+  ctx.fill();
+  oval(ctx, '#3a7aff', -130, -224, 22, 22);
+  text(ctx, 'Front Door', -98, -232, 'bold 22px sans-serif', '#111', 'start');
+  text(ctx, 'Someone is at your door', -98, -200, '19px sans-serif', '#333', 'start');
+  // the live view thumbnail: green porch, a figure
+  box(ctx, '#0c140e', -170, -150, 340, 420);
+  shape(ctx, '#2a3a2c', [[-50, -60], [50, -60], [170, 270], [-170, 270]]);
+  glow(ctx, 0, -120, 160, '#a0ffb030');
+  if (threat) figure(ctx, 0, 230, 0.75, { coat: '#1a2a1c', skin: '#a8c8aa', look: 'hat', stare: 1 });
+  oval(ctx, Math.floor(t * 3) % 2 ? '#ff3b3b' : '#7a1a1a', -140, -125, 7, 7);
+  text(ctx, 'LIVE', -126, -118, 'bold 18px Consolas, monospace', '#ffffff', 'start');
+  box(ctx, '#ff3b3b', -170, 290, 160, 46);
+  text(ctx, 'Talk', -90, 321, 'bold 22px sans-serif', '#fff', 'center');
+  box(ctx, '#2a2e36', 10, 290, 160, 46);
+  text(ctx, 'Siren', 90, 321, 'bold 22px sans-serif', '#fff', 'center');
+  ctx.restore();
+  hand(ctx, 140, 1010, 1, 0.35);
+  hand(ctx, 590, 1030, 1, -0.3, true);
+  darkness(ctx, 360, 620, 420, 900, '#020306');
+}
 function porch(ctx, { threat = 1, near = 0.4 } = {}) {
   // the doorbell camera's fish-eye: path, gate, a porch lamp; graded to night vision after painting
   gradient(ctx, '#2a2a2a', '#111');
@@ -555,6 +594,7 @@ export const SETS = {
   underBed: { story: 'under-the-bed', paint: underBed },
   landing: { story: 'under-the-bed', paint: landing },
   kitchenWindow: { story: 'under-the-bed', paint: kitchenWindow },
+  bedPhone: { story: 'doorbell-cam', paint: bedPhone },
   porch: { story: 'doorbell-cam', paint: porch },
   gardenCam: { story: 'doorbell-cam', paint: gardenCam },
   backDoor: { story: 'doorbell-cam', paint: backDoor },
