@@ -1,8 +1,10 @@
 // SCARY STORIES: the user picks a story and its twist from a fixed list (owner 2026-12-02: no free typing, a typed
 // idea can ask for something the video can't show). The list is scaryScenarios.js, shared with the server.
+import { seriesCost } from "../../data/styles";
 
-export default function ScaryStoryPicker({ scenarios, scenario, twist, onScenario, onTwist }) {
+export default function ScaryStoryPicker({ scenarios, scenario, twist, onScenario, onTwist, episodeOptions = [], episodes, onEpisodes }) {
   const picked = scenarios.find((s) => s.id === scenario) ?? null;
+  const cost = seriesCost(episodes);
   return (
     <div className="mt-2" data-testid="scary-story-picker">
       <p className="text-[12px] font-semibold text-white/75">1. Pick a story</p>
@@ -34,6 +36,28 @@ export default function ScaryStoryPicker({ scenarios, scenario, twist, onScenari
               );
             })}
           </div>
+          {episodeOptions.length > 0 && (
+            <>
+              <p className="mt-2 text-[12px] font-semibold text-white/75">3. How many episodes</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2" role="radiogroup" aria-label="How many episodes" data-testid="episode-count">
+                {episodeOptions.map((n) => {
+                  const on = episodes === n;
+                  return (
+                    <button key={n} type="button" role="radio" aria-checked={on} onClick={() => onEpisodes(n)}
+                      className={`rounded-full border px-3 py-1 text-[12.5px] font-semibold transition ${on ? "border-rose-400/70 bg-rose-500/20 text-white" : "border-white/15 text-white/80 hover:border-white/30 hover:text-white"}`}>
+                      {n} episodes
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1.5 text-[12px] text-white/65" data-testid="episode-cost">
+                Each episode ends on a cliffhanger; episode {episodes} ends on the twist.{" "}
+                {cost.total == null
+                  ? <>Cost: {episodes} × price per episode <span className="text-white/45">(price not set yet)</span></>
+                  : <>Cost: {episodes} × {cost.perEpisode} = <b className="text-white">{cost.total} credits</b></>}
+              </p>
+            </>
+          )}
         </>
       )}
     </div>

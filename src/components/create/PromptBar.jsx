@@ -45,7 +45,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const [idea, setIdea] = useState(location.state?.idea ?? (peekPendingPrompt("create") || saved?.idea) ?? "");
   useEffect(() => { if (user) clearPendingPrompt("create"); }, [user]);
   const [lengthSec, setLengthSec] = useState(saved?.lengthSec ?? studio.defaultLength);
-  const [episodes, setEpisodes] = useState(saved?.episodes ?? 2);
+  const [episodes, setEpisodes] = useState(saved?.episodes ?? 3);
   const [episode, setEpisode] = useState(saved?.episode ?? 1);
   const [scenario, setScenario] = useState(saved?.scenario ?? null);
   const [twist, setTwist] = useState(saved?.twist ?? "surprise");
@@ -195,7 +195,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
                 </button>
               </div>}
             </div>
-            {episodeOptions && (
+            {episodeOptions && !scenarios && (
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px] text-white/75" data-testid="episode-options">
                 <label className="flex items-center gap-2">Episodes
                   <select value={episodes} onChange={(e) => { const count = Number(e.target.value); setEpisodes(count); setEpisode(Math.min(episode, count)); }} className="rounded-lg border border-white/15 bg-[#202225] px-2 py-1 text-white">
@@ -211,7 +211,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
               </div>
             )}
             {scenarios && <ScaryStoryPicker scenarios={scenarios} scenario={scenario} twist={twist}
-              onScenario={(id) => { setScenario(id); setTwist("surprise"); setError(null); }} onTwist={setTwist} />}
+              onScenario={(id) => { setScenario(id); setTwist("surprise"); setError(null); }} onTwist={setTwist}
+              episodeOptions={episodeOptions} episodes={episodes} onEpisodes={(n) => { setEpisodes(n); setEpisode(1); }} />}
             {/* example ideas: the template's, or general ones; one row that scrolls sideways */}
             {!scenarios && <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
               {examples.map((t) => (

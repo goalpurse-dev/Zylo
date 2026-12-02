@@ -110,7 +110,7 @@ export function makeDirector({ store, llm, user, references = null, spell = null
       if (style.episodeOptions) {
         const inputs = cleanInputs(style.id, extras.inputs);
         const episode = inputs.episode ?? 1;
-        if (!inputs.episodes) throw new DirectorError("BAD_INPUT", "Choose how many episodes you want (1–6).");
+        if (!inputs.episodes) throw new DirectorError("BAD_INPUT", "Choose how many episodes you want (2–5).");
         if (episode > inputs.episodes || (extras.inputs?.episode != null && inputs.episode == null)) {
           throw new DirectorError("BAD_INPUT", "Choose an episode within the series length.");
         }

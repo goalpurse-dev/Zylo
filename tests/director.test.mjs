@@ -167,12 +167,16 @@ test("Scary Stories saves the selected episode and uses only the owner's previou
   assert.equal(f.calls.length, 0);
   const { draft: first } = await f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, scenario: "window-witness", twist: "he-filmed-you" } } });
   assert.deepEqual(first.extras.inputs, { episodes: 2, episode: 1, scenario: "window-witness", twist: "he-filmed-you" });
+  await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 6, scenario: "window-witness" } } }), /how many episodes/i, "2 to 5 episodes only");
+  await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 1, scenario: "window-witness" } } }), /how many episodes/i);
+  assert.match(f.calls[0].req.messages[1].content, /episode 1 of 2/);
+  assert.match(f.calls[0].req.messages[1].content, /cliffhanger/);
   assert.match(first.idea, /^You saw a murder from your window./, "the idea is the picked story, never the typed text");
   assert.match(f.calls[0].req.messages[1].content, /Use ONLY these places: your flat's window over the courtyard/);
   assert.match(f.calls[0].req.messages[1].content, /filming him/);
   assert.doesNotMatch(f.calls[0].req.messages[1].content, /bedroom/);
   // a twist from another story = Surprise me (the planner picks one of this story's own)
-  const { draft: other } = await f.director.handle(U, { ...request, extras: { inputs: { episodes: 1, scenario: "window-witness", twist: "mum-text" } } });
+  const { draft: other } = await f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, scenario: "window-witness", twist: "mum-text" } } });
   assert.equal(other.extras.inputs.twist, "surprise");
   assert.equal(first.credits, null);
   const next = { ...request, previousDraftId: first.id, extras: { inputs: { episodes: 2, episode: 2 } } };

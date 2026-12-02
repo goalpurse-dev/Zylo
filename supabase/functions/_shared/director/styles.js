@@ -98,7 +98,14 @@ export const CATEGORIES = Object.freeze([
 
 const NARRATOR = "Story narrator";
 const ALL_VOICE = { voice: true, captions: true, music: true };
-export const WITNESS_EPISODES = Object.freeze([1, 2, 3, 4, 5, 6]);
+// (owner 2026-12-03) a Scary Stories series is 2, 3, 4 or 5 episodes: each ends on a cliffhanger, the last on the twist
+export const WITNESS_EPISODES = Object.freeze([2, 3, 4, 5]);
+// the price of ONE episode in credits: the owner sets it (null = not set; the picker shows the formula, never a number)
+export const SCARY_EPISODE_PRICE = null;
+/** what N episodes would cost: { episodes, perEpisode, total } (perEpisode/total null until the owner sets a price) */
+export function seriesCost(episodes, perEpisode = SCARY_EPISODE_PRICE) {
+  return { episodes, perEpisode, total: perEpisode == null ? null : episodes * perEpisode };
+}
 
 export const STYLES = Object.freeze([
   {
