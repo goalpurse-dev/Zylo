@@ -37,7 +37,7 @@ export const SET_MENU = {
   trainWindow: { story: 'last-train', about: 'the black train window with your reflection', options: { threat: B() }, spots: { reflectionRect: [40, 180, 640, 860], you: [280, 1240], behindYou: [470, 1180] } },
   stopDisplay: { story: 'last-train', about: 'the orange dot-matrix stop display', options: { message: { kind: 'text', max: 18 } }, spots: {} },
   connectingDoor: { story: 'last-train', about: 'the door between carriages, a window into the next one', options: { threat: B() }, spots: { window: [360, 420], floor: 1100 } },
-  platform: { story: 'last-train', shared: true, about: 'an empty station platform at night, one lamp, a bench', options: { threat: B() }, spots: { lamp: [560, 800], bench: [500, 820], floor: 900 } },
+  platform: { story: 'last-train', about: 'an empty station platform at night, one lamp, a bench', options: { threat: B() }, spots: { lamp: [560, 800], bench: [500, 820], floor: 900 } },
   // ---- NIGHT SHIFT
   cctvWall: { story: 'night-shift', about: 'the security room: six CCTV monitors, the night log, a radio', options: { moved: R(0, 1), gone: B(), behind: R(0, 1), threat: B() }, spots: { cam3: [205, 458], cam6: [523, 666], log: [200, 1000], radio: [590, 930] } },
   mallCorridor: { story: 'night-shift', about: 'a closed shopping centre corridor, shutters down, one lit shop window', options: { threat: B(), near: R(0, 1), lights: R(0, 1), torch: B() }, spots: { shopWindow: [360, 520], far: [360, 780], near: [360, 1250] } },
