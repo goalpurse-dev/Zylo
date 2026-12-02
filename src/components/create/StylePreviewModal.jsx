@@ -74,9 +74,9 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
             {videos.length > 1 && (
               <div className="mt-2 flex snap-x gap-2 overflow-x-auto pb-1" aria-label="More examples">
                 {videos.map((v, i) => (
-                    <button key={v.src} type="button" onClick={() => setActive(i)} aria-label={style.episodeOptions ? `Play Part ${i + 1}` : `Example ${i + 1}`} aria-pressed={i === active} className={`relative aspect-[9/16] w-16 shrink-0 snap-start overflow-hidden rounded-lg border ${i === active ? "border-lime-300" : "border-white/10"}`}>
+                    <button key={v.src} type="button" onClick={() => setActive(i)} aria-label={v.label ? `Play ${v.label}` : style.episodeOptions ? `Play Part ${i + 1}` : `Example ${i + 1}`} aria-pressed={i === active} className={`relative aspect-[9/16] w-16 shrink-0 snap-start overflow-hidden rounded-lg border ${i === active ? "border-lime-300" : "border-white/10"}`}>
                     <LoopVideo src={v.src} poster={v.poster ?? style.poster} className="h-full w-full object-cover" />
-                      {style.episodeOptions && <span className="absolute inset-x-0 bottom-0 bg-black/75 py-1 text-[11px] text-white">Part {i + 1}</span>}
+                      {(v.label || style.episodeOptions) && <span className="absolute inset-x-0 bottom-0 truncate bg-black/75 px-0.5 py-1 text-[11px] text-white">{v.label ?? `Part ${i + 1}`}</span>}
                   </button>
                 ))}
               </div>

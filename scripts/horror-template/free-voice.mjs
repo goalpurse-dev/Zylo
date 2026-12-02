@@ -33,16 +33,16 @@ function run(jobs) {
 }
 
 /** every line's wav path (made if missing), each fitting its slot; `stretch` = how much a speaker filter lengthens it */
-export async function freeVoicePaths(speech, stretch = {}) {
+export async function freeVoicePaths(speech, stretch = {}, cast = {}) {
   await mkdir(cache, { recursive: true });
   const paths = new Map();
   let pending = speech.map((line) => ({ line, factor: 1 }));
   for (let round = 0; pending.length && round < 4; round++) {
     const jobs = pending.map(({ line, factor }) => {
-      const cast = FREE_VOICES[line.speaker ?? 'narrator'] ?? FREE_VOICES.narrator;
-      const speed = Math.round(cast.speed * factor * 100) / 100;
+      const who = cast[line.speaker ?? 'narrator'] ?? FREE_VOICES[line.speaker ?? 'narrator'] ?? FREE_VOICES.narrator;
+      const speed = Math.round(who.speed * factor * 100) / 100;
       const text = speechText(line);
-      return { line, factor, job: { text, voice: cast.voice, speed, out: join(cache, `${keyOf(cast.voice, speed, text)}.wav`) } };
+      return { line, factor, job: { text, voice: who.voice, speed, out: join(cache, `${keyOf(who.voice, speed, text)}.wav`) } };
     });
     const lengths = await run(jobs.map((j) => j.job));
     pending = [];

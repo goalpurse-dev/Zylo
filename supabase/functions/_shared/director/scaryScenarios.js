@@ -18,7 +18,7 @@ export const SCARY_SCENARIOS = Object.freeze([
     ],
   },
   {
-    id: "under-the-bed", title: "UNDER", ready: false,
+    id: "under-the-bed", title: "UNDER", ready: true,
     label: "Someone is under your bed",
     teaser: "Home alone. You drop your phone under the bed and the torch lights up a face.",
     threat: "a thin pale man who has been living under your bed for days",
@@ -31,7 +31,7 @@ export const SCARY_SCENARIOS = Object.freeze([
     ],
   },
   {
-    id: "doorbell-cam", title: "RING TWICE", ready: false,
+    id: "doorbell-cam", title: "RING TWICE", ready: true,
     label: "Your doorbell camera at 3 AM",
     teaser: "The doorbell app wakes you. Someone is standing on your porch, smiling into the camera.",
     threat: "a man in a raincoat who keeps coming closer between motion alerts",
@@ -44,7 +44,7 @@ export const SCARY_SCENARIOS = Object.freeze([
     ],
   },
   {
-    id: "baby-monitor", title: "THE MONITOR", ready: false,
+    id: "baby-monitor", title: "THE MONITOR", ready: true,
     label: "A voice on the baby monitor",
     teaser: "You're babysitting. The baby monitor crackles and a man whispers to the baby to stay quiet.",
     threat: "a stranger already inside the house, talking softly through the monitor",
@@ -57,7 +57,7 @@ export const SCARY_SCENARIOS = Object.freeze([
     ],
   },
   {
-    id: "back-seat", title: "BACK SEAT", ready: false,
+    id: "back-seat", title: "BACK SEAT", ready: true,
     label: "Someone is in your back seat",
     teaser: "A late drive home. The petrol station worker keeps flashing his lights at you and won't stop.",
     threat: "a man crouched behind your seat since the petrol station",
@@ -70,7 +70,7 @@ export const SCARY_SCENARIOS = Object.freeze([
     ],
   },
   {
-    id: "last-train", title: "LAST STOP", ready: false,
+    id: "last-train", title: "LAST STOP", ready: true,
     label: "Alone on the last train",
     teaser: "Last train home. One other passenger. Every time the lights flicker, he's one seat closer.",
     threat: "a passenger in a long coat who moves only when the lights go out",
@@ -84,7 +84,7 @@ export const SCARY_SCENARIOS = Object.freeze([
   },
 ]);
 
-// (owner 2026-12-02) offered to users: only the stories the renderer can already make (The Witness for now)
+// (owner 2026-12-02) offered to users: only the stories the renderer can already make (all six since the story engine, 2026-12-02)
 export const OFFERED_SCENARIOS = Object.freeze(SCARY_SCENARIOS.filter((s) => s.ready));
 export const SCARY_SCENARIO_IDS = Object.freeze(OFFERED_SCENARIOS.map((s) => s.id));
 export const SCARY_TWIST_IDS = Object.freeze(["surprise", ...OFFERED_SCENARIOS.flatMap((s) => s.twists.map((t) => t.id))]);
