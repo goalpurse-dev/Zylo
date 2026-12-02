@@ -3,7 +3,7 @@
 import { SETS } from './sets.js';
 import { drawActions } from './actions.js';
 import { VILLAINS, HEROES, SIDES } from './characters.js';
-import { caption2, endCard2, hud2, mood, moodOf, panel, screen } from './overlays.js';
+import { caption2, CX, endCard2, hud2, mood, moodOf, panel, safeGuides, screen } from './overlays.js';
 
 // the villain's look when a story doesn't give one (story.villain)
 const DEFAULT_VILLAIN = { coat: '#1c1a1e', coatShade: '#121014', skin: '#d6d0c4', look: 'hood' };
@@ -75,6 +75,10 @@ function phone(ctx, t, { title, status, call = false }, clock) {
 }
 
 function notify(ctx, local, { from, text }) {
+  if (v2Safe) { ctx.save(); ctx.translate(CX, 360); ctx.scale(0.82, 0.82); ctx.translate(-360, -260); notifyBox(ctx, local, { from, text }); ctx.restore(); return; }
+  notifyBox(ctx, local, { from, text });
+}
+function notifyBox(ctx, local, { from, text }) {
   const drop = Math.min(1, local / 0.25);
   const y = 160 - (1 - drop) * 120;
   ctx.save();
@@ -118,7 +122,9 @@ function feed(ctx, t, label) {
   ctx.strokeRect(48, 253, 624, 684);
 }
 
+let v2Safe = false;
 function step(ctx, t, s) {
+  if (v2Safe) { ctx.save(); ctx.translate(CX, 340); ctx.scale(0.82, 0.82); ctx.translate(-360, -261); }
   const entrance = Math.min(1, (t - s.start) / 0.22);
   const exit = Math.min(1, (s.end - t) / 0.24);
   const x = 48 - (1 - entrance) * 34;
@@ -139,6 +145,7 @@ function step(ctx, t, s) {
   ctx.fillText(s.detail, x + 22, y + 136);
   box(ctx, '#ff3b3b', x, y + 146, 624 * ((s.end - t) / (s.end - s.start)), 4);
   ctx.restore();
+  if (v2Safe) ctx.restore();
 }
 
 function clockText(t) {
@@ -265,6 +272,7 @@ window.captureFrame = (t) => {
   const p = local / Math.max(0.01, shot.end - shot.start);
   out.setTransform(1, 0, 0, 1, 0, 0);
   const v2 = story.look === 2;
+  v2Safe = v2;
   if (shot.card) {
     if (v2) endCard2(out, local, shot.card, story);
     else endCard(out, local, shot.card);
@@ -321,12 +329,14 @@ window.captureFrame = (t) => {
       out.font = '62px Anton, sans-serif';
       out.fillStyle = '#ffffff';
       out.textAlign = 'center';
-      out.fillText('PREVIOUSLY', 360, 498);
+      out.fillText('PREVIOUSLY', v2 ? CX : 360, 498);
       out.textAlign = 'start';
     }
   }
   const hit = T.glitches.find(([a, b]) => t >= a && t < b);
   if (hit) glitch(t, (t - hit[0]) / (hit[1] - hit[0]));
+  // the owner's check still: the TikTok safe zone drawn on top
+  if (window.safeGuides) safeGuides(out);
   return main.toDataURL('image/jpeg', 0.92).split(',')[1];
 };
 window.storyReady = true;

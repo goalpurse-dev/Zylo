@@ -223,10 +223,17 @@ export const ACTIONS = {
     face(ctx, x, a.y, a.size * 2.4, look, { tilt: -a.side * 0.15 });
   } },
   bust: { about: 'a big close-up of a person’s face and shoulders (who: HERO, a side character or VILLAIN; expr: calm, scared, crying, sweating, shut, shocked, smile, whisper)', draw(ctx, a, k, look, local) {
+    // (owner 2026-12-03, TikTok) an upright face close-up stays inside the safe zone: chin above the captions (y 850),
+    // at most 1.05 big, clear of the left 80 / right 160 px
+    const upright = Math.abs(a.tilt ?? 0) < 0.3;
+    const size = upright ? Math.min(a.size, 1.05) : a.size;
+    const half = 150 * size;
+    const x = upright ? Math.max(54 + half, Math.min(612 - half, a.x)) : a.x;
+    const y = upright ? Math.min(a.y, 850) : a.y;
     ctx.save();
-    ctx.translate(a.x, a.y);
+    ctx.translate(x, y);
     ctx.rotate(a.tilt ?? 0);
-    drawBust(ctx, 0, 0, a.size, look, { expr: a.expr ?? 'calm', t: local, turn: a.side < 0 ? -0.3 : 0 });
+    drawBust(ctx, 0, 0, size, look, { expr: a.expr ?? 'calm', t: local, turn: a.side < 0 ? -0.3 : 0 });
     ctx.restore();
   } },
   person: { about: 'a whole person standing (who, expr); walks if speed > 0', draw(ctx, a, k, look, local) {

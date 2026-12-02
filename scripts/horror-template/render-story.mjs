@@ -24,7 +24,7 @@ if (story.look === 2 && !id.endsWith('.json')) {
 }
 const output = resolve(process.argv[3] ?? join(root, 'artifacts/horror-template/stories', id.endsWith('.json') ? id.split(/[\/]/).pop().replace('.json', '.mp4') : part ? `${id}-part-${part}.mp4` : `${id}.mp4`));
 const selected = process.argv[4]?.split(',').map((r) => r.split(':').map(Number)) ?? null;
-const { duration, timeline } = await renderStory(story, output, { selected });
+const { duration, timeline } = await renderStory(story, output, { selected, guides: process.env.GUIDES === '1' });
 console.log(`${id}: ${duration}s, ${timeline.shots.length} shots, ${timeline.speech.length} lines`);
 await writeFile(output.replace(/\.mp4$/, '.timeline.json'), JSON.stringify(timeline, null, 1));
 console.log(output);

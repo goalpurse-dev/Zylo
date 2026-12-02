@@ -6,6 +6,36 @@ import { box, glow, hand, line, oval, shape, width, height } from './paint.js';
 
 export const SERIES = 'AFTER DARK';
 
+// TIKTOK SAFE ZONE (owner 2026-12-03, from a real post): on the 1080x1920 export nothing important in the top 200 px,
+// the bottom 450, the left 80 or the right 160 (TikTok's buttons and text sit there). On this 720x1280 canvas (x1.5 on
+// export) that is x 54..612, y 134..980. Every overlay, card, phone and face stays inside it; CX is its centre.
+export const SAFE = Object.freeze({ l: 54, t: 134, r: 612, b: 980 });
+export const CX = (SAFE.l + SAFE.r) / 2;
+/** draw a full-frame layout shrunk by k about (360, cy) and moved to the safe zone's centre line */
+export function safely(ctx, k, cy, draw) {
+  ctx.save();
+  ctx.translate(CX, cy);
+  ctx.scale(k, k);
+  ctx.translate(-360, -cy);
+  draw();
+  ctx.restore();
+}
+/** the guide lines for the owner's check still */
+export function safeGuides(ctx) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 0, 80, 0.18)';
+  ctx.fillRect(0, 0, width, SAFE.t); ctx.fillRect(0, SAFE.b, width, height - SAFE.b);
+  ctx.fillRect(0, SAFE.t, SAFE.l, SAFE.b - SAFE.t); ctx.fillRect(SAFE.r, SAFE.t, width - SAFE.r, SAFE.b - SAFE.t);
+  ctx.strokeStyle = '#ff2a6a'; ctx.lineWidth = 2; ctx.setLineDash([10, 6]);
+  ctx.strokeRect(SAFE.l, SAFE.t, SAFE.r - SAFE.l, SAFE.b - SAFE.t);
+  ctx.setLineDash([]);
+  ctx.font = 'bold 15px Consolas, monospace'; ctx.fillStyle = '#ff6a9a';
+  ctx.fillText('TOP 200 px (TikTok)', 10, 22); ctx.fillText('BOTTOM 450 px: caption, buttons', 10, SAFE.b + 24);
+  ctx.save(); ctx.translate(SAFE.r + 26, 400); ctx.rotate(Math.PI / 2); ctx.fillText('RIGHT 160 px: like / share', 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(16, 400); ctx.rotate(Math.PI / 2); ctx.fillText('LEFT 80 px', 0, 0); ctx.restore();
+  ctx.restore();
+}
+
 // ---------------------------------------------------------------- countries: flag, emergency number, clock, phone
 const tri = (a, b, c, vertical = true) => (ctx, w, h) => {
   [a, b, c].forEach((col, i) => (vertical ? box(ctx, col, (i * w) / 3, 0, w / 3 + 0.5, h) : box(ctx, col, 0, (i * h) / 3, w, h / 3 + 0.5)));
@@ -85,6 +115,7 @@ export function hud2(ctx, t, story, clock, pulse) {
   const c = countryOf(story.country);
   const [time, ampm] = clockParts(clock, c);
   ctx.save();
+  ctx.translate(28, 94); // left block: x 56.., y 140..
   ctx.fillStyle = '#0a0f15c8';
   ctx.beginPath(); ctx.roundRect(28, 46, ampm ? 268 : 236, 76, 14); ctx.fill();
   ctx.save(); ctx.translate(44, 66); c.flag(ctx, 48, 32); ctx.restore();
@@ -103,7 +134,8 @@ export function hud2(ctx, t, story, clock, pulse) {
     points.push([160 + x, 144 - Math.max(0, 1 - Math.abs(beat - 0.4) * 15) * 15 + Math.max(0, 1 - Math.abs(beat - 0.49) * 13) * 8]);
   }
   line(ctx, '#ff6a5a', 2.5, points);
-  // right: our series tag and the story's number
+  // right: our series tag and the story's number (ends at x 600, inside the right 160 px)
+  ctx.translate(-120, 0);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#0a0f15c8';
   ctx.beginPath(); ctx.roundRect(470, 46, 222, 76, 14); ctx.fill();
@@ -135,24 +167,25 @@ export function caption2(ctx, t, T, story, low = false) {
   const villain = c.villain;
   const pop = Math.min(1, (at - offset) / 0.09);
   // over a face close-up or a phone the words go low, off the face
-  const y = low ? 1170 : 905;
+  // above TikTok's bottom 450 px; faces are kept above it (actions.js bust)
+  const y = 952;
   ctx.save();
   if (c.speaker) {
-    ctx.font = 'bold 30px Consolas, monospace';
+    ctx.font = 'bold 24px Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = villain ? '#ff5a4a' : '#9fd8ff';
-    ctx.fillText(`— ${c.speaker} —`, 360, y - 92);
+    ctx.fillText(`— ${c.speaker} —`, CX, y - 64);
     ctx.textAlign = 'start';
   }
-  let size = words.length === 1 ? 104 : 84;
+  let size = words.length === 1 ? 70 : 58;
   ctx.font = `${size}px Anton, sans-serif`;
   const full = words.join(' ');
-  while (ctx.measureText(full).width > 640 && size > 48) ctx.font = `${--size}px Anton, sans-serif`;
-  ctx.translate(360, y);
+  while (ctx.measureText(full).width > 520 && size > 36) ctx.font = `${--size}px Anton, sans-serif`;
+  ctx.translate(CX, y);
   ctx.scale(0.78 + pop * 0.22, 0.78 + pop * 0.22);
   let x = -ctx.measureText(full).width / 2;
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 12;
+  ctx.lineWidth = 9;
   ctx.strokeStyle = '#05080c';
   const clean = (w) => w.replace(/[^A-Z0-9']/g, '');
   const marked = words.some((w) => keys.has(clean(w))) ? (w) => keys.has(clean(w)) : (w) => HOT.has(clean(w));
@@ -169,7 +202,8 @@ export function caption2(ctx, t, T, story, low = false) {
 function phoneFrame(ctx, t, draw) {
   box(ctx, '#05080cd0', 0, 0, width, height);
   ctx.save();
-  ctx.translate(360 + Math.sin(t * 1.6) * 5, 600 + Math.cos(t * 2) * 4);
+  ctx.translate(CX + Math.sin(t * 1.6) * 4, 582 + Math.cos(t * 2) * 3);
+  ctx.scale(0.77, 0.77);
   ctx.rotate(Math.sin(t * 2.4) * 0.014 - 0.02);
   hand(ctx, 168, 250, 1.0, 0.27, true);
   ctx.fillStyle = '#0d0f12';
@@ -437,9 +471,9 @@ function flashback(ctx, c, local) {
   box(ctx, '#8a6a3a', 0, 0, width, height);
   ctx.globalCompositeOperation = 'source-over';
   for (let i = 0; i < 140; i++) box(ctx, `rgba(255,240,210,${0.08})`, (i * 997 + Math.floor(local * 12) * 131) % width, (i * 613 + Math.floor(local * 12) * 71) % height, 2, 2);
-  ctx.fillStyle = '#05080cd0'; ctx.beginPath(); ctx.roundRect(150, 212, 420, 64, 10); ctx.fill();
-  ctx.textAlign = 'center'; ctx.font = '40px Anton, sans-serif'; ctx.fillStyle = '#f3dcae';
-  ctx.fillText(String(c.text ?? 'EARLIER THAT NIGHT').toUpperCase(), 360, 260);
+  ctx.fillStyle = '#05080cd0'; ctx.beginPath(); ctx.roundRect(CX - 170, 290, 340, 52, 10); ctx.fill();
+  ctx.textAlign = 'center'; ctx.font = '32px Anton, sans-serif'; ctx.fillStyle = '#f3dcae';
+  ctx.fillText(String(c.text ?? 'EARLIER THAT NIGHT').toUpperCase(), CX, 328);
   ctx.textAlign = 'start';
   ctx.restore();
 }
@@ -491,15 +525,19 @@ function map(ctx, c, p, accent) {
 }
 export function panel(ctx, c, p, local, story) {
   const accent = moodOf(story).accent;
-  ({ rule: () => rule(ctx, c, local), choice: () => choice(ctx, c, local, accent), taps: () => taps(ctx, c, p, accent),
-    countdown: () => countdown(ctx, c, p, local), flashback: () => flashback(ctx, c, local), news: () => news(ctx, c, local),
-    map: () => map(ctx, c, p, accent) })[c.kind]?.();
+  if (c.kind === 'flashback') return flashback(ctx, c, local);
+  safely(ctx, 0.75, 520, () => ({ rule: () => rule(ctx, c, local), choice: () => choice(ctx, c, local, accent), taps: () => taps(ctx, c, p, accent),
+    countdown: () => countdown(ctx, c, p, local), news: () => news(ctx, c, local),
+    map: () => map(ctx, c, p, accent) })[c.kind]?.());
 }
 
 // ---------------------------------------------------------------- the end card: TO BE CONTINUED + a question
 export function endCard2(ctx, local, card, story) {
-  const accent = moodOf(story).accent;
   box(ctx, '#05070b', 0, 0, width, height);
+  safely(ctx, 0.82, 600, () => endWords(ctx, local, card, story));
+}
+function endWords(ctx, local, card, story) {
+  const accent = moodOf(story).accent;
   glow(ctx, 360, 560, 440, '#7a1a2a55');
   const last = /THE END/.test(card.sub ?? '');
   ctx.textAlign = 'center';
