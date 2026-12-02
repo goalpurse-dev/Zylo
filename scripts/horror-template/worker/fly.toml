@@ -1,0 +1,31 @@
+# SCARY STORIES WORKER on Fly (owner 2026-12-03: "go A", an on-demand machine per episode).
+# ONE performance-2x machine. It sleeps (stopped, $0 for CPU) until scary-api calls /wake; Fly's proxy starts it, it
+# drains the queue and exits after 90 idle seconds, and the restart policy leaves it stopped.
+# Deploy: node scripts/horror-template/worker/stage.mjs, then from the stage folder: flyctl deploy --ha=false
+app = "zyvo-scary-stories"
+primary_region = "fra"
+kill_signal = "SIGTERM"
+kill_timeout = 30
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  IDLE_SEC = "90"
+  MACHINE_USD_PER_SEC = "0.0000248"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_start_machines = true
+  auto_stop_machines = "off"
+  min_machines_running = 0
+
+[[restart]]
+  policy = "on-failure"
+  retries = 2
+
+[[vm]]
+  cpu_kind = "performance"
+  cpus = 2
+  memory = "4gb"

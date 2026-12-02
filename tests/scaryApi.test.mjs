@@ -68,3 +68,14 @@ test("quote: 2-5 episodes x the price", async () => {
   const { scary } = fakes();
   assert.deepEqual(await scary.handle("u1", { action: "quote", episodes: 4 }), { perEpisode: 11, episodes: 4, total: 44 });
 });
+
+test("series: Maestro's card gets the saved story (no video needed), the next episode and the price", async () => {
+  const { t, scary } = fakes();
+  const { series } = await scary.handle("u1", { action: "start", scenario: "last-train", episodes: 3 });
+  t.runs[0].status = "done";
+  t.series[0].memory = { episodes: [{ episode: 1, happened: ["a", "b", "c", "d"], cliffhanger: "His hand is on your shoulder.", characters: [{ name: "Nina" }] }] };
+  const r = await scary.handle("u1", { action: "series", seriesId: series.id });
+  assert.equal(r.nextEpisode, 2);
+  assert.equal(r.price, 11);
+  assert.deepEqual(r.previously, { episode: 1, happened: ["b", "c", "d"], cliffhanger: "His hand is on your shoulder.", characters: ["Nina"] });
+});

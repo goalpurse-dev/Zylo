@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ImagePlus, Loader2, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import SignUpOffer from "./SignUpOffer";
 import ScaryStoryPicker from "./ScaryStoryPicker";
+import { scaryRunPath, startScarySeries, useScaryAccess } from "../../lib/scaryStories";
 import LimitNotice from "../maestro/LimitNotice";
 import { useAuth } from "../../context/AuthContext";
 import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
@@ -148,7 +149,31 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   // the slim bar (the Create hub): just the text box + the button, until a template is picked or the box is used
   const [opened, setOpened] = useState(false);
   const compact = slim && !style && !opened && !idea;
-  const planButton = (
+  // (owner 2026-12-03) Scary Stories is made right here for accounts the server lets in: credits checked on the server
+  // before anything runs, then the episode page (progress, the video, the next-episode popup)
+  const scaryAccess = useScaryAccess(Boolean(style?.directMake));
+  const makeScary = Boolean(style?.directMake && scaryAccess.allowed);
+  const startScary = async () => {
+    setError(null);
+    const picked = scenarios?.find((s) => s.id === scenario);
+    if (!picked) { setError("Pick a story first."); return; }
+    if (!user) { setSignIn(true); return; }
+    setBusy("plan");
+    try {
+      const { run } = await startScarySeries({ scenario: picked.id, twist, idea: idea.trim(), episodes });
+      trackCreate("scary_started", { style: style.id, story: picked.id, episodes });
+      try { sessionStorage.removeItem(stateKey(studioId)); } catch { /* ignore */ }
+      navigate(scaryRunPath(run.id));
+    } catch (e) {
+      setError(e.code === "SIGN_IN" ? "Sign in to make a video." : e.message);
+      setLimit(e.code === "INSUFFICIENT_CREDITS" ? { upgradeUrl: e.buy_url ?? "/billing" } : null);
+    } finally { setBusy(null); }
+  };
+  const planButton = makeScary ? (
+    <button type="button" onClick={startScary} disabled={busy === "plan"} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-rose-500 px-4 py-2.5 text-[14px] font-black text-white shadow-[0_0_24px_rgba(255,60,60,.25)] transition hover:bg-rose-400 active:scale-[.98] disabled:opacity-70" data-testid="make-scary-episode">
+      {busy === "plan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy === "plan" ? "Starting…" : `Make episode 1 · ${scaryAccess.perEpisode ?? "…"} credits`}
+    </button>
+  ) : (
     <button type="button" onClick={plan} disabled={busy === "plan"} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-bold text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.25)] transition hover:bg-lime-200 active:scale-[.98] disabled:opacity-70" data-testid="plan-my-video">
       {busy === "plan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy === "plan" ? "Planning…" : episodeOptions ? "Plan episode" : "Plan my video"}
     </button>
@@ -213,6 +238,12 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
             {scenarios && <ScaryStoryPicker scenarios={scenarios} scenario={scenario} twist={twist}
               onScenario={(id) => { setScenario(id); setTwist("surprise"); setError(null); }} onTwist={setTwist}
               episodeOptions={episodeOptions} episodes={episodes} onEpisodes={(n) => { setEpisodes(n); setEpisode(1); }} />}
+            {scenarios && makeScary && scenario && (
+              <div className="mt-2">
+                <label htmlFor="scary-idea" className="text-[12px] font-semibold text-white/75">4. Your own idea <span className="font-normal text-white/50">(optional: we work it into the story)</span></label>
+                <input id="scary-idea" value={idea} maxLength={200} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. it happens on my birthday" className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 p-2 text-[14px] text-white placeholder:text-white/40 focus:border-rose-400/40 focus:outline-none" data-testid="scary-idea" />
+              </div>
+            )}
             {/* example ideas: the template's, or general ones; one row that scrolls sideways */}
             {!scenarios && <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
               {examples.map((t) => (

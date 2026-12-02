@@ -142,7 +142,7 @@ export default function StyleCard({ style, onOpen }) {
         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent p-3 pt-10">
           {style.views > 0 && <ViewsTag views={style.views} className="mb-1.5" />}
           <p className="text-[15px] font-bold leading-tight text-white">{style.name}</p>
-          {style.episodeOptions && <p className="mt-0.5 text-[11px] font-semibold text-lime-200">{style.episodeOptions[0]}–{style.episodeOptions.at(-1)} episodes</p>}
+          {style.episodeOptions && <p className="mt-0.5 text-[11px] font-semibold text-lime-200">{style.episodesLabel ?? `${style.episodeOptions[0]}–${style.episodeOptions.at(-1)} episodes`}</p>}
           <p className="mt-0.5 line-clamp-1 text-[11.5px] text-white/70">{style.hook.replace(/___/g, "…")}</p>
         </div>
       </div>

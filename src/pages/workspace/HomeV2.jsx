@@ -20,6 +20,7 @@ import { useFeatureFlag } from "../../lib/featureFlags";
 import { useAuth } from "../../context/AuthContext";
 import FirstVideoHomeCard from "../../components/onboarding/FirstVideoHomeCard.jsx";
 import SpamNote from "../../components/onboarding/SpamNote.jsx";
+import ScaryHomeSection from "../../components/scary/ScaryHomeSection.jsx";
 
 // a saved Supabase session on this device (read before the login check answers, so a signed-in person never waits)
 const hasSavedSession = () => { try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)); } catch { return false; } };
@@ -71,7 +72,10 @@ function SignedInHome() {
         {/* 3. trending templates */}
         <div className="mt-12"><TrendingTemplates /></div>
 
-        {/* In This Town's own section (the only one on Home) */}
+        {/* Scary Stories (owner 2026-12-03): its videos, "Up to 5 episodes", the way in; only for accounts with access */}
+        <ScaryHomeSection />
+
+        {/* In This Town's own section */}
         {townVisible && <FeaturedTemplate template={TOWN_TEMPLATE} testId="featured-in-this-town" />}
 
         {/* 4. Made with Zyvo: real posted videos, each with "Make one like this" */}

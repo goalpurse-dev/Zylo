@@ -86,6 +86,23 @@ export function makeScary({ db, wake = async () => {} }) {
       };
     },
 
+    /** the story so far, for Maestro's next-episode card (nothing re-watches the video: the saved story) */
+    async series(userId, b) {
+      const series = await db.series(userId, String(b.seriesId ?? ""));
+      if (!series) throw new ScaryError("NOT_FOUND", "That story was not found.", 404);
+      const runs = await db.runs(userId, series.id);
+      const done = runs.filter((r) => r.status === "done").map((r) => r.episode);
+      const next = done.length ? Math.max(...done) + 1 : 1;
+      const eps = Array.isArray(series.memory?.episodes) ? series.memory.episodes : [];
+      const last = eps.at(-1) ?? null;
+      return {
+        series: { id: series.id, title: series.title, scenario: series.scenario, episodes: series.episodes },
+        nextEpisode: next <= series.episodes ? next : null,
+        price: await db.price(),
+        previously: last ? { episode: last.episode, happened: (last.happened ?? []).slice(-3), cliffhanger: last.cliffhanger ?? "", characters: (last.characters ?? []).map((c) => c.name).filter(Boolean) } : null,
+      };
+    },
+
     async list(userId) {
       return { series: await db.listSeries(userId) };
     },
