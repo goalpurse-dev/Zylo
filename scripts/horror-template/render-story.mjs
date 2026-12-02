@@ -5,11 +5,13 @@ import { once } from 'node:events';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { freeVoicePaths } from './free-voice.mjs';
-import { packPath } from './audio-pack.mjs';
+import { ONE_SHOTS, bed } from './sfx.mjs';
+import { VILLAIN_PRESETS, villainize } from './villain-voice.mjs';
 import { buildTimeline } from './timeline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -22,19 +24,32 @@ const selected = process.argv[4]?.split(',').map((r) => r.split(':').map(Number)
 const fps = 24;
 const rate = 48000;
 
-// 1. the voices: one line per spoken beat, cast from the story (pitch < 1 = slower and lower)
+// 1. the voices: one line per spoken beat, cast from the story. A cast member with `villain: true` is the owner's
+//    picked villain (villain-voice.mjs preset A, 2026-12-03): deep, slow, whispered, breathing, close.
 const lines = story.beats.map((b, i) => (b.say ? { i, speaker: b.speaker, length: 99, chunks: [[0, b.say]] } : null)).filter(Boolean);
-const paths = await freeVoicePaths(lines, {}, story.voices ?? {});
+const VILLAIN = VILLAIN_PRESETS.A;
+const cast = Object.fromEntries(Object.entries(story.voices ?? {}).map(([k, v]) => [k, v.villain ? { voice: VILLAIN.voice, speed: VILLAIN.speed } : v]));
+const takes = await freeVoicePaths(lines, {}, cast);
+const villainDir = join(root, 'artifacts/horror-template/villain-cache');
+await mkdir(villainDir, { recursive: true });
+const paths = new Map();
+for (const line of lines) {
+  const take = takes.get(line);
+  if (!story.voices?.[line.speaker]?.villain) { paths.set(line, take); continue; }
+  const out = join(villainDir, `A-${basename(take)}`);
+  if (!existsSync(out)) villainize(take, out, VILLAIN);
+  paths.set(line, out);
+}
 const probe = (file) => Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' }).stdout.trim());
 const lengths = new Map();
 for (const line of lines) {
-  const pitch = story.voices?.[line.speaker]?.pitch ?? 1;
+  const pitch = story.voices?.[line.speaker]?.villain ? 1 : story.voices?.[line.speaker]?.pitch ?? 1;
   lengths.set(line.i, probe(paths.get(line)) / pitch);
 }
 const T = buildTimeline(story, lengths);
 console.log(`${id}: ${T.duration}s, ${T.shots.length} shots, ${T.speech.length} lines`);
 
-// 2. the sound
+// 2. the sound: every effect made in code (sfx.mjs), each story with its own bed and its own sounds
 function decode(file, filter) {
   const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-af', filter, '-ar', String(rate), '-ac', '1', '-f', 's16le', 'pipe:1'], { windowsHide: true, maxBuffer: 1 << 28 });
   if (r.status !== 0) throw new Error(r.stderr.toString());
@@ -43,37 +58,25 @@ function decode(file, filter) {
   return out;
 }
 function mixAudio() {
-  const mix = new Float32Array(Math.ceil(rate * T.duration));
+  const mix = bed(story.bed ?? 'house', T.duration);
   const add = (sample, at, gain, max = Infinity) => {
     const o = Math.round(at * rate);
     const n = Math.min(sample.length, Math.round(max * rate), mix.length - o);
     for (let i = 0; i < n; i++) mix[o + i] += sample[i] * gain * Math.min(1, (i + 1) / 80, (n - i) / 900);
   };
-  const pack = {};
-  const fx = (name, filter = 'highpass=f=32') => (pack[name] ??= decode(packPath(name), filter));
-  // ambience made in code: a car's engine hum, a train's rumble, or rain from the pack
-  for (let i = 0; i < mix.length; i++) {
-    const t = i / rate;
-    if (story.ambience === 'hum') mix[i] += Math.sin(2 * Math.PI * 48 * t) * 0.025 + Math.sin(2 * Math.PI * 96 * t + Math.sin(t * 3)) * 0.012;
-    if (story.ambience === 'rumble') mix[i] += (hashNoise(i) - 0.5) * 0.05 * (0.7 + 0.3 * Math.sin(t * 9)) + Math.sin(2 * Math.PI * 38 * t) * 0.02;
-    if (story.ambience === 'room') mix[i] += (hashNoise(i) - 0.5) * 0.006;
-  }
-  if (story.ambience === 'rumble') lowpass(mix, 0.05);
-  const jump = fx('face-hit');
-  for (const [at, max] of T.stings) add(jump, at, 0.3, max + 0.4);
-  for (const [name, at, gain] of T.sfx) {
-    if (name === 'siren') { siren(mix, at, at + 6); continue; }
-    add(fx(name), at, gain, 2.5);
-  }
-  const beat = fx('heartbeat', 'lowpass=f=240');
-  for (let t = T.duration * 0.35; t < T.shots.at(-1).start; t += 60 / (100 + 50 * t / T.duration)) add(beat, t, 0.08, 0.5);
-  for (const at of T.buzz) for (let i = 0; i < 0.28 * rate; i++) { const age = i / rate; const k = Math.round(at * rate) + i; if (k < mix.length) mix[k] += Math.sin(2 * Math.PI * 154 * age) * 0.08 * Math.exp(-age * 6); }
+  const made = {};
+  const fx = (name) => (made[name] ??= (ONE_SHOTS[name] ?? (() => { throw new Error(`unknown sound ${name}`); }))());
+  for (const [at, max] of T.stings) add(fx('boom'), at, 0.42, max + 1.2);
+  for (const [from] of T.glitches) add(fx('zap'), from, 0.22, 0.3);
+  for (const [name, at, gain] of T.sfx) add(fx(name), at, gain ?? 0.3, 8);
+  for (let t = T.duration * 0.35; t < T.shots.at(-1).start; t += 60 / (100 + 50 * t / T.duration)) add(fx('heartbeat'), t, 0.1, 0.5);
+  for (const at of T.buzz) add(fx('buzz'), at, 0.5);
   for (const line of T.speech) {
-    const cast = story.voices?.[line.speaker] ?? {};
-    const pitch = cast.pitch ? `asetrate=24000*${cast.pitch},aresample=24000,` : '';
-    const filter = pitch + (cast.phone ? 'highpass=f=310,lowpass=f=2750' : line.speaker ? 'highpass=f=75,lowpass=f=2400' : 'highpass=f=90');
+    const who = story.voices?.[line.speaker] ?? {};
+    const pitch = !who.villain && who.pitch ? `asetrate=24000*${who.pitch},aresample=24000,` : '';
+    const filter = pitch + (who.phone ? 'highpass=f=280,lowpass=f=3200' : who.villain ? 'highpass=f=40' : line.speaker ? 'highpass=f=75,lowpass=f=2400' : 'highpass=f=90');
     const voice = decode(paths.get(lines.find((l) => l.i === line.beat)), filter);
-    add(voice, line.start, line.speaker ? 1.0 : 0.92);
+    add(voice, line.start, who.villain ? 1.1 : line.speaker ? 1.0 : 0.92);
   }
   const pcm = Buffer.alloc(mix.length * 2);
   for (let i = 0; i < mix.length; i++) {
@@ -82,14 +85,6 @@ function mixAudio() {
     pcm.writeInt16LE(Math.round(l * 32767), i * 2);
   }
   return pcm;
-}
-function hashNoise(i) { const x = Math.sin(i * 12.9898) * 43758.5453; return x - Math.floor(x); }
-function lowpass(a, k) { let y = 0; for (let i = 0; i < a.length; i++) { y += k * (a[i] - y); a[i] = y * 3; } }
-function siren(mix, from, to) {
-  for (let i = Math.round(from * rate); i < Math.min(mix.length, to * rate); i++) {
-    const t = i / rate;
-    mix[i] += Math.sin(2 * Math.PI * (Math.floor(t * 1.6) % 2 ? 960 : 720) * t) * 0.03 * Math.min(1, (t - from) / 1.5, (to - t) / 0.8);
-  }
 }
 
 // 3. the pictures
