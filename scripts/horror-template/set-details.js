@@ -52,7 +52,7 @@ function coats(ctx, x, y, colors = ['#3a2a2a', '#2a3440', '#4a3a24']) {
 }
 
 export const DETAILS = {
-  bedroom(ctx, { t = 0, threat = 0 }) {
+  bedroom(ctx, { t = 0, threat = 0, clock = '00:41' }) {
     rain(ctx, t, 432, 182, 206, 276, '#c8d8ff', 0.25, 40, 700);
     dropsOnGlass(ctx, t, 432, 182, 206, 276, 0.35);
     shape(ctx, '#3a2440', [[600 + Math.sin(t * 1.1) * 8, 160], [660, 160], [668, 520], [620 + Math.sin(t * 1.1 + 0.6) * 12, 540]]);
@@ -65,7 +65,7 @@ export const DETAILS = {
       ctx.restore();
     }
     box(ctx, '#0a0a0c', 168, 432, 86, 34);
-    text(ctx, '00:41', 211, 458, 'bold 24px Consolas, monospace', '#ff3a3a', 'center');
+    text(ctx, clock, 211, 458, 'bold 24px Consolas, monospace', '#ff3a3a', 'center');
     glow(ctx, 211, 450, 70, 'rgba(255, 40, 40, 0.18)');
     shape(ctx, '#2a2632', [[70, 1110], [190, 1090], [230, 1130], [200, 1160], [60, 1160]]);
     shape(ctx, '#3a3242', [[100, 1100], [160, 1094], [170, 1120], [110, 1124]]);

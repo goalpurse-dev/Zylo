@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { SETS } from './sets.js';
 import { buildTimeline, chunksFor } from './timeline.mjs';
 
-const IDS = ['under-the-bed', 'doorbell-cam', 'baby-monitor', 'back-seat', 'last-train'];
+const IDS = ['under-the-bed', 'doorbell-cam', 'baby-monitor', 'back-seat', 'last-train', 'grandmas-rules', 'voicemail'];
 
 test('caption chunks start at 0, stay short and keep every word', () => {
   const chunks = chunksFor('You stand up. Slowly. Out to the landing.', 2.4);
