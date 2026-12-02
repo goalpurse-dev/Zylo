@@ -80,12 +80,12 @@ test("Scary Stories asks for a story and an episode count before spending a Dire
   const tool = (id, inputs) => ({ stop_reason: "tool_use", content: [{ type: "tool_use", id, name: "make_plan", input: {
     style_id: "the-witness", idea: "You see someone in the courtyard.", length_sec: 45, inputs,
   } }] });
-  const { m, t } = fakes({ script: [tool("count", {}), undefined, tool("plan", { scenario: "doorbell-cam", episodes: 3, episode: 1 }), undefined] });
+  const { m, t } = fakes({ script: [tool("count", {}), undefined, tool("plan", { scenario: "window-witness", episodes: 3, episode: 1 }), undefined] });
   const asked = await m.handle(U, { action: "send", text: "Plan The Witness", templateId: "the-witness" });
   assert.equal(t.director.length, 0);
   assert.match(JSON.stringify(t.calls[1].messages), /Ask which story from the list/);
   const planned = await m.handle(U, { action: "send", chatId: asked.chat.id, text: "Three episodes" });
-  assert.deepEqual(t.director[0].extras.inputs, { scenario: "doorbell-cam", episodes: 3, episode: 1 });
+  assert.deepEqual(t.director[0].extras.inputs, { scenario: "window-witness", episodes: 3, episode: 1 });
   const plan = planned.messages[1].cards.find((card) => card.type === "plan");
   assert.deepEqual([plan.episode, plan.episodes], [1, 3]);
 });

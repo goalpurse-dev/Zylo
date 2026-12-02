@@ -61,3 +61,11 @@ The 45-second sequel opens on **PART 2** with three recap shots in 1.2 seconds. 
 Set `$env:ZYVO_HORROR_PART='2'` in PowerShell before running the same generation or render commands. Part 1 remains the default. Part 2 writes `artifacts/horror-template/the-window-across-part-2.mp4`. Its original Ray and Eldrin clips used 98 ElevenLabs credits. The recap and pacing pass uses the same soundtrack and incurred zero additional credits. The render and half-second still review run offline.
 
 The next step after reviewing both episodes is a local Full story export.
+
+## The whole series, free voice (2026-12-02)
+
+The Witness is a finished three-part series in `artifacts/horror-template/series/`: Part 1 (62.5 s), Part 2 (45 s) and Part 3, the finale (46.5 s). In Part 3 the police are on the way, he climbs back to your door, they catch him in the lobby, and a video from the flat across the courtyard shows he was not alone. Every voice is the free local Kokoro model (`free-voice.mjs` + `kokoro.py`): narrator `am_michael`, guard `bm_george`, police dispatcher `bf_emma`, killer `am_fenrir` slowed and pitched down. A line longer than its slot is remade slightly faster. Sound effects are the cached pack, plus a siren made in code. Nothing in this pass made a paid call.
+
+Render: `node scripts/horror-template/render.mjs` with `$env:ZYVO_HORROR_PART` set to 1, 2 or 3. `ZYVO_HORROR_VOICE=eleven` re-renders Parts 1 and 2 with the old paid takes. The app's example clips are `public/styles/the-witness/part-1..3.mp4`.
+
+Scary Stories offers users only the stories the renderer can make (`ready: true` in `scaryScenarios.js`), which is The Witness for now. The other five stories have their sets painted in `sets.js` (check with `set-stills.mjs`) but no episodes yet.

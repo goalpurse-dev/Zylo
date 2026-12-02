@@ -533,6 +533,9 @@ const phoneMessages = {
   feedSwitch: ['BUILDING CAMERAS', 'STAIR 02 → LOBBY 01'],
   callEnded: ['NIGHT GUARD', 'Call ended'],
   guardRinging: ['NIGHT GUARD', 'Incoming call…'],
+  policeCall: ['POLICE', 'Calling…'],
+  policeConnected: ['POLICE', 'Connected'],
+  videoMsg: ['UNKNOWN NUMBER', 'Sent you a video'],
 };
 function witnessHand(ctx, x, y, scale, angle, mirrored = false) {
   ctx.save();
@@ -584,7 +587,7 @@ function phoneInsert(time, shot, clock, detail) {
   overlay.font = shot === 'guardText' ? '21px sans-serif' : '24px sans-serif';
   overlay.fillStyle = '#ede3db';
   overlay.fillText(status, -81, -31);
-  if (['call', 'callConnected', 'guardGateCall', 'warnCall', 'warnConnected', 'guardRinging'].includes(shot)) {
+  if (['call', 'callConnected', 'guardGateCall', 'warnCall', 'warnConnected', 'guardRinging', 'policeCall', 'policeConnected'].includes(shot)) {
     oval(overlay, shot === 'guardRinging' ? '#9a453f' : '#a24442', 0, 135, 32, 32);
     line(overlay, '#f4d0c0', 5, [[-19, 140], [-11, 130], [11, 130], [19, 140]]);
     if (shot === 'guardRinging') {
@@ -771,6 +774,26 @@ function drawTitles(time, outside, motion) {
     drawEnding(time, shot, local);
     return;
   }
+  if (shot === 'finaleEnd') {
+    // the last card of the series: the title, THE END, and the hook for the next story
+    box(overlay, '#05070b', 0, 0, width, height);
+    glow(overlay, 360, 560, 420, '#7a1a2a55');
+    overlay.textAlign = 'center';
+    overlay.font = '110px Anton, sans-serif';
+    overlay.lineWidth = 10;
+    overlay.strokeStyle = '#2a0508';
+    overlay.strokeText('THE WITNESS', 360, 580);
+    overlay.fillStyle = '#ff3b3b';
+    overlay.fillText('THE WITNESS', 360, 580);
+    overlay.font = 'bold 34px Consolas, monospace';
+    overlay.fillStyle = '#ffd0c4';
+    overlay.fillText('THE END', 360, 650);
+    overlay.font = '30px Anton, sans-serif';
+    overlay.fillStyle = Math.floor(time * 2) % 2 ? '#ffffff' : '#ff9a80';
+    overlay.fillText('…OR IS IT?', 360, 740);
+    overlay.textAlign = 'start';
+    return;
+  }
   if (shot === 'partTwoEnd') {
     box(overlay, '#090e15', 0, 0, width, height);
     glow(overlay, 360, 554, 376, '#592f332e');
@@ -793,7 +816,7 @@ function drawTitles(time, outside, motion) {
     box(overlay, '#a95144', 41, 58, 5, 84);
     overlay.font = '46px Anton, sans-serif';
     overlay.fillStyle = '#fff0de';
-    overlay.fillText('PART 2', 62, 120);
+    overlay.fillText(`PART ${opening.part ?? 2}`, 62, 120);
     box(overlay, '#101720e5', 48, 906, 624, 100);
     overlay.textAlign = 'center';
     overlay.font = 'bold 15px Consolas, monospace';
@@ -807,6 +830,19 @@ function drawTitles(time, outside, motion) {
   }
   const { clock, countdown, pulse, step } = sampleOverlays(time);
   if (shot === 'hook') drawViewfinder(time, snap);
+  if (shot === 'videoPlay') {
+    drawViewfinder(time, 0);
+    box(overlay, '#000000b0', 40, 190, 330, 44);
+    overlay.font = 'bold 22px Consolas, monospace';
+    overlay.fillStyle = '#ffd34a';
+    overlay.fillText('FROM: UNKNOWN NUMBER', 52, 220);
+  }
+  if (shot === 'acrossFlat' && local > 0.7) {
+    box(overlay, '#ff3b3b', 200, 860, 320, 44);
+    overlay.font = 'bold 22px Consolas, monospace';
+    overlay.fillStyle = '#ffffff';
+    overlay.fillText('FLAT ACROSS · 2ND FLOOR', 214, 890);
+  }
   if (shot === 'tower') {
     box(overlay, '#ff3b3b', 0, 0, width, 6);
     overlay.font = 'bold 22px Consolas, monospace';
@@ -825,7 +861,7 @@ function drawTitles(time, outside, motion) {
     }
     overlay.stroke();
   }
-  if (hands && (shot === 'witness' || shot === 'crossing')) {
+  if (hands && (shot === 'witness' || shot === 'crossing' || shot === 'sirens')) {
     const sway = Math.sin(time * 2.4) * 7;
     witnessHand(overlay, 85 + sway, 1120, 0.95, 0.32);
     witnessHand(overlay, 639 + sway, 1146, 0.98, -0.28, true);
@@ -881,14 +917,14 @@ function drawTitles(time, outside, motion) {
   overlay.fillStyle = '#ffd0c4';
   overlay.fillText('AM', 202, 104);
 
-  if (countdown !== null || opening.part === 2) {
+  if (countdown !== null || opening.part >= 2) {
     if (countdown !== null) {
       const urgent = countdown <= 10;
       box(overlay, urgent && Math.floor(time * 2) % 2 ? '#5a1218ee' : '#161e25ee', 478, 50, 206, 116);
       box(overlay, '#ff3b3b', 478, 50, 206, 5);
       overlay.font = 'bold 20px Consolas, monospace';
       overlay.fillStyle = '#ffd0c4';
-      overlay.fillText('GUARD ETA', 498, 84);
+      overlay.fillText(opening.etaLabel ?? 'GUARD ETA', 498, 84);
       overlay.font = '64px Anton, sans-serif';
       overlay.fillStyle = urgent ? '#ff4a3a' : '#ffffff';
       overlay.fillText(`00:${String(countdown).padStart(2, '0')}`, 498, 152);
@@ -941,7 +977,7 @@ function renderFrame(time) {
   let zoom = 1.04;
   let centerX = 360;
   let centerY = 640;
-  windowFrame.visible = shot === 'witness' || shot === 'crossing' || shot === 'recapWitness';
+  windowFrame.visible = shot === 'witness' || shot === 'crossing' || shot === 'recapWitness' || shot === 'sirens';
   switch (shot) {
     case 'hook':
       // the murder through your phone camera, punching in on every hit
@@ -983,6 +1019,62 @@ function renderFrame(time) {
         killer(ctx, 470, 1100 - 344 * 0.36, 0.36, { turned: true, stare: 1, tilt: -0.18 });
       });
       break;
+    case 'sirens':
+      // blue lights in the courtyard below your window
+      scene = courtyard;
+      outside = true;
+      zoom = 1.2 + local * 0.02;
+      centerX = 380;
+      centerY = 760;
+      repaint(actors, (ctx) => {
+        for (const [x, c] of [[250, '#3a6aff'], [520, '#ff3a4a']]) glow(ctx, x, 930, 260, Math.floor(time * 4 + (x > 300 ? 1 : 0)) % 2 ? c + '66' : c + '18');
+        nightGuard(ctx, 300, 820, 0.42, { stride: Math.sin(local * 9) * 0.7 });
+        nightGuard(ctx, 470, 832, 0.42, { stride: Math.cos(local * 9) * 0.7 });
+      });
+      break;
+    case 'videoPlay':
+      // his video: your lit window, filmed from the courtyard tonight, with you in it
+      scene = towerScene;
+      zoom = 2.3 + local * 0.12;
+      centerX = 405;
+      centerY = 727;
+      repaint(towerActor, (ctx) => {
+        oval(ctx, '#2a1a14', 405, 720, 9, 11);
+        shape(ctx, '#2a1a14', [[392, 752], [396, 730], [414, 730], [418, 752]]);
+        oval(ctx, '#fff6dc', 412, 726, 3, 4);
+        glow(ctx, 412, 726, 14, '#ffffffaa');
+      });
+      break;
+    case 'acrossFlat':
+    case 'acrossClose':
+      // the flat opposite yours: dark, and a phone screen glowing in it
+      scene = courtyard;
+      outside = true;
+      zoom = shot === 'acrossClose' ? 7.2 + local * 0.4 : 2.6 + local * 0.35;
+      centerX = shot === 'acrossClose' ? 333 : 336;
+      centerY = shot === 'acrossClose' ? 568 : 566;
+      repaint(actors, (ctx) => {
+        box(ctx, '#05080c', 311, 541, 49, 49);
+        oval(ctx, '#101418', 330, 560, 7, 8);
+        shape(ctx, '#101418', [[320, 590], [323, 570], [337, 570], [340, 590]]);
+        box(ctx, '#cfe6ff', 340, 566, 6, 9);
+        glow(ctx, 343, 570, 26, '#cfe6ff88');
+        if (shot === 'acrossClose') {
+          // two eyes catch the phone light, looking straight at you
+          oval(ctx, '#f4ecdc', 327.5, 558, 1.6, 1.1);
+          oval(ctx, '#f4ecdc', 333, 558, 1.6, 1.1);
+          oval(ctx, '#a51f27', 327.7, 558, 0.6, 0.6);
+          oval(ctx, '#a51f27', 333.2, 558, 0.6, 0.6);
+          shape(ctx, '#ede1c8', [[327, 563], [334, 563], [333, 564.4], [328, 564.4]]);
+        }
+        if (shot === 'acrossFlat' && local > 0.7) {
+          ctx.strokeStyle = '#ff3b3b';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(305, 535, 61, 61);
+        }
+      });
+      break;
+    case 'finaleEnd':
     case 'notify':
     case 'nextCard':
       scene = stairwell;
@@ -1010,8 +1102,12 @@ function renderFrame(time) {
       zoom = 1.55;
       centerY = 480;
       break;
+    case 'shadow':
+      zoom = 2.0;
+      centerY = 905;
+      break;
     case 'stepAway':
-      if (detail) {
+      if (detail || opening.part === 3) {
         zoom = 2.05;
         centerY = 931;
       }
@@ -1063,6 +1159,8 @@ function renderFrame(time) {
     case 'lobbyThreat':
     case 'lobbyFace':
     case 'killerPhone':
+    case 'recapPhone':
+    case 'arrest':
       scene = exterior;
       if (shot === 'guardListenTight' || shot === 'guardTurns') {
         zoom = 1.43;
@@ -1088,13 +1186,21 @@ function renderFrame(time) {
         [zoom, centerX, centerY] = crops[shot];
       }
       repaint(lobbyActor, (ctx) => {
-        if (shot === 'lobbyReturn' || shot === 'lobbyThreat' || shot === 'lobbyFace' || shot === 'killerPhone') {
+        if (shot === 'arrest') {
+          // two officers pin him against the lobby wall; blue light washes through the door
+          glow(ctx, 360, 560, 360, Math.floor(time * 5) % 2 ? '#3a6aff55' : '#ff3a4a33');
+          nightGuard(ctx, 230 + Math.min(1, local / 0.4) * 30, 540, 1.12, { turn: 0.3, stride: 0.3 });
+          nightGuard(ctx, 530 - Math.min(1, local / 0.4) * 30, 540, 1.12, { turn: -0.3, stride: -0.3, radio: true });
+          killer(ctx, 380, 600 + Math.min(1, local / 0.5) * 40, 1.0, { tilt: 0.5, turned: true, stare: 1, reaching: 0.4 });
+          return;
+        }
+        if (shot === 'lobbyReturn' || shot === 'lobbyThreat' || shot === 'lobbyFace' || shot === 'killerPhone' || shot === 'recapPhone') {
           if (shot === 'lobbyReturn') {
             box(ctx, '#27343a', 450, 916, 19, 34);
             box(ctx, '#616e71', 462, 902, 4, 17);
             oval(ctx, '#d19875', 459, 925, 3, 3);
           } else {
-            const withPhone = shot === 'killerPhone';
+            const withPhone = shot === 'killerPhone' || shot === 'recapPhone';
             const x = shot === 'lobbyThreat' ? 350 + progress * 40 : 390;
             const y = shot === 'lobbyThreat' ? 505 - progress * 26 : 477;
             killer(ctx, x, y, 1.15, { stride: shot === 'lobbyThreat' ? stride * 0.7 : 0, tilt: hoodTilt, stare: 1 });
@@ -1147,7 +1253,7 @@ function renderFrame(time) {
       scene = stairwell;
       if (shot === 'peephole' || shot === 'darkDoor') {
         const hold = shot === 'darkDoor' ? 2.18 : local;
-        const firstLook = opening.part !== 2 && time < 45;
+        const firstLook = opening.part !== 2 && (opening.part === 3 || time < 45);
         const jab = firstLook && hold >= 0.46 ? 0.94 : 0;
         zoom = (firstLook ? 2.96 : 2.56) + jab + hold * 0.15;
         centerY = 482;
@@ -1181,13 +1287,20 @@ function renderFrame(time) {
       break;
   }
   const retreating = shot === 'stepAway';
-  thresholdShadow.visible = retreating || (opening.part !== 2 && scene === entry && time >= 42.87 && time < 45.14);
+  thresholdShadow.visible = retreating || motion.shadow || (!opening.part && scene === entry && time >= 42.87 && time < 45.14);
   if (thresholdShadow.visible) {
     repaint(thresholdShadow, (ctx) => {
-      const shift = retreating ? 91 - Math.min(1, local / 1.1) * 204 : Math.min(1, (time - 42.87) / 0.72) * 115;
+      const shift = retreating ? 91 - Math.min(1, local / 1.1) * 204 : motion.shadow ? 60 + Math.sin(time * 1.3) * 8 : Math.min(1, (time - 42.87) / 0.72) * 115;
       box(ctx, '#9a795829', 181, 942, 350, 4);
-      box(ctx, '#11171d', 214 + shift, 942, 51, 4);
-      box(ctx, '#11171d', 284 + shift, 942, 38, 4);
+      if (motion.shadow) {
+        // two feet standing still in the light under the door
+        box(ctx, '#ffd8a060', 160, 938, 400, 6);
+        box(ctx, '#05080b', 200 + shift, 936, 70, 10);
+        box(ctx, '#05080b', 296 + shift, 936, 62, 10);
+      } else {
+        box(ctx, '#11171d', 214 + shift, 942, 51, 4);
+        box(ctx, '#11171d', 284 + shift, 942, 38, 4);
+      }
     });
   }
   for (const plane of scene.children) {

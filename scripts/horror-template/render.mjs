@@ -6,17 +6,23 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { rayPath } from './generate-ray.mjs';
+import { freeVoicePaths } from './free-voice.mjs';
 import { packPath } from './audio-pack.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const three = resolve(process.env.ZYVO_THREE_BUILD ?? join(root, '../Zylo-threejs/scripts/threejsEngine/node_modules/three/build'));
-const partTwo = process.env.ZYVO_HORROR_PART === '2';
-const motionFile = partTwo ? 'part2-motion.mjs' : 'motion.mjs';
-const episodeFile = partTwo ? 'part2-episode.mjs' : 'episode.mjs';
+const part = Number(process.env.ZYVO_HORROR_PART ?? 1);
+const partTwo = part === 2;
+const motionFile = part === 1 ? 'motion.mjs' : `part${part}-motion.mjs`;
+const episodeFile = part === 1 ? 'episode.mjs' : `part${part}-episode.mjs`;
 const { opening, sampleOverlays, steps } = await import(`./${motionFile}`);
 const { speech } = await import(`./${episodeFile}`);
-const defaultOutput = partTwo ? 'the-window-across-part-2.mp4' : 'the-window-across-steps.mp4';
+// (owner 2026-12-02) the free local voice is the default; ZYVO_HORROR_VOICE=eleven re-renders the old paid takes
+const freeVoice = process.env.ZYVO_HORROR_VOICE !== 'eleven';
+const KILLER_PITCH = 0.9;
+const voicePaths = freeVoice ? await freeVoicePaths(speech, { 'AT YOUR DOOR': 1 / KILLER_PITCH, 'ON THE PHONE': 1 / KILLER_PITCH }) : null;
+const defaultOutput = freeVoice ? `series/the-witness-part-${part}.mp4` : partTwo ? 'the-window-across-part-2.mp4' : 'the-window-across-steps.mp4';
 const output = resolve(process.argv[2] ?? join(root, 'artifacts/horror-template', defaultOutput));
 const { fps, duration: seconds, knocks, stings, blackout } = opening;
 const sampleRate = 48000;
@@ -64,10 +70,10 @@ function encodeAudio() {
   };
 
   const rain = effect('courtyard-rain', 'highpass=f=100,lowpass=f=3800', false);
-  const rainEnd = partTwo ? 11.45 : 15.52;
+  const rainEnd = opening.audio?.rainEnd ?? (partTwo ? 11.45 : 15.52);
   for (let i = 0; i < rainEnd * sampleRate; i++) {
     const time = i / sampleRate;
-    const gain = partTwo ? 0.038 : time >= 7.05 && time < 10.4 ? 0.027 : 0.065;
+    const gain = opening.audio ? opening.audio.rainGain : partTwo ? 0.038 : time >= 7.05 && time < 10.4 ? 0.027 : 0.065;
     mix[i] += rain[i % rain.length] * gain * Math.min(1, (rainEnd - time) * 8);
   }
   const jump = effect('face-hit');
@@ -77,7 +83,21 @@ function encodeAudio() {
   const step = effect('stair-step');
   const hinge = effect('lobby-hinge', 'highpass=f=60', false);
   const lightCut = effect('light-cut', 'highpass=f=64', false);
-  if (partTwo) {
+  if (opening.audio) {
+    // a later part lists its own effects: [name, time, gain, max seconds], footstep runs [from, to, gain]
+    const fx = { jump, knock, step, hinge, lightCut };
+    for (const [name, time, gain, max] of opening.audio.sfx) playEffect(fx[name], time, gain, max);
+    for (const [from, to, gain] of opening.audio.steps ?? []) for (let time = from; time < to; time += 0.52) playEffect(step, time, gain, 0.5);
+    for (const [from, to] of opening.audio.siren ?? []) {
+      // a distant two-tone siren, made here (no file)
+      for (let i = Math.round(from * sampleRate); i < Math.min(mix.length, to * sampleRate); i++) {
+        const t = i / sampleRate;
+        const tone = Math.floor(t * 1.6) % 2 ? 960 : 720;
+        const swell = Math.min(1, (t - from) / 1.5, (to - t) / 0.8);
+        mix[i] += Math.sin(2 * Math.PI * tone * t) * 0.03 * swell;
+      }
+    }
+  } else if (partTwo) {
     for (const [from, to, gain] of [[4.38, 6.9, 0.24], [11.46, 13.42, 0.27], [23.40, 25.1, 0.16]]) {
       for (let time = from; time < to; time += 0.49) playEffect(step, time, gain, 0.46);
     }
@@ -97,8 +117,9 @@ function encodeAudio() {
   for (const { start } of steps) playEffect(stepTick, start, 0.095, 0.18);
 
   const heartbeat = effect('heartbeat', 'lowpass=f=240');
-  for (let time = partTwo ? 0.9 : 29.7; time < blackout; time += 60 / sampleOverlays(time).pulse) {
-    if (!partTwo || time < 28.65 || time >= 31.92) playEffect(heartbeat, time, time >= 42 ? 0.13 : 0.06, 0.48);
+  const [beatFrom, beatTo] = opening.audio?.heartbeat ?? [partTwo ? 0.9 : 29.7, blackout];
+  for (let time = beatFrom; time < beatTo; time += 60 / sampleOverlays(time).pulse) {
+    if (!partTwo || time < 28.65 || time >= 31.92) playEffect(heartbeat, time, opening.audio ? 0.09 : time >= 42 ? 0.13 : 0.06, 0.48);
   }
   for (const buzz of opening.phoneBuzz) {
     for (let i = 0; i < 0.28 * sampleRate; i++) {
@@ -109,9 +130,12 @@ function encodeAudio() {
 
   for (const line of speech) {
     const { start, length, speaker } = line;
-    const file = speaker ? packPath(line.audio) : rayPath(line);
-    const filter = speaker === 'GUARD' ? 'highpass=f=310,lowpass=f=2750'
-      : speaker ? 'highpass=f=75,lowpass=f=1900' : 'highpass=f=90';
+    const file = voicePaths ? voicePaths.get(line) : speaker ? packPath(line.audio) : rayPath(line);
+    const phone = speaker === 'GUARD' || speaker === 'DISPATCH' || speaker === 'ON THE PHONE';
+    // the free killer voice is pitched down (slower too: free-voice.mjs fitted it with that stretch)
+    const killer = voicePaths && (speaker === 'AT YOUR DOOR' || speaker === 'ON THE PHONE') ? `asetrate=24000*${KILLER_PITCH},aresample=24000,` : '';
+    const filter = killer + (phone ? 'highpass=f=310,lowpass=f=2750'
+      : speaker ? 'highpass=f=75,lowpass=f=1900' : 'highpass=f=90');
     const samples = decodeAudio(file, filter);
     const count = samples.length / 2;
     if (count > Math.round(length * sampleRate)) throw new Error(`The line at ${start}s exceeds its slot at native speed.`);
