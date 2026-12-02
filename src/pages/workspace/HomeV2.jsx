@@ -74,6 +74,9 @@ function HomeV2() {
 
       <LongFormSection />
 
+      {/* Scary Stories (owner 2026-12-03): its videos, "Up to 5 episodes", the way in; only for accounts with access */}
+      <ScaryHomeSection />
+
       {/* In This Town's own section, the newest template first (shown with In This Town only) */}
       {townVisible && <FeaturedTemplate template={TOWN_TEMPLATE} testId="featured-in-this-town" />}
 

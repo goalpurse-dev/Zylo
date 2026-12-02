@@ -86,6 +86,7 @@ const StudioPage = lazy(() => import("./pages/create/StudioPage"));
 const DirectorPage = lazy(() => import("./pages/create/DirectorPage"));
 const QuickGenerate = lazy(() => import("./pages/create/QuickGenerate"));
 const MaestroPage = lazy(() => import("./pages/maestro/MaestroPage"));
+const ScaryRunPage = lazy(() => import("./pages/create/ScaryRunPage"));
 const ClaudeFirstVideo = lazy(() => import("./pages/maestro/ClaudeFirstVideo"));
 const AffiliatePage = lazy(() => import("./pages/workspace/affiliate/AffiliatePage.jsx"));
 const RewardsPage = lazy(() => import("./pages/workspace/rewards/RewardsPage.jsx"));
