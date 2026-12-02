@@ -25,9 +25,16 @@ function cleanOption(spec, v) {
   return undefined;
 }
 
+// a place from another story -> the closest one this story has (a door for a door, a screen for a screen)
+const KIND = [[/door|entry|peephole|cellar/i, ['backDoor', 'nurseryDoor', 'frontDoor', 'cellarDoor', 'connectingDoor', 'staffCorridor']], [/cam|feed|cctv|monitor|nursery|porch|garden|lobby|stair/i, ['porch', 'gardenCam', 'nursery', 'cctvWall', 'lobbyCam', 'stairCam']], [/phone|voicemail/i, ['bedPhone', 'voicemailPhone']], [/window|glass|street/i, ['kitchenWindow', 'gardenWindow', 'courtyardWindow', 'streetBelow', 'trainWindow']], [/bed|room|landing|hall|kitchen/i, ['bedroom', 'landing', 'grandmaKitchen', 'livingRoom', 'hallMirror']]];
+function nearestPlace(set, allowed, fallbackSet) {
+  for (const [re, ids] of KIND) if (re.test(set)) { const hit = ids.find((id) => allowed.includes(id)); if (hit) return hit; }
+  return fallbackSet;
+}
+
 function cleanShot(raw, allowed, fallbackSet, notes, wishes) {
   let set = String(raw?.set ?? '');
-  if (!allowed.includes(set)) { notes.push(`place "${set}" is not drawable here: used ${fallbackSet}`); set = fallbackSet; }
+  if (!allowed.includes(set)) { const near = nearestPlace(set, allowed, fallbackSet); notes.push(`place "${set}" is not drawable here: used ${near}`); set = near; }
   const menu = SET_MENU[set];
   const o = {};
   for (const [k, v] of Object.entries(raw?.o ?? {})) {
@@ -42,6 +49,8 @@ function cleanShot(raw, allowed, fallbackSet, notes, wishes) {
     shot.at = Array.isArray(raw.at[0]) ? [[n(raw.at[0][0], 0, 720, 360), n(raw.at[0][1], 0, 1280, 640)], [n(raw.at[1][0], 0, 720, 360), n(raw.at[1][1], 0, 1280, 640)]] : [n(raw.at[0], 0, 720, 360), n(raw.at[1], 0, 1280, 640)];
   }
   if (Array.isArray(raw?.act)) shot.act = raw.act.slice(0, 2).map((a) => cleanAction(a, wishes));
+  // one villain on screen: with actions, the place's own built-in figure stays hidden
+  if (shot.act?.length && shot.o.threat) { shot.o.threat = 0; notes.push(`${set}: built-in figure hidden (the actions draw him)`); }
   if (raw?.feed) shot.feed = str(raw.feed, 34);
   if (raw?.phone?.title) shot.phone = { title: str(raw.phone.title, 24), status: str(raw.phone.status, 70) };
   if (raw?.notify?.from) shot.notify = { from: str(raw.notify.from, 24), text: str(raw.notify.text, 70) };

@@ -12,8 +12,8 @@ import { BEDS, LOOKS, VOICES, validateEpisode } from './validate.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const WRITER_MODEL = 'claude-sonnet-5-5';
-// USD per 1M tokens (Claude Sonnet 5.5: input $2, output $10, cache reads $0.10, cache writes 1.25x input)
-const PRICE = { input: 2.0, output: 10.0, cacheRead: 0.1, cacheWrite: 2.5 };
+// USD per 1M tokens (Claude Sonnet 5.5: input $2, output $10, cache reads $0.10; the 1-hour cache write is 2x input)
+const PRICE = { input: 2.0, output: 10.0, cacheRead: 0.1, cacheWrite: 4.0 };
 
 const EXAMPLES = readdirSync(join(here, '../stories')).filter((f) => f.endsWith('.mjs') && f !== 'actions-demo.mjs').sort()
   .map((f) => `--- ${f}\n${readFileSync(join(here, '../stories', f), 'utf8')}`).join('\n\n');
@@ -127,7 +127,7 @@ export async function writeEpisode(job, { client = new Anthropic(), log = () => 
     earlierEpisodes: job.memory ?? [],
     variety,
   };
-  const user = `Write episode ${job.episode} of ${job.episodes}. Use the variety picks (names, town, clock, camera style, villain colours, open on that place, and use those actions). ${job.idea ? 'Work the user\'s idea in where it fits the story.' : ''}\nDATA:\n${JSON.stringify(data)}`;
+  const user = `Write episode ${job.episode} of ${job.episodes}. Use ONLY these places: ${allowed.join(', ')}. Use the variety picks (names, town, clock, camera style, villain colours, open on that place, and use those actions). ${job.idea ? 'Work the user\'s idea in where it fits the story.' : ''}\nDATA:\n${JSON.stringify(data)}`;
   const messages = [{ role: 'user', content: user }];
   let usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
   let result = null;
