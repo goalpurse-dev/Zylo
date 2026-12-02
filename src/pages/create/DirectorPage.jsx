@@ -5,6 +5,7 @@ import { CREATE_PATH, DIRECTOR_LIMITS, QUICK_ASKS, creditsFor, directorPath, new
 import { ChatScroll, ComposerDock, MetaChip, Thinking, UserBubble, ZyvoBubble } from "../../components/create/Chat";
 import { PageGlow } from "../../components/create/PageGlow";
 import { getDraft, planVideo, reviseDraft, saveDraft } from "../../lib/director";
+import { SCARY_ASKS } from "../../../supabase/functions/_shared/director/scaryScenarios.js";
 import { trackCreate } from "../../components/create/useCatalog";
 import MakeChoice from "../../components/create/MakeChoice";
 import ClaudeOption from "../../components/create/ClaudeOption";
@@ -231,8 +232,10 @@ export default function DirectorPage() {
 
       <ComposerDock>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-          {QUICK_ASKS.map((q) => <button key={q.id} type="button" disabled={asking} onClick={() => send(q.ask, q.id)} className="shrink-0 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1.5 text-[13px] font-semibold text-white/90 hover:border-lime-300/40 disabled:opacity-50">{q.label}</button>)}
+          {(style?.scenarios ? SCARY_ASKS : QUICK_ASKS).map((q) => <button key={q.id} type="button" disabled={asking} onClick={() => send(q.ask, q.id)} className="shrink-0 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1.5 text-[13px] font-semibold text-white/90 hover:border-lime-300/40 disabled:opacity-50">{q.label}</button>)}
         </div>
+        {/* a picked-story template changes only through its buttons (no typing: owner 2026-12-02) */}
+        {!style?.scenarios && <>
         <form onSubmit={(e) => { e.preventDefault(); send(ask); }} className="mt-2 flex items-end gap-2">
           <label htmlFor="dir-ask" className="sr-only">What should change?</label>
           <textarea id="dir-ask" rows={1} value={ask} maxLength={DIRECTOR_LIMITS.askMax} onChange={(e) => setAsk(e.target.value)}
@@ -241,6 +244,7 @@ export default function DirectorPage() {
           <button type="submit" disabled={asking || !ask.trim()} className="mb-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-3.5 py-2.5 text-[14px] font-black text-black disabled:opacity-50">{asking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}<span className="hidden sm:inline">{asking ? "Changing…" : "Send"}</span></button>
         </form>
         <p className="mt-1 hidden text-[11.5px] text-white/55 sm:block">Changes are free and only what you ask for changes. Try: &quot;change scene 2 so he finds a door&quot;.</p>
+        </>}
       </ComposerDock>
       {choose && style && !style.planningOnly && <MakeChoice draft={latest.current ?? draft} style={style} plan={plan} onClose={() => setChoose(false)} navigate={navigate} ClaudeOption={ClaudeOption} />}
     </div>
