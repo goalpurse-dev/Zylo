@@ -16,10 +16,15 @@ import { buildTimeline } from './timeline.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
-const id = process.argv[2];
-if (!id) throw new Error('Give a story id (scripts/horror-template/stories/<id>.mjs).');
-const { story } = await import(`./stories/${id}.mjs`);
-const output = resolve(process.argv[3] ?? join(root, 'artifacts/horror-template/stories', `${id}.mp4`));
+// <id> renders a standalone story; <id>@<n> renders episode n of a series (stories/<id>.mjs with `episodes`)
+const [id, partArg] = (process.argv[2] ?? '').split('@');
+if (!id) throw new Error('Give a story id (scripts/horror-template/stories/<id>.mjs), or <id>@<episode>.');
+const { story: whole } = await import(`./stories/${id}.mjs`);
+const part = partArg ? Number(partArg) : null;
+if (whole.episodes && !part) throw new Error(`${id} is a series: render ${id}@1 to ${id}@${whole.episodes.length}.`);
+const story = part ? { ...whole, ...whole.episodes[part - 1], part, parts: whole.episodes.length } : whole;
+if (part && !whole.episodes[part - 1]) throw new Error(`${id} has no episode ${part}.`);
+const output = resolve(process.argv[3] ?? join(root, 'artifacts/horror-template/stories', part ? `${id}-part-${part}.mp4` : `${id}.mp4`));
 const selected = process.argv[4]?.split(',').map((r) => r.split(':').map(Number));
 const fps = 24;
 const rate = 48000;
@@ -108,7 +113,7 @@ try {
   await page.goto('https://story.invalid/');
   await page.waitForFunction(() => window.storyReady);
   await page.evaluate(() => document.fonts.load('52px Anton'));
-  await page.evaluate(([t, meta]) => window.loadTimeline(t, meta), [T, { clock: story.clock, clockStep: story.clockStep }]);
+  await page.evaluate(([t, meta]) => window.loadTimeline(t, meta), [T, { clock: story.clock, clockStep: story.clockStep, part: story.part }]);
   encoder = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-vcodec', 'mjpeg', '-i', 'pipe:0',
     ...(selected ? [] : ['-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', pcmPath]),
     '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', ...(selected ? [] : ['-c:a', 'aac', '-b:a', '128k', '-shortest']), '-movflags', '+faststart', output],

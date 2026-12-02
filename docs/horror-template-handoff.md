@@ -75,3 +75,11 @@ Scary Stories offers users only the stories the renderer can make (`ready: true`
 A story is data: `scripts/horror-template/stories/<id>.mjs` lists BEATS (one spoken line + the shots under it). `timeline.mjs` times every cut to the voice, `story-page.js` draws each frame from the painted sets (`sets.js`, `paint.js`), and `render-story.mjs <id>` voices it (free Kokoro), mixes the sound (pack effects + code-made hum, rumble, siren, phone buzz) and renders. Output: `artifacts/horror-template/stories/<id>.mp4`; the app's clips are `public/styles/scary-stories/<id>.mp4`.
 
 The five standalone episodes: UNDER (42.6 s), RING TWICE (41.5 s), THE MONITOR (44.6 s), BACK SEAT (36.9 s), LAST STOP (40.8 s). All six stories are now `ready` and offered in Scary Stories. `node --test scripts/horror-template/story.test.mjs` checks every story builds, uses real sets and keeps cuts quick.
+
+## Round 3 (2026-12-03): villain voice, detail, three new stories, 2-5 episodes
+
+- Villain voice: preset A "Deep and slow" (owner's pick) from `villain-voice.mjs`: Kokoro `am_onyx` slowed, pitched down, a whispered double, a breath, light grit and room. A cast member with `villain: true` gets it. Samples: `artifacts/horror-template/villain-voice/`.
+- Detail: `set-details.js` paints props and movement over every set; `sfx.mjs` makes every sound in code, and each story picks its own `bed` (house, rain-house, nursery, car, train). The lay-by in BACK SEAT is lit by the other car's headlights.
+- New stories: NIGHT SHIFT (night job, 3 episodes), GRANDMA'S RULES (rules), VOICEMAIL (paranormal); their places are in `sets-more.js`.
+- Series: a story file with `episodes: [...]` renders per episode with `render-story.mjs <id>@<n>`. Episodes 2+ open with a PREVIOUSLY recap (shots with `recap: true`), each shows PART n, and every end card but the last points to the next part. A beat can set `clock` to jump the on-screen time.
+- App: a series is 2, 3, 4 or 5 episodes (`WITNESS_EPISODES`); the picker's third step shows the episode count and the cost formula. `SCARY_EPISODE_PRICE` in `styles.js` is null until the owner sets it.

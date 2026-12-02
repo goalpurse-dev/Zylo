@@ -27,3 +27,26 @@ for (const id of IDS) {
     assert.ok(T.glitches.length >= 3, 'at least three glitch hits');
   });
 }
+
+test('night-shift: a 3-episode series, PREVIOUSLY hooks of 1-2 s, cliffhangers then the twist', async () => {
+  const { story } = await import('./stories/night-shift.mjs');
+  assert.equal(story.episodes.length, 3);
+  story.episodes.forEach((episode, i) => {
+    const merged = { ...story, ...episode };
+    const lengths = new Map(merged.beats.map((b, k) => [k, (b.say?.length ?? 0) * 0.055]));
+    const T = buildTimeline(merged, lengths);
+    for (const s of T.shots.slice(0, -1)) {
+      assert.ok(SETS[s.set], `episode ${i + 1}: unknown set ${s.set}`);
+      assert.ok(s.end - s.start <= 3.2, `episode ${i + 1}: a ${(s.end - s.start).toFixed(2)} s shot`);
+    }
+    const recap = T.shots.filter((s) => s.recap);
+    if (i === 0) assert.equal(recap.length, 0);
+    else {
+      const span = recap.at(-1).end - recap[0].start;
+      assert.ok(recap[0].start === 0 && span >= 1 && span <= 2.2, `episode ${i + 1}: PREVIOUSLY lasts ${span.toFixed(2)} s`);
+    }
+    const card = T.shots.at(-1).card;
+    if (i < 2) assert.match(card.sub, new RegExp(`PART ${i + 2}`));
+    else assert.equal(card.sub, 'THE END');
+  });
+});

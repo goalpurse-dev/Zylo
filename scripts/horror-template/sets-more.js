@@ -28,12 +28,12 @@ function mallScene(ctx, x, y, w, h, { mannequinAt = null, seed = 0, label = '' }
   oval(ctx, hash(seed) > 0.5 ? '#ff3a3a' : '#7a1a1a', x + w - 10, y + 9, 3, 3);
 }
 
-function cctvWall(ctx, { t = 0, moved = 0, threat = 0, behind = 0 } = {}) {
+function cctvWall(ctx, { t = 0, moved = 0, threat = 0, behind = 0, gone = 0 } = {}) {
   // the security room: six monitors, the desk, the logbook, a cold coffee
   gradient(ctx, '#0c1014', '#151a1e');
   box(ctx, '#05070a', 40, 140, 640, 640);
   const cams = [
-    ['CAM 1 · ATRIUM', null], ['CAM 2 · FOOD COURT', null], ['CAM 3 · H&B STORE', [0.35 + moved * 0.25, 0.85, 0.55]],
+    ['CAM 1 · ATRIUM', null], ['CAM 2 · FOOD COURT', null], ['CAM 3 · H&B STORE', gone ? null : [0.35 + moved * 0.25, 0.85, 0.55]],
     ['CAM 4 · ESCALATOR', null], ['CAM 5 · CAR PARK', null], ['CAM 6 · SECURITY', 'office'],
   ];
   cams.forEach(([label, what], i) => {
