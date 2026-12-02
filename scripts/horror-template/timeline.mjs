@@ -40,6 +40,7 @@ export function buildTimeline(story, lengths) {
   const stings = [];
   const sfx = [];
   const buzz = [];
+  const clocks = [];
   let t = 0;
   story.beats.forEach((beat, index) => {
     const voice = beat.say ? lengths.get(index) ?? 1.5 : 0;
@@ -57,6 +58,7 @@ export function buildTimeline(story, lengths) {
       if (shot.notify || shot.buzz) buzz.push(at + 0.05);
       at += length;
     });
+    if (beat.clock) clocks.push([t, beat.clock]);
     if (beat.step) steps.push({ number: steps.length + 1, start: t, end: t + Math.max(2.6, span), ...beat.step });
     for (const [name, offset, gain] of beat.sfx ?? []) sfx.push([name, t + offset, gain]);
     t += span + (beat.lead ?? 0) + GAP;
@@ -66,5 +68,5 @@ export function buildTimeline(story, lengths) {
   shots.push({ set: null, end: endStart + (story.endSeconds ?? 3.2), start: endStart, card: story.end });
   stings.push([endStart, 0.3]);
   glitches.push([endStart, endStart + 0.16]);
-  return { duration: Math.round((endStart + (story.endSeconds ?? 3.2)) * 100) / 100, shots, speech, steps, glitches, stings, sfx, buzz };
+  return { duration: Math.round((endStart + (story.endSeconds ?? 3.2)) * 100) / 100, shots, speech, steps, glitches, stings, sfx, buzz, clocks };
 }

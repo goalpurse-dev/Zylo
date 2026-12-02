@@ -84,7 +84,7 @@ export const SCARY_SCENARIOS = Object.freeze([
   },
   // (owner 2026-12-03) three new kinds: a night job, a rules story, something paranormal
   {
-    id: "night-shift", title: "NIGHT SHIFT", ready: false,
+    id: "night-shift", title: "NIGHT SHIFT", ready: true, exampleParts: 3,
     label: "Your first night shift as a security guard",
     teaser: "A closed shopping centre, six cameras, one rule: log every mannequin. One of them keeps moving between checks.",
     threat: "a shop mannequin that only moves when no camera is on it",

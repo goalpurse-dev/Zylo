@@ -113,7 +113,9 @@ export const STYLES = Object.freeze([
     id: "the-witness", name: "Scary Stories", category: "stories", studios: ["short-form"],
     poster: "/styles/posters/the-witness.webp", preview: null,
     examples: [{ src: "/styles/the-witness/part-1.mp4", label: "Witness 1" }, { src: "/styles/the-witness/part-2.mp4", label: "Witness 2" }, { src: "/styles/the-witness/part-3.mp4", label: "Witness 3" },
-      ...OFFERED_SCENARIOS.filter((x) => x.id !== "window-witness").map((x) => ({ src: `/styles/scary-stories/${x.id}.mp4`, label: x.title }))],
+      ...OFFERED_SCENARIOS.filter((x) => x.id !== "window-witness").flatMap((x) => (x.exampleParts
+        ? Array.from({ length: x.exampleParts }, (_, i) => ({ src: `/styles/scary-stories/${x.id}-part-${i + 1}.mp4`, label: `${x.title} ${i + 1}` }))
+        : [{ src: `/styles/scary-stories/${x.id}.mp4`, label: x.title }]))],
     scenarios: OFFERED_SCENARIOS,
     direction: "Fast first-person horror: something sees you, a clock is ticking, and every few seconds a new reveal shows it getting closer.",
     hook: "Pick a story. It already knows where you are.",

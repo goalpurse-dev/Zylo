@@ -122,8 +122,10 @@ function step(ctx, t, s) {
 }
 
 function clockText(t) {
-  const [h, m] = story.clock.split(':').map(Number);
-  const minutes = h * 60 + m + Math.floor(t / (story.clockStep ?? 40));
+  // a beat can jump the clock ("Two AM."): it runs on from the last jump
+  const [at, from] = (T.clocks ?? []).findLast(([a]) => a <= t) ?? [0, story.clock];
+  const [h, m] = from.split(':').map(Number);
+  const minutes = h * 60 + m + Math.floor((t - at) / (story.clockStep ?? 40));
   return `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
@@ -264,6 +266,25 @@ window.captureFrame = (t) => {
     const s = T.steps.find((x) => t >= x.start && t < x.end);
     if (s && !shot.notify) step(out, t, s);
     caption(out, t);
+    // a series: PART n for the first two seconds, PREVIOUSLY over the recap
+    if (story.part && t < 2.2) {
+      box(out, '#ff3b3b', 470, 52, 214, 64);
+      out.font = '46px Anton, sans-serif';
+      out.fillStyle = '#ffffff';
+      out.textAlign = 'center';
+      out.fillText(`PART ${story.part}`, 577, 102);
+      out.textAlign = 'start';
+    }
+    if (shot.recap) {
+      out.fillStyle = 'rgba(20, 30, 60, 0.35)';
+      out.fillRect(0, 0, width, height);
+      box(out, '#000000c0', 0, 430, width, 90);
+      out.font = '62px Anton, sans-serif';
+      out.fillStyle = '#ffffff';
+      out.textAlign = 'center';
+      out.fillText('PREVIOUSLY', 360, 498);
+      out.textAlign = 'start';
+    }
   }
   const hit = T.glitches.find(([a, b]) => t >= a && t < b);
   if (hit) glitch(t, (t - hit[0]) / (hit[1] - hit[0]));
