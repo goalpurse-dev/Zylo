@@ -113,7 +113,7 @@ try {
   await page.goto('https://story.invalid/');
   await page.waitForFunction(() => window.storyReady);
   await page.evaluate(() => document.fonts.load('52px Anton'));
-  await page.evaluate(([t, meta]) => window.loadTimeline(t, meta), [T, { clock: story.clock, clockStep: story.clockStep, part: story.part }]);
+  await page.evaluate(([t, meta]) => window.loadTimeline(t, meta), [T, { clock: story.clock, clockStep: story.clockStep, part: story.part, villain: story.villain }]);
   encoder = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(fps), '-vcodec', 'mjpeg', '-i', 'pipe:0',
     ...(selected ? [] : ['-f', 's16le', '-ar', String(rate), '-ac', '1', '-i', pcmPath]),
     '-c:v', 'libx264', '-crf', '18', '-pix_fmt', 'yuv420p', ...(selected ? [] : ['-c:a', 'aac', '-b:a', '128k', '-shortest']), '-movflags', '+faststart', output],

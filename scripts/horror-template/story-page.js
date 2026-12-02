@@ -1,6 +1,10 @@
 // THE STORY ENGINE's picture: draws any frame of a timeline (timeline.mjs) from the painted sets (sets.js), with the
 // camera crop, captions, clock, step cards, phone screens, camera-feed frames, glitch hits and the end card.
 import { SETS } from './sets.js';
+import { drawActions } from './actions.js';
+
+// the villain's look when a story doesn't give one (story.villain)
+const DEFAULT_VILLAIN = { coat: '#1c1a1e', coatShade: '#121014', skin: '#d6d0c4', look: 'hood' };
 import { box, glow, hand, hash, line, oval, width, height } from './paint.js';
 
 const main = document.getElementById('frame');
@@ -110,7 +114,7 @@ function step(ctx, t, s) {
   box(ctx, '#ff3b3b', x + 22, y + 16, 112, 30);
   ctx.font = 'bold 20px Consolas, monospace';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(`STEP 0${s.number}`, x + 32, y + 39);
+  ctx.fillText(`STEP ${String(s.number).padStart(2, "0")}`, x + 32, y + 39);
   ctx.font = '50px Anton, sans-serif';
   ctx.fillStyle = '#fff0e2';
   ctx.fillText(s.title, x + 22, y + 100);
@@ -244,6 +248,8 @@ window.captureFrame = (t) => {
     paintCtx.setTransform(1, 0, 0, 1, 0, 0);
     paintCtx.clearRect(0, 0, width, height);
     SETS[shot.set].paint(paintCtx, { ...opts, t: local });
+    // the villain's actions for this shot (actions.js), drawn on the set before the camera crops it
+    drawActions(paintCtx, shot.act, story.villain ?? DEFAULT_VILLAIN, local, shot.end - shot.start);
     const zoom = lerp(shot.zoom ?? 1, p);
     const [cx, cy] = lerpPoint(shot.at ?? [360, 640], p);
     const shake = shot.shake ? Math.sin(local * 60) * shot.shake * Math.exp(-local * 6) : 0;
