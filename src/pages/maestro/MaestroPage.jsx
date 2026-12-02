@@ -23,6 +23,7 @@ import { GenerateCard, PlanCard, QuickCard } from "../../components/maestro/Maes
 import { CreditsCard, PlanOfferCard } from "../../components/maestro/MaestroSellCards";
 import LimitNotice from "../../components/maestro/LimitNotice";
 import { suggestTemplates } from "../../components/maestro/suggest";
+import ScaryNextCard from "../../components/scary/ScaryNextCard";
 import { refreshMaestroChats } from "../../components/maestro/useMaestroChats";
 
 const STARTS = [
@@ -97,6 +98,8 @@ export default function MaestroPage() {
   const credits = useProfileCredits();
   // Home's prompt box sends the text here, ready to send
   const [text, setText] = useState(() => String(location.state?.text ?? peekPendingPrompt("maestro")));
+  // (owner 2026-12-03) opened from the Scary Stories next-episode popup: the story loaded, the price, "make episode N"
+  const [scaryNext, setScaryNext] = useState(() => location.state?.scary?.seriesId ?? null);
   // a guest's idea from Home waits through sign-up; once signed in it is in the box, so it can go
   useEffect(() => { if (user) clearPendingPrompt("maestro"); }, [user]);
   const [tag, setTag] = useState(null);
@@ -371,6 +374,7 @@ export default function MaestroPage() {
         </div>
       )}
       <div className="relative flex min-w-0 flex-1 flex-col">
+      {scaryNext && signedIn && <div className="px-4 pt-3"><ScaryNextCard seriesId={scaryNext} onDismiss={() => setScaryNext(null)} /></div>}
       {reviewRun && signedIn ? <RunReview runId={reviewRun} /> : empty ? (
         <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col px-4 pb-10 pt-3">
           {openers && <div className="-ml-1">{openers}</div>}

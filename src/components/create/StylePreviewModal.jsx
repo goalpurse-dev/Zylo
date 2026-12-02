@@ -108,7 +108,7 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
                 <li key={k} className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${on ? "bg-lime-300/[0.08] text-lime-200" : "bg-white/[0.03] text-white/35 line-through"}`}>{on && <Check className="h-3.5 w-3.5" />}{k}</li>
               ))}
             </ul>}
-            {style.planningOnly ? <p className="mt-4 text-[14px] text-white/70">Pick a story and make it {style.episodeOptions[0]} to {style.episodeOptions.at(-1)} episodes: each ends on a cliffhanger, the last on the twist. Plan one episode at a time. Video rendering is coming later.</p> :
+            {style.planningOnly ? <p className="mt-4 text-[14px] text-white/70"><b className="text-white">Up to 5 episodes.</b> Pick a story, a twist and 2 to 5 episodes: each ends on a cliffhanger, the last on the twist. Every video gets a fresh script. Video rendering is coming later.</p> :
               <p className="mt-4 text-[14px] text-white/70">Price: <span className="font-semibold text-white">{lo === hi ? `about ${lo}` : `about ${lo}–${hi}`} credits</span>{style.tier === "paid" ? " · paid plans" : " · free plan too"}</p>}
             {style.worksInClaude && <p className="mt-1 text-[13px] text-white/50">Can also be made with your own Claude for fewer credits.</p>}
             <button type="button" onClick={() => onUse(style, variant)} className="mt-auto w-full rounded-xl bg-lime-300 px-4 py-3.5 text-[16px] font-black text-[#11150D] hover:bg-lime-200 active:scale-[.99] sm:mt-6" data-testid="use-template">

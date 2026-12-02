@@ -19,6 +19,7 @@ import { BLOCKY_STORIES_FLAG, BLOCKY_STORIES_LAUNCHED } from "../../data/blockyS
 import { useFeatureFlag } from "../../lib/featureFlags";
 import FirstVideoHomeCard from "../../components/onboarding/FirstVideoHomeCard.jsx";
 import SpamNote from "../../components/onboarding/SpamNote.jsx";
+import ScaryHomeSection from "../../components/scary/ScaryHomeSection.jsx";
 
 function HomeV2() {
   const [longFormCreations, setLongFormCreations] = useState([]);

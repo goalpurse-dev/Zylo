@@ -143,7 +143,7 @@ export const FLAGGED_CREATE_TOOLS = [
   {
     id: "the-witness",
     label: "The Witness",
-    sublabel: "2–5 episodes",
+    sublabel: "Up to 5 episodes",
     path: "/create/short-form?template=the-witness",
     preview: "/styles/posters/the-witness.webp",
     previewPosition: "object-center",

@@ -854,6 +854,7 @@ return (
   <Route path="/generate" element={<StudioV2Only><QuickGenerate /></StudioV2Only>} />
   <Route path="/ai-studio" element={<StudioV2Only><Navigate replace to="/generate" /></StudioV2Only>} />
   <Route path="/create/director/:draftId" element={<StudioV2Only><DirectorPage /></StudioV2Only>} />
+  <Route path="/create/scary/:runId" element={<StudioV2Only><ScaryRunPage /></StudioV2Only>} />
   <Route path="/create/:studioId" element={<StudioV2Only><StudioPage /></StudioV2Only>} />
   <Route path={MCP_PATH} element={<McpLayout />}>
     <Route index element={<Navigate replace to={MCP_CONNECT_PATH} />} />
