@@ -2,8 +2,8 @@
 export const story = {
   id: 'back-seat',
   clock: '02:04',
-  ambience: 'hum',
-  voices: { STRANGER: { voice: 'bm_george', speed: 1.15 } },
+  bed: 'car',
+  voices: { STRANGER: { voice: 'bm_george', speed: 1.15 }, 'BACK SEAT': { villain: true } },
   end: { title: 'BACK SEAT', sub: 'THE END', cta: '…OR IS IT?' },
   beats: [
     { say: 'There’s someone in your back seat.', shots: [
@@ -16,7 +16,7 @@ export const story = {
       { set: 'petrolStation', zoom: [1.8, 2.3], at: [360, 520] },
       { set: 'petrolStation', zoom: 1.2, at: [360, 700] },
     ] },
-    { say: 'Weird. You drive off.', shots: [{ set: 'driverPOV' }] },
+    { say: 'Weird. You drive off.', shots: [{ set: 'driverPOV' }, { set: 'driverPOV', zoom: 2.0, at: [330, 1120] }] },
     { say: 'Headlights behind you. Flashing. Again and again.', shots: [
       { set: 'mirrorClose', o: { threat: 0, headlights: 1 } },
       { set: 'driverPOV', zoom: 2.2, at: [360, 165] },
@@ -31,7 +31,7 @@ export const story = {
     { say: 'A text. Pull over. Look behind you.', shots: [
       { set: 'driverPOV', phone: { title: 'Unknown number', status: 'PULL OVER. LOOK BEHIND YOU.' } },
     ] },
-    { say: 'You pull into a lay-by.', shots: [{ set: 'layBy', zoom: [1.0, 1.1] }] },
+    { say: 'You pull into a lay-by.', sfx: [['tick', 0, 0.3], ['tick', 0.4, 0.3], ['tick', 0.8, 0.3], ['tick', 1.2, 0.3]], shots: [{ set: 'layBy', zoom: [1.0, 1.1] }] },
     { say: 'Get out! There’s someone in your back seat!', speaker: 'STRANGER', shots: [
       { set: 'layBy', zoom: [1.3, 1.6], at: [520, 860], shake: 3 },
     ] },
@@ -47,6 +47,9 @@ export const story = {
     ] },
     { say: 'Then something cold touches your neck.', pause: 0.5, shots: [
       { set: 'driverPOV', o: { threat: 1 }, zoom: [1.0, 1.25], at: [220, 820], glitch: true, sting: true },
+    ] },
+    { say: 'Keep driving.', speaker: 'BACK SEAT', pause: 0.4, shots: [
+      { set: 'mirrorClose', o: { threat: 1 }, zoom: [1.4, 1.8], at: [360, 600], shake: 3 },
     ] },
   ],
 };

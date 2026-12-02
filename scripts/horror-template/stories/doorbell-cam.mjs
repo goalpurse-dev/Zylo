@@ -2,15 +2,16 @@
 export const story = {
   id: 'doorbell-cam',
   clock: '03:07',
-  ambience: 'room',
-  voices: { 'ON THE INTERCOM': { voice: 'am_fenrir', speed: 0.86, pitch: 0.9, phone: true }, 'BEHIND YOU': { voice: 'am_fenrir', speed: 0.8, pitch: 0.88 } },
+  bed: 'house',
+  voices: { 'ON THE INTERCOM': { villain: true, phone: true }, 'BEHIND YOU': { villain: true } },
   end: { title: 'RING TWICE', sub: 'THE END', cta: '…OR IS IT?' },
   beats: [
     { say: 'Someone is on your porch. Smiling into the camera.', shots: [
       { set: 'porch', o: { threat: 1, near: 0.85 }, zoom: [1.0, 1.3], at: [360, 560], feed: 'FRONT DOOR', glitch: true, sting: true },
     ] },
-    { say: 'Three AM. Your doorbell app wakes you.', buzz: true, shots: [
+    { say: 'Three AM. Your doorbell app wakes you.', sfx: [['doorbell', 0.0, 0.35]], shots: [
       { set: 'bedPhone', o: { threat: 1 }, zoom: [1.0, 1.1], buzz: true },
+      { set: 'bedPhone', o: { threat: 1 }, zoom: 2.4, at: [360, 300] },
     ] },
     { say: 'He doesn’t ring. He just stands there.', shots: [
       { set: 'porch', o: { threat: 1, near: 0.25 }, feed: 'FRONT DOOR' },
@@ -26,7 +27,7 @@ export const story = {
       { set: 'bedPhone', o: { threat: 1 }, zoom: 1.7, at: [290, 940] },
       { set: 'porch', o: { threat: 1, near: 0.75 }, feed: 'FRONT DOOR' },
     ] },
-    { say: 'Then I’d better be quick.', speaker: 'ON THE INTERCOM', shots: [
+    { say: 'Then I’d better be quick.', speaker: 'ON THE INTERCOM', sfx: [['crackle', 0, 0.3]], shots: [
       { set: 'porch', o: { threat: 1, near: [0.75, 0.95] }, zoom: [1.0, 1.4], at: [360, 520], feed: 'FRONT DOOR', shake: 3 },
     ] },
     { say: 'He walks out of the picture.', shots: [
@@ -34,6 +35,7 @@ export const story = {
     ] },
     { say: 'You check every camera.', step: { title: 'CHECK EVERY CAMERA', detail: 'Find out where he went.' }, shots: [
       { set: 'bedPhone', o: { threat: 0 }, zoom: [1.0, 1.15] },
+      { set: 'bedPhone', o: { threat: 0 }, zoom: 2.2, at: [360, 900] },
     ] },
     { say: 'Front door. Empty.', shots: [{ set: 'porch', o: { threat: 0 }, feed: 'FRONT DOOR' }] },
     { say: 'Back garden. Empty.', shots: [{ set: 'gardenCam', o: { threat: 0 }, feed: 'GARDEN' }] },
@@ -49,7 +51,7 @@ export const story = {
     { say: 'He’s at your back door.', shots: [
       { set: 'gardenCam', o: { threat: 1 }, zoom: [1.5, 2.0], at: [610, 1040], feed: 'GARDEN' },
     ] },
-    { say: 'And it’s open.', min: 1.5, sfx: [['lobby-hinge', 0.1, 0.3]], shots: [
+    { say: 'And it’s open.', min: 1.5, sfx: [['creak', 0.1, 0.3]], shots: [
       { set: 'backDoor', o: { threat: 0, open: [0.15, 0.6] } },
     ] },
     { say: 'You never locked it.', shots: [

@@ -1,6 +1,7 @@
 // SCARY STORIES SETS: every place a story in supabase/functions/_shared/director/scaryScenarios.js may use, painted
 // on a 720x1280 canvas. Each set takes options: `threat` (0 = not there, 1 = there), `t` (seconds, for flicker and
 // sway) and set-specific ones. The Witness sets still live in opening.js.
+import { DETAILS } from './set-details.js';
 import { beam, box, darkness, figure, glow, gradient, hand, hash, line, nightVision, oval, shape, text, width, height } from './paint.js';
 
 const flicker = (t, seed = 0) => (hash(Math.floor(t * 12) + seed) > 0.86 ? 0.35 : 1);
@@ -612,7 +613,7 @@ function platform(ctx, { threat = 0 } = {}) {
   darkness(ctx, 560, 800, 240, 760, '#020306d0');
 }
 
-export const SETS = {
+const BASE = {
   bedroom: { story: 'under-the-bed', paint: bedroom },
   underBed: { story: 'under-the-bed', paint: underBed },
   landing: { story: 'under-the-bed', paint: landing },
@@ -635,3 +636,12 @@ export const SETS = {
   connectingDoor: { story: 'last-train', paint: connectingDoor },
   platform: { story: 'last-train', paint: platform },
 };
+
+// every set = its base painting + its details (props, clutter, movement: set-details.js)
+export const SETS = Object.fromEntries(Object.entries(BASE).map(([id, set]) => [id, {
+  ...set,
+  paint(ctx, options = {}) {
+    set.paint(ctx, options);
+    DETAILS[id]?.(ctx, { t: 0, ...options });
+  },
+}]));
