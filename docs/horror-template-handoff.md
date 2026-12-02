@@ -83,3 +83,12 @@ The five standalone episodes: UNDER (42.6 s), RING TWICE (41.5 s), THE MONITOR (
 - New stories: NIGHT SHIFT (night job, 3 episodes), GRANDMA'S RULES (rules), VOICEMAIL (paranormal); their places are in `sets-more.js`.
 - Series: a story file with `episodes: [...]` renders per episode with `render-story.mjs <id>@<n>`. Episodes 2+ open with a PREVIOUSLY recap (shots with `recap: true`), each shows PART n, and every end card but the last points to the next part. A beat can set `clock` to jump the on-screen time.
 - App: a series is 2, 3, 4 or 5 episodes (`WITNESS_EPISODES`); the picker's third step shows the episode count and the cost formula. `SCARY_EPISODE_PRICE` in `styles.js` is null until the owner sets it.
+
+## Users make their own videos (2026-12-03, owner-only)
+
+- Actions: `actions.js` (24 villain actions, each placed/sized/sided/timed/lit; an unknown one -> the closest + logged in `scary_action_wishes`, top list in the view `scary_action_wishes_top`). Demo: `artifacts/horror-template/stories/actions-demo.mp4`.
+- Writer: `writer/write.mjs` (Claude Sonnet 5.5, cached system prompt = the stories, `set-menu.js`, the actions, the sounds; per-run variety picks; one repair round) + `writer/validate.mjs` (cleans to what the engine can draw, duplicate guard vs the last 40 episodes of that story). Laptop test: `node scripts/horror-template/writer/try.mjs <story> <episode> <episodes>` (a paid call).
+- Engine as a function: `engine.mjs` (`render-story.mjs` is its CLI). The Witness places are in `sets-witness.js`.
+- Worker: Fly app `zyvo-scary-stories`, one performance-2x machine, image built from `worker/stage.mjs` + `worker/Dockerfile`; wakes on POST /wake (Bearer WORKER_TOKEN), drains `scary_claim`, exits after 90 idle seconds. Deploy: `node scripts/horror-template/worker/stage.mjs` then `flyctl deploy --ha=false --remote-only` from the stage folder.
+- Database: `supabase/migrations/20261230100000_scary_stories.sql` (series, runs, charge-first `scary_start`, `scary_refund`, `scary_sweep` every 10 min, wishes, bucket `scary-stories`, price row 11). API: `supabase/functions/scary-api` (+ `_shared/scary/api.js`), switch `SCARY_STORIES_ACCESS` (owner default | all | off), secrets `SCARY_WORKER_TOKEN` (= the worker's WORKER_TOKEN), optional `SCARY_WORKER_URL`.
+- Site: the template's "Make episode 1 · N credits" (PromptBar, `directMake`), `/create/scary/:runId` (progress, video, next-episode popup), Maestro's next-episode card (`ScaryNextCard`, from the saved story), Home section (`ScaryHomeSection`).
