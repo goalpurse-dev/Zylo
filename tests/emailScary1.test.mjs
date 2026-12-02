@@ -51,3 +51,9 @@ test("scary1 pick + rules", () => {
   assert.match(sql, /'scary1-pace-back', '10 18 3 12 \*'/);
   assert.match(sql, /'scary1-only-today', '5 18 3 12 \*'/);
 });
+
+test("scary1 pace headroom: 1 s gap, 2 s tick for the day", () => {
+  const sql = read("supabase/migrations/20261231130000_scary1_pace.sql");
+  assert.match(sql, /when p_campaign = 'scary1' then interval '1 second'/);
+  assert.match(sql, /replace\(command, '''3 seconds''', '''2 seconds'''\)\) from cron\.job where jobname = 'scary1-pace-on'/);
+});
