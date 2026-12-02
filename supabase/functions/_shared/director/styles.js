@@ -1,7 +1,8 @@
 // THE STYLES REGISTRY + THE STUDIOS (docs/studio-v2-plan.md A). ONE ROW = ONE STYLE. The Create hub, every studio page,
 // the prompt bar, the Director, the credit estimate and the Zyvo connector's list_styles / get_style read ONLY this
-// file, so adding a niche = adding a row here (no code). Plain JS, no imports: the site, the edge functions and the
-// Node tests share it.
+// file, so adding a niche = adding a row here (no code). Plain JS (its one import, scaryScenarios.js, is plain JS too):
+// the site, the edge functions and the Node tests share it.
+import { SCARY_SCENARIOS } from "./scaryScenarios.js";
 //
 // A style row:
 //   id            short unique id (letters, digits, -). Used in drafts and analytics: never rename a live one
@@ -101,13 +102,15 @@ export const WITNESS_EPISODES = Object.freeze([1, 2, 3, 4, 5, 6]);
 
 export const STYLES = Object.freeze([
   {
-    id: "the-witness", name: "The Witness", category: "stories", studios: ["short-form"],
+    // (owner 2026-12-02) one template, many scary stories: picked from scaryScenarios.js, never typed
+    id: "the-witness", name: "Scary Stories", category: "stories", studios: ["short-form"],
     poster: "/styles/posters/the-witness.webp", preview: null,
     examples: [{ src: "/styles/the-witness/part-1.mp4" }, { src: "/styles/the-witness/part-2.mp4" }],
-    direction: "Fast first-person horror with a witness, a ticking deadline, and a new reveal every few seconds.",
-    hook: "What did you see, and who saw you watching?",
-    ideas: ["You see someone collapse across the courtyard, and the hooded figure looks up.", "You see someone moving in the closed station after the last train.", "Your building camera shows a stranger on the landing, looking right into the lens."],
-    examplePrompt: "You witness something across the courtyard at 1:15 a.m. and the figure looks right at your window.",
+    scenarios: SCARY_SCENARIOS,
+    direction: "Fast first-person horror: something sees you, a clock is ticking, and every few seconds a new reveal shows it getting closer.",
+    hook: "Pick a story. It already knows where you are.",
+    ideas: SCARY_SCENARIOS.slice(0, 3).map((x) => x.label),
+    examplePrompt: SCARY_SCENARIOS[0].label,
     sceneRules: [
       "Open with a fast reveal. Use cuts about every one to three seconds, including short inserts within longer narration beats.",
       "Use first-person action and hands in POV shots. Clearly label CCTV and keep the witness outside its frame.",

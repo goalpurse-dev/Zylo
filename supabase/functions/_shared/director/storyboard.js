@@ -4,6 +4,7 @@
 import { creditsFor, styleById } from "./styles.js";
 import { defaultCopy, directorNotes, scenesFromReference } from "../reference/breakdown.js";
 import { isTownStyle, mostWordsFor, paceOf, secondsFor, sizingRule, wordsFor } from "./pace.js";
+import { pickedStory, scenarioBrief } from "./scaryScenarios.js";
 
 export const LENGTHS = Object.freeze([15, 30, 45, 60, 90, 120, 180, 300, 480, 600, 720, 900]);
 export const FORMATS = Object.freeze(["9:16", "16:9"]);
@@ -244,11 +245,12 @@ export function planRequest({ style, idea, lengthSec, format, extras = {}, varia
     variant ? `Version: ${variant.name}. ${variant.direction}` : "",
     `Target length: ${lengthSec} seconds, ${scenesHint} scenes. Format: ${format === "16:9" ? "landscape 16:9" : "vertical 9:16"}.`,
     style.episodeOptions && extras.inputs?.episodes ? `Write one storyboard for episode ${extras.inputs.episode} of ${extras.inputs.episodes}. Start with its PART number. For later episodes, use a recap of no more than two seconds. If this is the last episode, resolve the central threat and finish on the story title. Otherwise, end on a story-specific cliffhanger, then show the title and PART ${extras.inputs.episode + 1} COMING SOON.` : "",
+    style.scenarios && pickedStory(extras.inputs?.scenario, extras.inputs?.twist) ? scenarioBrief(pickedStory(extras.inputs.scenario, extras.inputs.twist)) : "",
     extras.previous_episode ? `DATA (the previous episode's ending; preserve continuity and carry the action forward):\n${JSON.stringify(extras.previous_episode)}` : "",
     // (owner 2026-11-29) sized at the style's own pace: In This Town at its engine's words a second (pace.js)
     extras.own_script ? "" : sizingRule(style, lengthSec),
     // the user's own first line: the hook and scene 1's first words, exactly as written
-    !extras.own_script && !extras.previous_episode && ownFirstLine(idea) ? `DATA (THE USER'S OWN FIRST LINE: scene 1's narration starts with it word for word and it is the hook; never reword it or change its shape):\n${JSON.stringify(ownFirstLine(idea))}` : "",
+    !extras.own_script && !extras.previous_episode && !style.scenarios && ownFirstLine(idea) ? `DATA (THE USER'S OWN FIRST LINE: scene 1's narration starts with it word for word and it is the hook; never reword it or change its shape):\n${JSON.stringify(ownFirstLine(idea))}` : "",
     "Give scene ids s1, s2, s3...",
     `DATA (the user's idea):\n${JSON.stringify(clean(idea, LIMITS.ideaMax))}`,
     extras.own_script ? `DATA (THE USER'S OWN SCRIPT: plan the pictures FOR these exact words, one scene per sentence or two, in order; never change, add or drop a word; the narration fields are replaced by these words after you answer):\n${JSON.stringify(clean(extras.own_script, LIMITS.ownScriptMax))}` : "",
@@ -266,16 +268,18 @@ export function planRequest({ style, idea, lengthSec, format, extras = {}, varia
 }
 
 /** the chat box: change only what was asked */
-export function reviseRequest({ style, storyboard, ask, lengthSec }) {
+export function reviseRequest({ style, storyboard, ask, lengthSec, inputs = null }) {
+  const story = style.scenarios ? pickedStory(inputs?.scenario, inputs?.twist) : null;
   const user = [
     styleBrief(style),
+    story ? scenarioBrief(story) : "",
     `Target length: about ${lengthSec} seconds unless the user asks for shorter or longer.`,
     sizingRule(style, lengthSec),
     lengthNow(style, storyboard),
     "Change ONLY what the user asks for. Keep every other scene, its id and its words exactly as they are. Keep the ids of scenes you edit; give new scenes new ids (n1, n2...). List in `changed` every field and scene id you touched.",
     `DATA (the current storyboard):\n${JSON.stringify(storyboard)}`,
     `DATA (what the user wants changed):\n${JSON.stringify(clean(ask, LIMITS.askMax))}`,
-  ].join("\n\n");
+  ].filter(Boolean).join("\n\n");
   return {
     model: PLAN_MODEL,
     messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }],

@@ -9,6 +9,7 @@ import { applyRevision, cleanStoryboard, fitToLength, formatOk, LIMITS, monthSta
 import { COPY_PARTS, REFERENCE, cardSummary, defaultCopy, engineSettings, townNote } from "../reference/breakdown.js";
 import { applyFixes, cleanFixes, spellLines, spellRequest } from "./spelling.js";
 import { cleanInputs } from "./templateInputs.js";
+import { isScaryAsk, pickedStory, scenarioIdea } from "./scaryScenarios.js";
 
 // (owner 2026-11-30) plans a day: free accounts 3, paying accounts 30; changes: free 10, paying 60 (a change is a
 // Director call too). The friendly limit line, with the upgrade button on the page (code DAILY_LIMIT, upgrade_url)
@@ -96,8 +97,9 @@ export function makeDirector({ store, llm, user, references = null, spell = null
     async plan(userId, b) {
       const style = styleById(String(b.styleId ?? ""));
       if (!style) throw new DirectorError("BAD_INPUT", "Pick a template first.");
-      const idea = text(b.idea, LIMITS.ideaMax);
-      if (idea.length < 3) throw new DirectorError("BAD_INPUT", "Write your idea in a few words.");
+      // a picked-story template (Scary Stories): the idea is built from the picks below, the typed one is ignored
+      let idea = style.scenarios ? "" : text(b.idea, LIMITS.ideaMax);
+      if (!style.scenarios && idea.length < 3) throw new DirectorError("BAD_INPUT", "Write your idea in a few words.");
       const studio = studioById(String(b.studioId ?? "")) ?? null;
       const lengthSec = Number(b.lengthSec);
       if (!style.lengths.includes(lengthSec)) throw new DirectorError("BAD_INPUT", `${style.name} can be ${style.lengths.join(", ")} seconds long.`);
@@ -113,13 +115,26 @@ export function makeDirector({ store, llm, user, references = null, spell = null
           throw new DirectorError("BAD_INPUT", "Choose an episode within the series length.");
         }
         extras.inputs = { episodes: inputs.episodes, episode };
+        let previous = null;
         if (b.previousDraftId) {
-          const previous = await mine(userId, b.previousDraftId);
+          previous = await mine(userId, b.previousDraftId);
           if (previous.style_id !== style.id || previous.extras?.inputs?.episodes !== inputs.episodes
             || previous.extras.inputs.episode !== episode - 1) {
             throw new DirectorError("BAD_INPUT", "Pick the previous episode of this series.");
           }
           extras.previous_episode = { draft_id: previous.id, title: previous.title, hook: previous.hook, ending: previous.scenes.slice(-4) };
+        }
+        if (style.scenarios) {
+          // a later episode keeps the series' story; the first one needs a story from the list
+          const scenario = previous?.extras?.inputs?.scenario ?? inputs.scenario;
+          const twist = previous?.extras?.inputs?.twist ?? inputs.twist ?? "surprise";
+          const picked = pickedStory(scenario, twist);
+          if (!picked) throw new DirectorError("BAD_INPUT", "Pick a story from the list.");
+          extras.inputs = { ...extras.inputs, scenario: picked.scenario.id, twist: picked.twist?.id ?? "surprise" };
+          idea = scenarioIdea(picked);
+          // no typed script or style script either: the story is the picked one
+          delete extras.own_script;
+          delete extras.copy_script;
         }
       }
       const variant = variantOf(style, String(b.variantId ?? ""));
@@ -145,7 +160,7 @@ export function makeDirector({ store, llm, user, references = null, spell = null
         // their own script: every word kept (the scenes' pictures stay the planner's); its length is the script's own
         sb = extras.own_script ? withOwnScript(sb, extras.own_script) : fitToLength(sb, lengthSec);
         // (owner 2026-11-29) their own first line is the hook and opens scene 1, word for word
-        if (!extras.own_script && !extras.previous_episode) sb = withFirstLine(sb, ownFirstLine(idea));
+        if (!extras.own_script && !extras.previous_episode && !style.scenarios) sb = withFirstLine(sb, ownFirstLine(idea));
         if (!sb.scenes.length) throw new Error("no scenes");
       } catch (e) {
         console.error("[director] plan failed:", e?.message ?? e);
@@ -163,13 +178,15 @@ export function makeDirector({ store, llm, user, references = null, spell = null
       if (ask.length < 2) throw new DirectorError("BAD_INPUT", "Say what you want changed.");
       const style = styleById(d.style_id);
       if (!style) throw new DirectorError("BAD_INPUT", "That template isn't available any more.");
+      // a picked-story template changes only through its buttons (a typed change could ask for what it can't show)
+      if (style.scenarios && !isScaryAsk(ask)) throw new DirectorError("BAD_INPUT", "Use the buttons below to change this story.");
       await cap(userId, "revise");
       const usageId = await store.logUsage({ user_id: userId, kind: "revise", draft_id: d.id, ok: false });
       const current = { title: d.title, hook: d.hook, scenes: d.scenes };
       const meta = {};
       let next, reply;
       try {
-        const raw = await llm(reviseRequest({ style, storyboard: current, ask, lengthSec: d.length_sec }), "revise", meta);
+        const raw = await llm(reviseRequest({ style, storyboard: current, ask, lengthSec: d.length_sec, inputs: d.extras?.inputs }), "revise", meta);
         next = applyRevision(current, raw);
         reply = text(raw?.reply, 200) || "Done.";
       } catch (e) {

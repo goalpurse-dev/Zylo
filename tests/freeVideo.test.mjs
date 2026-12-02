@@ -64,7 +64,7 @@ test("Maestro: the first message is written, it knows about the free video, its 
 
 test("a free user typing in a studio is pointed to Maestro", () => {
   const bar = src("src/components/create/PromptBar.jsx");
-  assert.match(bar, /const pointFree = freeAvailable\(freeVideo\) && idea\.trim\(\)\.length > 0;/);
+  assert.match(bar, /const pointFree = !style\?\.planningOnly && freeAvailable\(freeVideo\) && idea\.trim\(\)\.length > 0;/);
   assert.match(bar, /data-testid="studio-free-pointer"/);
 });
 

@@ -3,6 +3,7 @@ import { freeAvailable, freeFunnel, useFreeVideo } from "../../lib/freeVideo";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ImagePlus, Loader2, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import SignUpOffer from "./SignUpOffer";
+import ScaryStoryPicker from "./ScaryStoryPicker";
 import LimitNotice from "../maestro/LimitNotice";
 import { useAuth } from "../../context/AuthContext";
 import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
@@ -46,6 +47,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const [lengthSec, setLengthSec] = useState(saved?.lengthSec ?? studio.defaultLength);
   const [episodes, setEpisodes] = useState(saved?.episodes ?? 2);
   const [episode, setEpisode] = useState(saved?.episode ?? 1);
+  const [scenario, setScenario] = useState(saved?.scenario ?? null);
+  const [twist, setTwist] = useState(saved?.twist ?? "surprise");
   const [format, setFormat] = useState(saved?.format ?? studio.format);
   const [copyScript, setCopyScript] = useState(saved?.copyScript ?? "");
   const [avoid, setAvoid] = useState(saved?.avoid ?? "");
@@ -64,6 +67,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
 
   const style = styleId ? styleById(styleId) : null;
   const episodeOptions = style?.episodeOptions;
+  // a picked-story template (Scary Stories): no text box, the story + twist are chosen from its list
+  const scenarios = style?.scenarios ?? null;
   const variant = variantOf(style, variantId);
   const canClaude = Boolean(style?.worksInClaude);
   const inClaude = where === "claude" && (canClaude || !style);
@@ -82,8 +87,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   useEffect(() => { if (style && !formats.includes(format)) setFormat(formats.includes(studio.format) ? studio.format : formats[0]); }, [style, formats, format, studio.format]);
   // the bar survives a sign-in (and a reload) in this tab
   useEffect(() => {
-    try { sessionStorage.setItem(stateKey(studioId), JSON.stringify({ styleId, variantId, where, idea, lengthSec, episodes, episode, format, copyScript, avoid, refImages: refImages.map((x) => ({ path: x.path, name: x.name, role: x.role })) })); } catch { /* private mode */ }
-  }, [studioId, styleId, variantId, where, idea, lengthSec, episodes, episode, format, copyScript, avoid, refImages]);
+    try { sessionStorage.setItem(stateKey(studioId), JSON.stringify({ styleId, variantId, where, idea, lengthSec, episodes, episode, scenario, twist, format, copyScript, avoid, refImages: refImages.map((x) => ({ path: x.path, name: x.name, role: x.role })) })); } catch { /* private mode */ }
+  }, [studioId, styleId, variantId, where, idea, lengthSec, episodes, episode, scenario, twist, format, copyScript, avoid, refImages]);
   // the text box grows with the text (never cut off; it scrolls only past 40% of the screen)
   useEffect(() => {
     const el = box.current;
@@ -111,7 +116,9 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const plan = async () => {
     setError(null);
     if (!style) { setError("Pick a template first."); onPickTemplate?.(); return; }
-    if (idea.trim().length < 3) { setError("Write your idea in a few words."); box.current?.focus(); return; }
+    const pickedStory = scenarios ? scenarios.find((s) => s.id === scenario) : null;
+    if (scenarios && !pickedStory) { setError("Pick a story first."); return; }
+    if (!scenarios && idea.trim().length < 3) { setError("Write your idea in a few words."); box.current?.focus(); return; }
     if (!user && !DIRECTOR_MOCK) { setSignIn(true); return; }
     setBusy("plan");
     try {
@@ -119,13 +126,13 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
       const lookImage = refImages.find((x) => x.role === "style") ?? null;
       const extras = {
         where: inClaude ? "claude" : "zyvo",
-        ...(episodeOptions ? { inputs: { episodes, episode } } : {}),
+        ...(episodeOptions ? { inputs: { episodes, episode, ...(pickedStory ? { scenario: pickedStory.id, twist } : {}) } } : {}),
         ...(lookImage ? { reference_image: lookImage.path } : {}),
         ...(refImages.length ? { reference_images: refImages.map(({ path, role }) => ({ path, role })) } : {}),
         ...(rs.ready ? { reference: rs.ready } : {}),
         ...(copyScript.trim() ? { copy_script: copyScript.trim() } : {}), ...(avoid.trim() ? { avoid: avoid.trim() } : {}),
       };
-      const r = await planVideo({ styleId: style.id, variantId: variant?.id ?? null, studioId, idea: idea.trim(), lengthSec, format, extras });
+      const r = await planVideo({ styleId: style.id, variantId: variant?.id ?? null, studioId, idea: pickedStory ? pickedStory.label : idea.trim(), lengthSec, format, extras });
       trackCreate("plan_created", { style: style.id, studio: studioId, length: lengthSec, format, where: extras.where, variant: variant?.id ?? null });
       try { sessionStorage.removeItem(stateKey(studioId)); } catch { /* ignore */ }
       navigate(directorPath(r.draft.id));
@@ -203,19 +210,21 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
                 <span className="text-white/60">Storyboard preview</span>
               </div>
             )}
+            {scenarios && <ScaryStoryPicker scenarios={scenarios} scenario={scenario} twist={twist}
+              onScenario={(id) => { setScenario(id); setTwist("surprise"); setError(null); }} onTwist={setTwist} />}
             {/* example ideas: the template's, or general ones; one row that scrolls sideways */}
-            <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
+            {!scenarios && <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
               {examples.map((t) => (
                 <button key={t} type="button" onClick={() => pickIdea(t)} className="shrink-0 rounded-full bg-white/[0.06] px-3 py-1 text-[12px] text-white/80 hover:bg-white/[0.12] hover:text-white" title={t}>
                   {t}
                 </button>
               ))}
-            </div>
+            </div>}
           </>
         )}
 
-        {/* the text box (always the same element, so it keeps focus when the bar opens) */}
-        <div className={`flex items-end gap-2 ${compact ? "" : "mt-2"}`}>
+        {/* the text box (always the same element, so it keeps focus when the bar opens); none for a picked-story template */}
+        <div className={`flex items-end gap-2 ${compact ? "" : "mt-2"} ${scenarios ? "hidden" : ""}`}>
           <label className="sr-only" htmlFor="create-idea">Your video idea</label>
           <textarea
             id="create-idea" ref={box} rows={compact ? 1 : 2} value={idea} maxLength={DIRECTOR_LIMITS.ideaMax}
@@ -235,7 +244,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
               <div className="mt-2 flex flex-wrap gap-2">
                 {REFERENCE_UI && !open.video && <button type="button" onClick={() => openRef("video")} className="rounded-full border border-lime-300/30 px-3 py-1 text-[12px] font-semibold text-lime-200 hover:border-lime-300/60" data-testid="add-reference-video">+ Reference video</button>}
                 {REFERENCE_UI && !open.images && <button type="button" onClick={() => openRef("images")} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Reference images</button>}
-                {!open.copy && <button type="button" onClick={() => setOpen((o) => ({ ...o, copy: true }))} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Script to copy the style of</button>}
+                {!open.copy && !scenarios && <button type="button" onClick={() => setOpen((o) => ({ ...o, copy: true }))} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Script to copy the style of</button>}
                 {!open.avoid && <button type="button" onClick={() => setOpen((o) => ({ ...o, avoid: true }))} className="rounded-full border border-white/15 px-3 py-1 text-[12px] font-medium text-white/80 hover:border-white/30 hover:text-white">+ Things to avoid</button>}
               </div>
             )}
