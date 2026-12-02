@@ -15,6 +15,7 @@ import useBlockyWorldsAccess from "../viral-tools/blocky-worlds/api/blockyWorlds
 import { useAuth } from "../../context/AuthContext";
 import { useFeatureFlag } from "../../lib/featureFlags";
 import { useStudioV2 } from "../../lib/studioV2";
+import { useScaryAccess } from "../../lib/scaryStories";
 
 // ─── Add new tools here as they launch ───────────────────────────────────────
 export const CREATE_TOOLS = [
@@ -452,12 +453,14 @@ export function shortFormTools(flagsOn = {}) {
 export function useShortFormTools() {
   const auth = useAuth();
   const { on: studioOn } = useStudioV2();
+  // Scary Stories: only for accounts scary-api lets make episodes (the server decides: SCARY_STORIES_ACCESS)
+  const scary = useScaryAccess(studioOn);
   const blocky = useFeatureFlag(BLOCKY_STORIES_FLAG, auth?.user?.id);
   // Cutaway while it is off for customers: shown to a tester (the cutaway-api `access` action, once per session)
   const cutaway = useCutawayAccess();
   // Blocky Worlds: the server's answer only (fails closed: loading / error = not in the list)
   const worlds = showBlockyWorlds(useBlockyWorldsAccess());
-  return useMemo(() => shortFormTools({ [BLOCKY_STORIES_FLAG]: blocky.enabled, "cutaway-explainer": cutaway.tester, "blocky-worlds": worlds, "the-witness": studioOn }), [blocky.enabled, cutaway.tester, worlds, studioOn]);
+  return useMemo(() => shortFormTools({ [BLOCKY_STORIES_FLAG]: blocky.enabled, "cutaway-explainer": cutaway.tester, "blocky-worlds": worlds, "the-witness": studioOn && scary.allowed }), [blocky.enabled, cutaway.tester, worlds, studioOn, scary.allowed]);
 }
 
 /* ─── Desktop Create panel ────────────────────────────────────────────────── */

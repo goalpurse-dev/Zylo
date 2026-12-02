@@ -133,6 +133,8 @@ export const STYLES = Object.freeze([
     voice: "Ray", inputKind: "script", formats: ["9:16"], lengths: [45, 60], defaultLength: 45,
     included: { voice: true, captions: true, music: false },
     // (owner 2026-12-03) made right on its page for accounts scary-api lets in (directMake); others plan in the Director
+    // (owner 2026-12-03) shown only to accounts scary-api lets make episodes (SCARY_STORIES_ACCESS; owner-only for now)
+    gate: "the-witness",
     episodeOptions: WITNESS_EPISODES, planningOnly: true, directMake: true, episodesLabel: "Up to 5 episodes", tier: "free", worksInClaude: false, sort: 1.5, badge: "NEW",
   },
   {
