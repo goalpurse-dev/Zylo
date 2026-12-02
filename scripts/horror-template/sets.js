@@ -78,7 +78,7 @@ function underBed(ctx, { threat = 1, t = 0, torch = [360, 700] } = {}) {
     shape(ctx, '#2a2826', [[380, 640], [720, 600], [720, 760], [400, 790]]);
     ctx.save();
     ctx.translate(330, 700);
-    ctx.rotate(-1.35);
+    ctx.rotate(-0.32);
     ctx.scale(2.6, 2.6);
     oval(ctx, '#d6d0c4', 0, 0, 46, 58);
     oval(ctx, '#00000020', 14, 4, 30, 50);
@@ -103,7 +103,7 @@ function underBed(ctx, { threat = 1, t = 0, torch = [360, 700] } = {}) {
   darkness(ctx, tx, ty, 230, 420, '#020203');
 }
 
-function landing(ctx, { threat = 0, t = 0 } = {}) {
+function landing(ctx, { threat = 0, t = 0, below = 0, shadow = 0 } = {}) {
   gradient(ctx, '#1c1a24', '#0f0e14');
   // corridor walls in perspective, photos, a night-light, the parents' door, the stairs dropping away
   shape(ctx, '#24212c', [[0, 0], [220, 300], [220, 900], [0, 1280]]);
@@ -124,12 +124,32 @@ function landing(ctx, { threat = 0, t = 0 } = {}) {
   glow(ctx, 621, 868, 70, `rgba(140, 200, 255, ${0.35 * flicker(t, 3)})`);
   // banister and the stairs going down on the left
   shape(ctx, '#0a090c', [[0, 960], [300, 930], [300, 1280], [0, 1280]]);
+  // the stairs dropping away into the hall; light from downstairs when the front door is open
+  for (let i = 0; i < 7; i++) {
+    const y = 960 + i * 46;
+    shape(ctx, i % 2 ? '#1c1820' : '#241f28', [[0, y + 6], [290 - i * 10, y - 4], [290 - i * 10, y + 40], [0, y + 46]]);
+    box(ctx, '#3a3238', 0, y + 4, 290 - i * 10, 3);
+  }
+  if (below) {
+    glow(ctx, 110, 1280, 380 * below, `rgba(255, 200, 120, ${0.5 * below})`);
+    shape(ctx, `rgba(255, 200, 120, ${0.14 * below})`, [[0, 1280], [300, 930], [300, 980], [60, 1280]]);
+  }
+  if (shadow) {
+    // a long shadow climbing the wall from the bottom of the stairs
+    ctx.save();
+    ctx.globalAlpha = 0.85 * shadow;
+    ctx.translate(120, 1100);
+    ctx.transform(1, 0, -0.55, 1, 0, 0);
+    shape(ctx, '#050406', [[-30, 0], [30, 0], [40, -260], [24, -300], [26, -340], [0, -372], [-26, -340], [-24, -300], [-40, -260]]);
+    shape(ctx, '#050406', [[30, -250], [90, -330], [104, -320], [40, -230]]);
+    ctx.restore();
+  }
   for (let i = 0; i < 6; i++) box(ctx, '#2a2420', 30 + i * 48, 940 - i * 4, 10, 140);
   box(ctx, '#3a3028', 10, 930, 300, 14);
   gradient(ctx, '#2a2530', '#18151c', 900, 1280);
   shape(ctx, '#2a2530', [[300, 930], [720, 900], [720, 1280], [300, 1280]]);
   if (threat) figure(ctx, 560, 1010, 0.62, { coat: '#3a3836', coatShade: '#2a2826', skin: '#d6d0c4', look: 'bald', stare: 1, thin: 0.8, tilt: 0.25 });
-  darkness(ctx, 360, 700, 260, 820, '#020308d0');
+  darkness(ctx, 360, 700, 300, 860, '#020308b8');
 }
 
 function kitchenWindow(ctx, { threat = 0, t = 0 } = {}) {
@@ -272,7 +292,7 @@ function backDoor(ctx, { threat = 0, open = 0 } = {}) {
 }
 
 // ---------------------------------------------------------------- THE MONITOR (a voice on the baby monitor)
-function livingRoom(ctx, { t = 0 } = {}) {
+function livingRoom(ctx, { t = 0, threat = 0, nv = 0 } = {}) {
   gradient(ctx, '#161a24', '#0b0d12');
   // TV glow, sofa, the monitor on the coffee table, the stairs going up into dark
   box(ctx, '#05070b', 470, 0, 250, 1280);
@@ -296,6 +316,9 @@ function livingRoom(ctx, { t = 0 } = {}) {
   oval(ctx, '#ff3b3b', 378, 1012, 3, 3);
   box(ctx, '#8a8aa0', 420, 1004, 26, 16);
   box(ctx, '#c84a3a', 300, 1000, 40, 20);
+  // him, sitting in your place on the sofa, one hand up
+  if (threat) figure(ctx, 230, 900, 0.62, { coat: '#2a2a2a', skin: '#d6d0c4', look: 'hair', stare: 1, crouch: 0.9, reach: 1 });
+  if (nv) { box(ctx, '#ffffff10', 0, 0, width, height); nightVision(ctx, 4, [180, 225, 180]); return; }
   darkness(ctx, 260, 760, 260, 820, '#020308cc');
 }
 

@@ -164,7 +164,6 @@ test("Scary Stories saves the selected episode and uses only the owner's previou
   await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, episode: 3 } } }), /within the series/);
   await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2 } } }), /Pick a story/);
   await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, scenario: "a dragon eats the moon" } } }), /Pick a story/);
-  await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, scenario: "under-the-bed" } } }), /Pick a story/, "a story the renderer cannot make yet is not offered");
   assert.equal(f.calls.length, 0);
   const { draft: first } = await f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, scenario: "window-witness", twist: "he-filmed-you" } } });
   assert.deepEqual(first.extras.inputs, { episodes: 2, episode: 1, scenario: "window-witness", twist: "he-filmed-you" });

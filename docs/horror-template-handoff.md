@@ -69,3 +69,9 @@ The Witness is a finished three-part series in `artifacts/horror-template/series
 Render: `node scripts/horror-template/render.mjs` with `$env:ZYVO_HORROR_PART` set to 1, 2 or 3. `ZYVO_HORROR_VOICE=eleven` re-renders Parts 1 and 2 with the old paid takes. The app's example clips are `public/styles/the-witness/part-1..3.mp4`.
 
 Scary Stories offers users only the stories the renderer can make (`ready: true` in `scaryScenarios.js`), which is The Witness for now. The other five stories have their sets painted in `sets.js` (check with `set-stills.mjs`) but no episodes yet.
+
+## The story engine and the five other stories (2026-12-02)
+
+A story is data: `scripts/horror-template/stories/<id>.mjs` lists BEATS (one spoken line + the shots under it). `timeline.mjs` times every cut to the voice, `story-page.js` draws each frame from the painted sets (`sets.js`, `paint.js`), and `render-story.mjs <id>` voices it (free Kokoro), mixes the sound (pack effects + code-made hum, rumble, siren, phone buzz) and renders. Output: `artifacts/horror-template/stories/<id>.mp4`; the app's clips are `public/styles/scary-stories/<id>.mp4`.
+
+The five standalone episodes: UNDER (42.6 s), RING TWICE (41.5 s), THE MONITOR (44.6 s), BACK SEAT (36.9 s), LAST STOP (40.8 s). All six stories are now `ready` and offered in Scary Stories. `node --test scripts/horror-template/story.test.mjs` checks every story builds, uses real sets and keeps cuts quick.
