@@ -9,7 +9,12 @@ test('the hook jump-cuts twice and the story tracks the same figure to the apart
   assert.deepEqual([0, 0.5, 1, 1.5].map(time => sampleMotion(time).snap), [0, 1, 2, 2]);
   assert.deepEqual([2, 11, 16, 31, 35, 41].map(time => sampleMotion(time).shot),
     ['witness', 'crossing', 'lobby', 'stairs', 'landing', 'peephole']);
-  assert.ok(sampleMotion(5).collapse > sampleMotion(2).collapse);
+  assert.ok(sampleMotion(1.5).collapse > sampleMotion(0.5).collapse);
+  assert.equal(sampleMotion(2).looksUp, false);
+  assert.equal(sampleMotion(4).looksUp, true);
+  assert.equal(sampleMotion(9).shot, 'tower');
+  assert.equal(sampleMotion(36).floor, opening.yourFloor);
+  assert.deepEqual([60, 62].map(time => sampleMotion(time).shot), ['notify', 'nextCard']);
 });
 
 test('both knocks jolt the view while the front-door bolt stays locked', () => {

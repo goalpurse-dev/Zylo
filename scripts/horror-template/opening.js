@@ -98,18 +98,89 @@ function skyline(ctx) {
     for (let column = 0; column < 8; column++) {
       const x = 26 + column * 95;
       box(ctx, '#3a4950', x - 4, y - 4, 57, 57);
-      box(ctx, '#121f2b', x, y, 49, 49);
-      box(ctx, '#263945', x + 3, y + 3, 43, 4);
+      litWindow(ctx, x, y, 49, 49, floor * 8 + column);
       box(ctx, '#26343a', x + 23, y, 3, 49);
       box(ctx, '#202c32', x - 5, y + 48, 59, 5);
     }
+    if (floor % 2) for (let column = 1; column < 8; column += 3) balcony(ctx, 26 + column * 95 - 10, y + 40, 70);
   }
+  line(ctx, '#0e1820', 6, [[12, 330], [12, 945]]);
+  line(ctx, '#0e1820', 6, [[708, 330], [708, 945]]);
   shape(ctx, '#162631', [[0, 942], [128, 876], [564, 869], [720, 932], [720, 1280], [0, 1280]]);
   shape(ctx, '#526168', [[77, 1128], [299, 876], [488, 876], [684, 1128], [720, 1280], [0, 1280]]);
   glow(ctx, 400, 984, 240, '#ffc58c38');
   for (let i = 0; i < 13; i++) {
     oval(ctx, i % 2 ? '#9a816447' : '#1926327a', 278 + (i * 43) % 280, 911 + i * 18, 19 + (i * 3) % 40, 2 + i / 7);
   }
+  courtyardClutter(ctx);
+}
+
+// deterministic "random" so every frame paints the same building
+function hash(n) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+function litWindow(ctx, x, y, w, h, seed) {
+  const roll = hash(seed);
+  if (roll < 0.5) {
+    box(ctx, '#121f2b', x, y, w, h);
+    box(ctx, '#263945', x + 3, y + 3, w - 6, 4);
+    return;
+  }
+  const tv = roll > 0.86;
+  box(ctx, tv ? '#5d86b8' : roll > 0.7 ? '#f0b764' : '#d99a52', x, y, w, h);
+  glow(ctx, x + w / 2, y + h / 2, w * 1.1, tv ? '#7fb4ff2a' : '#ffc06a30');
+  const curtain = hash(seed + 9);
+  if (curtain > 0.4) {
+    box(ctx, tv ? '#2c3e66' : '#8a3f34', x, y, w * 0.26, h);
+    box(ctx, tv ? '#2c3e66' : '#8a3f34', x + w * 0.74, y, w * 0.26, h);
+  }
+  if (curtain < 0.25) {
+    // a neighbour standing in the light
+    oval(ctx, '#1b1418', x + w * 0.5, y + h * 0.38, w * 0.13, h * 0.15);
+    shape(ctx, '#1b1418', [[x + w * 0.3, y + h], [x + w * 0.36, y + h * 0.55], [x + w * 0.64, y + h * 0.55], [x + w * 0.7, y + h]]);
+  } else if (hash(seed + 3) > 0.55) {
+    box(ctx, '#5a3a28', x + w * 0.2, y + h * 0.72, w * 0.6, h * 0.08);
+    oval(ctx, '#3f6a3a', x + w * 0.35, y + h * 0.64, w * 0.12, h * 0.1);
+  }
+}
+
+function balcony(ctx, x, y, w) {
+  box(ctx, '#0f1a22', x, y, w, 4);
+  for (let i = 0; i <= w; i += 9) box(ctx, '#0f1a22', x + i, y - 18, 2, 18);
+  box(ctx, '#0f1a22', x, y - 20, w, 3);
+}
+
+function courtyardClutter(ctx) {
+  // bins, a bench, a bike, a camera pole, hedges and puddles fill the yard
+  for (const [x, c] of [[92, '#2b4a3a'], [140, '#3a3f45'], [188, '#5b2a2a']]) {
+    box(ctx, c, x, 905, 42, 60);
+    box(ctx, '#11181e', x - 3, 899, 48, 9);
+    box(ctx, '#ffffff22', x + 6, 920, 30, 3);
+  }
+  box(ctx, '#3a2c22', 560, 950, 110, 10);
+  box(ctx, '#2b211b', 568, 960, 8, 26);
+  box(ctx, '#2b211b', 652, 960, 8, 26);
+  box(ctx, '#3a2c22', 560, 925, 110, 8);
+  line(ctx, '#1a242c', 4, [[515, 990], [530, 960], [560, 960], [575, 990]]);
+  for (const cx of [515, 575]) {
+    ctx.strokeStyle = '#1a242c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, 990, 17, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  line(ctx, '#121c24', 6, [[640, 600], [640, 905]]);
+  box(ctx, '#1d2a33', 612, 590, 40, 22);
+  oval(ctx, '#d2453f', 616, 601, 3, 3);
+  for (const [x, w] of [[0, 90], [255, 70], [470, 60]]) shape(ctx, '#132219', [[x, 905], [x + w * 0.15, 870], [x + w * 0.5, 858], [x + w * 0.85, 872], [x + w, 905]]);
+  for (const [x, y, w] of [[230, 1060, 70], [470, 1130, 90], [330, 1210, 60]]) {
+    oval(ctx, '#0d151c', x, y, w, 9);
+    oval(ctx, '#e8b77a40', x + 6, y - 1, w * 0.4, 3);
+  }
+  box(ctx, '#1b2730', 0, 862, 720, 4);
+  for (let x = 0; x < 720; x += 18) box(ctx, '#1b2730', x, 842, 3, 22);
 }
 
 function witnessWindow(ctx) {
@@ -151,19 +222,38 @@ function killer(ctx, x, y, scale, { stride = 0, tilt = 0, turned = true, reachin
     shape(ctx, '#c6a592', [[-48, -42], [-22, -61], [6, -62], [-4, -26], [-7, 7], [5, 23], [-11, 48], [-37, 34], [-48, 7]]);
     shape(ctx, '#4d4047', [[4, -28], [41, -38], [45, 4], [28, 12], [7, 3]]);
     shape(ctx, '#55454a', [[-44, -30], [-15, -29], [-5, -12], [-13, 3], [-38, -4]]);
-    oval(ctx, '#ecd0b5', -24, -14, 11, 5);
-    oval(ctx, '#ccb09b', 22, -17, 10, 4);
-    oval(ctx, '#16181e', -24, -15, 3.8 - stare * 1.7, 4 - stare * 1.6);
-    oval(ctx, '#16181e', 21, -18, 3.5 - stare * 1.5, 4 - stare * 1.6);
-    oval(ctx, '#fff0d4', -25, -17, 1.4, 1.4);
-    oval(ctx, '#fce4c5', 20, -19, 1.2, 1.2);
-    shape(ctx, '#67504f', [[-2, -15], [-10, 12], [1, 19], [11, 12], [5, 5]]);
-    shape(ctx, '#35232c', [[-20, 30], [-6, 31], [20, 23], [14, 35], [-2, 39], [-16, 36]]);
-    line(ctx, '#b78c7a', 2, [[-17, 35], [-4, 39], [13, 34]]);
     if (stare > 0) {
-      line(ctx, '#735755', 1.4, [[-43, -4], [-34, 3], [-19, 5]]);
-      line(ctx, '#605052', 1.2, [[33, -6], [26, 4], [20, 7]]);
-      line(ctx, '#8e6e60', 1.4, [[-17, 23], [-23, 30], [-23, 36]]);
+      // the stare: wide white eyes with pin pupils and a grin full of teeth
+      oval(ctx, '#2a1c24', -24, -14, 17, 14);
+      oval(ctx, '#2a1c24', 22, -17, 16, 13);
+      oval(ctx, '#f6eee0', -24, -14, 13, 10.5);
+      oval(ctx, '#e9dccb', 22, -17, 12, 9.5);
+      for (const [ex, ey] of [[-24, -14], [22, -17]]) {
+        line(ctx, '#c0393b70', 0.9, [[ex - 11, ey + 2], [ex - 5, ey + 1], [ex - 2, ey + 4]]);
+        line(ctx, '#c0393b70', 0.9, [[ex + 10, ey - 3], [ex + 5, ey - 1]]);
+        oval(ctx, '#b0222a', ex + 1, ey, 4.6, 4.6);
+        oval(ctx, '#0a0a0e', ex + 1, ey, 2.2, 2.2);
+        oval(ctx, '#ffffff', ex - 0.5, ey - 2, 1.1, 1.1);
+      }
+      shape(ctx, '#67504f', [[-2, -6], [-9, 12], [1, 17], [10, 12], [5, 4]]);
+      shape(ctx, '#1a0f14', [[-33, 22], [-20, 30], [0, 32], [22, 26], [36, 15], [30, 33], [12, 45], [-10, 46], [-28, 36]]);
+      shape(ctx, '#efe3cc', [[-29, 25], [-20, 31], [0, 33], [22, 27], [32, 19], [29, 28], [0, 37], [-24, 33]]);
+      for (let tx = -24; tx <= 26; tx += 6.5) line(ctx, '#5e4a44', 1.2, [[tx, 26 + Math.abs(tx) * -0.08], [tx + 0.5, 35]]);
+      shape(ctx, '#d8c9ad', [[-20, 40], [0, 38], [18, 37], [10, 43], [-8, 44]]);
+      line(ctx, '#735755', 1.6, [[-45, -2], [-36, 5], [-21, 7]]);
+      line(ctx, '#605052', 1.4, [[37, -6], [30, 4], [24, 8]]);
+      line(ctx, '#3a2a30', 2, [[-40, -30], [-24, -34], [-10, -28]]);
+      line(ctx, '#3a2a30', 2, [[8, -32], [22, -37], [38, -31]]);
+    } else {
+      oval(ctx, '#ecd0b5', -24, -14, 11, 5);
+      oval(ctx, '#ccb09b', 22, -17, 10, 4);
+      oval(ctx, '#16181e', -24, -15, 3.8, 4);
+      oval(ctx, '#16181e', 21, -18, 3.5, 4);
+      oval(ctx, '#fff0d4', -25, -17, 1.4, 1.4);
+      oval(ctx, '#fce4c5', 20, -19, 1.2, 1.2);
+      shape(ctx, '#67504f', [[-2, -15], [-10, 12], [1, 19], [11, 12], [5, 5]]);
+      shape(ctx, '#35232c', [[-20, 30], [-6, 31], [20, 23], [14, 35], [-2, 39], [-16, 36]]);
+      line(ctx, '#b78c7a', 2, [[-17, 35], [-4, 39], [13, 34]]);
     }
   } else {
     shape(ctx, '#252d36', [[-57, -43], [-30, -72], [10, -82], [43, -66], [53, -45], [19, -51], [-28, -34]]);
@@ -180,9 +270,23 @@ function outdoorLight(ctx) {
   box(ctx, '#efd4ab', 354, 580, 25, 4);
 }
 
-function witnessAction(ctx, { collapse, local }) {
+function witnessAction(ctx, { collapse, local, looksUp, shot }) {
   const fall = collapse * 1.45;
   oval(ctx, '#131c25a8', 365, 960, 102, 12);
+  if (collapse > 0.8) oval(ctx, '#3a0d12', 318, 955, 26 + (collapse - 0.8) * 140, 5 + (collapse - 0.8) * 18);
+  if (looksUp || shot === 'recapWitness') {
+    // the body down, the figure standing over it, face turned up to your window
+    ctx.save();
+    ctx.translate(332, 947);
+    ctx.rotate(-1.45);
+    line(ctx, '#25343d', 14, [[-8, -61], [-16, -25], [-16, 0]]);
+    line(ctx, '#17232d', 14, [[7, -61], [13, -22], [15, 1]]);
+    shape(ctx, '#626c65', [[-24, -112], [20, -112], [17, -56], [-19, -57]]);
+    oval(ctx, '#a08a78', 0, -130, 15, 19);
+    ctx.restore();
+    killer(ctx, 413, 797, 0.44, { turned: true, stare: 1, tilt: 0.12 });
+    return;
+  }
   ctx.save();
   ctx.translate(349 - collapse * 17, 947);
   ctx.rotate(-fall);
@@ -193,6 +297,50 @@ function witnessAction(ctx, { collapse, local }) {
   line(ctx, '#697067', 10, [[14, -103], [29, -85], [30, -70 - Math.sin(fall) * 20]]);
   ctx.restore();
   killer(ctx, 413, 797, 0.44, { turned: false, tilt: Math.min(1, local / 2.45) * -0.14, reaching: Math.sin(fall) });
+}
+
+function tower(ctx) {
+  // your whole block from the yard: twelve floors, one of them yours
+  gradient(ctx, '#0b1420', '#1d2a35');
+  glow(ctx, 360, 90, 380, '#3d5a7a40');
+  for (let i = 0; i < 60; i++) oval(ctx, '#ffffff55', hash(i) * 720, hash(i + 50) * 200, 1.2, 1.2);
+  box(ctx, '#1a252e', 90, 80, 540, 1020);
+  box(ctx, '#222f38', 90, 80, 540, 14);
+  for (const [floor, y] of towerFloors()) {
+    box(ctx, '#121b22', 90, y + 66, 540, 6);
+    ctx.font = 'bold 18px Consolas, monospace';
+    ctx.fillStyle = '#6f7c80';
+    ctx.fillText(String(floor), 102, y + 42);
+    for (let column = 0; column < 6; column++) {
+      const x = 140 + column * 80;
+      box(ctx, '#33414a', x - 3, y - 3, 56, 56);
+      const yours = floor === TOWER_YOURS[0] && column === TOWER_YOURS[1];
+      if (yours) {
+        box(ctx, '#ffd08a', x, y, 50, 50);
+        glow(ctx, x + 25, y + 25, 90, '#ffc06a55');
+        box(ctx, '#5a2e2a', x, y, 11, 50);
+        box(ctx, '#5a2e2a', x + 39, y, 11, 50);
+      } else litWindow(ctx, x, y, 50, 50, 300 + floor * 6 + column);
+    }
+  }
+  box(ctx, '#2f3b42', 300, 1000, 120, 100);
+  box(ctx, '#d8b27a', 312, 1012, 96, 88);
+  glow(ctx, 360, 1060, 160, '#ffc06a40');
+  ctx.font = 'bold 20px Consolas, monospace';
+  ctx.fillStyle = '#c9b48f';
+  ctx.fillText('ALDER COURT', 296, 990);
+  shape(ctx, '#3c4a50', [[0, 1100], [720, 1100], [720, 1280], [0, 1280]]);
+  box(ctx, '#53636a', 0, 1100, 720, 6);
+  line(ctx, '#121c24', 6, [[600, 820], [600, 1100]]);
+  glow(ctx, 600, 830, 200, '#ffc58c30');
+  box(ctx, '#bca187', 585, 815, 32, 7);
+}
+
+const TOWER_YOURS = [4, 3];
+function towerFloors() {
+  const rows = [];
+  for (let floor = 12; floor >= 1; floor--) rows.push([floor, 110 + (12 - floor) * 74]);
+  return rows;
 }
 
 function windowTarget(ctx) {
@@ -221,6 +369,23 @@ function lobby(ctx) {
   ctx.fillText('COURTYARD LOBBY', 252, 227);
   box(ctx, '#575752', 546, 491, 57, 95);
   for (let y = 507; y < 557; y += 12) box(ctx, '#212b32', 560, y, 27, 4);
+  // post boxes, a notice board, an exit sign, a dead plant, tiles
+  for (let row = 0; row < 5; row++) for (let col = 0; col < 2; col++) {
+    box(ctx, '#5b6266', 82 + col * 54, 420 + row * 62, 48, 56);
+    box(ctx, '#2a3034', 90 + col * 54, 432 + row * 62, 32, 5);
+    if ((row + col) % 3 === 0) box(ctx, '#e8e0cc', 96 + col * 54, 426 + row * 62, 20, 8);
+  }
+  box(ctx, '#6b4a32', 540, 260, 110, 150);
+  for (const [x, y, c] of [[550, 272, '#e8e0cc'], [600, 280, '#f0d070'], [556, 340, '#e8e0cc'], [606, 336, '#d26a5a']]) box(ctx, c, x, y, 38, 46);
+  box(ctx, '#1e3a2a', 300, 160, 112, 30);
+  ctx.font = 'bold 22px Consolas, monospace';
+  ctx.fillStyle = '#5be08a';
+  ctx.fillText('EXIT', 330, 183);
+  glow(ctx, 356, 175, 90, '#5be08a22');
+  box(ctx, '#3a2c22', 600, 860, 40, 60);
+  line(ctx, '#4a5a32', 4, [[620, 860], [600, 800], [590, 790]]);
+  line(ctx, '#4a5a32', 4, [[620, 860], [640, 810], [652, 806]]);
+  for (let x = 0; x < 720; x += 60) line(ctx, '#1d272d', 2, [[x, 940], [x - 80, 1280]]);
 }
 
 function stairs(ctx) {
@@ -240,9 +405,21 @@ function stairs(ctx) {
   line(ctx, '#121e26', 11, [[63, 1095], [212, 774]]);
   line(ctx, '#121e26', 11, [[663, 1095], [512, 774]]);
   box(ctx, '#21353b', 544, 374, 68, 63);
-  ctx.font = 'bold 42px Consolas, monospace';
-  ctx.fillStyle = '#e2c7a0';
-  ctx.fillText('1', 564, 418);
+  // tags, an extinguisher, a torn notice and a bin bag on the landing
+  ctx.font = 'italic bold 38px sans-serif';
+  ctx.fillStyle = '#7a3b4a88';
+  ctx.fillText('KZ', 36, 520);
+  ctx.fillStyle = '#3f6b7a77';
+  ctx.fillText('rex', 58, 610);
+  box(ctx, '#a3302c', 600, 590, 30, 66);
+  box(ctx, '#2a1416', 606, 578, 18, 14);
+  box(ctx, '#e9d9b0', 604, 614, 22, 16);
+  box(ctx, '#d9d0b8', 250, 330, 70, 90);
+  for (let y = 345; y < 410; y += 12) box(ctx, '#8b8472', 258, y, 54, 3);
+  box(ctx, '#b7322c', 250, 330, 70, 14);
+  oval(ctx, '#15191c', 470, 735, 34, 26);
+  oval(ctx, '#23292d', 462, 726, 14, 8);
+  glow(ctx, 354, 258, 120, '#ffd89040');
 }
 function frontEntry(ctx) {
   gradient(ctx, '#202d30', '#253239');
@@ -267,6 +444,26 @@ function frontEntry(ctx) {
   box(ctx, '#ab9d80', 590, 494, 47, 74);
   for (let i = 0; i < 5; i++) box(ctx, '#253236', 600, 507 + 5 * i, 26, 2);
   oval(ctx, '#392c27', 613, 550, 4, 4);
+  // your hallway: warm lamp spill, coats, shoes, a photo, the chain, post on the mat
+  glow(ctx, 40, 700, 300, '#ffb4602a');
+  line(ctx, '#2a2420', 5, [[18, 430], [92, 438]]);
+  shape(ctx, '#7a3a2c', [[24, 440], [56, 436], [70, 560], [60, 690], [18, 700], [12, 560]]);
+  shape(ctx, '#5f2c22', [[40, 440], [56, 436], [70, 560], [60, 690], [44, 694]]);
+  shape(ctx, '#2f4a5a', [[66, 442], [92, 446], [100, 600], [72, 604]]);
+  box(ctx, '#3b2a22', 8, 1000, 95, 8);
+  box(ctx, '#3b2a22', 8, 1040, 95, 8);
+  for (const [x, c] of [[16, '#c9c2b4'], [46, '#2a2a30'], [74, '#a3423a']]) oval(ctx, c, x + 10, 994, 13, 6);
+  box(ctx, '#2a2420', 610, 330, 76, 96);
+  box(ctx, '#c9b58f', 618, 338, 60, 80);
+  oval(ctx, '#6d8aa0', 636, 362, 9, 10);
+  oval(ctx, '#d6a07a', 658, 366, 8, 9);
+  box(ctx, '#4d6a4a', 618, 390, 60, 28);
+  box(ctx, '#d8d2c2', 612, 640, 22, 34);
+  box(ctx, '#9a948a', 618, 650, 10, 14);
+  line(ctx, '#b9ae8a', 3, [[455, 540], [470, 560], [488, 548], [503, 566]]);
+  shape(ctx, '#e8e2d2', [[250, 1100], [330, 1090], [338, 1130], [258, 1140]]);
+  shape(ctx, '#d9cfb6', [[340, 1110], [410, 1104], [414, 1140], [344, 1146]]);
+  box(ctx, '#b7322c', 352, 1118, 26, 4);
 }
 
 function nightGuard(ctx, x, y, scale, { stride = 0, turn = 0, radio = false } = {}) {
@@ -320,6 +517,10 @@ const stairActor = layer(stairwell, null, 1);
 const entry = new THREE.Scene();
 layer(entry, frontEntry, 0, 0.7);
 const thresholdShadow = layer(entry, null, 1, 0.7);
+const towerScene = new THREE.Scene();
+layer(towerScene, tower, 0, 0.5);
+const towerActor = layer(towerScene, null, 1, 0.5);
+const scanPath = [[9, 1], [7, 4], [6, 0], [10, 3], [5, 2], [4, 5], [4, 3]];
 
 const phoneMessages = {
   call: ['NIGHT GUARD', 'Calling…'],
@@ -408,26 +609,142 @@ function drawStep(time, step) {
   const entrance = Math.min(1, (time - step.start) / 0.22);
   const exit = Math.min(1, (step.end - time) / 0.24);
   const x = 48 - (1 - entrance) * 34;
-  const y = 172;
+  const y = 186;
   overlay.save();
   overlay.globalAlpha = entrance * exit;
-  box(overlay, '#131b23ee', x, y, 624, 128);
-  box(overlay, '#e47861', x, y, 5, 128);
-  box(overlay, '#412831', x + 17, y + 15, 85, 24);
-  overlay.font = 'bold 16px Consolas, monospace';
-  overlay.fillStyle = '#ffb9a2';
-  overlay.fillText(`STEP 0${step.number}`, x + 25, y + 33);
-  overlay.font = '36px Anton, sans-serif';
+  box(overlay, '#131b23f2', x, y, 624, 150);
+  box(overlay, '#ff3b3b', x, y, 8, 150);
+  box(overlay, '#ff3b3b', x + 22, y + 16, 112, 30);
+  overlay.font = 'bold 20px Consolas, monospace';
+  overlay.fillStyle = '#ffffff';
+  overlay.fillText(`STEP 0${step.number}`, x + 32, y + 39);
+  overlay.font = '50px Anton, sans-serif';
   overlay.fillStyle = '#fff0e2';
-  overlay.fillText(step.title, x + 17, y + 79);
-  overlay.font = '22px sans-serif';
-  overlay.fillStyle = '#c9cecd';
-  overlay.fillText(step.detail, x + 17, y + 109);
-  box(overlay, '#e47861', x, y + 125, 624 * ((step.end - time) / (step.end - step.start)), 3);
+  overlay.fillText(step.title, x + 22, y + 100);
+  overlay.font = 'bold 25px sans-serif';
+  overlay.fillStyle = '#e6d6cc';
+  overlay.fillText(step.detail, x + 22, y + 136);
+  box(overlay, '#ff3b3b', x, y + 146, 624 * ((step.end - time) / (step.end - step.start)), 4);
   overlay.restore();
 }
 
-function drawSecurityFeed(time, cameraFeed, local) {
+function drawFloorTracker(floor) {
+  // a strip down the right edge: his floor climbing toward yours
+  const top = 340;
+  box(overlay, '#0c1218d8', 600, top - 32, 64, 6 * 56 + 42);
+  overlay.font = 'bold 13px Consolas, monospace';
+  overlay.fillStyle = '#c9cfcd';
+  overlay.fillText('FLOOR', 610, top - 12);
+  for (let f = 6; f >= 1; f--) {
+    const y = top + (6 - f) * 56;
+    const his = f === floor;
+    const yours = f === opening.yourFloor;
+    box(overlay, his ? '#ff3b3b' : yours ? '#3a2a22' : '#1b252c', 610, y, 44, 46);
+    if (yours) {
+      overlay.strokeStyle = '#ffc06a';
+      overlay.lineWidth = 2;
+      overlay.strokeRect(611, y + 1, 42, 44);
+    }
+    overlay.font = (yours ? '24' : '30') + 'px Anton, sans-serif';
+    overlay.fillStyle = his ? '#ffffff' : yours ? '#ffc06a' : '#6f7c80';
+    overlay.fillText(String(f), yours ? 626 : 624, y + (yours ? 27 : 36));
+    if (yours) {
+      overlay.font = 'bold 11px Consolas, monospace';
+      overlay.fillStyle = his ? '#ffffff' : '#ffc06a';
+      overlay.fillText('YOU', 622, y + 41);
+    }
+  }
+}
+
+function drawViewfinder(time, snap) {
+  // your phone camera, recording
+  overlay.strokeStyle = '#ffffffcc';
+  overlay.lineWidth = 4;
+  for (const [x, y, dx, dy] of [[40, 170, 1, 1], [680, 170, -1, 1], [40, 1110, 1, -1], [680, 1110, -1, -1]]) {
+    overlay.beginPath();
+    overlay.moveTo(x + dx * 50, y);
+    overlay.lineTo(x, y);
+    overlay.lineTo(x, y + dy * 50);
+    overlay.stroke();
+  }
+  overlay.strokeStyle = snap === 2 ? '#ff4a3a' : '#ffd34a';
+  overlay.lineWidth = 3;
+  const size = 170 - snap * 10;
+  overlay.strokeRect(372 - size / 2, 540 - size / 2, size, size);
+  oval(overlay, Math.floor(time * 4) % 2 ? '#ff2a2a' : '#7a1a1a', 268, 1150, 9, 9);
+  overlay.font = 'bold 26px Consolas, monospace';
+  overlay.fillStyle = '#ffffff';
+  overlay.fillText('REC  00:00:0' + Math.floor(time + 3), 286, 1160);
+  box(overlay, '#000000aa', 318, 1180, 84, 40);
+  overlay.font = 'bold 24px Consolas, monospace';
+  overlay.fillStyle = '#ffd34a';
+  overlay.fillText(['4.0x', '6.0x', '8.0x'][snap], 330, 1209);
+  overlay.save();
+  overlay.globalAlpha = 0.09;
+  for (let i = 0; i < 900; i++) box(overlay, '#ffffff', (i * 977 + time * 5003) % 720, (i * 557 + time * 7919) % 1280, 2, 2);
+  overlay.restore();
+}
+
+function drawEnding(time, shot, local) {
+  box(overlay, '#05070b', 0, 0, width, height);
+  overlay.textAlign = 'center';
+  if (shot === 'notify') {
+    // his message lands on your lock screen as the guard's time runs out
+    overlay.font = '130px Anton, sans-serif';
+    overlay.fillStyle = '#ffffff26';
+    overlay.fillText('01:15', 360, 360);
+    overlay.textAlign = 'start';
+    const drop = Math.min(1, local / 0.25);
+    const y = 470 - (1 - drop) * 80;
+    overlay.save();
+    overlay.globalAlpha = drop;
+    overlay.fillStyle = '#e8e6e2f2';
+    overlay.beginPath();
+    overlay.roundRect(52, y, 616, 196, 28);
+    overlay.fill();
+    oval(overlay, '#3a3a40', 104, y + 58, 28, 28);
+    overlay.font = '32px Anton, sans-serif';
+    overlay.fillStyle = '#ffffff';
+    overlay.fillText('?', 97, y + 70);
+    overlay.font = 'bold 24px sans-serif';
+    overlay.fillStyle = '#1a1a1e';
+    overlay.fillText('Unknown number', 148, y + 52);
+    overlay.font = '20px sans-serif';
+    overlay.fillStyle = '#6a6a70';
+    overlay.fillText('now', 604, y + 52);
+    overlay.font = 'bold 34px sans-serif';
+    overlay.fillStyle = '#1a1a1e';
+    overlay.fillText('Nice lamp. Leave it on', 148, y + 112);
+    overlay.fillText('for me. Floor 4.', 148, y + 156);
+    overlay.restore();
+    return;
+  }
+  const pop = Math.min(1, local / 0.18);
+  glow(overlay, 360, 600, 420, '#7a1a2a55');
+  overlay.font = 'bold 30px Consolas, monospace';
+  overlay.fillStyle = '#ff9a80';
+  overlay.fillText('THE WITNESS', 360, 470);
+  overlay.save();
+  overlay.translate(360, 600);
+  overlay.scale(0.8 + pop * 0.2, 0.8 + pop * 0.2);
+  overlay.font = '150px Anton, sans-serif';
+  overlay.lineWidth = 10;
+  overlay.strokeStyle = '#2a0508';
+  overlay.strokeText('PART 2', 0, 50);
+  overlay.fillStyle = '#ff3b3b';
+  overlay.fillText('PART 2', 0, 50);
+  overlay.restore();
+  overlay.fillStyle = '#ff3b3b';
+  overlay.beginPath();
+  overlay.roundRect(210, 730, 300, 66, 33);
+  overlay.fill();
+  overlay.font = '32px Anton, sans-serif';
+  overlay.fillStyle = '#ffffff';
+  overlay.fillText('FOLLOW FOR IT', 360, 775);
+  overlay.textAlign = 'start';
+}
+
+function drawSecurityFeed(time, cameraFeed, local, motion) {
   overlay.save();
   overlay.globalAlpha = 0.32;
   for (let y = Math.floor(time * 52) % 8; y < height; y += 8) box(overlay, '#0f171c', 0, y, width, 1);
@@ -436,11 +753,12 @@ function drawSecurityFeed(time, cameraFeed, local) {
     const scanY = 138 + local * 5100;
     box(overlay, '#b7b9ac22', 0, scanY, width, 17);
   }
-  box(overlay, '#121d25e0', 48, 203, 222, 38);
-  oval(overlay, Math.floor(time * 2) % 2 ? '#f2846e' : '#8b655f', 65, 222, 4, 4);
-  overlay.font = 'bold 17px Consolas, monospace';
-  overlay.fillStyle = '#e2ddd0';
-  overlay.fillText(cameraFeed + '  LIVE', 77, 228);
+  box(overlay, '#121d25e0', 58, 263, 262, 42);
+  oval(overlay, Math.floor(time * 2) % 2 ? '#ff4a3a' : '#8b655f', 77, 284, 6, 6);
+  overlay.font = 'bold 21px Consolas, monospace';
+  overlay.fillStyle = '#f2ede2';
+  overlay.fillText(cameraFeed + '  LIVE', 92, 292);
+  if (motion?.floor) drawFloorTracker(motion.floor);
   overlay.strokeStyle = '#cdd2c16b';
   overlay.lineWidth = 2;
   overlay.strokeRect(48, 253, 624, 684);
@@ -449,6 +767,10 @@ function drawSecurityFeed(time, cameraFeed, local) {
 function drawTitles(time, outside, motion) {
   const { shot, local, snap, cameraFeed, hands, detail, recap } = motion;
   overlay.clearRect(0, 0, width, height);
+  if (shot === 'notify' || shot === 'nextCard') {
+    drawEnding(time, shot, local);
+    return;
+  }
   if (shot === 'partTwoEnd') {
     box(overlay, '#090e15', 0, 0, width, height);
     glow(overlay, 360, 554, 376, '#592f332e');
@@ -484,6 +806,13 @@ function drawTitles(time, outside, motion) {
     return;
   }
   const { clock, countdown, pulse, step } = sampleOverlays(time);
+  if (shot === 'hook') drawViewfinder(time, snap);
+  if (shot === 'tower') {
+    box(overlay, '#ff3b3b', 0, 0, width, 6);
+    overlay.font = 'bold 22px Consolas, monospace';
+    overlay.fillStyle = '#ffb0a0';
+    overlay.fillText('HE IS COUNTING WINDOWS', 222, 884);
+  }
   if (outside) {
     overlay.lineWidth = 1.4;
     overlay.strokeStyle = '#b7d4e146';
@@ -515,7 +844,7 @@ function drawTitles(time, outside, motion) {
     box(overlay, '#071016a8', 0, 0, width, height);
     phoneInsert(time, shot, clock, detail);
   }
-  if (cameraFeed && shot !== 'feedLost') drawSecurityFeed(time, cameraFeed, local);
+  if (cameraFeed && shot !== 'feedLost') drawSecurityFeed(time, cameraFeed, local, motion);
   if (shot === 'feedLost') {
     box(overlay, '#091017', 0, 0, width, height);
     for (let y = 16; y < height; y += 14) {
@@ -543,33 +872,39 @@ function drawTitles(time, outside, motion) {
     edge.addColorStop(1, '#7b1e2b70');
     box(overlay, edge, 0, 0, width, height);
   }
+  box(overlay, '#0a0f15c0', 36, 50, 220, 70);
+  oval(overlay, '#ff3b3b', 60, 85, 8, 8);
+  overlay.font = '50px Anton, sans-serif';
+  overlay.fillStyle = '#ff4a3a';
+  overlay.fillText(clock, 80, 106);
   overlay.font = 'bold 22px Consolas, monospace';
-  overlay.fillStyle = '#e5ddd3';
-  overlay.fillText(clock + ' AM', 49, 99);
-  box(overlay, '#ff8b67', 49, 72, 21, 3);
+  overlay.fillStyle = '#ffd0c4';
+  overlay.fillText('AM', 202, 104);
 
   if (countdown !== null || opening.part === 2) {
     if (countdown !== null) {
-      box(overlay, '#161e25e8', 516, 64, 154, 89);
-      overlay.font = 'bold 14px Consolas, monospace';
-      overlay.fillStyle = '#c9cfcd';
-      overlay.fillText('GUARD ETA', 535, 89);
-      overlay.font = '36px Anton, sans-serif';
-      overlay.fillStyle = countdown <= 10 ? '#ff8e72' : '#f1ded0';
-      overlay.fillText(`00:${String(countdown).padStart(2, '0')}`, 535, 134);
+      const urgent = countdown <= 10;
+      box(overlay, urgent && Math.floor(time * 2) % 2 ? '#5a1218ee' : '#161e25ee', 478, 50, 206, 116);
+      box(overlay, '#ff3b3b', 478, 50, 206, 5);
+      overlay.font = 'bold 20px Consolas, monospace';
+      overlay.fillStyle = '#ffd0c4';
+      overlay.fillText('GUARD ETA', 498, 84);
+      overlay.font = '64px Anton, sans-serif';
+      overlay.fillStyle = urgent ? '#ff4a3a' : '#ffffff';
+      overlay.fillText(`00:${String(countdown).padStart(2, '0')}`, 498, 152);
     }
-    overlay.font = 'bold 18px Consolas, monospace';
+    overlay.font = 'bold 22px Consolas, monospace';
     overlay.fillStyle = '#ff9276';
-    overlay.fillText(`PULSE  ${pulse}`, 49, 137);
+    overlay.fillText(`PULSE ${pulse}`, 40, 152);
     if (shot !== 'darkDoor') {
       const points = [];
       for (let x = 0; x <= 112; x += 2) {
         const beat = ((x / 72 + time * pulse / 60) % 1 + 1) % 1;
         const peak = Math.max(0, 1 - Math.abs(beat - 0.4) * 15) * 15;
         const dip = Math.max(0, 1 - Math.abs(beat - 0.49) * 13) * 8;
-        points.push([171 + x, 131 - peak + dip]);
+        points.push([172 + x, 146 - peak + dip]);
       }
-      line(overlay, '#e28174', 1.5, points);
+      line(overlay, '#ff6a5a', 2.5, points);
     }
   }
   if (step) drawStep(time, step);
@@ -582,15 +917,17 @@ function drawTitles(time, outside, motion) {
     overlay.fillStyle = caption.speaker === 'GUARD' ? '#9ed3c4' : '#ff987d';
     overlay.fillText(caption.speaker, (width - overlay.measureText(caption.speaker).width) / 2, 944);
   }
-  overlay.font = '52px Anton, sans-serif';
+  let size = 60;
+  overlay.font = `${size}px Anton, sans-serif`;
+  while (overlay.measureText(captionText).width > 640 && size > 40) overlay.font = `${--size}px Anton, sans-serif`;
   const words = captionText.split(' ');
   let x = (width - overlay.measureText(captionText).width) / 2;
   overlay.lineJoin = 'round';
-  overlay.lineWidth = 8;
-  overlay.strokeStyle = '#0a1018';
+  overlay.lineWidth = 10;
+  overlay.strokeStyle = '#05080c';
   for (const [index, word] of words.entries()) {
     overlay.strokeText(word, x, 1019);
-    overlay.fillStyle = index === words.length - 1 ? '#ff9670' : '#fff3e4';
+    overlay.fillStyle = index === words.length - 1 ? '#ff4a3a' : '#ffffff';
     overlay.fillText(word, x, 1019);
     x += overlay.measureText(word + ' ').width;
   }
@@ -607,6 +944,50 @@ function renderFrame(time) {
   windowFrame.visible = shot === 'witness' || shot === 'crossing' || shot === 'recapWitness';
   switch (shot) {
     case 'hook':
+      // the murder through your phone camera, punching in on every hit
+      scene = courtyard;
+      outside = true;
+      zoom = [2.55, 3.35, 4.1][motion.snap] + local * 0.08;
+      centerX = [383, 390, 362][motion.snap];
+      centerY = [858, 852, 862][motion.snap];
+      repaint(actors, witnessAction, motion);
+      break;
+    case 'tower':
+      scene = towerScene;
+      zoom = 1 + Math.min(1, local / 1.7) * 0.06;
+      centerX = 360 + Math.min(1, local / 1.7) * 20;
+      centerY = 560;
+      repaint(towerActor, (ctx) => {
+        const hop = Math.min(scanPath.length - 1, Math.floor(local / 0.13));
+        const [floor, column] = scanPath[hop];
+        const locked = hop === scanPath.length - 1;
+        const y = towerFloors().find(([f]) => f === floor)[1];
+        const x = 140 + column * 80;
+        const pad = locked ? 10 + Math.max(0, 0.3 - (local - 0.78)) * 30 : 8;
+        ctx.strokeStyle = locked ? '#ff3b3b' : '#ff6b5bcc';
+        ctx.lineWidth = locked ? 5 : 3;
+        for (const [cx, cy, dx, dy] of [[x - pad, y - pad, 1, 1], [x + 50 + pad, y - pad, -1, 1], [x - pad, y + 50 + pad, 1, -1], [x + 50 + pad, y + 50 + pad, -1, -1]]) {
+          ctx.beginPath();
+          ctx.moveTo(cx + dx * 16, cy);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(cx, cy + dy * 16);
+          ctx.stroke();
+        }
+        if (locked) {
+          box(ctx, '#ff3b3b', x + 64, y + 8, 120, 34);
+          ctx.font = 'bold 20px Consolas, monospace';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('FLOOR ' + floor, x + 72, y + 32);
+        }
+        // the figure at the foot of the block, head tipped back, counting
+        killer(ctx, 470, 1100 - 344 * 0.36, 0.36, { turned: true, stare: 1, tilt: -0.18 });
+      });
+      break;
+    case 'notify':
+    case 'nextCard':
+      scene = stairwell;
+      repaint(stairActor, () => {});
+      break;
     case 'look':
     case 'recapLook':
       scene = courtyard;
@@ -748,6 +1129,9 @@ function renderFrame(time) {
     case 'emptyStairs':
       scene = stairwell;
       repaint(stairActor, (ctx) => {
+        ctx.font = 'bold 42px Consolas, monospace';
+        ctx.fillStyle = '#e2c7a0';
+        ctx.fillText('1', 564, 418);
         if (shot === 'emptyStairs') return;
         const lower = shot === 'stairsRush';
         const scale = lower ? 0.64 + progress * 0.18 : 0.46 + progress * 0.18;
@@ -769,6 +1153,9 @@ function renderFrame(time) {
         centerY = 482;
       }
       repaint(stairActor, (ctx) => {
+        ctx.font = 'bold 42px Consolas, monospace';
+        ctx.fillStyle = motion.floor === opening.yourFloor ? '#ff5a4a' : '#e2c7a0';
+        ctx.fillText(String(motion.floor ?? 1), 564, 418);
         if (shot === 'stairs') {
           const scale = 0.78 - progress * 0.31;
           const floor = 1055 - progress * 309;
@@ -814,6 +1201,32 @@ function renderFrame(time) {
   drawTitles(time, outside, motion);
 }
 
+function glitch(time, age) {
+  // red/cyan split and torn rows, strongest on the first frames of a reveal
+  const strength = 1 - age * 0.7;
+  const image = composite.getImageData(0, 0, width, height);
+  const src = new Uint8ClampedArray(image.data);
+  const out = image.data;
+  const split = Math.round(10 * strength + 4);
+  const frame = Math.floor(time * 24);
+  let tear = 0;
+  for (let y = 0; y < height; y++) {
+    if (y % 24 === 0) tear = hash(frame * 31 + y) > 0.78 ? Math.round((hash(frame + y * 7) - 0.5) * 70 * strength) : 0;
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const sx = Math.min(width - 1, Math.max(0, x + tear));
+      const r = (y * width + Math.min(width - 1, sx + split)) * 4;
+      const b = (y * width + Math.max(0, sx - split)) * 4;
+      out[i] = Math.min(255, src[r] * 1.15 + 12);
+      out[i + 1] = src[(y * width + sx) * 4 + 1] * 0.92;
+      out[i + 2] = src[b + 2];
+    }
+  }
+  composite.putImageData(image, 0, 0);
+  composite.fillStyle = `rgba(180, 10, 25, ${0.22 * strength})`;
+  composite.fillRect(0, 0, width, height);
+}
+
 await document.fonts.load('52px Anton');
 const capture = document.createElement('canvas');
 capture.width = width;
@@ -823,6 +1236,8 @@ window.captureFrame = (time) => {
   renderFrame(time);
   composite.drawImage(picture, 0, 0);
   composite.drawImage(titles, 0, 0);
+  const hit = (opening.glitches ?? []).find(([from, to]) => time >= from && time < to);
+  if (hit) glitch(time, (time - hit[0]) / (hit[1] - hit[0]));
   return capture.toDataURL('image/jpeg', 0.95).split(',')[1];
 };
 renderFrame(0);
