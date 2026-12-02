@@ -146,6 +146,9 @@ async function checkBalances(where) {
   } catch (e) { say(`balance check skipped: ${e?.message ?? e}`); }
 }
 checkBalances("start-up");
+// (owner 2026-12-02) ORDER HEALTH (health.mjs): the checks the API reads before charging, the 3-in-a-row outage switch
+const HEALTH = await import("./health.mjs").catch((e) => { say(`health checks not loaded: ${e?.message ?? e}`); return null; });
+const healthNow = async () => { try { if (!HEALTH || !threejsSteps) return; const C = await import("../../threejsEngine/pod/client.mjs"); await HEALTH.healthCheck({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, podBalance: C.podBalance, bundleUrl: () => C.bundleUrl(), say }); } catch (e) { say(`health check skipped: ${e?.message ?? e}`); } };
 const sweepPods = () => threejsSteps?.sweepPods?.({ maxMin: 40, log: say }).then((n) => n && say(`render pods swept: ${n}`)).catch((e) => say(`render pod sweep skipped: ${e?.message ?? e}`));
 sweepPods();
 let hello = 0, idleNote = 0;
@@ -189,6 +192,7 @@ while (!stopping) {
         }
       }
       if (argv.includes("--once")) { if (lane) await lane.promise; break; }
+      await healthNow();
       await sleep(cfg.pollSec * 1000); continue;
     }
     current = run;
@@ -212,6 +216,7 @@ while (!stopping) {
       const runDb = chosen === threejsSteps ? { ...db, updateRun: (id, patch, guard) => db.updateRun(id, patch?.render ? { ...patch, render: { ...patch.render, engine: "threejs", ...(reviewKeep && !patch.render.review ? { review: reviewKeep } : {}), ...(patch.render.preview ? {} : pvKeep()), ...fromKeep, ...(patch.render.progress ? { progress: { ...patch.render.progress, ...(etaOf(patch.render.progress.stage) != null ? { etaSec: etaOf(patch.render.progress.stage) } : {}) } } : {}) } } : patch, guard) } : db;
       const r = await runStudioRun(run, { db: runDb, steps: chosen, storage, makeLedger: ledger, workerId: cfg.workerId, workDir: cfg.workDir, control, keepWork: cfg.keepWork });
       say(`run ${run.id}: ${r.ok ? "done" : `failed ${r.code}`} ($${r.costUsd})`);
+      if (HEALTH && !r.paused) await HEALTH.afterOrder({ run, result: r, db, say }).catch(() => {});
     } finally { clearInterval(keep); current = null; hello = 0; sweepPods(); checkBalances("after a run"); }
     if (argv.includes("--once")) break;
   } catch (e) {

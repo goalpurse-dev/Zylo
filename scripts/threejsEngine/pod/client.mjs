@@ -46,7 +46,10 @@ sleep 3600
 `;
 let BASE = null;
 async function baseBundle(log) {
-  if (BASE) return BASE;
+  // (2026-12-02: 43 paid orders failed with "BOOT FAILED tar xzf /w/w.tgz") the bundle's download link is signed for 6 h and
+  // was kept for the worker's whole life: from 6 h after a deploy every pod downloaded an expired link. Re-signed every hour.
+  if (BASE && Date.now() - BASE.at < 60 * 60_000) return BASE;
+  if (BASE) { try { const { E, storage } = await lib(); const u = await storage(E, `blocky-worlds-test/threejs-pod-base/${BASE.ver}`).signGet("base.tgz", 6 * 3600); if (u) { BASE = { ...BASE, url: u, at: Date.now() }; return BASE; } } catch { /* made again below */ } BASE = null; }
   const { E, storage } = await lib();
   const T = fs.mkdtempSync(path.join(os.tmpdir(), "zyvo-3js-base-")), tgz = path.join(T, "base.tgz");
   fs.writeFileSync(path.join(T, "run.sh"), RUN_SH);
@@ -99,6 +102,8 @@ async function readLog(pod, log = null) {
 }
 
 /** the RunPod account's balance in USD (null when it can't be read) */
+/** the GPU engine bundle's current download link (the health check fetches it) */
+export async function bundleUrl(log = () => {}) { return (await baseBundle(log)).url; }
 export async function podBalance() { try { const { E } = await lib(); const r = await gql(E, "query { myself { clientBalance } }", {}); const b = r?.data?.myself?.clientBalance; return typeof b === "number" ? b : null; } catch { return null; } }
 /** ONE pod for this video: at most `tries` pods (a software renderer or no health in waitSec = the next one) */
 export async function startPod({ log = console.log, tries = 3, waitSec = 180, label = "run" } = {}) {   // (owner 2026-11-28) 3 minutes, then the next pod
