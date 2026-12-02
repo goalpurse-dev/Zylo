@@ -30,7 +30,7 @@ test('broken scripts are repaired: unknown places, options, actions, speakers an
   assert.equal(shot.act[0].a, 'jerkyApproach');
   assert.equal(r.story.beats[1].speaker, undefined);
   assert.deepEqual(r.story.beats[1].sfx, [['creak', 0.5, 0.8]]);
-  assert.equal(r.story.villain.look, 'hood');
+  assert.equal(r.story.villain.look, 'hair', 'the story keeps its own villain look');
   assert.ok(r.story.beats[0].shots.every((s) => s.recap), 'episode 2 opens on PREVIOUSLY');
   assert.equal(r.wishes[0].wanted, 'teleports behind you');
   assert.ok(r.problems.some((p) => /spoken lines/.test(p)));
@@ -50,4 +50,14 @@ test('every run gets its own variety picks', () => {
   const b = varietyFor(2, 'voicemail');
   assert.notDeepEqual(a, b);
   assert.equal(a.mustUseActions.length, 3);
+});
+
+test('continuity: later episodes keep the villain and the clock; each story has its own villain look', () => {
+  const one = validateEpisode({ ...voicemail, villain: { look: 'hat', coat: '#2a1c1c' } }, ctx());
+  assert.deepEqual([one.story.villain.look, one.story.villain.coat, one.story.villain.hair], ['hair', '#2a1c1c', '#2a1d16'], 'the story look wins; the writer only picks the coat');
+  assert.match(one.memory.endClock, /^\d{2}:\d{2}$/);
+  assert.ok(one.memory.endClock > one.story.clock);
+  const two = validateEpisode({ ...voicemail, clock: '00:05', villain: { coat: '#ffffff' } }, ctx({ episode: 2, previousVillain: one.memory.villain, previousEndClock: one.memory.endClock }));
+  assert.deepEqual(two.story.villain, one.memory.villain);
+  assert.equal(two.story.clock, one.memory.endClock, 'the clock never goes back');
 });

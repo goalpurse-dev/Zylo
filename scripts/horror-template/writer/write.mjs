@@ -117,6 +117,15 @@ function parseJson(text) {
  */
 export async function writeEpisode(job, { client = new Anthropic(), log = () => {} } = {}) {
   const variety = varietyFor(job.seed, job.scenario.id);
+  // a later episode keeps the series: the same names, villain and night (the clock carries on), from the saved story
+  const last = (job.memory ?? []).at(-1);
+  if (last) {
+    const names = (job.memory ?? []).flatMap((e) => e.characters ?? []).map((c) => c.name).filter(Boolean);
+    if (names.length) variety.names = [...new Set(names)];
+    if (last.endClock) variety.clock = last.endClock;
+    if (last.villain) variety.villain = { coat: last.villain.coat, skin: last.villain.skin };
+    variety.keep = 'Keep every character name, the villain and the night from the earlier episodes exactly; the clock only moves forward.';
+  }
   const allowed = setsFor(job.scenario.id);
   const data = {
     story: { id: job.scenario.id, label: job.scenario.label, teaser: job.scenario.teaser, threat: job.scenario.threat, devices: job.scenario.devices, places: allowed },
@@ -155,7 +164,7 @@ export async function writeEpisode(job, { client = new Anthropic(), log = () => 
       messages.push({ role: 'assistant', content: msg.content }, { role: 'user', content: 'That was not one JSON object. Answer with the JSON object only.' });
       continue;
     }
-    result = validateEpisode(raw, { scenario: job.scenario.id, episode: job.episode, episodes: job.episodes, title: job.title, recent: job.recent });
+    result = validateEpisode(raw, { scenario: job.scenario.id, episode: job.episode, episodes: job.episodes, title: job.title, recent: job.recent, previousVillain: last?.villain ?? null, previousEndClock: last?.endClock ?? null });
     result.wishes.push(...(Array.isArray(raw.wishes) ? raw.wishes.slice(0, 6).map((w) => ({ wanted: String(w?.wanted ?? '').slice(0, 60), used: 'writer note', why: String(w?.why ?? '').slice(0, 120) })) : []));
     log(`round ${round + 1}: ${result.words} words, ${result.story.beats.length} beats, problems: ${result.problems.length}, fixed: ${result.notes.length}`);
     if (!result.problems.length) break;

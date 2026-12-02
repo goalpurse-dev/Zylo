@@ -10,6 +10,19 @@ export const VOICES = ['am_michael', 'am_fenrir', 'am_onyx', 'bm_george', 'bm_le
 export const BEDS = ['house', 'rain-house', 'nursery', 'car', 'train'];
 export const LOOKS = ['hood', 'bald', 'hat', 'hair'];
 const HEX = /^#[0-9a-f]{6}$/i;
+// (owner test 2026-12-03) ONE villain per story: his build, face and hair are the story's own (the places that draw
+// him themselves, like the face under the bed, match it); the writer may only change his coat colour
+export const STORY_VILLAIN = {
+  'window-witness': { look: 'hood', skin: '#d6d0c4' },
+  'under-the-bed': { look: 'bald', skin: '#d6d0c4' },
+  'doorbell-cam': { look: 'hat', skin: '#cfc8bc' },
+  'baby-monitor': { look: 'hair', skin: '#d6d0c4', hair: '#2a1d16' },
+  'back-seat': { look: 'bald', skin: '#d6d0c4' },
+  'last-train': { look: 'hat', skin: '#cfc8bc' },
+  'night-shift': { look: 'bald', skin: '#e2dccf', faceless: true },
+  'grandmas-rules': { look: 'hair', skin: '#d6d0c4', hair: '#b8b4ac' },
+  voicemail: { look: 'hair', skin: '#be9175', hair: '#2a1d16' },
+};
 const n = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : d);
 const str = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 const words = (s) => (s.match(/[a-z’']+/gi) ?? []).length;
@@ -62,6 +75,12 @@ function cleanShot(raw, allowed, fallbackSet, notes, wishes) {
   return shot;
 }
 
+function addMinutes(clock, m) {
+  const [h, mm] = clock.split(':').map(Number);
+  const t = (h * 60 + mm + m) % 1440;
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+}
+
 /** shingles of a script's lines, for the duplicate guard */
 export function fingerprint(story) {
   const text = story.beats.map((b) => b.say ?? '').join(' ').toLowerCase().replace(/[^a-z ]/g, '');
@@ -91,13 +110,11 @@ export function validateEpisode(raw, ctx) {
   const fallbackSet = own[0] ?? allowed[0];
 
   const villainRaw = raw?.villain ?? {};
-  const villain = {
-    look: LOOKS.includes(villainRaw.look) ? villainRaw.look : 'hood',
+  // a later episode keeps the first one's villain exactly; otherwise the story's own villain in the writer's coat
+  const villain = ctx.previousVillain ?? {
     coat: HEX.test(villainRaw.coat) ? villainRaw.coat : '#1c1a1e',
     coatShade: '#121014',
-    skin: HEX.test(villainRaw.skin) ? villainRaw.skin : '#d6d0c4',
-    ...(HEX.test(villainRaw.hair) ? { hair: villainRaw.hair } : {}),
-    ...(villainRaw.faceless ? { faceless: true } : {}),
+    ...(STORY_VILLAIN[ctx.scenario] ?? { look: LOOKS.includes(villainRaw.look) ? villainRaw.look : 'hood', skin: '#d6d0c4' }),
   };
   const voices = {};
   for (const [who, v] of Object.entries(raw?.voices ?? {}).slice(0, 4)) {
@@ -155,7 +172,9 @@ export function validateEpisode(raw, ctx) {
   if (beats.flatMap((b) => b.shots).filter((s) => s.glitch).length < 3) problems.push('fewer than 3 glitch hits: add them on the scariest reveals');
   if (!beats.some((b) => b.step)) problems.push('no step card: add 1-3 short step cards');
   if (!beats.flatMap((b) => b.shots).some((s) => s.act?.length)) problems.push('the villain does nothing: give shots villain actions (act)');
-  const story = { id: `${ctx.scenario}-run`, title, clock: /^\d{2}:\d{2}$/.test(String(raw?.clock)) ? raw.clock : '01:13', clockStep: n(raw?.clockStep, 10, 60, 30), bed: BEDS.includes(raw?.bed) ? raw.bed : 'house', villain, voices, end, beats };
+  // the clock carries on from the last episode (never back in time)
+  const startClock = ctx.previousEndClock ?? (/^\d{2}:\d{2}$/.test(String(raw?.clock)) ? raw.clock : '01:13');
+  const story = { id: `${ctx.scenario}-run`, title, clock: startClock, clockStep: n(raw?.clockStep, 10, 60, 30), bed: BEDS.includes(raw?.bed) ? raw.bed : 'house', villain, voices, end, beats };
   // the duplicate guard: never the same video as someone else's
   const fp = fingerprint(story);
   const closest = Math.max(0, ...(ctx.recent ?? []).map((r) => similarity(fp, r)));
@@ -170,6 +189,7 @@ export function validateEpisode(raw, ctx) {
     cliffhanger: str(m.cliffhanger, 200),
     villainLines: spoken.filter((b) => voices[b.speaker]?.villain).map((b) => b.say),
     villain: villain,
+    endClock: addMinutes(beats.filter((b) => b.clock).at(-1)?.clock ?? startClock, Math.round((totalWords * 0.45) / n(raw?.clockStep, 10, 60, 30))),
   };
   return { story, memory, problems, notes, wishes, fingerprint: fp, similarity: closest, words: totalWords };
 }
