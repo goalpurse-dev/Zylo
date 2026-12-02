@@ -164,27 +164,28 @@ test("Scary Stories saves the selected episode and uses only the owner's previou
   await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, episode: 3 } } }), /within the series/);
   await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2 } } }), /Pick a story/);
   await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, scenario: "a dragon eats the moon" } } }), /Pick a story/);
+  await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, scenario: "under-the-bed" } } }), /Pick a story/, "a story the renderer cannot make yet is not offered");
   assert.equal(f.calls.length, 0);
-  const { draft: first } = await f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, scenario: "under-the-bed", twist: "mum-text" } } });
-  assert.deepEqual(first.extras.inputs, { episodes: 2, episode: 1, scenario: "under-the-bed", twist: "mum-text" });
-  assert.match(first.idea, /^Someone is under your bed./, "the idea is the picked story, never the typed text");
-  assert.match(f.calls[0].req.messages[1].content, /Use ONLY these places: your bedroom at night/);
-  assert.match(f.calls[0].req.messages[1].content, /Who let you in?/);
-  assert.doesNotMatch(f.calls[0].req.messages[1].content, /courtyard/);
+  const { draft: first } = await f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, scenario: "window-witness", twist: "he-filmed-you" } } });
+  assert.deepEqual(first.extras.inputs, { episodes: 2, episode: 1, scenario: "window-witness", twist: "he-filmed-you" });
+  assert.match(first.idea, /^You saw a murder from your window./, "the idea is the picked story, never the typed text");
+  assert.match(f.calls[0].req.messages[1].content, /Use ONLY these places: your flat's window over the courtyard/);
+  assert.match(f.calls[0].req.messages[1].content, /filming him/);
+  assert.doesNotMatch(f.calls[0].req.messages[1].content, /bedroom/);
   // a twist from another story = Surprise me (the planner picks one of this story's own)
-  const { draft: other } = await f.director.handle(U, { ...request, extras: { inputs: { episodes: 1, scenario: "last-train", twist: "mum-text" } } });
+  const { draft: other } = await f.director.handle(U, { ...request, extras: { inputs: { episodes: 1, scenario: "window-witness", twist: "mum-text" } } });
   assert.equal(other.extras.inputs.twist, "surprise");
   assert.equal(first.credits, null);
   const next = { ...request, previousDraftId: first.id, extras: { inputs: { episodes: 2, episode: 2 } } };
   await assert.rejects(f.director.handle(V, next), (e) => e.code === "NOT_FOUND");
   const { draft: second } = await f.director.handle(U, next);
-  assert.deepEqual(second.extras.inputs, { episodes: 2, episode: 2, scenario: "under-the-bed", twist: "mum-text" }, "episode 2 keeps the series' story");
+  assert.deepEqual(second.extras.inputs, { episodes: 2, episode: 2, scenario: "window-witness", twist: "he-filmed-you" }, "episode 2 keeps the series' story");
   assert.match(f.calls.at(-1).req.messages[1].content, /episode 2 of 2/);
   assert.match(f.calls.at(-1).req.messages[1].content, /previous episode's ending/);
   await assert.rejects(f.director.handle(U, { action: "sent", draftId: second.id, where: "zyvo" }), /story planning/);
   await assert.rejects(f.director.handle(U, { action: "revise", draftId: second.id, ask: "add a dragon on the moon" }), /buttons/);
   await f.director.handle(U, { action: "revise", draftId: second.id, ask: SCARY_ASKS[0].ask });
-  assert.match(f.calls.at(-1).req.messages[1].content, /Use ONLY these places: your bedroom at night/);
+  assert.match(f.calls.at(-1).req.messages[1].content, /Use ONLY these places: your flat's window over the courtyard/);
 });
 
 test("director: chat changes only what was asked, keeps a short history; another user can't touch it", async () => {

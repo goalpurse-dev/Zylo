@@ -2,7 +2,7 @@
 // the prompt bar, the Director, the credit estimate and the Zyvo connector's list_styles / get_style read ONLY this
 // file, so adding a niche = adding a row here (no code). Plain JS (its one import, scaryScenarios.js, is plain JS too):
 // the site, the edge functions and the Node tests share it.
-import { SCARY_SCENARIOS } from "./scaryScenarios.js";
+import { OFFERED_SCENARIOS } from "./scaryScenarios.js";
 //
 // A style row:
 //   id            short unique id (letters, digits, -). Used in drafts and analytics: never rename a live one
@@ -105,12 +105,12 @@ export const STYLES = Object.freeze([
     // (owner 2026-12-02) one template, many scary stories: picked from scaryScenarios.js, never typed
     id: "the-witness", name: "Scary Stories", category: "stories", studios: ["short-form"],
     poster: "/styles/posters/the-witness.webp", preview: null,
-    examples: [{ src: "/styles/the-witness/part-1.mp4" }, { src: "/styles/the-witness/part-2.mp4" }],
-    scenarios: SCARY_SCENARIOS,
+    examples: [{ src: "/styles/the-witness/part-1.mp4" }, { src: "/styles/the-witness/part-2.mp4" }, { src: "/styles/the-witness/part-3.mp4" }],
+    scenarios: OFFERED_SCENARIOS,
     direction: "Fast first-person horror: something sees you, a clock is ticking, and every few seconds a new reveal shows it getting closer.",
     hook: "Pick a story. It already knows where you are.",
-    ideas: SCARY_SCENARIOS.slice(0, 3).map((x) => x.label),
-    examplePrompt: SCARY_SCENARIOS[0].label,
+    ideas: [OFFERED_SCENARIOS[0].label, ...OFFERED_SCENARIOS[0].twists.slice(0, 2).map((t) => `${OFFERED_SCENARIOS[0].label}: ${t.label}`)],
+    examplePrompt: OFFERED_SCENARIOS[0].label,
     sceneRules: [
       "Open with a fast reveal. Use cuts about every one to three seconds, including short inserts within longer narration beats.",
       "Use first-person action and hands in POV shots. Clearly label CCTV and keep the witness outside its frame.",

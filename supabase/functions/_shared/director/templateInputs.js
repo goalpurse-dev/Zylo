@@ -8,7 +8,7 @@
 //   NEXT (after launch): the template pages read their options from here too, so the three can never drift; until then
 //   tests/templateInputs.test.mjs fails when a page's own option list stops matching this file.
 import { WITNESS_EPISODES } from "./styles.js";
-import { SCARY_SCENARIOS, SCARY_TWIST_IDS } from "./scaryScenarios.js";
+import { OFFERED_SCENARIOS, SCARY_TWIST_IDS } from "./scaryScenarios.js";
 
 const Q = (id, label, o = {}) => ({ id, label, ask: "chat", required: true, ...o });
 const QUALITY = (prefix) => Q("quality", "Quality", { options: ["v2", "v3", "v4"].map((v) => (prefix ? `${prefix}-${v}` : v)), default: prefix ? `${prefix}-v2` : "v2", labels: ["Standard", "Better", "Best"], note: "higher plans unlock the better ones", required: false, ask: "page" });
@@ -16,8 +16,8 @@ const QUALITY = (prefix) => Q("quality", "Quality", { options: ["v2", "v3", "v4"
 export const TEMPLATE_INPUTS = Object.freeze({
   "the-witness": { made: "plan", questions: [
     // (owner 2026-12-02) picked from a list, never typed: a typed idea can ask for a scene the renderer cannot draw
-    Q("scenario", "Which story", { options: SCARY_SCENARIOS.map((x) => x.id), labels: SCARY_SCENARIOS.map((x) => x.label), default: "window-witness", strict: true }),
-    Q("twist", "The twist", { options: SCARY_TWIST_IDS, labels: ["Surprise me", ...SCARY_SCENARIOS.flatMap((x) => x.twists.map((t) => t.label))], default: "surprise", strict: true, required: false, note: "only the picked story's own twists, or Surprise me" }),
+    Q("scenario", "Which story", { options: OFFERED_SCENARIOS.map((x) => x.id), labels: OFFERED_SCENARIOS.map((x) => x.label), default: "window-witness", strict: true }),
+    Q("twist", "The twist", { options: SCARY_TWIST_IDS, labels: ["Surprise me", ...OFFERED_SCENARIOS.flatMap((x) => x.twists.map((t) => t.label))], default: "surprise", strict: true, required: false, note: "only the picked story's own twists, or Surprise me" }),
     Q("episodes", "How many episodes?", { options: WITNESS_EPISODES, default: 2, strict: true }),
     Q("episode", "Episode to plan", { options: WITNESS_EPISODES, default: 1, strict: true, required: false, ask: "selection" }),
   ] },

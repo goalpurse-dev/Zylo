@@ -1,0 +1,21 @@
+// THE WITNESS · PART 3 (the finale). Free local voices (free-voice.mjs); slot lengths fit the Kokoro takes.
+export const speech = [
+  { start: 1.35, length: 2.55, chunks: [[0, 'His phone is calling you.'], [1.3, 'The guard’s number.']] },
+  { start: 4.05, length: 2.1, chunks: [[0, 'You don’t answer.'], [0.95, 'You call the police.']] },
+  { start: 6.3, length: 2.6, speaker: 'DISPATCH', chunks: [[0, 'Stay inside.'], [0.9, 'Units are forty seconds away.']] },
+  { start: 9.2, length: 2.3, chunks: [[0, 'On the stair camera,'], [1.05, 'he’s climbing again.']] },
+  { start: 11.75, length: 1.45, chunks: [[0, 'He stops'], [0.55, 'on your floor.']] },
+  { start: 13.5, length: 1.3, chunks: [[0, 'Three slow knocks.']] },
+  { start: 17.2, length: 2.25, chunks: [[0, 'You check the peephole.'], [1.25, 'He’s smiling.']] },
+  { start: 19.6, length: 2.05, speaker: 'AT YOUR DOOR', chunks: [[0, 'Forty seconds'], [0.9, 'is a long time.']] },
+  { start: 21.9, length: 1.75, chunks: [[0, 'You don’t move.'], [0.85, 'You don’t breathe.']] },
+  { start: 23.9, length: 1.9, chunks: [[0, 'His shadow stays'], [0.95, 'under the door.']] },
+  { start: 26.0, length: 2.15, chunks: [[0, 'Then blue lights.'], [1.05, 'In the courtyard.']] },
+  { start: 28.4, length: 1.25, chunks: [[0, 'The shadow is gone.']] },
+  { start: 29.9, length: 1.5, chunks: [[0, 'They catch him'], [0.7, 'in the lobby.']] },
+  { start: 31.6, length: 2.4, chunks: [[0, 'He looks into the camera.'], [1.45, 'And smiles.']] },
+  { start: 34.3, length: 2.15, chunks: [[0, 'Then your phone buzzes.'], [1.3, 'A video.']] },
+  { start: 36.7, length: 2.15, chunks: [[0, 'It’s you.'], [0.6, 'At your window.'], [1.3, 'Filmed tonight.']] },
+  { start: 39.1, length: 2.0, chunks: [[0, 'From the flat'], [0.75, 'across the courtyard.']] },
+  { start: 41.6, length: 1.1, chunks: [[0, 'He wasn’t alone.']] },
+];

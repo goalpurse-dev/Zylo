@@ -84,9 +84,11 @@ export const SCARY_SCENARIOS = Object.freeze([
   },
 ]);
 
-export const SCARY_SCENARIO_IDS = Object.freeze(SCARY_SCENARIOS.map((s) => s.id));
-export const SCARY_TWIST_IDS = Object.freeze(["surprise", ...SCARY_SCENARIOS.flatMap((s) => s.twists.map((t) => t.id))]);
-export const scenarioById = (id) => SCARY_SCENARIOS.find((s) => s.id === id) ?? null;
+// (owner 2026-12-02) offered to users: only the stories the renderer can already make (The Witness for now)
+export const OFFERED_SCENARIOS = Object.freeze(SCARY_SCENARIOS.filter((s) => s.ready));
+export const SCARY_SCENARIO_IDS = Object.freeze(OFFERED_SCENARIOS.map((s) => s.id));
+export const SCARY_TWIST_IDS = Object.freeze(["surprise", ...OFFERED_SCENARIOS.flatMap((s) => s.twists.map((t) => t.id))]);
+export const scenarioById = (id) => OFFERED_SCENARIOS.find((s) => s.id === id) ?? null;
 
 /** the picked scenario + twist ("surprise" or unknown = the planner chooses one of the scenario's own) */
 export function pickedStory(scenarioId, twistId) {
