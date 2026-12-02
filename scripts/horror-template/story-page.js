@@ -2,6 +2,8 @@
 // camera crop, captions, clock, step cards, phone screens, camera-feed frames, glitch hits and the end card.
 import { SETS } from './sets.js';
 import { drawActions } from './actions.js';
+import { VILLAINS, HEROES, SIDES } from './characters.js';
+import { caption2, endCard2, hud2, mood, moodOf, panel, screen } from './overlays.js';
 
 // the villain's look when a story doesn't give one (story.villain)
 const DEFAULT_VILLAIN = { coat: '#1c1a1e', coatShade: '#121014', skin: '#d6d0c4', look: 'hood' };
@@ -15,6 +17,17 @@ off.height = height;
 const paintCtx = off.getContext('2d', { willReadFrequently: true });
 let T = null;
 let story = null;
+let cast = {};
+let villainLook = null;
+
+/** the story's people: HERO (a HEROES id or a spec), side characters (SIDES ids or specs) and its own villain */
+function castFor(meta) {
+  const pick = (v, pool) => (typeof v === 'string' ? pool[v] : v);
+  const out = {};
+  for (const [k, v] of Object.entries(meta.cast ?? {})) out[k.toUpperCase()] = pick(v, { ...HEROES, ...SIDES }) ?? HEROES.maya;
+  out.HERO ??= HEROES.maya;
+  return out;
+}
 
 const ease = (x) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
 const lerp = (v, p) => (Array.isArray(v) && typeof v[0] === 'number' && v.length === 2 ? v[0] + (v[1] - v[0]) * ease(p) : v);
@@ -133,6 +146,8 @@ function clockText(t) {
   return `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
+const pulseAt = (t) => Math.round(92 + 60 * (t / T.duration) + 5 * Math.sin(t * 0.7));
+
 function hud(ctx, t) {
   box(ctx, '#0a0f15c0', 36, 50, 220, 70);
   oval(ctx, '#ff3b3b', 60, 85, 8, 8);
@@ -232,25 +247,34 @@ function glitch(t, age) {
   out.fillRect(0, 0, width, height);
 }
 
-window.loadTimeline = (timeline, meta) => { T = timeline; story = meta; setVillain(meta?.villain ?? null); };
+window.loadTimeline = (timeline, meta) => {
+  T = timeline;
+  story = meta;
+  // look 2: the story's own villain from the character kit (characters.js), the coat colour may come from the script
+  villainLook = meta?.look === 2 && VILLAINS[meta.scenario] ? { ...VILLAINS[meta.scenario] } : meta?.villain ?? null;
+  cast = meta?.look === 2 ? castFor(meta) : {};
+  setVillain(villainLook);
+};
 
 window.captureFrame = (t) => {
   const shot = T.shots.findLast((s) => t >= s.start) ?? T.shots[0];
   const local = t - shot.start;
   const p = local / Math.max(0.01, shot.end - shot.start);
   out.setTransform(1, 0, 0, 1, 0, 0);
+  const v2 = story.look === 2;
   if (shot.card) {
-    endCard(out, local, shot.card);
+    if (v2) endCard2(out, local, shot.card, story);
+    else endCard(out, local, shot.card);
   } else {
     // the set, painted full size, then the camera's crop (zoom about a point, eased across the shot)
     // an option [a, b] eases from a to b across the shot; [[x, y], [x, y]] moves a point
     const opts = Object.fromEntries(Object.entries(shot.o ?? {}).map(([k, v]) => [k, Array.isArray(v?.[0]) ? lerpPoint(v, p) : lerp(v, p)]));
     paintCtx.setTransform(1, 0, 0, 1, 0, 0);
     paintCtx.clearRect(0, 0, width, height);
-    SETS[shot.set].paint(paintCtx, { ...opts, t: local });
+    SETS[shot.set].paint(paintCtx, { ...opts, t: local, country: story.country });
     // the villain's actions for this shot (actions.js), drawn on the set before the camera crops it
     const nv = ['porch', 'gardenCam', 'nursery'].includes(shot.set) || Boolean(opts.nv);
-    drawActions(paintCtx, shot.act, story.villain ?? DEFAULT_VILLAIN, local, shot.end - shot.start, { nv });
+    drawActions(paintCtx, shot.act, villainLook ?? DEFAULT_VILLAIN, local, shot.end - shot.start, { nv, cast });
     const zoom = lerp(shot.zoom ?? 1, p);
     const [cx, cy] = lerpPoint(shot.at ?? [360, 640], p);
     const shake = shot.shake ? Math.sin(local * 60) * shot.shake * Math.exp(-local * 6) : 0;
@@ -262,6 +286,7 @@ window.captureFrame = (t) => {
     out.fillRect(0, 0, width, height);
     out.drawImage(off, sx, sy, w, h, 0, 0, width, height);
     if (shot.feed) feed(out, t, shot.feed);
+    if (v2) mood(out, moodOf(story));
     if (shot.phone) phone(out, t, shot.phone, clockText(t));
     if (shot.notify) notify(out, local, shot.notify);
     const shade = out.createRadialGradient(360, 630, 290, 360, 660, 740);
@@ -269,12 +294,16 @@ window.captureFrame = (t) => {
     shade.addColorStop(1, '#060a12b8');
     out.fillStyle = shade;
     out.fillRect(0, 0, width, height);
-    hud(out, t);
+    if (v2 && shot.panel) panel(out, shot.panel, p, local, story);
+    if (v2 && shot.screen) screen(out, t, shot.screen, p, clockText(t), local, story);
+    if (v2) hud2(out, t, story, clockText(t), pulseAt(t));
+    else hud(out, t);
     const s = T.steps.find((x) => t >= x.start && t < x.end);
-    if (s && !shot.notify) step(out, t, s);
-    caption(out, t);
+    if (s && !shot.notify && !shot.screen) step(out, t, s);
+    if (v2) caption2(out, t, T, story, Boolean(shot.screen || shot.act?.some((a) => a.a === 'bust' && a.y > 900 && a.size >= 1)));
+    else caption(out, t);
     // a series: PART n for the first two seconds, PREVIOUSLY over the recap
-    if (story.part && t < 2.2) {
+    if (!v2 && story.part && t < 2.2) {
       box(out, '#ff3b3b', 470, 52, 214, 64);
       out.font = '46px Anton, sans-serif';
       out.fillStyle = '#ffffff';

@@ -45,6 +45,8 @@ async function processRun(run) {
     const written = await writeEpisode({
       scenario, twist, idea: series.idea, episode: run.episode, episodes: series.episodes, title: series.title || scenario.title,
       memory: earlier, recent, seed: parseInt(run.id.replace(/-/g, '').slice(0, 8), 16),
+      // (owner 2026-12-03) US by default; the series' number on the STORY #nnn counter stays the same across its episodes
+      country: series.country ?? 'US', storyNo: 100 + (parseInt(series.id.replace(/-/g, '').slice(0, 6), 16) % 900),
     }, { log: (m) => log(run.id, m) });
     cost.writer = written.costUsd;
     const story = { ...written.story, part: run.episode, parts: series.episodes };

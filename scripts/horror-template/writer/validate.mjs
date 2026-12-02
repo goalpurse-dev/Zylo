@@ -5,6 +5,12 @@
 import { SET_MENU, setsFor } from '../set-menu.js';
 import { cleanAction } from '../actions.js';
 import { ONE_SHOTS } from '../sfx.mjs';
+import { HEROES, SIDES } from '../characters.js';
+import { COUNTRIES } from '../overlays.js';
+
+// look 2 (owner 2026-12-03): phone screens and cards the writer may put over a shot
+const SCREEN_KINDS = ['chat', 'group', 'call', 'speaker', 'dial', 'lock', 'photo'];
+const PANEL_KINDS = ['rule', 'choice', 'taps', 'countdown', 'flashback', 'news', 'map'];
 
 export const VOICES = ['am_michael', 'am_fenrir', 'am_onyx', 'bm_george', 'bm_lewis', 'bf_emma', 'af_heart', 'af_bella', 'am_puck'];
 export const BEDS = ['house', 'rain-house', 'nursery', 'car', 'train'];
@@ -45,6 +51,33 @@ function nearestPlace(set, allowed, fallbackSet) {
   return fallbackSet;
 }
 
+function cleanScreen(s) {
+  if (!SCREEN_KINDS.includes(s?.kind)) return undefined;
+  const out = { kind: s.kind };
+  if (s.name) out.name = str(s.name, 20);
+  if (s.sub) out.sub = str(s.sub, 20);
+  if (Array.isArray(s.msgs)) out.msgs = s.msgs.slice(0, 6).map((m) => [str(m?.[0], 14) || 'me', str(m?.[1], 60)]).filter((m) => m[1]);
+  if (s.villain) out.villain = str(s.villain, 14);
+  if (s.date) out.date = str(s.date, 26);
+  if (Array.isArray(s.notes)) out.notes = s.notes.slice(0, 3).map((m) => [str(m?.[0], 16) || 'Unknown', str(m?.[1], 50)]).filter((m) => m[1]);
+  if (s.from) out.from = str(s.from, 18);
+  if (s.text) out.text = str(s.text, 40);
+  if ((out.kind === 'chat' || out.kind === 'group') && !out.msgs?.length) return undefined;
+  return out;
+}
+function cleanPanel(p) {
+  if (!PANEL_KINDS.includes(p?.kind)) return undefined;
+  const out = { kind: p.kind };
+  for (const [k, max] of [['text', 70], ['q', 30], ['a', 24], ['b', 24], ['label', 26], ['paper', 26], ['head', 50], ['sub', 140], ['from', 14], ['to', 14]]) if (p[k]) out[k] = str(p[k], max);
+  if (p.n != null) out.n = n(p.n, 1, 20, 1);
+  if (p.of != null) out.of = n(p.of, 1, 12, 3);
+  if (p.from != null && p.kind === 'countdown') out.from = n(p.from, 1, 10, 3);
+  if (p.last) out.last = true;
+  if (p.crossed) out.crossed = true;
+  if (p.pick === 'A' || p.pick === 'B') { out.pick = p.pick; out.pickAt = n(p.pickAt, 0.5, 4, 1.5); }
+  return out;
+}
+
 function cleanShot(raw, allowed, fallbackSet, notes, wishes) {
   let set = String(raw?.set ?? '');
   if (!allowed.includes(set)) { const near = nearestPlace(set, allowed, fallbackSet); notes.push(`place "${set}" is not drawable here: used ${near}`); set = near; }
@@ -72,6 +105,10 @@ function cleanShot(raw, allowed, fallbackSet, notes, wishes) {
   if (raw?.shake) shot.shake = n(raw.shake, 1, 8, 3);
   if (raw?.buzz) shot.buzz = true;
   if (raw?.w) shot.w = n(raw.w, 0.5, 2, 1);
+  const screen = cleanScreen(raw?.screen);
+  if (screen) shot.screen = screen;
+  const panel = cleanPanel(raw?.panel);
+  if (panel) shot.panel = panel;
   return shot;
 }
 
@@ -125,7 +162,7 @@ export function validateEpisode(raw, ctx) {
   if (!Object.values(voices).some((v) => v.villain)) { voices['BEHIND YOU'] = { villain: true }; }
 
   const beats = [];
-  for (const b of (Array.isArray(raw?.beats) ? raw.beats : []).slice(0, 26)) {
+  for (const b of (Array.isArray(raw?.beats) ? raw.beats : []).slice(0, 32)) {
     const say = str(b?.say, 110);
     const speaker = b?.speaker ? str(b.speaker, 18).toUpperCase() : undefined;
     const shots = (Array.isArray(b?.shots) ? b.shots : []).slice(0, 3).map((s) => cleanShot(s, allowed, fallbackSet, notes, wishes));
@@ -138,6 +175,8 @@ export function validateEpisode(raw, ctx) {
     if (b?.min) beat.min = n(b.min, 0.6, 3, 1.2);
     if (b?.pause) beat.pause = n(b.pause, 0, 1, 0);
     if (/^\d{2}:\d{2}$/.test(String(b?.clock ?? ''))) beat.clock = String(b.clock);
+    const key = [].concat(b?.key ?? []).map((k) => str(k, 16)).filter(Boolean).slice(0, 2);
+    if (key.length) beat.key = key;
     beats.push(beat);
   }
 
@@ -162,19 +201,31 @@ export function validateEpisode(raw, ctx) {
   const title = str(raw?.title, 24).toUpperCase() || ctx.title || 'SCARY STORY';
   const last = ctx.episode >= ctx.episodes;
   const end = last ? { title, sub: 'THE END', cta: '…OR IS IT?' } : { title, sub: `PART ${ctx.episode + 1} →`, cta: `FOLLOW FOR PART ${ctx.episode + 1}` };
+  const question = str(raw?.question, 80);
+  if (question && !last) end.question = question;
 
   const spoken = beats.filter((b) => b.say);
   const totalWords = spoken.reduce((t, b) => t + words(b.say), 0);
-  if (spoken.length < 10) problems.push(`only ${spoken.length} spoken lines: write 13 to 20`);
-  if (totalWords < 70) problems.push(`only ${totalWords} words: write 90 to 140 so the episode runs 40-55 seconds`);
-  if (totalWords > 170) problems.push(`${totalWords} words is too long: cut to 90-140`);
+  if (spoken.length < 14) problems.push(`only ${spoken.length} spoken lines: write 18 to 26`);
+  if (totalWords < 130) problems.push(`only ${totalWords} words: write 170 to 200 so the episode runs 70-80 seconds`);
+  if (totalWords > 220) problems.push(`${totalWords} words is too long: cut to 170-200`);
   if (!spoken.some((b) => voices[b.speaker]?.villain)) problems.push('the villain never speaks: give him one or two short lines (speaker with villain: true)');
   if (beats.flatMap((b) => b.shots).filter((s) => s.glitch).length < 3) problems.push('fewer than 3 glitch hits: add them on the scariest reveals');
   if (!beats.some((b) => b.step)) problems.push('no step card: add 1-3 short step cards');
   if (!beats.flatMap((b) => b.shots).some((s) => s.act?.length)) problems.push('the villain does nothing: give shots villain actions (act)');
   // the clock carries on from the last episode (never back in time)
   const startClock = ctx.previousEndClock ?? (/^\d{2}:\d{2}$/.test(String(raw?.clock)) ? raw.clock : '01:13');
-  const story = { id: `${ctx.scenario}-run`, title, clock: startClock, clockStep: n(raw?.clockStep, 10, 60, 30), bed: BEDS.includes(raw?.bed) ? raw.bed : 'house', villain, voices, end, beats };
+  // look 2: the cast (a hero + side characters from the character kit), the country, our series counter
+  const cast = ctx.previousCast ?? {};
+  if (!ctx.previousCast) {
+    for (const [label, id] of Object.entries(raw?.cast ?? {}).slice(0, 4)) {
+      const k = str(label, 18).toUpperCase();
+      if (k && (HEROES[id] || SIDES[id])) cast[k] = id;
+    }
+    if (!HEROES[cast.HERO]) cast.HERO = Object.keys(HEROES)[(ctx.storyNo ?? 0) % Object.keys(HEROES).length];
+  }
+  const country = COUNTRIES[ctx.country] ? ctx.country : 'US';
+  const story = { id: `${ctx.scenario}-run`, scenario: ctx.scenario, look: 2, country, storyNo: ctx.storyNo ?? 1, cast, title, clock: startClock, clockStep: n(raw?.clockStep, 10, 60, 30), bed: BEDS.includes(raw?.bed) ? raw.bed : 'house', villain, voices, end, beats };
   // the duplicate guard: never the same video as someone else's
   const fp = fingerprint(story);
   const closest = Math.max(0, ...(ctx.recent ?? []).map((r) => similarity(fp, r)));
@@ -189,6 +240,7 @@ export function validateEpisode(raw, ctx) {
     cliffhanger: str(m.cliffhanger, 200),
     villainLines: spoken.filter((b) => voices[b.speaker]?.villain).map((b) => b.say),
     villain: villain,
+    cast,
     endClock: addMinutes(beats.filter((b) => b.clock).at(-1)?.clock ?? startClock, Math.round((totalWords * 0.45) / n(raw?.clockStep, 10, 60, 30))),
   };
   return { story, memory, problems, notes, wishes, fingerprint: fp, similarity: closest, words: totalWords };

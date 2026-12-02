@@ -9,13 +9,16 @@ import { SET_MENU, setsFor } from '../set-menu.js';
 import { ACTIONS } from '../actions.js';
 import { ONE_SHOTS } from '../sfx.mjs';
 import { BEDS, LOOKS, VOICES, validateEpisode } from './validate.mjs';
+import { HEROES, SIDES } from '../characters.js';
+import { countryOf } from '../overlays.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const WRITER_MODEL = 'claude-sonnet-5-5';
 // USD per 1M tokens (Claude Sonnet 5.5: input $2, output $10, cache reads $0.10; the 1-hour cache write is 2x input)
 const PRICE = { input: 2.0, output: 10.0, cacheRead: 0.1, cacheWrite: 4.0 };
 
-const EXAMPLES = readdirSync(join(here, '../stories')).filter((f) => f.endsWith('.mjs') && f !== 'actions-demo.mjs').sort()
+// (owner 2026-12-03: keep the instructions lean) three examples: the look-2 one plus two for pacing
+const EXAMPLES = ['under-v2.mjs', 'grandmas-rules.mjs', 'back-seat.mjs']
   .map((f) => `--- ${f}\n${readFileSync(join(here, '../stories', f), 'utf8')}`).join('\n\n');
 
 const SYSTEM = `You write ONE episode of a short first-person horror video ("Scary Stories") for a fixed 2D drawing engine.
@@ -28,8 +31,11 @@ THE FORMAT (answer with ONE JSON object, nothing else):
   "bed": one of ${JSON.stringify(BEDS)} (the background sound),
   "villain": { "look": one of ${JSON.stringify(LOOKS)}, "coat": "#rrggbb", "skin": "#rrggbb", "hair": "#rrggbb" (optional), "faceless": true (optional, mannequins) },
   "voices": { "SPEAKER LABEL": { "villain": true } or { "voice": one of ${JSON.stringify(VOICES)}, "speed": 0.8-1.2, "phone": true (optional: heard on a phone/radio) } },
+  "cast": { "HERO": one of ${JSON.stringify(Object.keys(HEROES))}, "SIDE LABEL": one of ${JSON.stringify(Object.keys(SIDES))} } (the people drawn on screen; the villain is the story's own),
+  "question": "the end card's question for a cliffhanger (max 80 characters)",
   "beats": [ {
     "say": "one spoken line (max 110 characters; omit only for the PREVIOUSLY recap beat)",
+    "key": ["the 1-2 words of the line to mark in colour"],
     "speaker": "a label from voices (omit = the narrator)",
     "step": { "title": "SHORT RULE", "detail": "one line" } (optional, 1-3 per episode),
     "clock": "HH:MM" (optional: jump the on-screen time at this line),
@@ -42,7 +48,10 @@ THE FORMAT (answer with ONE JSON object, nothing else):
       "at": [x, y] the point the camera centres on, or [[x1, y1], [x2, y2]] to pan,
       "act": [ up to 2 villain actions from THE ACTIONS: { "a": name, "x", "y", "size", "side", "speed", "light", "from", "to", ...extras } ],
       "feed": "CAMERA LABEL" (optional: shows it as live CCTV), "phone": { "title", "status" } (optional: your phone screen),
-      "notify": { "from", "text" } (optional: a lock-screen message), "glitch": true, "sting": true, "shake": 1-8, "buzz": true, "recap": true (PREVIOUSLY only), "w": share of the beat's time
+      "notify": { "from", "text" } (optional: a lock-screen message),
+      "screen": a full phone screen (optional): { "kind": "chat"|"group", "name", "msgs": [["me" or a name, "text"]], "villain": name } | { "kind": "call"|"speaker", "name" } | { "kind": "dial" } (the country's emergency number) | { "kind": "lock", "date", "notes": [["from", "text"]] } | { "kind": "photo", "from", "text" },
+      "panel": a card over the shot (optional): { "kind": "rule", "n", "text", "last" } | { "kind": "choice", "q", "a", "b", "pick": "A"|"B" } | { "kind": "taps", "of", "label" } | { "kind": "countdown", "from" } | { "kind": "flashback", "text" } | { "kind": "news", "paper", "head", "sub" } | { "kind": "map", "from", "to", "label" },
+      "glitch": true, "sting": true, "shake": 1-8, "buzz": true, "recap": true (PREVIOUSLY only), "w": share of the beat's time
     } ]
   } ],
   "memory": { "characters": [{ "name", "role" }], "places": ["..."], "happened": ["what happened in THIS episode, in order"], "cliffhanger": "how this episode ends" },
@@ -50,7 +59,10 @@ THE FORMAT (answer with ONE JSON object, nothing else):
 }
 
 RULES
-- 13 to 20 beats, 90 to 140 spoken words in total (the episode runs 40-55 seconds).
+- 20 to 28 beats, 170 to 200 spoken words in total (the episode runs 70-80 seconds; count them).
+- People on screen: "bust" (a face close-up) and "person" actions with "who" (HERO, a cast label or VILLAIN) and "expr"; show the hero's face reacting 3-5 times (scared, crying, sweating, shocked...). Put face close-ups low (y 1050-1120, size 1.2-1.5).
+- Per episode use 2-4 phone screens and at least 2 panels, each fitting the story (a rule card only where there are rules). Mark 1 key word in most lines.
+- The country is in DATA: names of places, family words (Mom/Mum), roads and the emergency number fit it.
 - Second 1 is the scariest image of the episode (the hook), up close, with a glitch and a sting.
 - Then go back to how it started, and climb. The threat is shown early and close; every episode ends on new proof he is closer than you thought.
 - The villain speaks 1-2 short lines (speaker with "villain": true). Other characters may speak (a parent, a guard, a dispatcher) with a normal voice.
@@ -133,6 +145,7 @@ export async function writeEpisode(job, { client = new Anthropic(), log = () => 
     userIdea: job.idea || null,
     episode: `${job.episode} of ${job.episodes}`,
     shape: job.episode === 1 ? 'Episode 1: set up the story and end on a cliffhanger.' : job.episode < job.episodes ? `Episode ${job.episode}: open with a PREVIOUSLY beat (no "say", 1-2 recap shots of the last episode's scariest moments, each with "recap": true), continue straight from the cliffhanger, end on a new cliffhanger.` : `The LAST episode: open with the PREVIOUSLY beat, continue from the cliffhanger, and land the twist at the end.`,
+    country: `${job.country ?? 'US'} (${countryOf(job.country).name}, emergency ${countryOf(job.country).sos})`,
     earlierEpisodes: job.memory ?? [],
     variety,
   };
@@ -164,7 +177,7 @@ export async function writeEpisode(job, { client = new Anthropic(), log = () => 
       messages.push({ role: 'assistant', content: msg.content }, { role: 'user', content: 'That was not one JSON object. Answer with the JSON object only.' });
       continue;
     }
-    result = validateEpisode(raw, { scenario: job.scenario.id, episode: job.episode, episodes: job.episodes, title: job.title, recent: job.recent, previousVillain: last?.villain ?? null, previousEndClock: last?.endClock ?? null });
+    result = validateEpisode(raw, { scenario: job.scenario.id, episode: job.episode, episodes: job.episodes, title: job.title, recent: job.recent, previousVillain: last?.villain ?? null, previousEndClock: last?.endClock ?? null, previousCast: last?.cast ?? null, country: job.country ?? 'US', storyNo: job.storyNo ?? 1 });
     result.wishes.push(...(Array.isArray(raw.wishes) ? raw.wishes.slice(0, 6).map((w) => ({ wanted: String(w?.wanted ?? '').slice(0, 60), used: 'writer note', why: String(w?.why ?? '').slice(0, 120) })) : []));
     log(`round ${round + 1}: ${result.words} words, ${result.story.beats.length} beats, problems: ${result.problems.length}, fixed: ${result.notes.length}`);
     if (!result.problems.length) break;

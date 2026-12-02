@@ -8,6 +8,7 @@
 //   from, to the part of the shot it plays in (0..1); before `from` he is at the start pose, after `to` the end pose
 // plus a few action-specific ones (edge, cover, rect, steps). His look comes from the story (story.villain).
 import { box, figure, glow, line, oval, shape, hash } from './paint.js';
+import { drawBust, drawPerson } from './characters.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const ease = (v) => { const c = clamp01(v); return c * c * (3 - 2 * c); };
@@ -15,6 +16,16 @@ const lerp = (a, b, k) => a + (b - a) * k;
 
 /** a face only (for close actions): stare eyes and the grin, in the villain's skin */
 function face(ctx, x, y, s, look, { tilt = 0, fog = 0 } = {}) {
+  if (look.villain) {
+    const sb = s * 0.5;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    drawBust(ctx, 0, 120 * sb * 1.4, sb, look, { expr: 'calm', t: 1 });
+    if (fog) oval(ctx, `rgba(230, 240, 255, ${0.35 * fog})`, 0, 60 * s, 60 * s, 30 * s);
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(tilt);
@@ -211,6 +222,17 @@ export const ACTIONS = {
     const x = a.side > 0 ? lerp(820, 600, ease(k)) : lerp(-100, 120, ease(k));
     face(ctx, x, a.y, a.size * 2.4, look, { tilt: -a.side * 0.15 });
   } },
+  bust: { about: 'a big close-up of a person’s face and shoulders (who: HERO, a side character or VILLAIN; expr: calm, scared, crying, sweating, shut, shocked, smile, whisper)', draw(ctx, a, k, look, local) {
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.rotate(a.tilt ?? 0);
+    drawBust(ctx, 0, 0, a.size, look, { expr: a.expr ?? 'calm', t: local, turn: a.side < 0 ? -0.3 : 0 });
+    ctx.restore();
+  } },
+  person: { about: 'a whole person standing (who, expr); walks if speed > 0', draw(ctx, a, k, look, local) {
+    const x = a.walk ? lerp(a.x, a.x + a.side * a.walk, ease(k)) : a.x;
+    drawPerson(ctx, x, a.y, a.size, look, { expr: a.expr ?? 'calm', t: local, stride: a.walk ? Math.sin(local * 6 * a.speed) * 0.6 : 0, reach: a.reach ?? 0 });
+  } },
   hangDown: { about: 'hangs upside down from the ceiling, face level with yours', draw(ctx, a, k, look) {
     const drop = lerp(-300, a.y, ease(k));
     line(ctx, look.coat, 40 * a.size, [[a.x, 0], [a.x, drop - 70 * a.size]]);
@@ -249,7 +271,9 @@ export function cleanAction(raw, wishes = []) {
     side: Number(raw?.side) < 0 ? -1 : 1, speed: n(raw?.speed, 0.3, 3, 1), light: n(raw?.light, 0.08, 1, 1),
     from: n(raw?.from, 0, 1, 0), to: n(raw?.to, 0, 1, 1),
   };
-  for (const k of ['edge', 'cover', 'grow', 'drop', 'distance', 'steps']) if (raw?.[k] != null) out[k] = n(raw[k], -200, 1400, undefined);
+  for (const k of ['edge', 'cover', 'grow', 'drop', 'distance', 'steps', 'walk', 'reach', 'tilt']) if (raw?.[k] != null) out[k] = n(raw[k], -200, 1400, undefined);
+  if (raw?.who) out.who = String(raw.who).toUpperCase().slice(0, 18);
+  if (['calm', 'scared', 'crying', 'sweating', 'shut', 'shocked', 'smile', 'whisper'].includes(raw?.expr)) out.expr = raw.expr;
   if (Array.isArray(raw?.rect) && raw.rect.length === 4) out.rect = raw.rect.map((v) => n(v, 0, 1280, 0));
   if (out.to <= out.from) out.to = Math.min(1, out.from + 0.5);
   return out;
@@ -257,7 +281,7 @@ export function cleanAction(raw, wishes = []) {
 
 let layer = null;
 /** draw a shot's actions onto the set (before the camera crop), each lit by its own `light` */
-export function drawActions(ctx, acts = [], look, local, duration, { nv = false } = {}) {
+export function drawActions(ctx, acts = [], look, local, duration, { nv = false, cast = {} } = {}) {
   if (!acts.length) return;
   if (!layer) { layer = document.createElement('canvas'); layer.width = 720; layer.height = 1280; }
   const lc = layer.getContext('2d');
@@ -267,7 +291,9 @@ export function drawActions(ctx, acts = [], look, local, duration, { nv = false 
     const k = clamp01((p - a.from) / Math.max(0.01, a.to - a.from));
     lc.setTransform(1, 0, 0, 1, 0, 0);
     lc.clearRect(0, 0, 720, 1280);
-    ACTIONS[a.a]?.draw(lc, a, k, look, local);
+    // who: the villain by default; HERO or a side character from the story's cast
+    const who = a.who && a.who !== 'VILLAIN' ? cast[a.who] ?? look : look;
+    ACTIONS[a.a]?.draw(lc, a, k, who.villain && a.a !== 'bust' && a.a !== 'person' ? { ...who, t: local } : who, local);
     ctx.save();
     // on a night-vision camera he is green like everything else on it
     ctx.filter = nv ? `grayscale(1) sepia(1) hue-rotate(65deg) saturate(0.7) brightness(${a.light * 1.1})` : `brightness(${a.light})`;
