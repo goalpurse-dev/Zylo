@@ -82,6 +82,46 @@ export const SCARY_SCENARIOS = Object.freeze([
       { id: "driver", label: "He was the driver", direction: "You run to the front to get help. The driver's cab is empty, and the coat is hanging on the seat." },
     ],
   },
+  // (owner 2026-12-03) three new kinds: a night job, a rules story, something paranormal
+  {
+    id: "night-shift", title: "NIGHT SHIFT", ready: false,
+    label: "Your first night shift as a security guard",
+    teaser: "A closed shopping centre, six cameras, one rule: log every mannequin. One of them keeps moving between checks.",
+    threat: "a shop mannequin that only moves when no camera is on it",
+    devices: "the CCTV wall with six cameras, the night log, the radio, the torch, the staff corridor door",
+    places: ["the security room and its CCTV wall", "the closed mall corridor", "a mannequin, too close", "the staff corridor to the security room"],
+    twists: [
+      { id: "camera-six", label: "Camera six is your room", direction: "Camera six shows the security room, and the mannequin standing right behind your chair." },
+      { id: "last-guard", label: "The last guard never left", direction: "The new mannequin in the window is wearing the last guard's uniform." },
+      { id: "count-wrong", label: "There's one too many", direction: "Your night log says twelve mannequins. You count thirteen. One of them is breathing." },
+    ],
+  },
+  {
+    id: "grandmas-rules", title: "GRANDMA'S RULES", ready: true,
+    label: "Grandma's house has rules",
+    teaser: "Looking after Grandma's house after her funeral. A note on the fridge in her handwriting, dated yesterday.",
+    threat: "something that uses Grandma's voice and face",
+    devices: "the handwritten rules note, the kitchen clock, the cellar door bolts, the hall mirror, the garden window",
+    places: ["Grandma's kitchen at night", "the rules note on the fridge", "the cellar door", "the hall mirror", "the garden through the window"],
+    twists: [
+      { id: "back-of-note", label: "The last rule is on the back", direction: "On the back of the note: 'If you broke a rule, I'm already inside. Love, Grandma x'." },
+      { id: "she-wrote-it", label: "She wrote it yesterday", direction: "The note is dated after her funeral, and the handwriting is still wet." },
+      { id: "cellar-light", label: "The cellar was never empty", direction: "The cellar light is on, and someone down there is reading your name off the note." },
+    ],
+  },
+  {
+    id: "voicemail", title: "VOICEMAIL", ready: true,
+    label: "Voicemails from your own number",
+    teaser: "3:31 AM. Three voicemails from your own number, sent tomorrow at 3:33, in your own voice.",
+    threat: "something that has your face and your voice",
+    devices: "the voicemail screen, the messages playing, the window over the street, the wardrobe door",
+    places: ["your bedroom at night", "your phone's voicemail screen", "the street under your window", "your wardrobe, door ajar"],
+    twists: [
+      { id: "your-face", label: "It has your face", direction: "The thing in the wardrobe has your face, and the last message says 'your turn'." },
+      { id: "sent-by-you", label: "You send them tomorrow", direction: "Tomorrow at 3:33 your phone records you leaving these exact messages, screaming." },
+      { id: "fourth-message", label: "A fourth message arrives", direction: "A fourth voicemail arrives. It's just breathing, and it's coming from inside the room." },
+    ],
+  },
 ]);
 
 // (owner 2026-12-02) offered to users: only the stories the renderer can already make (all six since the story engine, 2026-12-02)

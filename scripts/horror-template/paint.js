@@ -106,7 +106,7 @@ export function nightVision(ctx, seed = 0, tint = [150, 220, 160]) {
  */
 export function figure(ctx, x, y, scale, o = {}) {
   const { coat = '#20262c', coatShade = '#151a20', skin = '#c6a592', look = 'hood', stare = 0, back = false,
-    tilt = 0, stride = 0, reach = 0, legs = '#141a20', thin = 1, crouch = 0 } = o;
+    tilt = 0, stride = 0, reach = 0, legs = '#141a20', thin = 1, crouch = 0, hair = '#2a1d16', faceless = false } = o;
   ctx.save();
   ctx.translate(x, y - (344 - crouch * 120) * scale);
   ctx.scale(scale * thin, scale);
@@ -125,7 +125,7 @@ export function figure(ctx, x, y, scale, o = {}) {
   if (look === 'hood') shape(ctx, '#11161d', [[-70, 3], [-65, -46], [-35, -80], [5, -91], [43, -78], [66, -51], [72, 10], [50, 67], [16, 86], [-36, 75], [-58, 52]]);
   if (back) {
     if (look === 'hood') shape(ctx, '#1b222b', [[-57, -43], [-30, -72], [10, -82], [43, -66], [53, -45], [40, 40], [-45, 40]]);
-    else oval(ctx, look === 'hair' ? '#2a1d16' : skin, 0, -12, 46, 56);
+    else oval(ctx, look === 'hair' ? hair : skin, 0, -12, 46, 56);
     if (look === 'hat') { box(ctx, '#15181d', -62, -62, 124, 12); shape(ctx, '#15181d', [[-40, -60], [-34, -104], [34, -104], [40, -60]]); }
     ctx.restore();
     ctx.restore();
@@ -133,9 +133,14 @@ export function figure(ctx, x, y, scale, o = {}) {
   }
   shape(ctx, skin, [[-46, -44], [-20, -62], [18, -63], [40, -46], [46, -6], [38, 40], [14, 60], [-14, 58], [-40, 38], [-48, 6]]);
   shape(ctx, '#00000022', [[4, -62], [18, -63], [40, -46], [46, -6], [38, 40], [14, 60], [6, 20]]);
-  if (look === 'hair') shape(ctx, '#2a1d16', [[-50, -10], [-48, -48], [-20, -72], [22, -72], [48, -48], [48, -10], [36, -40], [-30, -44]]);
+  if (look === 'hair') shape(ctx, hair, [[-50, -10], [-48, -48], [-20, -72], [22, -72], [48, -48], [48, -10], [36, -40], [-30, -44]]);
   if (look === 'hat') { box(ctx, '#15181d', -66, -56, 132, 12); shape(ctx, '#15181d', [[-42, -54], [-36, -100], [36, -100], [42, -54]]); }
-  if (stare) {
+  if (faceless && !stare) {
+    // a mannequin: no face, just the moulded brow and nose catching the light
+    line(ctx, '#00000030', 3, [[-30, -20], [-8, -24]]);
+    line(ctx, '#00000030', 3, [[8, -24], [30, -20]]);
+    line(ctx, '#00000026', 3, [[2, -14], [6, 14], [-2, 18]]);
+  } else if (stare) {
     for (const [ex, ey] of [[-22, -14], [20, -16]]) {
       oval(ctx, '#1d1218', ex, ey, 16, 13);
       oval(ctx, '#f4ecdc', ex, ey, 12.5, 10);

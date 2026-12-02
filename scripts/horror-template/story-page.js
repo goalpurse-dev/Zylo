@@ -123,7 +123,7 @@ function step(ctx, t, s) {
 
 function clockText(t) {
   const [h, m] = story.clock.split(':').map(Number);
-  const minutes = h * 60 + m + Math.floor(t / 40);
+  const minutes = h * 60 + m + Math.floor(t / (story.clockStep ?? 40));
   return `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
@@ -135,7 +135,7 @@ function hud(ctx, t) {
   ctx.fillText(clockText(t), 80, 106);
   ctx.font = 'bold 22px Consolas, monospace';
   ctx.fillStyle = '#ffd0c4';
-  ctx.fillText('AM', 202, 104);
+  ctx.fillText(Number(clockText(t).slice(0, 2)) < 12 ? 'AM' : 'PM', 202, 104);
   const pulse = Math.round(92 + 60 * (t / T.duration) + 5 * Math.sin(t * 0.7));
   ctx.fillStyle = '#ff9276';
   ctx.fillText(`PULSE ${pulse}`, 40, 152);
