@@ -245,6 +245,8 @@ test("Scary Stories price: our cost x3 under $0.50 at Zyvo's $0.02 credit; serie
   assert.equal(P.scaryMultiplier(0.5), 2);
   assert.equal(P.scaryEpisodeCredits(0.1), 15);
   assert.equal(P.scaryEpisodeCredits(0.6), 60);
-  assert.equal(S.SCARY_EPISODE_PRICE, P.scaryEpisodeCredits());
+  // (owner 2026-12-03) the price is set by the owner: 15 credits (the 3x rule on the measured costs is SCARY_RULE_PRICE)
+  assert.equal(S.SCARY_EPISODE_PRICE, 15);
+  assert.equal(S.SCARY_RULE_PRICE, P.scaryEpisodeCredits());
   assert.deepEqual(S.seriesCost(3), { episodes: 3, perEpisode: S.SCARY_EPISODE_PRICE, total: 3 * S.SCARY_EPISODE_PRICE });
 });

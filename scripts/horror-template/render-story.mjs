@@ -5,6 +5,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderStory } from './engine.mjs';
+import { checkWhereabouts } from './writer/whereabouts.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -16,6 +17,11 @@ const part = partArg ? Number(partArg) : null;
 if (whole.episodes && !part) throw new Error(`${id} is a series: render ${id}@1 to ${id}@${whole.episodes.length}.`);
 if (part && !whole.episodes[part - 1]) throw new Error(`${id} has no episode ${part}.`);
 const story = part ? { ...whole, ...whole.episodes[part - 1], part, parts: whole.episodes.length } : whole;
+// look 2 (owner 2026-12-03): hand-written stories pass the same where-everyone-is check as the writer's (adds the move sounds)
+if (story.look === 2 && !id.endsWith('.json')) {
+  const w = checkWhereabouts(story.beats, { twist: story.twist, episode: part ?? 1 });
+  if (w.problems.length) throw new Error(`where-everyone-is check:\n- ${w.problems.join('\n- ')}`);
+}
 const output = resolve(process.argv[3] ?? join(root, 'artifacts/horror-template/stories', id.endsWith('.json') ? id.split(/[\/]/).pop().replace('.json', '.mp4') : part ? `${id}-part-${part}.mp4` : `${id}.mp4`));
 const selected = process.argv[4]?.split(',').map((r) => r.split(':').map(Number)) ?? null;
 const { duration, timeline } = await renderStory(story, output, { selected });

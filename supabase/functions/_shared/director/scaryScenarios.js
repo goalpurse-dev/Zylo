@@ -126,6 +126,14 @@ export const SCARY_SCENARIOS = Object.freeze([
 
 // (owner 2026-12-02) offered to users: only the stories the renderer can already make (all six since the story engine, 2026-12-02)
 export const OFFERED_SCENARIOS = Object.freeze(SCARY_SCENARIOS.filter((s) => s.ready));
+
+// (owner 2026-12-03) the story's country: flag, clock, emergency number and words match it; US first (the audience is
+// US / Western Europe). Codes = scripts/horror-template/overlays.js COUNTRIES.
+export const SCARY_COUNTRIES = Object.freeze([
+  { code: 'US', label: 'United States' }, { code: 'UK', label: 'United Kingdom' }, { code: 'CA', label: 'Canada' }, { code: 'AU', label: 'Australia' },
+  { code: 'IE', label: 'Ireland' }, { code: 'DE', label: 'Germany' }, { code: 'FR', label: 'France' }, { code: 'ES', label: 'Spain' }, { code: 'IT', label: 'Italy' },
+  { code: 'NL', label: 'Netherlands' }, { code: 'SE', label: 'Sweden' }, { code: 'NO', label: 'Norway' }, { code: 'DK', label: 'Denmark' }, { code: 'FI', label: 'Finland' }, { code: 'PL', label: 'Poland' },
+]);
 export const SCARY_SCENARIO_IDS = Object.freeze(OFFERED_SCENARIOS.map((s) => s.id));
 export const SCARY_TWIST_IDS = Object.freeze(["surprise", ...OFFERED_SCENARIOS.flatMap((s) => s.twists.map((t) => t.id))]);
 export const scenarioById = (id) => OFFERED_SCENARIOS.find((s) => s.id === id) ?? null;

@@ -8,7 +8,7 @@
 //   list                         -> your series, newest first, with their episodes
 // The price is checked BEFORE anything is created, and charged by scary_start BEFORE the run is queued; a run that
 // fails is refunded in full by the worker (scary_refund).
-import { OFFERED_SCENARIOS } from "../director/scaryScenarios.js";
+import { OFFERED_SCENARIOS, SCARY_COUNTRIES } from "../director/scaryScenarios.js";
 import { WITNESS_EPISODES } from "../director/styles.js";
 
 export class ScaryError extends Error {
@@ -59,9 +59,10 @@ export function makeScary({ db, wake = async () => {} }) {
       const episodes = Number(b.episodes);
       if (!WITNESS_EPISODES.includes(episodes)) throw new ScaryError("BAD_INPUT", "Choose 2 to 5 episodes.");
       const idea = clean(b.idea, IDEA_MAX) || null;
+      const country = SCARY_COUNTRIES.some((c) => c.code === b.country) ? b.country : "US";
       // credits are checked BEFORE anything is created
       const price = await priceOrFail(userId);
-      const series = await db.createSeries({ user_id: userId, scenario: scenario.id, twist, idea, episodes, title: scenario.title });
+      const series = await db.createSeries({ user_id: userId, scenario: scenario.id, twist, idea, episodes, title: scenario.title, country });
       try {
         const run = await db.start(userId, series.id, 1, price);
         await wake().catch(() => {});

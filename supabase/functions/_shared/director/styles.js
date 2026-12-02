@@ -101,9 +101,10 @@ const NARRATOR = "Story narrator";
 const ALL_VOICE = { voice: true, captions: true, music: true };
 // (owner 2026-12-03) a Scary Stories series is 2, 3, 4 or 5 episodes: each ends on a cliffhanger, the last on the twist
 export const WITNESS_EPISODES = Object.freeze([2, 3, 4, 5]);
-// the price of ONE episode in credits (owner 2026-12-03): our measured cost x3 (under $0.50) at $0.02 a credit, from
-// scaryPricing.js; currently 11 credits ($0.067 our cost)
-export const SCARY_EPISODE_PRICE = scaryEpisodeCredits();
+// the price of ONE episode in credits: owner's decision 2026-12-03 (after the 70-80 s upgrade) = 15 credits ($0.30).
+// scaryEpisodeCredits() is what the 3x rule alone would give on the measured costs (scaryPricing.js)
+export const SCARY_EPISODE_PRICE = 15;
+export const SCARY_RULE_PRICE = scaryEpisodeCredits();
 /** what N episodes would cost: { episodes, perEpisode, total } (perEpisode/total null until the owner sets a price) */
 export function seriesCost(episodes, perEpisode = SCARY_EPISODE_PRICE) {
   return { episodes, perEpisode, total: perEpisode == null ? null : episodes * perEpisode };

@@ -47,6 +47,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   useEffect(() => { if (user) clearPendingPrompt("create"); }, [user]);
   const [lengthSec, setLengthSec] = useState(saved?.lengthSec ?? studio.defaultLength);
   const [episodes, setEpisodes] = useState(saved?.episodes ?? 3);
+  // (owner 2026-12-03) Scary Stories: the story's country, US by default
+  const [scaryCountry, setScaryCountry] = useState("US");
   const [episode, setEpisode] = useState(saved?.episode ?? 1);
   const [scenario, setScenario] = useState(saved?.scenario ?? null);
   const [twist, setTwist] = useState(saved?.twist ?? "surprise");
@@ -160,7 +162,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
     if (!user) { setSignIn(true); return; }
     setBusy("plan");
     try {
-      const { run } = await startScarySeries({ scenario: picked.id, twist, idea: idea.trim(), episodes });
+      const { run } = await startScarySeries({ scenario: picked.id, twist, idea: idea.trim(), episodes, country: scaryCountry });
       trackCreate("scary_started", { style: style.id, story: picked.id, episodes });
       try { sessionStorage.removeItem(stateKey(studioId)); } catch { /* ignore */ }
       navigate(scaryRunPath(run.id));
@@ -237,7 +239,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
             )}
             {scenarios && <ScaryStoryPicker scenarios={scenarios} scenario={scenario} twist={twist}
               onScenario={(id) => { setScenario(id); setTwist("surprise"); setError(null); }} onTwist={setTwist}
-              episodeOptions={episodeOptions} episodes={episodes} onEpisodes={(n) => { setEpisodes(n); setEpisode(1); }} />}
+              episodeOptions={episodeOptions} episodes={episodes} onEpisodes={(n) => { setEpisodes(n); setEpisode(1); }} country={scaryCountry} onCountry={setScaryCountry} />}
             {scenarios && makeScary && scenario && (
               <div className="mt-2">
                 <label htmlFor="scary-idea" className="text-[12px] font-semibold text-white/75">4. Your own idea <span className="font-normal text-white/50">(optional: we work it into the story)</span></label>

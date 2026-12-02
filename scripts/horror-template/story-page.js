@@ -26,6 +26,9 @@ function castFor(meta) {
   const out = {};
   for (const [k, v] of Object.entries(meta.cast ?? {})) out[k.toUpperCase()] = pick(v, { ...HEROES, ...SIDES }) ?? HEROES.maya;
   out.HERO ??= HEROES.maya;
+  // a second villain (a twist): the same kind of thing, its own colours
+  const v = VILLAINS[meta.scenario];
+  if (v) out.VILLAIN2 = { ...v, outfit: '#4a2e2a', legs: '#2a1e1c', skin: v.skin };
   return out;
 }
 

@@ -2,7 +2,10 @@
 // Small things are FIXED here (unknown keys dropped, numbers clamped, unknown places swapped, end cards forced, a missing
 // PREVIOUSLY hook added); big things are PROBLEMS that go back to the writer once (too short, no villain line, too
 // close to an earlier video...). Unknown villain actions become the closest one and are kept as WISHES for the owner.
-import { SET_MENU, setsFor } from '../set-menu.js';
+import { SET_MENU, setsFor, PLACE_AREAS } from '../set-menu.js';
+import { checkWhereabouts, MOVE_HOWS } from './whereabouts.mjs';
+
+const AREAS = new Set(Object.values(PLACE_AREAS).flatMap((p) => [...p.area, ...p.shows]));
 import { cleanAction } from '../actions.js';
 import { ONE_SHOTS } from '../sfx.mjs';
 import { HEROES, SIDES } from '../characters.js';
@@ -175,6 +178,19 @@ export function validateEpisode(raw, ctx) {
     if (b?.min) beat.min = n(b.min, 0.6, 3, 1.2);
     if (b?.pause) beat.pause = n(b.pause, 0, 1, 0);
     if (/^\d{2}:\d{2}$/.test(String(b?.clock ?? ''))) beat.clock = String(b.clock);
+    // where you and he are, and his moves (whereabouts.mjs checks them)
+    if (b?.flash) beat.flash = true;
+    if (b?.where && typeof b.where === 'object') {
+      const w = {};
+      for (const k of ['you', 'him', 'him2']) {
+        const v = str(b.where[k], 24);
+        if (!v) continue;
+        if (AREAS.has(v) || (k !== 'you' && v === 'unknown')) w[k] = v;
+        else problems.push(`beat ${beats.length + 1}: "${v}" is not an area: use one of the story's areas`);
+      }
+      if (Object.keys(w).length) beat.where = w;
+    }
+    if (b?.move && ['him', 'him2'].includes(b.move.who)) beat.move = { who: b.move.who, to: str(b.move.to, 24), how: MOVE_HOWS.includes(b.move.how) ? b.move.how : 'footsteps' };
     const key = [].concat(b?.key ?? []).map((k) => str(k, 16)).filter(Boolean).slice(0, 2);
     if (key.length) beat.key = key;
     beats.push(beat);
@@ -204,6 +220,12 @@ export function validateEpisode(raw, ctx) {
   const question = str(raw?.question, 80);
   if (question && !last) end.question = question;
 
+  // no villain teleports: every change of area is a connected move, shown or heard; twists are set up and revealed
+  const rt = raw?.twist;
+  const twist = rt && ['two', 'elsewhere'].includes(rt.kind) ? { kind: rt.kind, setup: n(rt.setup, 0, 40, 0), reveal: n(rt.reveal, 0, 40, 0), earlier: Boolean(rt.earlier), about: str(rt.about, 120) } : null;
+  const where = checkWhereabouts(beats, { twist, start: ctx.previousWhere ?? {}, episode: ctx.episode });
+  problems.push(...where.problems);
+  notes.push(...where.notes);
   const spoken = beats.filter((b) => b.say);
   const totalWords = spoken.reduce((t, b) => t + words(b.say), 0);
   if (spoken.length < 14) problems.push(`only ${spoken.length} spoken lines: write 18 to 26`);
@@ -239,6 +261,8 @@ export function validateEpisode(raw, ctx) {
     happened: (Array.isArray(m.happened) ? m.happened : []).slice(0, 10).map((p) => str(p, 120)),
     cliffhanger: str(m.cliffhanger, 200),
     villainLines: spoken.filter((b) => voices[b.speaker]?.villain).map((b) => b.say),
+    where: where.end,
+    ...(twist ? { twist } : {}),
     villain: villain,
     cast,
     endClock: addMinutes(beats.filter((b) => b.clock).at(-1)?.clock ?? startClock, Math.round((totalWords * 0.45) / n(raw?.clockStep, 10, 60, 30))),

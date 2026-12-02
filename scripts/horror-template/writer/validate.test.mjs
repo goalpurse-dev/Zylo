@@ -10,7 +10,9 @@ const ctx = (o = {}) => ({ scenario: 'voicemail', episode: 1, episodes: 3, title
 test('a finished story passes as written; the end card and the hook are forced', () => {
   const r = validateEpisode({ ...voicemail, title: 'Voicemail', memory: { happened: ['a'], cliffhanger: 'b' } }, ctx());
   // the finished stories predate the action library and the 70-80 s length (owner 2026-12-03)
-  assert.deepEqual(r.problems, ['only 92 words: write 170 to 200 so the episode runs 70-80 seconds', 'the villain does nothing: give shots villain actions (act)']);
+  // ... and the where-everyone-is notes (owner 2026-12-03)
+  assert.deepEqual(r.problems.filter((p) => !/^beat \d+:/.test(p)), ['only 92 words: write 170 to 200 so the episode runs 70-80 seconds', 'the villain does nothing: give shots villain actions (act)']);
+  assert.ok(r.problems.some((p) => /say where you are/.test(p)));
   assert.equal(r.story.look, 2);
   assert.equal(r.story.country, 'US');
   assert.ok(r.story.cast.HERO);

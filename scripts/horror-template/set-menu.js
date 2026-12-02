@@ -55,5 +55,33 @@ export const SET_MENU = {
   wardrobe: { story: 'voicemail', shared: true, about: 'your wardrobe across the room, door ajar', options: { open: R(0, 1), threat: B() }, spots: { gap: [360, 640], floor: 1170 } },
 };
 
+// WHERE PEOPLE ARE (owner 2026-12-03: "the villain jumps between places with no explanation"). Every place has the
+// area you stand in when it is on screen (`area`, a list when it can be either) and the areas where someone drawn in it
+// is (`shows`). `remote` = a screen or camera: you can be anywhere while you look at it. Areas connect only as LINKS
+// says; the villain moves one link at a time, and every move is shown or heard (writer/validate.mjs checks it).
+const P = (area, shows = area, remote = false) => ({ area: [].concat(area), shows: [].concat(shows), remote });
+export const PLACE_AREAS = {
+  courtyardWindow: P('flat', ['courtyard', 'blockAcross']), towerBlock: P('courtyard', ['courtyard', 'lobby'], true),
+  lobbyCam: P('lobby', 'lobby', true), stairCam: P('stairwell', 'stairwell', true), frontDoor: P('flat'), peephole: P('flat', 'flatLanding'),
+  bedroom: P('bedroom'), underBed: P('bedroom'), landing: P('landing', ['landing', 'hall']), kitchenWindow: P('kitchen', ['kitchen', 'garden']),
+  bedPhone: P('bedroom', 'frontPath', true), porch: P('frontPath', 'frontPath', true), gardenCam: P('garden', 'garden', true), backDoor: P('kitchen', ['kitchen', 'garden']),
+  livingRoom: P('livingRoom'), nursery: P('nursery', 'nursery', true), nurseryDoor: P('landing', ['landing', 'nursery']), alarmPanel: P('hall'),
+  petrolStation: P('car', 'forecourt'), driverPOV: P('car'), mirrorClose: P('car'), layBy: P(['layBy', 'car'], ['layBy', 'car']),
+  carriage: P('carriage'), trainWindow: P('carriage'), stopDisplay: P('carriage'), connectingDoor: P('carriage', ['carriage', 'nextCarriage']), platform: P(['carriage', 'platform'], 'platform'),
+  cctvWall: P('securityRoom', ['securityRoom', 'mallCorridor']), mallCorridor: P('mallCorridor'), mannequinClose: P('mallCorridor'), staffCorridor: P('staffCorridor'),
+  grandmaKitchen: P('kitchen', ['kitchen', 'garden']), rulesNote: P('kitchen', 'kitchen', true), cellarDoor: P(['hall', 'kitchen'], 'hall'), hallMirror: P('hall'), gardenWindow: P('kitchen', 'garden'),
+  voicemailPhone: P('bedroom', 'bedroom', true), streetBelow: P('bedroom', 'street'), wardrobe: P('bedroom'),
+};
+export const LINKS = [
+  ['bedroom', 'landing'], ['landing', 'hall'], ['landing', 'nursery'], ['hall', 'kitchen'], ['hall', 'livingRoom'], ['kitchen', 'livingRoom'], ['kitchen', 'garden'],
+  ['hall', 'frontPath'], ['frontPath', 'street'], ['garden', 'street'], ['hall', 'cellar'], ['kitchen', 'cellar'],
+  ['flat', 'flatLanding'], ['flatLanding', 'stairwell'], ['stairwell', 'lobby'], ['lobby', 'courtyard'], ['courtyard', 'blockAcross'],
+  ['car', 'forecourt'], ['car', 'layBy'], ['carriage', 'nextCarriage'], ['carriage', 'platform'],
+  ['securityRoom', 'staffCorridor'], ['staffCorridor', 'mallCorridor'],
+];
+export const linked = (a, b) => a === b || LINKS.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+/** the areas a story's places touch (for the writer) */
+export const areasFor = (scenario) => [...new Set(setsFor(scenario).flatMap((id) => [...PLACE_AREAS[id].area, ...PLACE_AREAS[id].shows]))];
+
 /** the places a story may use: its own + the shared ones */
 export const setsFor = (scenario) => Object.entries(SET_MENU).filter(([, s]) => s.story === scenario || s.shared).map(([id]) => id);
