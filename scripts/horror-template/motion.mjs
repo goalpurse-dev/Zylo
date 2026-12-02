@@ -1,12 +1,14 @@
 export const opening = {
   fps: 24,
-  duration: 60,
+  duration: 62.5,
   reveal: 5.52,
   blackout: 55.0,
   guardEta: { start: 29.7, seconds: 30 },
-  phoneBuzz: [47.85],
+  phoneBuzz: [47.85, 59.65],
   knocks: [{ time: 43.20, strength: 0.79 }, { time: 43.67, strength: 1 }],
-  stings: [0.24, 0.81, 5.52, 40.12, 55],
+  stings: [0.24, 0.81, 5.52, 8.7, 40.12, 55, 61.0],
+  glitches: [[0.81, 1.02], [5.52, 5.98], [9.3, 9.5], [40.12, 40.5], [57.48, 57.78], [61.0, 61.2]],
+  yourFloor: 4,
 };
 
 export const steps = [
@@ -18,12 +20,12 @@ export const steps = [
 const cameraFeeds = { lobby: 'LOBBY CAM 01', stairs: 'STAIR CAM 02', landing: 'STAIR CAM 02' };
 
 const shots = [
-  [0, 'hook'], [1.92, 'witness'], [5.52, 'look'], [7.05, 'curtain'],
+  [0, 'hook'], [1.92, 'witness'], [5.52, 'look'], [7.05, 'curtain'], [8.7, 'tower'],
   [10.4, 'crossing'], [15.52, 'lobby'], [20.82, 'entry'], [22.64, 'bolt'],
   [24.65, 'call'], [26.83, 'callConnected'], [29.71, 'stairs'],
   [34.65, 'landing'], [37.82, 'entryClose'], [40.12, 'peephole'],
   [42.87, 'entry'], [45.14, 'entryClose'], [47.77, 'guardText'],
-  [52.82, 'peephole'], [55.0, 'darkDoor'],
+  [52.82, 'peephole'], [55.0, 'darkDoor'], [59.65, 'notify'], [61.0, 'nextCard'],
 ];
 
 function ease(start, end, time) {
@@ -49,12 +51,15 @@ export function sampleMotion(time) {
       || (shot === 'entryClose' && time < 40.12),
     impact,
     boltLocked: true,
-    collapse: ease(1.0, 2.45, local),
+    collapse: shot === 'hook' ? ease(0.85, 1.6, time) : 1,
+    looksUp: shot === 'witness' && local >= 1.55,
+    floor: shot === 'stairs' ? 1 + Math.floor(ease(0.4, 4.6, local) * 2.99) : shot === 'landing' ? opening.yourFloor : undefined,
+    scan: shot === 'tower' ? local : 0,
     stride: gait,
     progress: ease(0, shot === 'lobby' ? 3.8 : 4.65, local),
     hoodTilt: Math.sin(time * 2.1) * 0.025,
     snap: shot === 'hook' ? (local < 0.24 ? 0 : local < 0.81 ? 1 : 2) : 0,
-    fade: shot === 'darkDoor' ? ease(0, 0.2, local) : 0,
+    fade: shot === 'darkDoor' ? ease(0, 0.2, local) : shot === 'notify' || shot === 'nextCard' ? 1 : 0,
   };
 }
 
