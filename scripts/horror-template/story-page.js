@@ -2,6 +2,8 @@
 // camera crop, captions, clock, step cards, phone screens, camera-feed frames, glitch hits and the end card.
 import { SETS } from './sets.js';
 import { drawActions } from './actions.js';
+// the bottom of the clock + pulse block (overlays.js hud2) plus a little air: heads start below it
+const HEAD_TOP = 256;
 import { VILLAINS, HEROES, SIDES } from './characters.js';
 import { caption2, CX, endCard2, hud2, mood, moodOf, panel, safeGuides, screen } from './overlays.js';
 
@@ -285,14 +287,17 @@ window.captureFrame = (t) => {
     SETS[shot.set].paint(paintCtx, { ...opts, t: local, country: story.country });
     // the villain's actions for this shot (actions.js), drawn on the set before the camera crops it
     const nv = ['porch', 'gardenCam', 'nursery'].includes(shot.set) || Boolean(opts.nv);
-    drawActions(paintCtx, shot.act, villainLook ?? DEFAULT_VILLAIN, local, shot.end - shot.start, { nv, cast });
+    const figTop = drawActions(paintCtx, shot.act, villainLook ?? DEFAULT_VILLAIN, local, shot.end - shot.start, { nv, cast });
     const zoom = lerp(shot.zoom ?? 1, p);
     const [cx, cy] = lerpPoint(shot.at ?? [360, 640], p);
     const shake = shot.shake ? Math.sin(local * 60) * shot.shake * Math.exp(-local * 6) : 0;
     const w = width / zoom;
     const h = height / zoom;
     const sx = Math.max(0, Math.min(width - w, cx - w / 2)) + shake;
-    const sy = Math.max(0, Math.min(height - h, cy - h / 2));
+    let sy = Math.max(0, Math.min(height - h, cy - h / 2));
+    // (owner 2026-12-03, TikTok) look 2: a figure's head never goes under the clock / into the top 200 px: the camera
+    // tilts up just enough (same zoom) so the top of what the actions drew lands at y >= HEAD_TOP on screen
+    if (v2 && figTop != null && (figTop - sy) * zoom < HEAD_TOP) sy = Math.max(0, figTop - HEAD_TOP / zoom);
     out.fillStyle = '#000';
     out.fillRect(0, 0, width, height);
     out.drawImage(off, sx, sy, w, h, 0, 0, width, height);

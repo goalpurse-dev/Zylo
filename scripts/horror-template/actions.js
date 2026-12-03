@@ -287,11 +287,22 @@ export function cleanAction(raw, wishes = []) {
 }
 
 let layer = null;
-/** draw a shot's actions onto the set (before the camera crop), each lit by its own `light` */
+// (owner 2026-12-03, TikTok) actions that are meant to touch an edge (from the ceiling, under things, a blur, a shadow);
+// every other one reports the top of what it drew, so the camera can keep his head under the clock (story-page.js)
+const EDGE_ACTIONS = new Set(['ceilingCrawl', 'hangDown', 'shadowPass', 'fingersEdge', 'reachUnder', 'runPast', 'bust']);
+/** the first row (0-1279) with anything drawn on the layer, or null */
+function topRow(lc) {
+  const d = lc.getImageData(0, 0, 720, 1280).data;
+  for (let y = 0; y < 1280; y += 2) for (let i = y * 2880 + 3, e = i + 2880; i < e; i += 8) if (d[i] > 40) return y;
+  return null;
+}
+/** draw a shot's actions onto the set (before the camera crop), each lit by its own `light`; returns the top (set y) of
+ *  the figures drawn, or null */
 export function drawActions(ctx, acts = [], look, local, duration, { nv = false, cast = {} } = {}) {
-  if (!acts.length) return;
+  if (!acts.length) return null;
   if (!layer) { layer = document.createElement('canvas'); layer.width = 720; layer.height = 1280; }
-  const lc = layer.getContext('2d');
+  const lc = layer.getContext('2d', { willReadFrequently: true });
+  let top = null;
   const p = local / Math.max(0.01, duration);
   for (const raw of acts) {
     const a = { ...DEFAULTS, ...raw };
@@ -306,5 +317,7 @@ export function drawActions(ctx, acts = [], look, local, duration, { nv = false,
     ctx.filter = nv ? `grayscale(1) sepia(1) hue-rotate(65deg) saturate(0.7) brightness(${a.light * 1.1})` : `brightness(${a.light})`;
     ctx.drawImage(layer, 0, 0);
     ctx.restore();
+    if (!EDGE_ACTIONS.has(a.a) && a.light > 0.05) { const y = topRow(lc); if (y != null) top = top == null ? y : Math.min(top, y); }
   }
+  return top;
 }
