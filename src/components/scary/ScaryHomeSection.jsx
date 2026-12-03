@@ -6,8 +6,8 @@ import { FeaturedTemplate } from "../home-v2/HomeV2Sections.jsx";
 import { useScaryAccess } from "../../lib/scaryStories";
 
 const SCARY_TEMPLATE_PATH = "/create/short-form?template=the-witness";
-// UNDER first (the approved look-2 episode), then the rest of the premade stories
-const CLIPS = ["under-the-bed", "voicemail", "doorbell-cam", "baby-monitor", "night-shift-part-1", "back-seat", "last-train", "grandmas-rules"];
+// UNDER first, then every other premade story (all look 2, owner 2026-12-03)
+const CLIPS = ["under-the-bed", "window-witness", "voicemail", "doorbell-cam", "baby-monitor", "night-shift", "back-seat", "last-train", "grandmas-rules"];
 
 const SCARY_TEMPLATE = {
   name: "Scary Stories",

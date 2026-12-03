@@ -1,0 +1,1123 @@
+{
+ "story": {
+  "id": "doorbell-cam-run",
+  "scenario": "doorbell-cam",
+  "look": 2,
+  "country": "US",
+  "storyNo": 15,
+  "cast": {
+   "HERO": "noah",
+   "FRIEND": "friend"
+  },
+  "title": "DOORBELL",
+  "clock": "23:54",
+  "clockStep": 30,
+  "bed": "house",
+  "villain": {
+   "coat": "#2a2420",
+   "coatShade": "#121014",
+   "look": "hat",
+   "skin": "#cfc8bc"
+  },
+  "voices": {
+   "RAINCOAT": {
+    "villain": true
+   },
+   "DISPATCHER": {
+    "voice": "bf_emma",
+    "speed": 1,
+    "phone": true
+   }
+  },
+  "end": {
+   "title": "DOORBELL",
+   "sub": "PART 2 →",
+   "cta": "FOLLOW FOR PART 2",
+   "question": "He says he's police. Do you open the wardrobe?"
+  },
+  "beats": [
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.5,
+       2
+      ],
+      "at": [
+       470,
+       1100
+      ],
+      "act": [
+       {
+        "a": "standAtBedEnd",
+        "x": 470,
+        "y": 1220,
+        "size": 1.6,
+        "side": 1,
+        "speed": 1,
+        "light": 0.5,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "He is standing at the end of your bed.",
+    "flash": true,
+    "where": {
+     "you": "bedroom",
+     "him": "bedroom"
+    },
+    "key": [
+     "BED"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0,
+       "clock": "23:54"
+      },
+      "zoom": [
+       1,
+       1.1
+      ],
+      "at": [
+       400,
+       700
+      ],
+      "panel": {
+       "kind": "flashback",
+       "text": "Earlier tonight"
+      }
+     }
+    ],
+    "say": "Earlier tonight. Eleven fifty-four. Ashford.",
+    "where": {
+     "you": "bedroom",
+     "him": "unknown"
+    },
+    "key": [
+     "EARLIER"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1090,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "calm"
+       }
+      ]
+     }
+    ],
+    "say": "You're home alone. Mom works nights at the hospital.",
+    "where": {
+     "you": "bedroom",
+     "him": "unknown"
+    },
+    "key": [
+     "ALONE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "chat",
+       "name": "Kai",
+       "msgs": [
+        [
+         "Kai",
+         "goodnight Ben"
+        ],
+        [
+         "Kai",
+         "lock up weirdo"
+        ],
+        [
+         "me",
+         "ha ok night"
+        ]
+       ]
+      }
+     }
+    ],
+    "say": "Kai texts you goodnight. Lock up, Ben.",
+    "min": 3,
+    "where": {
+     "you": "bedroom",
+     "him": "unknown"
+    },
+    "key": [
+     "KAI"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedPhone",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.3
+      ],
+      "at": [
+       360,
+       300
+      ],
+      "notify": {
+       "from": "Doorbell",
+       "text": "Motion at Front Door"
+      },
+      "buzz": true
+     }
+    ],
+    "say": "Then your doorbell app buzzes. Motion detected.",
+    "sfx": [
+     [
+      "chime",
+      0.2,
+      0.4
+     ]
+    ],
+    "where": {
+     "you": "bedroom",
+     "him": "unknown"
+    },
+    "key": [
+     "MOTION"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "porch",
+      "o": {
+       "threat": 0,
+       "near": 0.2
+      },
+      "zoom": [
+       1,
+       1.3
+      ],
+      "at": [
+       360,
+       900
+      ],
+      "act": [
+       {
+        "a": "stand",
+        "x": 360,
+        "y": 930,
+        "size": 0.5,
+        "side": 1,
+        "speed": 1,
+        "light": 0.6,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "feed": "FRONT DOOR",
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "A man in a raincoat. Smiling into the camera.",
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "RAINCOAT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "porch",
+      "o": {
+       "threat": 0,
+       "near": 0.3
+      },
+      "zoom": [
+       1.3,
+       1.8
+      ],
+      "at": [
+       360,
+       880
+      ],
+      "act": [
+       {
+        "a": "headTilt",
+        "x": 360,
+        "y": 930,
+        "size": 0.6,
+        "side": 1,
+        "speed": 1,
+        "light": 0.6,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "feed": "FRONT DOOR"
+     }
+    ],
+    "say": "He doesn't ring. He just stares.",
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "STARES"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedPhone",
+      "o": {
+       "threat": 1
+      },
+      "zoom": 1.1,
+      "at": [
+       360,
+       620
+      ],
+      "buzz": true
+     }
+    ],
+    "say": "Ten minutes later, another alert.",
+    "sfx": [
+     [
+      "chime",
+      0.1,
+      0.4
+     ]
+    ],
+    "clock": "00:04",
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "ANOTHER"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "porch",
+      "o": {
+       "threat": 0,
+       "near": 0.65
+      },
+      "zoom": [
+       1,
+       1.4
+      ],
+      "at": [
+       360,
+       900
+      ],
+      "act": [
+       {
+        "a": "walkToward",
+        "x": 360,
+        "y": 960,
+        "size": 0.9,
+        "side": 1,
+        "speed": 1,
+        "light": 0.7,
+        "from": 0,
+        "to": 1,
+        "grow": 0.6
+       }
+      ],
+      "feed": "FRONT DOOR",
+      "glitch": true
+     }
+    ],
+    "say": "He's closer now. Still smiling.",
+    "clock": "00:09",
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "CLOSER"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedPhone",
+      "o": {
+       "threat": 1
+      },
+      "zoom": [
+       1.8,
+       2.3
+      ],
+      "at": [
+       360,
+       940
+      ],
+      "shake": 2
+     },
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1090,
+        "size": 1.35,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "sweating"
+       }
+      ]
+     }
+    ],
+    "say": "Your hands are shaking. He still hasn't blinked.",
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "SHAKING"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "lock",
+       "date": "Saturday, 12:11 AM",
+       "notes": [
+        [
+         "Ashford PD",
+         "Officer outside your home."
+        ],
+        [
+         "Ashford PD",
+         "Open the front door now."
+        ]
+       ]
+      }
+     }
+    ],
+    "say": "Then a text. Ashford Police. Open the door.",
+    "sfx": [
+     [
+      "chime",
+      0.2,
+      0.3
+     ]
+    ],
+    "min": 3,
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "POLICE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.2
+      ],
+      "at": [
+       470,
+       990
+      ],
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1090,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "scared"
+       }
+      ]
+     }
+    ],
+    "say": "You don't open it.",
+    "step": {
+     "title": "DON'T OPEN",
+     "detail": "Never open the door for a stranger."
+    },
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "DON'T"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "porch",
+      "o": {
+       "threat": 0,
+       "near": 1
+      },
+      "zoom": [
+       1.2,
+       1.8
+      ],
+      "at": [
+       360,
+       800
+      ],
+      "act": [
+       {
+        "a": "stand",
+        "x": 360,
+        "y": 1000,
+        "size": 1.5,
+        "side": 1,
+        "speed": 1,
+        "light": 0.8,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "feed": "FRONT DOOR",
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "On the camera, he holds up a badge.",
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "BADGE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "porch",
+      "o": {
+       "threat": 0,
+       "near": 1
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1120,
+        "size": 1.5,
+        "side": 1,
+        "speed": 1,
+        "light": 0.8,
+        "from": 0,
+        "to": 1,
+        "who": "VILLAIN",
+        "expr": "smile"
+       }
+      ],
+      "feed": "FRONT DOOR",
+      "glitch": true,
+      "shake": 3
+     }
+    ],
+    "say": "Same smile.",
+    "min": 1.5,
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "SMILE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1090,
+        "size": 1.4,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "crying"
+       }
+      ]
+     }
+    ],
+    "say": "You pull the covers over your head, like a kid.",
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "COVERS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "dial"
+      }
+     }
+    ],
+    "say": "You dial nine one one.",
+    "min": 2.4,
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "911"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "speaker",
+       "name": "911 Dispatcher"
+      }
+     }
+    ],
+    "say": "Officers are twelve minutes away. Stay inside and stay quiet.",
+    "speaker": "DISPATCHER",
+    "min": 3,
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "key": [
+     "TWELVE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.4,
+       1.9
+      ],
+      "at": [
+       360,
+       1000
+      ],
+      "shake": 3,
+      "panel": {
+       "kind": "countdown",
+       "from": 10
+      }
+     }
+    ],
+    "say": "Twelve minutes. Downstairs, the front door chain rattles.",
+    "sfx": [
+     [
+      "clack",
+      0.3,
+      0.6
+     ],
+     [
+      "clack",
+      0.9,
+      0.6
+     ],
+     [
+      "creak",
+      1.6,
+      0.4
+     ],
+     [
+      "creak",
+      0.2,
+      0.35
+     ]
+    ],
+    "where": {
+     "you": "bedroom",
+     "him": "hall"
+    },
+    "move": {
+     "who": "him",
+     "to": "hall",
+     "how": "door"
+    },
+    "key": [
+     "CHAIN"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.1,
+       1.6
+      ],
+      "at": [
+       360,
+       1000
+      ],
+      "shake": 2
+     }
+    ],
+    "say": "Then footsteps in the hall. Then slowly up the stairs.",
+    "sfx": [
+     [
+      "footstep",
+      0.3,
+      0.4
+     ],
+     [
+      "footstep",
+      1,
+      0.4
+     ],
+     [
+      "footstep",
+      1.7,
+      0.5
+     ],
+     [
+      "footstep",
+      2.4,
+      0.5
+     ],
+     [
+      "creak",
+      0.1,
+      0.3
+     ],
+     [
+      "footstep",
+      0.5,
+      0.25
+     ]
+    ],
+    "where": {
+     "you": "bedroom",
+     "him": "landing"
+    },
+    "move": {
+     "who": "him",
+     "to": "landing",
+     "how": "stairs"
+    },
+    "key": [
+     "STAIRS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "wardrobe",
+      "o": {
+       "open": 0.4,
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.3
+      ],
+      "at": [
+       360,
+       640
+      ],
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1090,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "shocked"
+       }
+      ]
+     }
+    ],
+    "say": "You hide in the wardrobe.",
+    "where": {
+     "you": "bedroom",
+     "him": "landing"
+    },
+    "key": [
+     "WARDROBE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "wardrobe",
+      "o": {
+       "open": 0.15,
+       "threat": 0
+      },
+      "zoom": [
+       1.4,
+       1.8
+      ],
+      "at": [
+       360,
+       640
+      ],
+      "shake": 2
+     }
+    ],
+    "say": "Your bedroom door creaks open.",
+    "sfx": [
+     [
+      "creak",
+      0.3,
+      0.6
+     ],
+     [
+      "softstep",
+      1.2,
+      0.4
+     ],
+     [
+      "creak",
+      0.2,
+      0.35
+     ]
+    ],
+    "where": {
+     "you": "bedroom",
+     "him": "bedroom"
+    },
+    "move": {
+     "who": "him",
+     "to": "bedroom",
+     "how": "door"
+    },
+    "key": [
+     "CREAKS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.3
+      ],
+      "at": [
+       470,
+       1100
+      ],
+      "act": [
+       {
+        "a": "standAtBedEnd",
+        "x": 470,
+        "y": 1220,
+        "size": 1,
+        "side": 1,
+        "speed": 1,
+        "light": 0.35,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "He stops at the end of your bed.",
+    "where": {
+     "you": "bedroom",
+     "him": "bedroom"
+    },
+    "key": [
+     "BED"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "wardrobe",
+      "o": {
+       "open": 0.15,
+       "threat": 0
+      },
+      "zoom": [
+       2,
+       2.6
+      ],
+      "at": [
+       360,
+       640
+      ],
+      "act": [
+       {
+        "a": "eyesInDark",
+        "x": 360,
+        "y": 680,
+        "size": 1.4,
+        "side": 1,
+        "speed": 1,
+        "light": 0.4,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true
+     }
+    ],
+    "say": "Through the gap in the door, you see only his eyes.",
+    "sfx": [
+     [
+      "breath",
+      0.2,
+      0.4
+     ]
+    ],
+    "where": {
+     "you": "bedroom",
+     "him": "bedroom"
+    },
+    "key": [
+     "EYES"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "wardrobe",
+      "o": {
+       "open": 0.3,
+       "threat": 0
+      },
+      "zoom": [
+       1.5,
+       2
+      ],
+      "at": [
+       400,
+       640
+      ],
+      "act": [
+       {
+        "a": "peekDoor",
+        "x": 420,
+        "y": 900,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 0.5,
+        "from": 0,
+        "to": 1,
+        "edge": 420
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "Then long fingers curl round the wardrobe door.",
+    "sfx": [
+     [
+      "creak",
+      0.3,
+      0.5
+     ]
+    ],
+    "where": {
+     "you": "bedroom",
+     "him": "bedroom"
+    },
+    "key": [
+     "FINGERS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "wardrobe",
+      "o": {
+       "open": 0.8,
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1120,
+        "size": 1.5,
+        "side": 1,
+        "speed": 1,
+        "light": 0.9,
+        "from": 0,
+        "to": 1,
+        "who": "VILLAIN",
+        "expr": "smile"
+       }
+      ],
+      "glitch": true,
+      "shake": 4
+     }
+    ],
+    "say": "Hello, Ben. Police.",
+    "speaker": "RAINCOAT",
+    "pause": 0.4,
+    "where": {
+     "you": "bedroom",
+     "him": "bedroom"
+    },
+    "key": [
+     "POLICE"
+    ]
+   }
+  ]
+ },
+ "memory": {
+  "title": "DOORBELL",
+  "characters": [
+   {
+    "name": "Ben",
+    "role": "hero, home alone"
+   },
+   {
+    "name": "Kai",
+    "role": "friend who texts goodnight"
+   },
+   {
+    "name": "The Raincoat",
+    "role": "smiling man who claims to be police"
+   }
+  ],
+  "places": [
+   "Ben's house in Ashford",
+   "front porch",
+   "bedroom",
+   "wardrobe"
+  ],
+  "happened": [
+   "Ben sees a smiling man in a raincoat on the doorbell camera",
+   "The man gets closer with each alert",
+   "A text from 'Ashford PD' tells Ben to open the door",
+   "The man holds up a badge with the same smile",
+   "The dispatcher says twelve minutes",
+   "He enters the house and reaches the bedroom",
+   "He finds Ben's wardrobe"
+  ],
+  "cliffhanger": "The man in the bedroom opens the wardrobe, saying he is police.",
+  "villainLines": [
+   "Hello, Ben. Police."
+  ],
+  "where": {
+   "you": "bedroom",
+   "him": "bedroom",
+   "him2": null
+  },
+  "villain": {
+   "coat": "#2a2420",
+   "coatShade": "#121014",
+   "look": "hat",
+   "skin": "#cfc8bc"
+  },
+  "cast": {
+   "HERO": "noah",
+   "FRIEND": "friend"
+  },
+  "endClock": "00:12"
+ }
+}

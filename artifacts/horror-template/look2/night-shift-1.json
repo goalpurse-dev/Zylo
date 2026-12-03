@@ -1,0 +1,1152 @@
+{
+ "story": {
+  "id": "night-shift-run",
+  "scenario": "night-shift",
+  "look": 2,
+  "country": "US",
+  "storyNo": 15,
+  "cast": {
+   "HERO": "leo",
+   "KAI": "worker"
+  },
+  "title": "NIGHT SHIFT",
+  "clock": "23:54",
+  "clockStep": 30,
+  "bed": "house",
+  "villain": {
+   "coat": "#2a2420",
+   "coatShade": "#121014",
+   "look": "bald",
+   "skin": "#e2dccf",
+   "faceless": true
+  },
+  "voices": {
+   "KAI": {
+    "voice": "bm_lewis",
+    "speed": 0.95,
+    "phone": true
+   },
+   "MANNEQUIN": {
+    "villain": true
+   }
+  },
+  "end": {
+   "title": "NIGHT SHIFT",
+   "sub": "PART 2 →",
+   "cta": "FOLLOW FOR PART 2",
+   "question": "Camera six shows him behind your chair. Do you turn around?"
+  },
+  "beats": [
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1,
+       "threat": 0
+      },
+      "zoom": [
+       1.3,
+       1.6
+      ],
+      "at": [
+       523,
+       800
+      ],
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1100,
+        "size": 1.4,
+        "side": 1,
+        "speed": 1,
+        "light": 0.8,
+        "from": 0,
+        "to": 1,
+        "who": "VILLAIN",
+        "expr": "calm"
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "The mannequin is standing right behind your chair.",
+    "flash": true,
+    "key": [
+     "BEHIND"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 0
+      },
+      "zoom": [
+       1,
+       1.1
+      ]
+     },
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "calm"
+       }
+      ]
+     }
+    ],
+    "say": "Your first night shift. Eleven fifty-four.",
+    "clock": "23:54",
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "FIRST"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 0
+      },
+      "zoom": [
+       1.4,
+       1.9
+      ],
+      "at": [
+       200,
+       1000
+      ]
+     }
+    ],
+    "say": "Six cameras. Twelve mannequins. Log every one.",
+    "step": {
+     "title": "LOG EVERY MANNEQUIN",
+     "detail": "Count all twelve, every hour."
+    },
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "TWELVE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 0
+      },
+      "zoom": [
+       1.5,
+       2
+      ],
+      "at": [
+       590,
+       930
+      ]
+     }
+    ],
+    "say": "Check them every hour. Miss one, and call me.",
+    "speaker": "KAI",
+    "sfx": [
+     [
+      "crackle",
+      0.1,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "HOUR"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 0
+      },
+      "zoom": [
+       1.6,
+       2.2
+      ],
+      "at": [
+       205,
+       458
+      ]
+     },
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 0
+      },
+      "zoom": [
+       2.2,
+       2.8
+      ],
+      "at": [
+       205,
+       458
+      ]
+     }
+    ],
+    "say": "Camera three. The shop window. Twelve, all still.",
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "STILL"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 0
+      },
+      "zoom": [
+       1.5,
+       1.9
+      ],
+      "at": [
+       200,
+       1000
+      ]
+     }
+    ],
+    "say": "You write twelve in the log. Twelve. Good.",
+    "sfx": [
+     [
+      "tick",
+      0.2,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "LOG"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 0.5
+      },
+      "zoom": [
+       1,
+       1.15
+      ],
+      "panel": {
+       "kind": "countdown",
+       "from": 3
+      }
+     }
+    ],
+    "say": "Midnight. You check again.",
+    "clock": "00:00",
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "MIDNIGHT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "zoom": [
+       1.4,
+       1.8
+      ],
+      "at": [
+       205,
+       458
+      ],
+      "glitch": true,
+      "sting": true
+     },
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "shocked"
+       }
+      ]
+     }
+    ],
+    "say": "Twelve. But one has moved.",
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "MOVED"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "zoom": [
+       2,
+       2.7
+      ],
+      "at": [
+       205,
+       458
+      ],
+      "act": [
+       {
+        "a": "wave",
+        "x": 205,
+        "y": 480,
+        "size": 0.2,
+        "side": 1,
+        "speed": 1,
+        "light": 0.5,
+        "from": 0,
+        "to": 1
+       }
+      ]
+     }
+    ],
+    "say": "Its hand was down. Now it’s raised, like waving.",
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "RAISED"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "screen": {
+       "kind": "chat",
+       "name": "Kai",
+       "msgs": [
+        [
+         "Kai",
+         "did number nine move?"
+        ],
+        [
+         "me",
+         "yes"
+        ],
+        [
+         "Kai",
+         "dont look away from it"
+        ]
+       ]
+      }
+     }
+    ],
+    "say": "Your phone buzzes. Kai, the last guard.",
+    "sfx": [
+     [
+      "chime",
+      0.2,
+      0.3
+     ]
+    ],
+    "min": 2.6,
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "KAI"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "zoom": [
+       1.2,
+       1.6
+      ],
+      "at": [
+       523,
+       666
+      ]
+     }
+    ],
+    "say": "Don’t look away from it.",
+    "speaker": "KAI",
+    "sfx": [
+     [
+      "buzz",
+      0.1,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "AWAY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "zoom": [
+       1,
+       1.1
+      ],
+      "shake": 2
+     }
+    ],
+    "say": "You can’t watch six cameras at once. Nobody can.",
+    "where": {
+     "you": "securityRoom",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "SIX"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "staffCorridor",
+      "o": {
+       "threat": 0,
+       "door": 0.5
+      },
+      "zoom": [
+       1,
+       1.3
+      ],
+      "at": [
+       360,
+       820
+      ]
+     }
+    ],
+    "say": "Torch in hand, you walk the staff corridor.",
+    "sfx": [
+     [
+      "footstep",
+      0.3,
+      0.3
+     ],
+     [
+      "footstep",
+      0.9,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "staffCorridor",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "TORCH"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "mallCorridor",
+      "o": {
+       "threat": 0,
+       "near": 0,
+       "torch": 1
+      },
+      "zoom": [
+       1,
+       1.2
+      ],
+      "at": [
+       360,
+       780
+      ],
+      "act": [
+       {
+        "a": "stand",
+        "x": 300,
+        "y": 820,
+        "size": 0.4,
+        "side": 1,
+        "speed": 1,
+        "light": 0.3,
+        "from": 0,
+        "to": 1
+       }
+      ]
+     }
+    ],
+    "say": "Then the mall. Dead quiet. Twelve shapes.",
+    "where": {
+     "you": "mallCorridor",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "QUIET"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "mannequinClose",
+      "o": {
+       "turn": [
+        0,
+        1
+       ],
+       "stare": 1
+      },
+      "zoom": [
+       1.2,
+       1.8
+      ],
+      "at": [
+       360,
+       520
+      ],
+      "sting": true
+     }
+    ],
+    "say": "Number nine is much too close to you.",
+    "sfx": [
+     [
+      "breath",
+      0.2,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "mallCorridor",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "NINE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "mallCorridor",
+      "o": {
+       "threat": 0,
+       "near": 0,
+       "torch": 1
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "runPast",
+        "x": 360,
+        "y": 950,
+        "size": 1,
+        "side": 1,
+        "speed": 2,
+        "light": 0.5,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     },
+     {
+      "set": "mallCorridor",
+      "o": {
+       "threat": 0,
+       "torch": 1
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.35,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "scared"
+       }
+      ]
+     }
+    ],
+    "say": "You turn away. Something runs past.",
+    "sfx": [
+     [
+      "footstep",
+      0.2,
+      0.5
+     ],
+     [
+      "footstep",
+      0.5,
+      0.5
+     ]
+    ],
+    "where": {
+     "you": "mallCorridor",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "RUNS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "mallCorridor",
+      "o": {
+       "threat": 0,
+       "near": 0.5
+      },
+      "zoom": [
+       1.4,
+       2
+      ],
+      "at": [
+       360,
+       520
+      ],
+      "act": [
+       {
+        "a": "faceAtGlass",
+        "x": 360,
+        "y": 700,
+        "size": 1.2,
+        "side": 1,
+        "speed": 1,
+        "light": 0.6,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "Then knuckles tap the shop glass behind you.",
+    "sfx": [
+     [
+      "knock",
+      0.4,
+      0.5
+     ],
+     [
+      "knock",
+      0.9,
+      0.5
+     ]
+    ],
+    "where": {
+     "you": "mallCorridor",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "GLASS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "mannequinClose",
+      "o": {
+       "turn": 1,
+       "stare": 1
+      },
+      "zoom": [
+       1.6,
+       2.1
+      ],
+      "at": [
+       360,
+       520
+      ],
+      "shake": 4
+     }
+    ],
+    "say": "Count me.",
+    "speaker": "MANNEQUIN",
+    "where": {
+     "you": "mallCorridor",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "COUNT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "staffCorridor",
+      "o": {
+       "threat": 0,
+       "door": 1
+      },
+      "zoom": [
+       1,
+       1.3
+      ],
+      "at": [
+       360,
+       700
+      ],
+      "shake": 5
+     }
+    ],
+    "say": "You run. Back through the staff corridor.",
+    "sfx": [
+     [
+      "footstep",
+      0.1,
+      0.4
+     ],
+     [
+      "footstep",
+      0.4,
+      0.4
+     ],
+     [
+      "footstep",
+      0.7,
+      0.4
+     ]
+    ],
+    "where": {
+     "you": "staffCorridor",
+     "him": "mallCorridor"
+    },
+    "key": [
+     "RUN"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "staffCorridor",
+      "o": {
+       "threat": 0,
+       "door": 1
+      },
+      "zoom": [
+       1.1,
+       1.4
+      ],
+      "at": [
+       360,
+       820
+      ],
+      "act": [
+       {
+        "a": "walkToward",
+        "x": 360,
+        "y": 900,
+        "size": 0.5,
+        "side": 1,
+        "speed": 1,
+        "light": 0.3,
+        "from": 0,
+        "to": 1,
+        "grow": 1
+       }
+      ]
+     },
+     {
+      "set": "staffCorridor",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "crying"
+       }
+      ]
+     }
+    ],
+    "say": "Footsteps. Slow, patient. Coming up behind you.",
+    "sfx": [
+     [
+      "footstep",
+      0.3,
+      0.5
+     ],
+     [
+      "footstep",
+      1.1,
+      0.5
+     ],
+     [
+      "footstep",
+      0.2,
+      0.25
+     ],
+     [
+      "footstep",
+      0.7,
+      0.25
+     ],
+     [
+      "footstep",
+      1.2,
+      0.22
+     ]
+    ],
+    "where": {
+     "you": "staffCorridor",
+     "him": "staffCorridor"
+    },
+    "move": {
+     "who": "him",
+     "to": "staffCorridor",
+     "how": "footsteps"
+    },
+    "key": [
+     "FOOTSTEPS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "zoom": [
+       1,
+       1.2
+      ],
+      "at": [
+       360,
+       700
+      ]
+     }
+    ],
+    "say": "You lock the security room door.",
+    "sfx": [
+     [
+      "clack",
+      0.4,
+      0.5
+     ]
+    ],
+    "where": {
+     "you": "securityRoom",
+     "him": "staffCorridor"
+    },
+    "key": [
+     "LOCK"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "screen": {
+       "kind": "dial"
+      }
+     }
+    ],
+    "say": "You call nine one one. Your hands shake.",
+    "min": 2.6,
+    "where": {
+     "you": "securityRoom",
+     "him": "staffCorridor"
+    },
+    "key": [
+     "911"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "screen": {
+       "kind": "call",
+       "name": "911"
+      }
+     }
+    ],
+    "say": "Nobody answers.",
+    "min": 1.6,
+    "where": {
+     "you": "securityRoom",
+     "him": "staffCorridor"
+    },
+    "key": [
+     "NOBODY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "zoom": [
+       2.2,
+       2.8
+      ],
+      "at": [
+       523,
+       666
+      ]
+     }
+    ],
+    "say": "Camera six shows this room. Your empty chair.",
+    "min": 2.6,
+    "where": {
+     "you": "securityRoom",
+     "him": "staffCorridor"
+    },
+    "key": [
+     "SIX"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1
+      },
+      "zoom": [
+       2.5,
+       3
+      ],
+      "at": [
+       523,
+       666
+      ],
+      "act": [
+       {
+        "a": "inReflection",
+        "x": 523,
+        "y": 700,
+        "size": 0.6,
+        "side": 1,
+        "speed": 1,
+        "light": 0.8,
+        "from": 0,
+        "to": 1,
+        "rect": [
+         430,
+         600,
+         190,
+         130
+        ]
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "And a pale figure, right behind it.",
+    "sfx": [
+     [
+      "creak",
+      0.2,
+      0.4
+     ],
+     [
+      "creak",
+      0.2,
+      0.35
+     ]
+    ],
+    "where": {
+     "you": "securityRoom",
+     "him": "securityRoom"
+    },
+    "move": {
+     "who": "him",
+     "to": "securityRoom",
+     "how": "door"
+    },
+    "key": [
+     "PALE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cctvWall",
+      "o": {
+       "moved": 1,
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "behindShoulder",
+        "x": 520,
+        "y": 1100,
+        "size": 1.5,
+        "side": 1,
+        "speed": 1,
+        "light": 0.8,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "shake": 4
+     }
+    ],
+    "say": "Thirteen.",
+    "speaker": "MANNEQUIN",
+    "pause": 0.4,
+    "where": {
+     "you": "securityRoom",
+     "him": "securityRoom"
+    },
+    "key": [
+     "THIRTEEN"
+    ]
+   }
+  ]
+ },
+ "memory": {
+  "title": "NIGHT SHIFT",
+  "characters": [
+   {
+    "name": "Leo",
+    "role": "new night guard"
+   },
+   {
+    "name": "Kai",
+    "role": "the last guard, on the phone"
+   },
+   {
+    "name": "The mannequin",
+    "role": "moves when no camera sees it"
+   }
+  ],
+  "places": [
+   "Ashford mall security room",
+   "mall corridor",
+   "staff corridor"
+  ],
+  "happened": [
+   "Leo starts his first shift and must log twelve mannequins",
+   "Number nine moves between checks",
+   "Kai warns him not to look away",
+   "Leo goes into the mall and is chased back",
+   "911 does not answer",
+   "Camera six shows the mannequin behind his chair"
+  ],
+  "cliffhanger": "The mannequin stands behind Leo in the locked security room and says thirteen.",
+  "villainLines": [
+   "Count me.",
+   "Thirteen."
+  ],
+  "where": {
+   "you": "securityRoom",
+   "him": "securityRoom",
+   "him2": null
+  },
+  "villain": {
+   "coat": "#2a2420",
+   "coatShade": "#121014",
+   "look": "bald",
+   "skin": "#e2dccf",
+   "faceless": true
+  },
+  "cast": {
+   "HERO": "leo",
+   "KAI": "worker"
+  },
+  "endClock": "00:03"
+ }
+}

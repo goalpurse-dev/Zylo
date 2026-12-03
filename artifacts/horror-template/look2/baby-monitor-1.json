@@ -1,0 +1,1126 @@
+{
+ "story": {
+  "id": "baby-monitor-run",
+  "scenario": "baby-monitor",
+  "look": 2,
+  "country": "US",
+  "storyNo": 15,
+  "cast": {
+   "HERO": "leo",
+   "MOM": "mum"
+  },
+  "title": "BABY MONITOR",
+  "clock": "01:56",
+  "clockStep": 30,
+  "bed": "house",
+  "villain": {
+   "coat": "#1e2630",
+   "coatShade": "#121014",
+   "look": "hair",
+   "skin": "#d6d0c4",
+   "hair": "#2a1d16"
+  },
+  "voices": {
+   "MAN": {
+    "villain": true
+   }
+  },
+  "end": {
+   "title": "BABY MONITOR",
+   "sub": "PART 2 →",
+   "cta": "FOLLOW FOR PART 2",
+   "question": "He was never upstairs. So who is texting you?"
+  },
+  "beats": [
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.6,
+       2.2
+      ],
+      "at": [
+       300,
+       800
+      ],
+      "act": [
+       {
+        "a": "inReflection",
+        "x": 300,
+        "y": 900,
+        "size": 1.6,
+        "side": 1,
+        "speed": 1,
+        "light": 0.8,
+        "from": 0,
+        "to": 1,
+        "rect": [
+         40,
+         300,
+         400,
+         340
+        ]
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "A man is standing right behind you, Jack.",
+    "flash": true,
+    "where": {
+     "you": "livingRoom",
+     "him": "livingRoom"
+    },
+    "key": [
+     "MAN"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1.05,
+      "act": [
+       {
+        "a": "person",
+        "x": 230,
+        "y": 1000,
+        "size": 0.85,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "calm"
+       }
+      ],
+      "panel": {
+       "kind": "flashback",
+       "text": "Earlier tonight"
+      }
+     }
+    ],
+    "say": "Earlier tonight. You're babysitting little Owen in Linden Park.",
+    "where": {
+     "you": "livingRoom",
+     "him": "unknown"
+    },
+    "key": [
+     "BABYSITTING"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "chat",
+       "name": "Mrs. Hale",
+       "msgs": [
+        [
+         "Mrs. Hale",
+         "Owen is asleep. Back by 2"
+        ],
+        [
+         "me",
+         "All good here!"
+        ]
+       ]
+      }
+     }
+    ],
+    "say": "His mom texts. Owen is asleep. Back by two.",
+    "sfx": [
+     [
+      "chime",
+      0.2,
+      0.3
+     ]
+    ],
+    "min": 3,
+    "where": {
+     "you": "livingRoom",
+     "him": "unknown"
+    },
+    "key": [
+     "TWO"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.1
+      ],
+      "at": [
+       325,
+       900
+      ]
+     },
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "calm"
+       }
+      ]
+     }
+    ],
+    "say": "Now it's one fifty-six. You're alone on the sofa.",
+    "clock": "01:56",
+    "where": {
+     "you": "livingRoom",
+     "him": "unknown"
+    },
+    "key": [
+     "ALONE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.5,
+       2.2
+      ],
+      "at": [
+       325,
+       975
+      ],
+      "shake": 2
+     }
+    ],
+    "say": "Then the baby monitor crackles.",
+    "sfx": [
+     [
+      "crackle",
+      0.2,
+      0.5
+     ]
+    ],
+    "where": {
+     "you": "livingRoom",
+     "him": "unknown"
+    },
+    "key": [
+     "CRACKLES"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "nursery",
+      "o": {
+       "threat": 0,
+       "rock": 2
+      },
+      "zoom": [
+       1.1,
+       1.4
+      ],
+      "at": [
+       360,
+       760
+      ],
+      "feed": "NURSERY CAM",
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "Shh. Stay quiet, little man.",
+    "speaker": "MAN",
+    "sfx": [
+     [
+      "breath",
+      0.2,
+      0.4
+     ]
+    ],
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "QUIET"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "nursery",
+      "o": {
+       "threat": 0,
+       "rock": 5
+      },
+      "zoom": 1.3,
+      "at": [
+       360,
+       760
+      ],
+      "act": [
+       {
+        "a": "headTilt",
+        "x": 300,
+        "y": 980,
+        "size": 0.55,
+        "side": 1,
+        "speed": 1,
+        "light": 0.5,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "feed": "NURSERY CAM"
+     }
+    ],
+    "say": "There's a man in the nursery, rocking the cot.",
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "MAN"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "nursery",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "walkToward",
+        "x": 360,
+        "y": 980,
+        "size": 0.4,
+        "side": 1,
+        "speed": 0.8,
+        "light": 0.6,
+        "from": 0,
+        "to": 1,
+        "grow": 1.6
+       }
+      ],
+      "feed": "NURSERY CAM",
+      "glitch": true
+     }
+    ],
+    "say": "He walks toward the camera.",
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "CAMERA"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "dial"
+      }
+     }
+    ],
+    "say": "You grab your phone to call nine one one.",
+    "min": 2.4,
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "911"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.35,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "scared"
+       }
+      ]
+     }
+    ],
+    "say": "No signal. The line is dead.",
+    "sfx": [
+     [
+      "buzz",
+      0.2,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "DEAD"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "alarmPanel",
+      "o": {
+       "armed": 1
+      },
+      "zoom": [
+       1.2,
+       1.8
+      ],
+      "at": [
+       360,
+       420
+      ]
+     }
+    ],
+    "say": "You creep to the hall. The alarm is armed.",
+    "sfx": [
+     [
+      "softstep",
+      0.2,
+      0.3
+     ],
+     [
+      "softstep",
+      0.7,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "hall",
+     "him": "nursery"
+    },
+    "key": [
+     "ARMED"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "alarmPanel",
+      "o": {
+       "armed": 1
+      },
+      "zoom": [
+       2,
+       2.6
+      ],
+      "at": [
+       360,
+       650
+      ],
+      "shake": 2
+     }
+    ],
+    "say": "Nobody broke in. He was already inside.",
+    "step": {
+     "title": "CHECK EVERY DOOR",
+     "detail": "Nobody broke in. He is already inside."
+    },
+    "where": {
+     "you": "hall",
+     "him": "nursery"
+    },
+    "key": [
+     "INSIDE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.15
+      ],
+      "at": [
+       300,
+       900
+      ]
+     }
+    ],
+    "say": "You hurry back to the sofa, shaking.",
+    "sfx": [
+     [
+      "softstep",
+      0.2,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "SHAKING"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.6,
+       2.2
+      ],
+      "at": [
+       600,
+       500
+      ]
+     }
+    ],
+    "say": "Upstairs, a floorboard creaks.",
+    "sfx": [
+     [
+      "creak",
+      0.3,
+      0.5
+     ]
+    ],
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "CREAKS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "nursery",
+      "o": {
+       "threat": 0,
+       "rock": 0
+      },
+      "zoom": [
+       1.2,
+       1.6
+      ],
+      "at": [
+       360,
+       760
+      ],
+      "feed": "NURSERY CAM"
+     }
+    ],
+    "say": "On the monitor, the cot is empty.",
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "EMPTY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1.1,
+      "notify": {
+       "from": "Mrs. Hale",
+       "text": "Jack, don't go upstairs."
+      }
+     }
+    ],
+    "say": "Then Owen's mom texts again.",
+    "sfx": [
+     [
+      "chime",
+      0.2,
+      0.3
+     ]
+    ],
+    "clock": "02:03",
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "AGAIN"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "lock",
+       "date": "Friday",
+       "notes": [
+        [
+         "Mrs. Hale",
+         "Don't go upstairs. Whatever he says."
+        ],
+        [
+         "Mrs. Hale",
+         "Stay where you are."
+        ]
+       ]
+      }
+     }
+    ],
+    "say": "Don't go upstairs. Whatever he says.",
+    "step": {
+     "title": "DON'T GO UPSTAIRS",
+     "detail": "Whatever he says."
+    },
+    "min": 2.6,
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "UPSTAIRS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.4,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "sweating"
+       }
+      ]
+     }
+    ],
+    "say": "How does she know?",
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "KNOW"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "nursery",
+      "o": {
+       "threat": 0,
+       "rock": 3
+      },
+      "zoom": [
+       1.3,
+       1.9
+      ],
+      "at": [
+       360,
+       780
+      ],
+      "act": [
+       {
+        "a": "eyesInDark",
+        "x": 360,
+        "y": 800,
+        "size": 1.1,
+        "side": 1,
+        "speed": 1,
+        "light": 0.35,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "feed": "NURSERY CAM",
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "Jack. Come and get him.",
+    "speaker": "MAN",
+    "sfx": [
+     [
+      "breath",
+      0.1,
+      0.4
+     ]
+    ],
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "GET"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1.02,
+      "panel": {
+       "kind": "choice",
+       "q": "What do you do?",
+       "a": "Go up",
+       "b": "Stay down",
+       "pick": "B",
+       "pickAt": 2
+      }
+     }
+    ],
+    "say": "Go up, or stay down here?",
+    "min": 3,
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "STAY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "crying"
+       }
+      ]
+     }
+    ],
+    "say": "You stay. Your hands won't stop shaking.",
+    "step": {
+     "title": "STAY ON THE SOFA",
+     "detail": "Don't answer him again."
+    },
+    "where": {
+     "you": "livingRoom",
+     "him": "nursery"
+    },
+    "key": [
+     "STAY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.4,
+       2
+      ],
+      "at": [
+       600,
+       500
+      ],
+      "shake": 2
+     }
+    ],
+    "say": "Footsteps. Coming down the stairs.",
+    "sfx": [
+     [
+      "footstep",
+      0.2,
+      0.5
+     ],
+     [
+      "footstep",
+      0.8,
+      0.5
+     ],
+     [
+      "footstep",
+      1.4,
+      0.5
+     ],
+     [
+      "footstep",
+      0.2,
+      0.25
+     ],
+     [
+      "footstep",
+      0.7,
+      0.25
+     ],
+     [
+      "footstep",
+      1.2,
+      0.22
+     ]
+    ],
+    "where": {
+     "you": "livingRoom",
+     "him": "landing"
+    },
+    "move": {
+     "who": "him",
+     "to": "landing",
+     "how": "footsteps"
+    },
+    "key": [
+     "STAIRS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1.1,
+      "at": [
+       500,
+       700
+      ],
+      "shake": 3,
+      "buzz": true
+     }
+    ],
+    "say": "The hall light clicks off.",
+    "sfx": [
+     [
+      "zap",
+      0.2,
+      0.4
+     ],
+     [
+      "creak",
+      0.1,
+      0.3
+     ],
+     [
+      "footstep",
+      0.5,
+      0.25
+     ],
+     [
+      "footstep",
+      1,
+      0.25
+     ]
+    ],
+    "where": {
+     "you": "livingRoom",
+     "him": "hall"
+    },
+    "move": {
+     "who": "him",
+     "to": "hall",
+     "how": "stairs"
+    },
+    "key": [
+     "LIGHT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.2,
+       1.5
+      ],
+      "at": [
+       300,
+       700
+      ]
+     }
+    ],
+    "say": "The TV goes black. You can see yourself.",
+    "where": {
+     "you": "livingRoom",
+     "him": "hall"
+    },
+    "key": [
+     "BLACK"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.3,
+       1.8
+      ],
+      "at": [
+       300,
+       700
+      ],
+      "act": [
+       {
+        "a": "inReflection",
+        "x": 300,
+        "y": 900,
+        "size": 1,
+        "side": 1,
+        "speed": 1,
+        "light": 0.7,
+        "from": 0,
+        "to": 1,
+        "rect": [
+         40,
+         300,
+         400,
+         340
+        ]
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "In the reflection, a man stands right behind you.",
+    "where": {
+     "you": "livingRoom",
+     "him": "livingRoom"
+    },
+    "move": {
+     "who": "him",
+     "to": "livingRoom",
+     "how": "seen"
+    },
+    "key": [
+     "BEHIND"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "livingRoom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.5,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "shocked"
+       },
+       {
+        "a": "behindShoulder",
+        "x": 560,
+        "y": 1000,
+        "size": 1.5,
+        "side": 1,
+        "speed": 1,
+        "light": 0.6,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "shake": 4
+     }
+    ],
+    "say": "Hello, Jack. Don't turn around.",
+    "speaker": "MAN",
+    "where": {
+     "you": "livingRoom",
+     "him": "livingRoom"
+    },
+    "key": [
+     "TURN"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "nursery",
+      "o": {
+       "threat": 0,
+       "rock": 0
+      },
+      "zoom": 1.1,
+      "feed": "NURSERY CAM",
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "He was never upstairs.",
+    "pause": 0.5,
+    "where": {
+     "you": "livingRoom",
+     "him": "livingRoom"
+    },
+    "key": [
+     "NEVER"
+    ]
+   }
+  ]
+ },
+ "memory": {
+  "title": "BABY MONITOR",
+  "characters": [
+   {
+    "name": "Jack",
+    "role": "babysitter, the hero"
+   },
+   {
+    "name": "Owen",
+    "role": "the baby"
+   },
+   {
+    "name": "Mrs. Hale",
+    "role": "Owen's mom, texting"
+   },
+   {
+    "name": "The man",
+    "role": "stranger inside the house"
+   }
+  ],
+  "places": [
+   "Linden Park house",
+   "living room",
+   "nursery",
+   "hall"
+  ],
+  "happened": [
+   "Jack babysits Owen",
+   "the baby monitor whispers a man's voice",
+   "911 has no signal",
+   "the alarm is armed so he was already inside",
+   "Mrs. Hale texts: don't go upstairs",
+   "the man comes downstairs and appears behind Jack in the TV reflection"
+  ],
+  "cliffhanger": "The man stands behind Jack and the nursery is empty. Who is texting him?",
+  "villainLines": [
+   "Shh. Stay quiet, little man.",
+   "Jack. Come and get him.",
+   "Hello, Jack. Don't turn around."
+  ],
+  "where": {
+   "you": "livingRoom",
+   "him": "livingRoom",
+   "him2": null
+  },
+  "villain": {
+   "coat": "#1e2630",
+   "coatShade": "#121014",
+   "look": "hair",
+   "skin": "#d6d0c4",
+   "hair": "#2a1d16"
+  },
+  "cast": {
+   "HERO": "leo",
+   "MOM": "mum"
+  },
+  "endClock": "02:06"
+ }
+}

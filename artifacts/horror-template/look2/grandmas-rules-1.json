@@ -1,0 +1,1126 @@
+{
+ "story": {
+  "id": "grandmas-rules-run",
+  "scenario": "grandmas-rules",
+  "look": 2,
+  "country": "US",
+  "storyNo": 15,
+  "cast": {
+   "HERO": "noah",
+   "JACK": "friend"
+  },
+  "title": "GRANDMA'S RULES",
+  "clock": "00:43",
+  "clockStep": 40,
+  "bed": "rain-house",
+  "villain": {
+   "coat": "#222018",
+   "coatShade": "#121014",
+   "look": "hair",
+   "skin": "#d6d0c4",
+   "hair": "#b8b4ac"
+  },
+  "voices": {
+   "GRANDMA": {
+    "villain": true
+   },
+   "JACK": {
+    "voice": "am_puck",
+    "speed": 1,
+    "phone": true
+   }
+  },
+  "end": {
+   "title": "GRANDMA'S RULES",
+   "sub": "PART 2 →",
+   "cta": "FOLLOW FOR PART 2",
+   "question": "Rule four says she's already inside. Where is she?"
+  },
+  "beats": [
+   {
+    "shots": [
+     {
+      "set": "kitchenWindow",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.4,
+       1.9
+      ],
+      "at": [
+       300,
+       520
+      ],
+      "act": [
+       {
+        "a": "faceAtGlass",
+        "x": 360,
+        "y": 450,
+        "size": 1.6,
+        "side": 1,
+        "speed": 1,
+        "light": 0.8,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "Grandma is at the kitchen window. You buried her Friday.",
+    "flash": true,
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "WINDOW"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1.05,
+      "act": [
+       {
+        "a": "person",
+        "x": 330,
+        "y": 1080,
+        "size": 0.9,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "calm"
+       }
+      ],
+      "panel": {
+       "kind": "flashback",
+       "text": "Earlier tonight"
+      }
+     }
+    ],
+    "say": "Earlier tonight. You're house-sitting her place in Linden Park.",
+    "where": {
+     "you": "kitchen",
+     "him": "unknown"
+    },
+    "key": [
+     "EARLIER"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.1
+      ],
+      "notify": {
+       "from": "Jack",
+       "text": "you ok alone in the dead lady house lol"
+      }
+     }
+    ],
+    "say": "Jack texts to check on you.",
+    "sfx": [
+     [
+      "chime",
+      0.3,
+      0.3
+     ]
+    ],
+    "clock": "00:43",
+    "where": {
+     "you": "kitchen",
+     "him": "unknown"
+    },
+    "key": [
+     "JACK"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       2.2,
+       2.8
+      ],
+      "at": [
+       400,
+       180
+      ]
+     }
+    ],
+    "say": "Twelve forty-three. Dead quiet.",
+    "where": {
+     "you": "kitchen",
+     "him": "unknown"
+    },
+    "key": [
+     "QUIET"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.6,
+       2.4
+      ],
+      "at": [
+       160,
+       630
+      ]
+     }
+    ],
+    "say": "On the fridge, a note. Her handwriting.",
+    "where": {
+     "you": "kitchen",
+     "him": "unknown"
+    },
+    "key": [
+     "NOTE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "rulesNote",
+      "o": {
+       "rules": [
+        "Rules (Mon 2nd)",
+        "1. Never open the cellar door after midnight.",
+        "2. If Grandma calls you from the garden, it isn't her.",
+        "3. Don't look in the hall mirror in the dark."
+       ]
+      },
+      "zoom": [
+       1.3,
+       1.45
+      ],
+      "at": [
+       360,
+       305
+      ]
+     }
+    ],
+    "say": "Dated yesterday.",
+    "min": 1.5,
+    "where": {
+     "you": "kitchen",
+     "him": "unknown"
+    },
+    "key": [
+     "YESTERDAY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cellarDoor",
+      "o": {
+       "light": 0
+      },
+      "zoom": [
+       1,
+       1.15
+      ],
+      "panel": {
+       "kind": "rule",
+       "text": "Never open the cellar door after midnight.",
+       "n": 1
+      }
+     }
+    ],
+    "say": "Rule one. Never open the cellar door after midnight.",
+    "step": {
+     "title": "RULE 1",
+     "detail": "Never open the cellar door after midnight."
+    },
+    "where": {
+     "you": "kitchen",
+     "him": "unknown"
+    },
+    "key": [
+     "CELLAR"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "gardenWindow",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.15
+      ],
+      "panel": {
+       "kind": "rule",
+       "text": "If Grandma calls you from the garden, it isn't her.",
+       "n": 2
+      }
+     }
+    ],
+    "say": "Rule two. If she calls from the garden, it isn't her.",
+    "step": {
+     "title": "RULE 2",
+     "detail": "If Grandma calls from the garden, it isn't her."
+    },
+    "where": {
+     "you": "kitchen",
+     "him": "unknown"
+    },
+    "key": [
+     "GARDEN"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "rulesNote",
+      "o": {
+       "rules": [
+        "Rules (Mon 2nd)",
+        "1. Never open the cellar door after midnight.",
+        "2. If Grandma calls you from the garden, it isn't her.",
+        "3. Don't look in the hall mirror in the dark."
+       ]
+      },
+      "zoom": [
+       1.2,
+       1.4
+      ],
+      "at": [
+       360,
+       569
+      ],
+      "panel": {
+       "kind": "rule",
+       "text": "Don't look in the hall mirror in the dark.",
+       "n": 3,
+       "last": true
+      }
+     }
+    ],
+    "say": "Rule three. Don't look in the hall mirror in the dark.",
+    "step": {
+     "title": "RULE 3",
+     "detail": "Don't look in the hall mirror in the dark."
+    },
+    "where": {
+     "you": "kitchen",
+     "him": "unknown"
+    },
+    "key": [
+     "MIRROR"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "photo",
+       "from": "Noah",
+       "text": "Grandma's rules. Dated yesterday."
+      }
+     }
+    ],
+    "say": "You send Jack a photo of the note.",
+    "min": 2.2,
+    "where": {
+     "you": "kitchen",
+     "him": "unknown"
+    },
+    "key": [
+     "PHOTO"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "w": 1.5,
+      "screen": {
+       "kind": "chat",
+       "name": "Jack",
+       "msgs": [
+        [
+         "me",
+         "[photo] her handwriting. dated yesterday"
+        ],
+        [
+         "Jack",
+         "dude"
+        ],
+        [
+         "Jack",
+         "get out. now."
+        ]
+       ]
+      }
+     },
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.35,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "scared"
+       }
+      ],
+      "w": 1
+     }
+    ],
+    "say": "Jack says get out. Now.",
+    "sfx": [
+     [
+      "chime",
+      0.2,
+      0.3
+     ]
+    ],
+    "min": 2.4,
+    "where": {
+     "you": "kitchen",
+     "him": "unknown"
+    },
+    "key": [
+     "OUT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedPhone",
+      "o": {
+       "threat": 0
+      },
+      "phone": {
+       "title": "Doorbell · Linden Park",
+       "status": "Front path: motion detected"
+      },
+      "buzz": true
+     }
+    ],
+    "say": "Then the doorbell app buzzes. The path is empty.",
+    "sfx": [
+     [
+      "buzz",
+      0.2,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "EMPTY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "gardenWindow",
+      "o": {
+       "threat": 0,
+       "near": 0
+      },
+      "zoom": [
+       1,
+       1.5
+      ],
+      "at": [
+       360,
+       740
+      ],
+      "act": [
+       {
+        "a": "standFar",
+        "x": 360,
+        "y": 740,
+        "size": 0.3,
+        "side": 1,
+        "speed": 1,
+        "light": 0.4,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "But the garden isn't. Someone small, far away, standing still.",
+    "min": 3,
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "STANDING",
+     "STILL"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "gardenWindow",
+      "o": {
+       "threat": 1,
+       "near": [
+        0.2,
+        0.5
+       ]
+      },
+      "zoom": [
+       1.1,
+       1.5
+      ],
+      "at": [
+       360,
+       760
+      ],
+      "shake": 3
+     }
+    ],
+    "say": "Come outside, love. It's only me.",
+    "speaker": "GRANDMA",
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "OUTSIDE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.4,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "sweating"
+       }
+      ],
+      "panel": {
+       "kind": "choice",
+       "q": "Grandma calls you outside",
+       "a": "Go to her",
+       "b": "Stay inside",
+       "pick": "B",
+       "pickAt": 1.6
+      }
+     }
+    ],
+    "say": "You don't go.",
+    "min": 2.6,
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "DON'T"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       2.6,
+       3.2
+      ],
+      "at": [
+       400,
+       180
+      ]
+     }
+    ],
+    "say": "The kitchen clock stops.",
+    "sfx": [
+     [
+      "tick",
+      0.1,
+      0.4
+     ],
+     [
+      "tick",
+      1.1,
+      0.4
+     ]
+    ],
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "CLOCK"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cellarDoor",
+      "o": {
+       "light": 0.5,
+       "knock": [
+        0,
+        1
+       ]
+      },
+      "zoom": [
+       1.1,
+       1.3
+      ]
+     }
+    ],
+    "say": "Then, knocking. From the cellar.",
+    "sfx": [
+     [
+      "knock",
+      0.8,
+      0.6
+     ]
+    ],
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "CELLAR"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "cellarDoor",
+      "o": {
+       "light": 1,
+       "knock": 0.6
+      },
+      "zoom": [
+       1.8,
+       2.4
+      ],
+      "at": [
+       480,
+       430
+      ],
+      "panel": {
+       "kind": "taps",
+       "label": "Knocks",
+       "of": 3
+      }
+     }
+    ],
+    "say": "Three knocks. A bolt slides.",
+    "sfx": [
+     [
+      "knock",
+      0.3,
+      0.7
+     ],
+     [
+      "knock",
+      0.8,
+      0.7
+     ],
+     [
+      "knock",
+      1.3,
+      0.8
+     ],
+     [
+      "clack",
+      1.9,
+      0.5
+     ]
+    ],
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "BOLT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "dial"
+      }
+     }
+    ],
+    "say": "Your hands shake. You call nine one one.",
+    "min": 2.8,
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "911"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "grandmaKitchen",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.4,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "crying"
+       }
+      ]
+     }
+    ],
+    "say": "The line is just breathing.",
+    "sfx": [
+     [
+      "breath",
+      0.2,
+      0.5
+     ]
+    ],
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "BREATHING"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "backDoor",
+      "o": {
+       "threat": 0,
+       "open": 0
+      },
+      "zoom": [
+       1.2,
+       1.7
+      ],
+      "at": [
+       355,
+       455
+      ],
+      "act": [
+       {
+        "a": "eyesInDark",
+        "x": 355,
+        "y": 600,
+        "size": 0.9,
+        "side": 1,
+        "speed": 1,
+        "light": 0.5,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "Two eyes, in the back door glass. Blinking.",
+    "min": 2.8,
+    "where": {
+     "you": "kitchen",
+     "him": "garden"
+    },
+    "key": [
+     "EYES"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "backDoor",
+      "o": {
+       "threat": 0,
+       "open": [
+        0,
+        0.6
+       ]
+      },
+      "zoom": [
+       1.5,
+       2
+      ],
+      "at": [
+       500,
+       700
+      ],
+      "shake": 4
+     }
+    ],
+    "say": "The lock clicks.",
+    "sfx": [
+     [
+      "clack",
+      0.2,
+      0.6
+     ],
+     [
+      "creak",
+      0.7,
+      0.4
+     ],
+     [
+      "creak",
+      0.2,
+      0.35
+     ]
+    ],
+    "where": {
+     "you": "kitchen",
+     "him": "kitchen"
+    },
+    "move": {
+     "who": "him",
+     "to": "kitchen",
+     "how": "door"
+    },
+    "key": [
+     "CLICKS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "hallMirror",
+      "o": {
+       "threat": 0,
+       "light": [
+        0.6,
+        0.05
+       ]
+      },
+      "zoom": [
+       1,
+       1.2
+      ]
+     }
+    ],
+    "say": "You run to the hall. The light dies.",
+    "sfx": [
+     [
+      "footstep",
+      0.2,
+      0.3
+     ],
+     [
+      "footstep",
+      0.5,
+      0.3
+     ],
+     [
+      "zap",
+      1.3,
+      0.4
+     ]
+    ],
+    "where": {
+     "you": "hall",
+     "him": "kitchen"
+    },
+    "key": [
+     "LIGHT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "hallMirror",
+      "o": {
+       "threat": 1,
+       "light": 0.35
+      },
+      "zoom": [
+       1,
+       1.3
+      ],
+      "glitch": true,
+      "sting": true
+     },
+     {
+      "set": "hallMirror",
+      "o": {
+       "threat": 0,
+       "light": 0.35
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1090,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "shocked"
+       }
+      ]
+     }
+    ],
+    "say": "Don't look. You look.",
+    "sfx": [
+     [
+      "softstep",
+      0.1,
+      0.4
+     ],
+     [
+      "footstep",
+      0.2,
+      0.25
+     ],
+     [
+      "footstep",
+      0.7,
+      0.25
+     ],
+     [
+      "footstep",
+      1.2,
+      0.22
+     ]
+    ],
+    "where": {
+     "you": "hall",
+     "him": "hall"
+    },
+    "move": {
+     "who": "him",
+     "to": "hall",
+     "how": "footsteps"
+    },
+    "key": [
+     "LOOK"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "rulesNote",
+      "o": {
+       "rules": [
+        "4. If you broke a rule,",
+        "I'm already inside.",
+        "",
+        "Love, Grandma x"
+       ],
+       "flip": 1
+      },
+      "zoom": [
+       1,
+       1.3
+      ],
+      "at": [
+       360,
+       520
+      ]
+     },
+     {
+      "set": "hallMirror",
+      "o": {
+       "threat": 1,
+       "light": 0.35
+      },
+      "zoom": [
+       1.6,
+       2.2
+      ],
+      "at": [
+       430,
+       540
+      ],
+      "glitch": true,
+      "shake": 5
+     }
+    ],
+    "say": "On the back of the note, one more rule. I'm already inside.",
+    "min": 3,
+    "where": {
+     "you": "hall",
+     "him": "hall"
+    },
+    "key": [
+     "INSIDE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "hallMirror",
+      "o": {
+       "threat": 0,
+       "light": 0.35
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1120,
+        "size": 1.5,
+        "side": 1,
+        "speed": 1,
+        "light": 0.9,
+        "from": 0,
+        "to": 1,
+        "who": "VILLAIN",
+        "expr": "calm"
+       }
+      ],
+      "shake": 4
+     }
+    ],
+    "say": "Found you, Noah.",
+    "speaker": "GRANDMA",
+    "pause": 0.4,
+    "where": {
+     "you": "hall",
+     "him": "hall"
+    },
+    "key": [
+     "FOUND"
+    ]
+   }
+  ]
+ },
+ "memory": {
+  "title": "GRANDMA'S RULES",
+  "characters": [
+   {
+    "name": "Noah",
+    "role": "hero, house-sitting his grandmother's house"
+   },
+   {
+    "name": "Jack",
+    "role": "Noah's friend, texts him"
+   },
+   {
+    "name": "Grandma",
+    "role": "the thing using her face and voice"
+   }
+  ],
+  "places": [
+   "Grandma's house, Linden Park"
+  ],
+  "happened": [
+   "Grandma appeared at the kitchen window days after her funeral",
+   "Noah found her rules note dated yesterday",
+   "Jack told him to get out",
+   "A small figure stood in the garden and called him outside",
+   "The cellar knocked and a bolt slid",
+   "911 answered only with breathing",
+   "Eyes at the back door, the lock clicked",
+   "Noah looked in the hall mirror and found the fourth rule on the back of the note"
+  ],
+  "cliffhanger": "Noah is in the dark hall, the thing behind him says 'Found you, Noah' and rule four says she is already inside.",
+  "villainLines": [
+   "Come outside, love. It's only me.",
+   "Found you, Noah."
+  ],
+  "where": {
+   "you": "hall",
+   "him": "hall",
+   "him2": null
+  },
+  "villain": {
+   "coat": "#222018",
+   "coatShade": "#121014",
+   "look": "hair",
+   "skin": "#d6d0c4",
+   "hair": "#b8b4ac"
+  },
+  "cast": {
+   "HERO": "noah",
+   "JACK": "friend"
+  },
+  "endClock": "00:45"
+ }
+}

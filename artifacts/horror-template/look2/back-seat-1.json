@@ -1,0 +1,998 @@
+{
+ "story": {
+  "id": "back-seat-run",
+  "scenario": "back-seat",
+  "look": 2,
+  "country": "US",
+  "storyNo": 15,
+  "cast": {
+   "HERO": "priya",
+   "KAI": "friend",
+   "WORKER": "worker"
+  },
+  "title": "BACK SEAT",
+  "clock": "02:16",
+  "clockStep": 30,
+  "bed": "car",
+  "villain": {
+   "coat": "#2a2420",
+   "coatShade": "#121014",
+   "look": "bald",
+   "skin": "#d6d0c4"
+  },
+  "voices": {
+   "DISPATCHER": {
+    "voice": "bf_emma",
+    "speed": 1,
+    "phone": true
+   },
+   "WORKER": {
+    "voice": "bm_lewis",
+    "speed": 1.1
+   },
+   "BACK SEAT": {
+    "villain": true
+   }
+  },
+  "end": {
+   "title": "BACK SEAT",
+   "sub": "PART 2 →",
+   "cta": "FOLLOW FOR PART 2",
+   "question": "Two men. One in your car. One at your door. Who do you trust?"
+  },
+  "beats": [
+   {
+    "shots": [
+     {
+      "set": "mirrorClose",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.4,
+       1.9
+      ],
+      "at": [
+       360,
+       650
+      ],
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 800,
+        "size": 0.8,
+        "side": 1,
+        "speed": 1,
+        "light": 0.8,
+        "from": 0,
+        "to": 1,
+        "who": "VILLAIN"
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "There’s a man crouched behind your seat. And he knows your name.",
+    "flash": true,
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "CROUCHED",
+     "NAME"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.1
+      ],
+      "panel": {
+       "kind": "flashback",
+       "text": "Earlier tonight"
+      }
+     }
+    ],
+    "say": "Earlier. Two sixteen AM. You’re driving home alone.",
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "ALONE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "petrolStation",
+      "o": {},
+      "zoom": [
+       1,
+       1.1
+      ]
+     }
+    ],
+    "say": "You stop for gas. Last station for miles.",
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "GAS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "petrolStation",
+      "o": {},
+      "zoom": [
+       1.8,
+       2.3
+      ],
+      "at": [
+       360,
+       520
+      ],
+      "act": [
+       {
+        "a": "person",
+        "x": 360,
+        "y": 900,
+        "size": 0.8,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "WORKER",
+        "expr": "shocked"
+       }
+      ]
+     }
+    ],
+    "say": "The worker keeps staring. Then he flashes his torch at you.",
+    "sfx": [
+     [
+      "clack",
+      0.5,
+      0.3
+     ],
+     [
+      "clack",
+      1.2,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "FLASHES"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.2
+      ],
+      "at": [
+       330,
+       1000
+      ]
+     }
+    ],
+    "say": "Weird. You drive off.",
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "DRIVE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "chat",
+       "name": "Kai",
+       "msgs": [
+        [
+         "Kai",
+         "doorbell cam pinged. motion on the path"
+        ],
+        [
+         "me",
+         "probably the cat"
+        ],
+        [
+         "Kai",
+         "you don’t have a cat"
+        ]
+       ]
+      }
+     }
+    ],
+    "say": "Kai texts. The doorbell camera pinged. Motion.",
+    "sfx": [
+     [
+      "chime",
+      0.2,
+      0.3
+     ]
+    ],
+    "min": 3,
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "MOTION"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "sweating"
+       }
+      ]
+     }
+    ],
+    "say": "You laugh it off.",
+    "min": 1.4,
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "LAUGH"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "mirrorClose",
+      "o": {
+       "threat": 0,
+       "headlights": 1
+      },
+      "zoom": [
+       1,
+       1.3
+      ],
+      "at": [
+       360,
+       600
+      ]
+     }
+    ],
+    "say": "Headlights fill your mirror. Flashing. Again and again.",
+    "sfx": [
+     [
+      "clack",
+      0.6,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "FLASHING"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.8,
+       2.3
+      ],
+      "at": [
+       360,
+       165
+      ]
+     }
+    ],
+    "say": "Same car. He’s following you.",
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "FOLLOWING"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1.05,
+      "panel": {
+       "kind": "choice",
+       "q": "Pull over?",
+       "a": "Pull over",
+       "b": "Keep driving",
+       "pick": "B",
+       "pickAt": 2
+      }
+     }
+    ],
+    "say": "You don’t stop. Doors locked. Eyes ahead.",
+    "step": {
+     "title": "DON’T STOP",
+     "detail": "Keep driving. Lock the doors."
+    },
+    "min": 3,
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "DON’T STOP"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "lock",
+       "date": "Friday",
+       "notes": [
+        [
+         "Unknown",
+         "PULL OVER."
+        ],
+        [
+         "Unknown",
+         "LOOK BEHIND YOU."
+        ]
+       ]
+      }
+     }
+    ],
+    "say": "A text from a number you don’t know.",
+    "sfx": [
+     [
+      "chime",
+      0.2,
+      0.3
+     ]
+    ],
+    "min": 3,
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "NUMBER"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.35,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "scared"
+       }
+      ]
+     }
+    ],
+    "say": "Your hands start shaking.",
+    "min": 1.5,
+    "where": {
+     "you": "car",
+     "him": "unknown"
+    },
+    "key": [
+     "SHAKING"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.2,
+       1.6
+      ],
+      "at": [
+       220,
+       820
+      ],
+      "act": [
+       {
+        "a": "behindShoulder",
+        "x": 150,
+        "y": 1150,
+        "size": 1.2,
+        "side": -1,
+        "speed": 1,
+        "light": 0.25,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true
+     }
+    ],
+    "say": "Something shifts behind your seat.",
+    "sfx": [
+     [
+      "breath",
+      0.3,
+      0.4
+     ],
+     [
+      "creak",
+      0.8,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "SHIFTS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1.05,
+      "panel": {
+       "kind": "map",
+       "label": "Home · 24 min",
+       "from": "Gas station",
+       "to": "Home"
+      }
+     }
+    ],
+    "say": "Two thirty-one. Nobody else on the road.",
+    "clock": "02:31",
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "NOBODY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "dial"
+      }
+     }
+    ],
+    "say": "You dial nine one one.",
+    "min": 2.4,
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "911"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "speaker",
+       "name": "911 Dispatcher"
+      }
+     }
+    ],
+    "say": "Ma’am, pull into a lit area. Stay in the car.",
+    "speaker": "DISPATCHER",
+    "step": {
+     "title": "STAY IN THE CAR",
+     "detail": "Park under a light. Don’t get out."
+    },
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "LIT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "layBy",
+      "o": {},
+      "zoom": [
+       1,
+       1.15
+      ]
+     }
+    ],
+    "say": "You pull off under a streetlight.",
+    "sfx": [
+     [
+      "tick",
+      0,
+      0.3
+     ],
+     [
+      "tick",
+      0.4,
+      0.3
+     ],
+     [
+      "tick",
+      0.8,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "STREETLIGHT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "layBy",
+      "o": {},
+      "zoom": [
+       1.2,
+       1.5
+      ],
+      "at": [
+       520,
+       860
+      ],
+      "act": [
+       {
+        "a": "person",
+        "x": 620,
+        "y": 1040,
+        "size": 0.8,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "WORKER",
+        "expr": "shocked"
+       }
+      ]
+     }
+    ],
+    "say": "The worker leaps out of his car. Running at you.",
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "RUNNING"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "layBy",
+      "o": {},
+      "zoom": [
+       1.5,
+       1.9
+      ],
+      "at": [
+       400,
+       880
+      ],
+      "shake": 3
+     }
+    ],
+    "say": "Get out of the car! Now!",
+    "speaker": "WORKER",
+    "sfx": [
+     [
+      "knock",
+      0.2,
+      0.5
+     ],
+     [
+      "knock",
+      0.6,
+      0.5
+     ]
+    ],
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "NOW"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0,
+       "mirrorFace": 0
+      },
+      "zoom": [
+       2,
+       2.6
+      ],
+      "at": [
+       360,
+       165
+      ]
+     }
+    ],
+    "say": "You look in the mirror.",
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "MIRROR"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "mirrorClose",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.3,
+       1.8
+      ],
+      "at": [
+       360,
+       650
+      ],
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1100,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "shocked"
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "A man is crouched behind your seat.",
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "CROUCHED"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "mirrorClose",
+      "o": {
+       "threat": 1
+      },
+      "zoom": [
+       1.8,
+       2.3
+      ],
+      "at": [
+       360,
+       620
+      ],
+      "glitch": true,
+      "shake": 4
+     }
+    ],
+    "say": "Don’t get out, Priya.",
+    "speaker": "BACK SEAT",
+    "pause": 0.3,
+    "where": {
+     "you": "car",
+     "him": "car"
+    },
+    "key": [
+     "PRIYA"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "layBy",
+      "o": {},
+      "zoom": 1.1,
+      "act": [
+       {
+        "a": "walkToward",
+        "x": 420,
+        "y": 1000,
+        "size": 0.6,
+        "side": 1,
+        "speed": 1,
+        "light": 0.6,
+        "from": 0,
+        "to": 1,
+        "grow": 1.2
+       }
+      ]
+     }
+    ],
+    "say": "The back door clicks open. He steps out.",
+    "sfx": [
+     [
+      "clack",
+      0.2,
+      0.5
+     ],
+     [
+      "creak",
+      0.2,
+      0.35
+     ]
+    ],
+    "where": {
+     "you": "car",
+     "him": "layBy"
+    },
+    "move": {
+     "who": "him",
+     "to": "layBy",
+     "how": "door"
+    },
+    "key": [
+     "STEPS OUT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "driverPOV",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.5,
+       2
+      ],
+      "at": [
+       620,
+       980
+      ],
+      "phone": {
+       "title": "Doorbell cam",
+       "status": "MOTION: FRONT PATH"
+      },
+      "buzz": true
+     }
+    ],
+    "say": "Then Kai’s doorbell camera lights up on your dash.",
+    "sfx": [
+     [
+      "buzz",
+      0.3,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "car",
+     "him": "layBy"
+    },
+    "key": [
+     "DOORBELL"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedPhone",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.2,
+       1.6
+      ],
+      "at": [
+       360,
+       620
+      ],
+      "act": [
+       {
+        "a": "sitChair",
+        "x": 360,
+        "y": 900,
+        "size": 0.7,
+        "side": -1,
+        "speed": 1,
+        "light": 0.7,
+        "from": 0,
+        "to": 1,
+        "who": "VILLAIN2"
+       }
+      ],
+      "feed": "FRONT DOOR CAM",
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "A second man sits on your front path. Turning to look at you.",
+    "min": 3,
+    "where": {
+     "you": "car",
+     "him": "layBy",
+     "him2": "frontPath"
+    },
+    "key": [
+     "SECOND MAN"
+    ]
+   }
+  ]
+ },
+ "memory": {
+  "title": "BACK SEAT",
+  "characters": [
+   {
+    "name": "Priya",
+    "role": "hero, driving home"
+   },
+   {
+    "name": "Kai",
+    "role": "friend watching the doorbell camera"
+   },
+   {
+    "name": "the worker",
+    "role": "petrol station worker who keeps flashing his lights"
+   },
+   {
+    "name": "the man in the back seat",
+    "role": "villain"
+   },
+   {
+    "name": "the man on the path",
+    "role": "second villain at Priya's home"
+   }
+  ],
+  "places": [
+   "petrol station",
+   "Kestrel Court road",
+   "the pull-off",
+   "Priya's front path"
+  ],
+  "happened": [
+   "Priya stopped for gas and the worker flashed his torch at her",
+   "Headlights followed her and a text told her to look behind her",
+   "She called 911 and pulled over under a streetlight",
+   "The worker ran at her car shouting for her to get out",
+   "A man was crouched behind her seat and stepped out of the back door",
+   "The doorbell camera showed a second man sitting on her front path"
+  ],
+  "cliffhanger": "The man left her car, and a second man waits at her front door.",
+  "villainLines": [
+   "Don’t get out, Priya."
+  ],
+  "where": {
+   "you": "car",
+   "him": "layBy",
+   "him2": "frontPath"
+  },
+  "twist": {
+   "kind": "two",
+   "setup": 6,
+   "reveal": 25,
+   "earlier": false,
+   "about": "A second man was waiting at your home while the first hid in your back seat."
+  },
+  "villain": {
+   "coat": "#2a2420",
+   "coatShade": "#121014",
+   "look": "bald",
+   "skin": "#d6d0c4"
+  },
+  "cast": {
+   "HERO": "priya",
+   "KAI": "friend",
+   "WORKER": "worker"
+  },
+  "endClock": "02:34"
+ }
+}
