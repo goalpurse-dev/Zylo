@@ -1,5 +1,51 @@
 # Horror Stories template handoff
 
+## START HERE: state on 2026-12-03 (Scary Stories, look 2)
+
+**Live vs local.** Live (main `e88879822`, Fly app `zyvo-scary-stories`, `SCARY_STORIES_ACCESS=all`) is the OLD version: 45 s episodes, 11 credits. Everything below is local on `laptop-transfer` (commits `6e2644b15` → `d1a57fc56`), not pushed, not deployed. The owner approved UNDER v3 and the wardrobe story on 2026-12-03.
+
+**Where things are** (all in `scripts/horror-template/` unless noted)
+- Characters: `characters.js` (heroes with 8 expressions, side characters, one villain per story `VILLAINS`). Sheet: `char-sheet.mjs`.
+- Overlays: `overlays.js` (AFTER DARK tag + STORY #nnn, flag clock, captions, phone screens, cards, end card, safe zone, `COUNTRIES`, `MOODS`). Page: `story-page.js`. Look 2 is switched on per story by `look: 2`. Old stories render as before.
+- Villain actions: `actions.js` (24 + `bust` / `person` with `who` HERO / cast label / VILLAIN / VILLAIN2).
+- Places and the area map: `set-menu.js` (`PLACE_AREAS`, `LINKS`). The check is `writer/whereabouts.mjs`.
+- Writer: `writer/write.mjs` + `writer/validate.mjs`. Laptop call: `node scripts/horror-template/writer/try.mjs <story> <ep> <eps> [out.json]` (paid). `REWRITE=<json>` fixes an existing script instead of writing a new one.
+- Render on the laptop: `node scripts/horror-template/render-story.mjs <id>@<ep>` or `<path>.json`. `GUIDES=1` draws the safe zone on the frames.
+- Demo story: `stories/under-v2.mjs`. Approved videos: `artifacts/horror-template/stories/under-v2-part-1.mp4` and `writer-voicemail-v3.mp4` (script `artifacts/horror-template/writer-voicemail-v3.json`). Safe-zone stills: `artifacts/horror-template/safe-zone/`.
+- Tests: `node --test` inside `scripts/horror-template` (30 tests); `tests/director.test.mjs`, `tests/scaryApi.test.mjs`.
+
+**Engine rules (owner decisions)**
+- **Villain location:** every beat has `where: { you, him, him2? }`. He changes area only by a `move` to a connected area (footsteps / stairs / door / shadow / empty / seen), and the move is shown or heard. Footstep, stair and door sounds are added automatically. The check rejects:
+  - teleports, and moves between areas that don't connect
+  - him drawn where he isn't, or a shot of a room you aren't in
+  - a flash-forward hook that never happens in the episode
+  - a second villain or "somewhere else all along" twist without an early setup and a clear reveal
+
+  The writer then rewrites. Hand-written stories go through the same check in `render-story.mjs`.
+- **TikTok safe zone:** on 1080×1920, nothing important in the top 200 / bottom 450 / left 80 / right 160 px. On the 720×1280 canvas that is x 54–612, y 134–980 (`SAFE` in `overlays.js`). Cards are 75%, phones 77%, captions small at y 952, face close-ups at most size 1.05 with the chin above y 850.
+- **Export:** exactly 1080×1920, square pixels, 9:16, yuv420p, TV-range BT.709, no bars (`engine.mjs`).
+- **Narration:** "you" (the viewer is the victim), never "I".
+- **Episodes:** 70–80 s (170–200 words). Under 130 words goes back to the writer.
+- **Country:** chosen in the picker ("4. Where it happens"), default US. It drives the flag, the 12/24 h clock, the 911/999/112/000 dial, signs and words. List: `SCARY_COUNTRIES` in `supabase/functions/_shared/director/scaryScenarios.js`.
+- **Price:** 15 credits per episode (`SCARY_EPISODE_PRICE` in `_shared/director/styles.js`). Measured writer cost: $0.10–0.16 cold, about $0.055 warm.
+- **Series name:** AFTER DARK. Our own villain designs; nothing copied from the references.
+
+**Remaining plan (in order)**
+1. Redo the other 8 premade stories in look 2: "you" narration, positions on every beat, 70–80 s. Check each with the stills before moving on.
+2. Step 3: premade stories become full 5-episode example series (the writer plans the whole arc first). Add a **Full series** option that joins a user's finished episodes with PART cards (ffmpeg concat), priced only at the existing per-episode cost; tell the owner what it costs us.
+3. Step 4: 5 new stories in new places, each with its own colour mood and villain (e.g. stuck lift, ski gondola, motorway at night, drive-thru, bathtub/flat), built with the drawing kit. Add their areas and links to `set-menu.js`. Build the missing actions: "sits in a seat and moves closer", "steps out of a wardrobe", "copies the hero's pose".
+4. Go live (owner's go for each step):
+   - Owner runs migration `supabase/migrations/20261231100000_scary_stories_country_price.sql` (price 15 + `scary_series.country`). It must run **before** the new scary-api.
+   - Deploy `scary-api`.
+   - Redeploy the Fly worker: `node scripts/horror-template/worker/stage.mjs`, then from the stage folder `~/.fly/pinned/flyctl.exe deploy --app zyvo-scary-stories --ha=false --remote-only --yes`.
+   - The site changes reach main only on the owner's go, pushing only the Scary Stories commits.
+
+**Owner limits for this work:** render on the laptop, free Kokoro voice only, no ElevenLabs or other paid calls, no parallel subagents. Script generations: 6 of the last 7 allowed are left (each try.mjs call costs about $0.05–0.16). Stay on `laptop-transfer`, don't push.
+
+---
+
+## History (older notes)
+
 The owner wants a small new Zyvo template for fictional, second-person suspense stories grounded in familiar situations. One example is witnessing a serious crime from an apartment and realizing the person saw you. Generate one episode per request, then offer a **Full story** export once the chosen 1–6 episodes are complete. Start with one reusable set and a fixed shot library. Three.js is the proposed renderer, and the existing In This Town Three.js work is the first place to look for capture and export code.
 
 ## References reviewed
