@@ -635,7 +635,7 @@ const BASE = {
   layBy: { story: 'back-seat', paint: layBy },
   carriage: { story: 'last-train', paint: carriage },
   trainWindow: { story: 'last-train', paint: trainWindow },
-  stopDisplay: { story: 'last-train', paint: stopDisplay, keepTop: 395 },
+  stopDisplay: { story: 'last-train', paint: stopDisplay, keepTop: 395, maxZoom: 1.1 },
   connectingDoor: { story: 'last-train', paint: connectingDoor },
   platform: { story: 'last-train', paint: platform },
 };

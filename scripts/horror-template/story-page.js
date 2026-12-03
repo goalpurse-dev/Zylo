@@ -288,7 +288,8 @@ window.captureFrame = (t) => {
     // the villain's actions for this shot (actions.js), drawn on the set before the camera crops it
     const nv = ['porch', 'gardenCam', 'nursery'].includes(shot.set) || Boolean(opts.nv);
     const figTop = drawActions(paintCtx, shot.act, villainLook ?? DEFAULT_VILLAIN, local, shot.end - shot.start, { nv, cast });
-    const zoom = lerp(shot.zoom ?? 1, p);
+    // a set that is a line of text (stop display, the note) is never zoomed past its maxZoom: the words stay whole
+    const zoom = Math.min(lerp(shot.zoom ?? 1, p), SETS[shot.set].maxZoom ?? 9);
     const [cx, cy] = lerpPoint(shot.at ?? [360, 640], p);
     const shake = shot.shake ? Math.sin(local * 60) * shot.shake * Math.exp(-local * 6) : 0;
     const w = width / zoom;

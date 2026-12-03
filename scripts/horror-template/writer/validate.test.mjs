@@ -85,3 +85,13 @@ test('continuity: later episodes keep the villain and the clock; each story has 
   assert.deepEqual(two.story.villain, one.memory.villain);
   assert.equal(two.story.clock, one.memory.endClock, 'the clock never goes back');
 });
+
+test('a face at the glass is put on the glass (the picture shows the line)', () => {
+  const r = validateEpisode({
+    title: 'x',
+    beats: [{ say: "He's behind the glass.", shots: [{ set: 'connectingDoor', act: [{ a: 'faceAtGlass', x: 360, y: 1100, size: 1.8 }] }] }],
+  }, ctx({ scenario: 'last-train', title: 'LAST STOP' }));
+  const a = r.story.beats[0].shots[0].act[0];
+  assert.deepEqual([a.x, a.y], [360, 420]);
+  assert.ok(r.notes.some((n) => /moved onto the glass/.test(n)));
+});

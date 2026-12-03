@@ -162,7 +162,11 @@ export const ACTIONS = {
     ctx.rect(...r);
     ctx.clip();
     ctx.globalAlpha = 0.5 * ease(k);
-    figure(ctx, a.x, a.y, a.size, { ...look, stare: 1, tilt: -0.1 });
+    // (owner 2026-12-03: the picture shows the line) his head is IN the glass: a figure placed so low that the head
+    // would fall in the lower half of the reflection (or under it) is raised until the head is near its top
+    const tall = 400 * a.size;
+    const y = a.y - tall > r[1] + r[3] * 0.5 ? r[1] + r[3] * 0.2 + tall : a.y;
+    figure(ctx, a.x, y, a.size, { ...look, stare: 1, tilt: -0.1 });
     ctx.globalAlpha = 0.18;
     box(ctx, '#7aa0ff', r[0], r[1], r[2], r[3]);
     ctx.restore();

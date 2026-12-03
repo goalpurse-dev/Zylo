@@ -7,6 +7,7 @@ import { checkWhereabouts, MOVE_HOWS } from './whereabouts.mjs';
 
 const AREAS = new Set(Object.values(PLACE_AREAS).flatMap((p) => [...p.area, ...p.shows]));
 import { cleanAction } from '../actions.js';
+const GLASS_ACTIONS = new Set(['faceAtGlass', 'knockWindow']);
 import { ONE_SHOTS } from '../sfx.mjs';
 import { HEROES, SIDES } from '../characters.js';
 import { COUNTRIES } from '../overlays.js';
@@ -98,6 +99,11 @@ function cleanShot(raw, allowed, fallbackSet, notes, wishes) {
     shot.at = Array.isArray(raw.at[0]) ? [[n(raw.at[0][0], 0, 720, 360), n(raw.at[0][1], 0, 1280, 640)], [n(raw.at[1][0], 0, 720, 360), n(raw.at[1][1], 0, 1280, 640)]] : [n(raw.at[0], 0, 720, 360), n(raw.at[1], 0, 1280, 640)];
   }
   if (Array.isArray(raw?.act)) shot.act = raw.act.slice(0, 2).map((a) => cleanAction(a, wishes));
+  // (owner 2026-12-03: the picture shows the line) a face at the glass goes ON the glass: the set's window/face spot
+  const glass = [menu.spots?.window, menu.spots?.face, menu.spots?.glass].find((p) => Array.isArray(p) && typeof p[0] === 'number');
+  for (const a of shot.act ?? []) {
+    if (glass && GLASS_ACTIONS.has(a.a) && Math.hypot(a.x - glass[0], a.y - glass[1]) > 150) { a.x = glass[0]; a.y = glass[1]; notes.push(`${set}: ${a.a} moved onto the glass`); }
+  }
   // one villain on screen: with actions, the place's own built-in figure stays hidden
   if (shot.act?.length && shot.o.threat) { shot.o.threat = 0; notes.push(`${set}: built-in figure hidden (the actions draw him)`); }
   if (raw?.feed) shot.feed = str(raw.feed, 34);
