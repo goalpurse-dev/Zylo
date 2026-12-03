@@ -80,7 +80,8 @@ export const STUDIOS = Object.freeze([
     id: "3d", name: "3D Studio", line: "Real 3D worlds we build and film for you.",
     format: "9:16", lengths: [30, 45, 60], defaultLength: 30,
     preview: "/in-this-town/clips/plane-a.mp4", poster: "/in-this-town/stories/plane.webp", sort: 3,
-    covers: [{ src: "/in-this-town/clips/plane-a.mp4", poster: "/in-this-town/stories/plane.webp" }, { src: "/cutaway-explainer/demo-landfill-clean.mp4", poster: "/onboarding/demo/landfill.jpg" }, { src: "/in-this-town/clips/tower-a.mp4", poster: "/in-this-town/stories/tower.webp" }],
+    // (owner 2026-12-03) the middle clip is Scary Stories (UNDER), instead of the landfill the Explainer card already shows
+    covers: [{ src: "/in-this-town/clips/plane-a.mp4", poster: "/in-this-town/stories/plane.webp" }, { src: "/styles/scary-stories/clips/under-the-bed.mp4", poster: "/styles/scary-stories/clips/under-the-bed.webp" }, { src: "/in-this-town/clips/tower-a.mp4", poster: "/in-this-town/stories/tower.webp" }],
   },
   {
     id: "explainer", name: "Explainer Studio", line: "Show how things work, step by step.",
