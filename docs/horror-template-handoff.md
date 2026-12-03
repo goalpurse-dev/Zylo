@@ -22,7 +22,7 @@
   - a second villain or "somewhere else all along" twist without an early setup and a clear reveal
 
   The writer then rewrites. Hand-written stories go through the same check in `render-story.mjs`.
-- **TikTok safe zone:** on 1080×1920, nothing important in the top 200 / bottom 450 / left 80 / right 160 px. On the 720×1280 canvas that is x 54–612, y 134–980 (`SAFE` in `overlays.js`). Cards are 75%, phones 77%, captions small at y 952, face close-ups at most size 1.05 with the chin above y 850.
+- **TikTok safe zone:** on 1080×1920, nothing important in the top 200 / bottom 450 / left 80 / right 160 px. On the 720×1280 canvas that is x 54–612, y 134–980 (`SAFE` in `overlays.js`). Cards are 75%, phones 77%, captions small at y 952 (made 20% smaller again on 2026-12-03, `CAP_SCALE` 0.8; UNDER re-rendered with it, awaiting the owner's look), face close-ups at most size 1.05 with the chin above y 850.
 - **Export:** exactly 1080×1920, square pixels, 9:16, yuv420p, TV-range BT.709, no bars (`engine.mjs`).
 - **Narration:** "you" (the viewer is the victim), never "I".
 - **Episodes:** 70–80 s (170–200 words). Under 130 words goes back to the writer.
