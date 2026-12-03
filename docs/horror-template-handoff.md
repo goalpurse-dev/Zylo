@@ -30,8 +30,14 @@
 - **Price:** 15 credits per episode (`SCARY_EPISODE_PRICE` in `_shared/director/styles.js`). Measured writer cost: $0.10–0.16 cold, about $0.055 warm.
 - **Series name:** AFTER DARK. Our own villain designs; nothing copied from the references.
 
+**Done 2026-12-03 evening (local, waiting for the owner's review):**
+- Captions 20% smaller (`CAP_SCALE` in overlays.js).
+- All 9 premade stories in look 2: episode 1 of each, scripts in `artifacts/horror-template/look2/<id>-1.json` (7 writer calls, $1.23), videos in `artifacts/horror-template/stories/<id>-1.mp4` (UNDER = `under-v2-part-1.mp4`, Voicemail = `writer-voicemail-v3.mp4`). On the site: `public/styles/scary-stories/<id>.mp4` + `clips/<id>.mp4|webp` via `publish-example.mjs <video> <id>`. The template shows one episode per story.
+- Engine guards (look 2): a head never goes under the clock (camera tilts, same zoom; `HEAD_TOP` 256 in story-page.js); sets with a screen/note have `keepTop`, text sets `maxZoom`; a reflection placed too low is raised into the glass; the checker puts faceAtGlass/knockWindow on the set's window spot.
+- Home: UNDER is the middle clip of the 3D Studio card; Scary Stories' own section (FeaturedTemplate, like In This Town); Live Now card + What's New entries (toprow.jsx). scary-api answers a logged-out visitor's `access` (yes only while SCARY_STORIES_ACCESS=all), so the template, menu and section show for guests (needs the scary-api deploy).
+
 **Remaining plan (in order)**
-1. Redo the other 8 premade stories in look 2: "you" narration, positions on every beat, 70–80 s. Check each with the stills before moving on.
+1. Go live with the above (step 4 below), on the owner's go. Main gets only the Scary Stories + Home commits; on main the Home files differ (HomeV2Studio.jsx exists there), so replay onto origin/main and build/test before pushing.
 2. Step 3: premade stories become full 5-episode example series (the writer plans the whole arc first). Add a **Full series** option that joins a user's finished episodes with PART cards (ffmpeg concat), priced only at the existing per-episode cost; tell the owner what it costs us.
 3. Step 4: 5 new stories in new places, each with its own colour mood and villain (e.g. stuck lift, ski gondola, motorway at night, drive-thru, bathtub/flat), built with the drawing kit. Add their areas and links to `set-menu.js`. Build the missing actions: "sits in a seat and moves closer", "steps out of a wardrobe", "copies the hero's pose".
 4. Go live (owner's go for each step):
