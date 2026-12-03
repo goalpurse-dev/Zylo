@@ -293,7 +293,7 @@ const EDGE_ACTIONS = new Set(['ceilingCrawl', 'hangDown', 'shadowPass', 'fingers
 /** the first row (0-1279) with anything drawn on the layer, or null */
 function topRow(lc) {
   const d = lc.getImageData(0, 0, 720, 1280).data;
-  for (let y = 0; y < 1280; y += 2) for (let i = y * 2880 + 3, e = i + 2880; i < e; i += 8) if (d[i] > 40) return y;
+  for (let y = 0; y < 1280; y += 2) for (let i = y * 2880 + 3, e = i + 2880; i < e; i += 8) if (d[i] > 10) return y;
   return null;
 }
 /** draw a shot's actions onto the set (before the camera crop), each lit by its own `light`; returns the top (set y) of

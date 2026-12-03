@@ -295,9 +295,11 @@ window.captureFrame = (t) => {
     const h = height / zoom;
     const sx = Math.max(0, Math.min(width - w, cx - w / 2)) + shake;
     let sy = Math.max(0, Math.min(height - h, cy - h / 2));
+    const keepTop = SETS[shot.set].keepTop;
+    const figTopAll = keepTop != null && (figTop == null || keepTop < figTop) ? keepTop : figTop;
     // (owner 2026-12-03, TikTok) look 2: a figure's head never goes under the clock / into the top 200 px: the camera
     // tilts up just enough (same zoom) so the top of what the actions drew lands at y >= HEAD_TOP on screen
-    if (v2 && figTop != null && (figTop - sy) * zoom < HEAD_TOP) sy = Math.max(0, figTop - HEAD_TOP / zoom);
+    if (v2 && figTopAll != null && (figTopAll - sy) * zoom < HEAD_TOP) sy = Math.max(0, figTopAll - HEAD_TOP / zoom);
     out.fillStyle = '#000';
     out.fillRect(0, 0, width, height);
     out.drawImage(off, sx, sy, w, h, 0, 0, width, height);
