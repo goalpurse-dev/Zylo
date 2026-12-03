@@ -155,6 +155,8 @@ export function hud2(ctx, t, story, clock, pulse) {
 }
 
 // ---------------------------------------------------------------- captions: 1-3 words, key word marked, pop in
+// 2026-12-03 owner: captions about 20% smaller (was 70/58 px, min 36, outline 9)
+const CAP_SCALE = 0.8;
 const HOT = new Set(['DEAD', 'HIM', 'HE', 'BEHIND', 'RUN', 'GONE', 'BLOOD', 'SCREAM', 'NEVER', 'NOBODY', 'WRONG', 'SMILING', 'SMILED', 'STARING', 'INSIDE', 'UNDER', 'OPEN', 'OPENED', 'KNOCK', 'KNOCKED', 'MOVED', 'WATCHING', 'ME', 'MY NAME', 'DON\'T', 'STOP', 'HELP', 'LOCKED', 'EMPTY', 'ALONE', 'TEETH', 'EYES', 'FACE']);
 export function caption2(ctx, t, T, story, low = false) {
   const c = T.speech.find(({ start, length }) => t >= start && t < start + length);
@@ -174,18 +176,18 @@ export function caption2(ctx, t, T, story, low = false) {
     ctx.font = 'bold 24px Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = villain ? '#ff5a4a' : '#9fd8ff';
-    ctx.fillText(`— ${c.speaker} —`, CX, y - 64);
+    ctx.fillText(`— ${c.speaker} —`, CX, y - 54);
     ctx.textAlign = 'start';
   }
-  let size = words.length === 1 ? 70 : 58;
+  let size = Math.round((words.length === 1 ? 70 : 58) * CAP_SCALE);
   ctx.font = `${size}px Anton, sans-serif`;
   const full = words.join(' ');
-  while (ctx.measureText(full).width > 520 && size > 36) ctx.font = `${--size}px Anton, sans-serif`;
+  while (ctx.measureText(full).width > 520 && size > Math.round(36 * CAP_SCALE)) ctx.font = `${--size}px Anton, sans-serif`;
   ctx.translate(CX, y);
   ctx.scale(0.78 + pop * 0.22, 0.78 + pop * 0.22);
   let x = -ctx.measureText(full).width / 2;
   ctx.lineJoin = 'round';
-  ctx.lineWidth = 9;
+  ctx.lineWidth = Math.round(9 * CAP_SCALE);
   ctx.strokeStyle = '#05080c';
   const clean = (w) => w.replace(/[^A-Z0-9']/g, '');
   const marked = words.some((w) => keys.has(clean(w))) ? (w) => keys.has(clean(w)) : (w) => HOT.has(clean(w));
