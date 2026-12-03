@@ -1,0 +1,344 @@
+// NIGHTMARE WHEEL: everything drawn over (or instead of) a scene: captions, name reveals, insert screens, the hook
+// (two card reels + VS), the end card, transitions, grain + vignette. Canvas px (1080 x 1920).
+import { drawRig, hash, clamp, smooth } from './rig.js';
+import { sampleClip } from './actions.js';
+import { stateOf } from './puppet.js';
+import { HOOK, reelPos, reelCards, ROSTER, HOOK_CAPTIONS } from './hook.js';
+
+export const RED = '#ff2b2b', BLUE = '#3d8bff';
+const W = 1080, H = 1920;
+
+// ---------------------------------------------------------------- text helpers
+function font(px) { return `${px}px Anton`; }
+function shadowText(ctx, text, x, y, px, color = '#fff', { align = 'center', glow = null, blur = 14 } = {}) {
+  ctx.save();
+  ctx.font = font(px); ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  ctx.shadowColor = glow ?? 'rgba(0,0,0,0.85)'; ctx.shadowBlur = blur; ctx.shadowOffsetY = glow ? 0 : 4;
+  ctx.fillStyle = color; ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+/** "[HUNTS]" = red, "{SAVES}" = blue */
+export function wordColor(w) {
+  if (/^\[.*\]/.test(w) || /\[|\]/.test(w)) return { text: w.replace(/[[\]]/g, ''), color: RED };
+  if (/\{|\}/.test(w)) return { text: w.replace(/[{}]/g, ''), color: BLUE };
+  return { text: w, color: '#ffffff' };
+}
+
+// ---------------------------------------------------------------- captions (upper third, 1-4 words, word-by-word pop)
+/** caps: [{ start, end, words:[{ text, color, at }] }] chunks */
+export function drawCaptions(ctx, caps, t, { y = 560 } = {}) {
+  const c = caps.find((k) => t >= k.start && t < k.end);
+  if (!c) return;
+  const px = 104;
+  ctx.font = font(px);
+  const shown = c.words.filter((w) => t >= w.at);
+  const widths = c.words.map((w) => ctx.measureText(w.text.toUpperCase()).width);
+  const space = px * 0.28;
+  // wrap into lines of max 900 px using all the chunk's words (so words don't jump when the next appears)
+  const lines = [[]];
+  let lw = 0;
+  c.words.forEach((w, i) => { if (lw + widths[i] > 900 && lines.at(-1).length) { lines.push([]); lw = 0; } lines.at(-1).push(i); lw += widths[i] + space; });
+  const top = y - (lines.length - 1) * px * 0.55;
+  lines.forEach((line, li) => {
+    const total = line.reduce((s, i) => s + widths[i], 0) + space * (line.length - 1);
+    let x = W / 2 - total / 2;
+    for (const i of line) {
+      const w = c.words[i];
+      if (shown.includes(w)) {
+        const u = clamp((t - w.at) / 0.12, 0, 1);
+        const s = 1 + 0.35 * (1 - u) * (1 - u);
+        ctx.save();
+        ctx.translate(x + widths[i] / 2, top + li * px * 1.08);
+        ctx.scale(s, s);
+        shadowText(ctx, w.text.toUpperCase(), 0, 0, px, w.color, { glow: w.color !== '#ffffff' ? w.color : null, blur: w.color !== '#ffffff' ? 26 : 14 });
+        if (w.color !== '#ffffff') shadowText(ctx, w.text.toUpperCase(), 0, 0, px, w.color);
+        ctx.restore();
+      }
+      x += widths[i] + space;
+    }
+  });
+}
+
+// ---------------------------------------------------------------- name reveal (nightmare red, savior blue)
+export function drawReveal(ctx, rv, t) {
+  const u = t - rv.at;
+  if (u < 0 || u > rv.dur) return;
+  const color = rv.side === 'savior' ? BLUE : RED;
+  const k = smooth(clamp(u / 0.18, 0, 1));
+  const out = clamp((rv.dur - u) / 0.25, 0, 1);
+  ctx.save();
+  ctx.globalAlpha = out;
+  const y = 1330;
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, y - 190, W, 260);
+  shadowText(ctx, rv.side === 'savior' ? 'WHAT SAVES YOU' : 'WHAT HUNTS YOU', W / 2, y - 120, 40, '#d9d4cc');
+  ctx.translate(W / 2, y + 30);
+  const s = 1.6 - 0.6 * k;
+  ctx.scale(s, s);
+  const px = rv.name.length > 10 ? 120 : 150;
+  shadowText(ctx, rv.name.toUpperCase(), 0, 0, px, color, { glow: color, blur: 40 });
+  shadowText(ctx, rv.name.toUpperCase(), 0, 0, px, color);
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- insert screens
+const phoneFrame = (ctx) => {
+  ctx.fillStyle = '#050607'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.fillStyle = '#111317'; ctx.beginPath(); ctx.roundRect(150, 200, 780, 1560, 80); ctx.fill();
+  ctx.fillStyle = '#0b0d12'; ctx.beginPath(); ctx.roundRect(175, 225, 730, 1510, 60); ctx.fill(); ctx.restore();
+};
+
+export function drawInsert(ctx, ins, t, meta = {}) {
+  const k = ins.kind;
+  if (k === 'clock') {
+    ctx.fillStyle = '#030305'; ctx.fillRect(0, 0, W, H);
+    const g = ctx.createRadialGradient(W / 2, 980, 0, W / 2, 980, 700); g.addColorStop(0, 'rgba(255,40,40,0.18)'); g.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#16171b'; ctx.beginPath(); ctx.roundRect(140, 760, 800, 420, 50); ctx.fill();
+    ctx.fillStyle = '#0a0b0d'; ctx.beginPath(); ctx.roundRect(180, 800, 720, 340, 30); ctx.fill();
+    const blink = Math.floor(t * 2) % 2 === 0;
+    const [hh, mm] = String(ins.time ?? '3:12').split(':');
+    shadowText(ctx, `${hh}${blink ? ':' : ' '}${mm}`, W / 2 + 10, 1080, 250, '#ff3030', { glow: '#ff2020', blur: 40 });
+    shadowText(ctx, ins.ampm ?? 'AM', 840, 880, 46, '#ff3030', { glow: '#ff2020', blur: 20 });
+    return;
+  }
+  if (k === 'phone_call') {
+    phoneFrame(ctx);
+    const g = ctx.createLinearGradient(0, 225, 0, 1735); g.addColorStop(0, '#1f2b3d'); g.addColorStop(1, '#0c1018'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(175, 225, 730, 1510, 60); ctx.fill();
+    shadowText(ctx, ins.from ?? 'UNKNOWN', W / 2, 560, 96, '#ffffff');
+    shadowText(ctx, ins.sub ?? 'incoming call…', W / 2, 640, 40, '#9fb0c8');
+    for (let i = 0; i < 3; i++) { const u = ((t * 0.8 + i / 3) % 1); ctx.save(); ctx.strokeStyle = `rgba(160,200,255,${0.5 * (1 - u)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W / 2, 900, 90 + u * 160, 0, 7); ctx.stroke(); ctx.restore(); }
+    ctx.fillStyle = '#2b3340'; ctx.beginPath(); ctx.arc(W / 2, 900, 90, 0, 7); ctx.fill(); shadowText(ctx, '?', W / 2, 935, 100, '#9fb0c8');
+    const pulse = 1 + 0.06 * Math.sin(t * 10);
+    for (const [x, c, label] of [[350, '#e5484d', 'DECLINE'], [730, '#30c46b', 'ACCEPT']]) {
+      ctx.save(); ctx.translate(x, 1470); ctx.scale(pulse, pulse); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, 80, 0, 7); ctx.fill(); ctx.restore();
+      shadowText(ctx, label, x, 1610, 34, '#cfd6e0');
+    }
+    return;
+  }
+  if (k === 'texts' || k === 'chat') {
+    phoneFrame(ctx);
+    ctx.fillStyle = '#10141b'; ctx.beginPath(); ctx.roundRect(175, 225, 730, 1510, 60); ctx.fill();
+    shadowText(ctx, ins.name ?? (k === 'chat' ? 'LIVE CHAT' : 'UNKNOWN'), W / 2, 330, 48, '#ffffff');
+    if (k === 'chat') { ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.roundRect(230, 290, 100, 50, 10); ctx.fill(); shadowText(ctx, 'LIVE', 280, 330, 34, '#fff'); }
+    let y = 440;
+    (ins.msgs ?? []).forEach(([from, text], i) => {
+      const at = (ins.every ?? 0.7) * i;
+      if (t < at) return;
+      const mine = from === 'me' || from === 'you';
+      ctx.font = font(44);
+      const words = String(text).split(' '); const lines = ['']; for (const w of words) { if (ctx.measureText(`${lines.at(-1)} ${w}`).width > 470) lines.push(w); else lines[lines.length - 1] = `${lines.at(-1)} ${w}`.trim(); }
+      const bw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 60, bh = lines.length * 54 + 36;
+      const x = mine ? 870 - bw : 210;
+      const pop = clamp((t - at) / 0.15, 0, 1);
+      ctx.save(); ctx.globalAlpha = pop; ctx.fillStyle = mine ? '#2f6fe0' : k === 'chat' ? '#1d2230' : '#2a2f3a'; ctx.beginPath(); ctx.roundRect(x, y, bw, bh, 30); ctx.fill();
+      if (k === 'chat' || !mine) shadowText(ctx, from.toUpperCase(), x + 30, y - 10, 28, '#8fa0b8', { align: 'left' });
+      lines.forEach((l, j) => shadowText(ctx, l, x + 30, y + 66 + j * 54, 44, '#ffffff', { align: 'left' }));
+      ctx.restore();
+      y += bh + 60;
+    });
+    return;
+  }
+  if (k === 'lock') {
+    phoneFrame(ctx);
+    const g = ctx.createLinearGradient(0, 225, 0, 1735); g.addColorStop(0, '#24182e'); g.addColorStop(1, '#0d0a12'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(175, 225, 730, 1510, 60); ctx.fill();
+    shadowText(ctx, ins.time ?? '3:12', W / 2, 560, 190, '#ffffff');
+    shadowText(ctx, ins.date ?? 'Friday 13', W / 2, 640, 40, '#cbbfd8');
+    const u = clamp(t / 0.3, 0, 1);
+    ctx.save(); ctx.globalAlpha = u; ctx.translate(0, (1 - u) * -40);
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.roundRect(215, 760, 650, 190, 36); ctx.fill();
+    shadowText(ctx, (ins.from ?? 'UNKNOWN').toUpperCase(), 260, 830, 36, '#ffffff', { align: 'left' });
+    shadowText(ctx, ins.text ?? '', 260, 900, 42, '#e8e0f0', { align: 'left' });
+    ctx.restore();
+    return;
+  }
+  if (k === 'tv_static') {
+    for (let i = 0; i < 900; i++) { const v = hash(i, Math.floor(t * 30)) * 255 | 0; ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(hash(i * 7, Math.floor(t * 30)) * W, hash(i * 3, Math.floor(t * 30) + 1) * H, 90, 12); }
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, W, H);
+    if (ins.text) { ctx.fillStyle = '#b3121b'; ctx.fillRect(0, 1500, W, 110); ctx.save(); ctx.beginPath(); ctx.rect(0, 1500, W, 110); ctx.clip(); shadowText(ctx, ins.text.toUpperCase(), W - ((t * 260) % (W + 1800)), 1580, 60, '#fff', { align: 'left' }); ctx.restore(); }
+    return;
+  }
+  if (k === 'note' || k === 'book') {
+    ctx.fillStyle = '#0a0806'; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.translate(W / 2, 1000); ctx.rotate(k === 'note' ? -0.04 : 0.02);
+    ctx.fillStyle = k === 'note' ? '#e8e0c8' : '#cdb990'; ctx.beginPath(); ctx.roundRect(-400, -520, 800, 1040, 8); ctx.fill();
+    if (k === 'book') { ctx.fillStyle = 'rgba(90,60,30,0.25)'; ctx.fillRect(-400, -520, 40, 1040); shadowText(ctx, (ins.title ?? 'OLD TALES').toUpperCase(), 0, -400, 64, '#3b2414', { glow: 'rgba(0,0,0,0)', blur: 0 }); ctx.strokeStyle = '#5a3b20'; ctx.lineWidth = 4; ctx.strokeRect(-300, -330, 600, 360); shadowText(ctx, ins.figure ?? '✦', 0, -110, 160, '#5a3b20', { glow: 'rgba(0,0,0,0)', blur: 0 }); }
+    ctx.font = font(k === 'note' ? 58 : 44); ctx.fillStyle = k === 'note' ? '#1d2a5c' : '#3b2414'; ctx.textAlign = 'center';
+    const words = String(ins.text ?? '').split(' '); const lines = ['']; for (const w of words) { if (ctx.measureText(`${lines.at(-1)} ${w}`).width > 640) lines.push(w); else lines[lines.length - 1] = `${lines.at(-1)} ${w}`.trim(); }
+    const shown = Math.ceil(lines.length * clamp(t / 1.2, 0, 1));
+    lines.slice(0, shown).forEach((l, i) => ctx.fillText(l, 0, (k === 'note' ? -300 : 110) + i * (k === 'note' ? 90 : 62)));
+    ctx.restore();
+  }
+}
+
+/** CCTV look over a scene: green-grey, scanlines, REC + timestamp */
+export function drawCctv(ctx, label, clock, t) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = '#b8d8b0'; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 2);
+  if (Math.floor(t * 2) % 2 === 0) { ctx.fillStyle = '#ff2020'; ctx.beginPath(); ctx.arc(130, 300, 16, 0, 7); ctx.fill(); }
+  shadowText(ctx, 'REC', 160, 316, 44, '#ffffff', { align: 'left' });
+  shadowText(ctx, (label ?? 'CAM 02').toUpperCase(), 950, 316, 44, '#ffffff', { align: 'right' });
+  shadowText(ctx, clock ?? '03:12:44', 950, 1560, 48, '#ffffff', { align: 'right' });
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- cards + hook
+const RARITY = { common: '#9aa0a8', rare: null, legendary: 'rainbow' };
+
+/** a roster card: portrait from the character's own rig (or a monogram until the rig exists) */
+export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim = 0 } = {}) {
+  const color = side === 'saviors' ? BLUE : RED;
+  ctx.save();
+  ctx.translate(cx, cy);
+  // rarity frame
+  const r = 26;
+  if (card.rarity === 'legendary') {
+    const g = ctx.createConicGradient(t * 3, 0, 0);
+    ['#ff4d4d', '#ffcf4d', '#5dff8a', '#4dc8ff', '#b04dff', '#ff4d4d'].forEach((c, i) => g.addColorStop(i / 5, c));
+    ctx.fillStyle = g;
+    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 12 + glow * 50;
+  } else if (card.rarity === 'rare') { ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 22 + glow * 50; }
+  else { ctx.fillStyle = RARITY.common; ctx.shadowColor = glow ? color : 'transparent'; ctx.shadowBlur = glow * 50; }
+  ctx.beginPath(); ctx.roundRect(-w / 2 - 7, -h / 2 - 7, w + 14, h + 14, r + 4); ctx.fill();
+  ctx.shadowBlur = 0;
+  const bg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
+  bg.addColorStop(0, side === 'saviors' ? '#13264a' : '#4a1216'); bg.addColorStop(1, '#07080c');
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, r); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, r); ctx.clip();
+  const rig = rigs[card.id];
+  if (rig) {
+    const pose = rig.card?.pose && rig.actions[rig.card.pose] ? rig.card.pose : 'idle';
+    const clip = rig.actions[pose];
+    const f = sampleClip(clip, clip.loop ? (t % clip.dur) : clip.dur, {}, { smoothness: 1 });
+    const k = (h * 1.15) / 320 / (rig.scale?.draw ?? 1) / Math.max(0.8, rig.scale?.height ?? 1);
+    const headY = 265 * k * (rig.scale?.draw ?? 1);
+    const st = stateOf(rig, { x: 0, y: -h / 2 + 0.36 * h + headY, scale: k, view: 'front', breathe: 1 }, { ...f, root: [0, 0], rot: 0 }, t);
+    st.view = 'front';
+    drawRig(ctx, rig, st);
+  } else {
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(0, h * 0.05, w * 0.32, h * 0.38, 0, 0, 7); ctx.fill();
+    shadowText(ctx, card.name.replace(/[^A-ZÄÖ]/g, '').slice(0, 2) || card.name[0], 0, h * 0.12, w * 0.42, color, { glow: color, blur: 30 });
+  }
+  ctx.restore();
+  // name bar + power
+  ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(-w / 2, h / 2 - 78, w, 78);
+  shadowText(ctx, card.name.toUpperCase(), 0, h / 2 - 24, card.name.length > 11 ? 34 : 42, '#ffffff');
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(-w / 2 + 42, -h / 2 + 42, 30, 0, 7); ctx.fill();
+  shadowText(ctx, String(card.power), -w / 2 + 42, -h / 2 + 57, 40, '#ffffff');
+  if (dim) { ctx.fillStyle = `rgba(0,0,0,${0.6 * dim})`; ctx.beginPath(); ctx.roundRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16, r + 4); ctx.fill(); }
+  ctx.restore();
+}
+
+/** the hook at video time t (0 .. HOOK.end): two reels, captions, then VS */
+export function drawHook(ctx, t, pick, rigs) {
+  if (t >= HOOK.vs.start) return drawVs(ctx, t - HOOK.vs.start, pick, rigs);
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#12070a'); bg.addColorStop(0.5, '#08080c'); bg.addColorStop(1, '#060b16');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const reels = [
+    { side: 'nightmares', y: 830, spec: HOOK.top, pick: pick.nightmare, label: 'WHAT HUNTS YOU', color: RED, seed: 3 },
+    { side: 'saviors', y: 1265, spec: HOOK.bottom, pick: pick.savior, label: 'WHAT SAVES YOU', color: BLUE, seed: 5 },
+  ];
+  const cw = 280, ch = 375, gap = 318;
+  for (const r of reels) {
+    const travel = 18;
+    const cards = reelCards(ROSTER[r.side], r.pick, travel, r.seed);
+    const local = t - r.spec.start;
+    const p = local < 0 ? 0 : reelPos(local, r.spec.spin, travel);
+    const landed = local >= r.spec.spin;
+    const speed = local > 0 && !landed ? (reelPos(local + 0.02, r.spec.spin, travel) - p) / 0.02 : 0;
+    // track
+    ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(0, r.y - ch / 2 - 30, W, ch + 60);
+    shadowText(ctx, r.label, 60, r.y - ch / 2 - 50, 40, r.color, { align: 'left', glow: r.color, blur: 18 });
+    for (let i = Math.max(0, Math.floor(p) - 3); i < Math.min(cards.length, Math.floor(p) + 4); i++) {
+      const x = W / 2 + (i - p) * gap;
+      if (x < -cw || x > W + cw) continue;
+      const isPick = i === travel && landed;
+      const pulse = isPick ? 0.6 + 0.4 * Math.sin((local - r.spec.spin) * 12) : 0;
+      ctx.save();
+      if (speed > 4) { ctx.filter = `blur(${Math.min(14, speed * 0.5)}px)`; }
+      const s = isPick ? 1.06 + 0.03 * Math.sin((local - r.spec.spin) * 12) : 1;
+      ctx.translate(x, r.y); ctx.scale(s, s); ctx.translate(-x, -r.y);
+      drawCard(ctx, cards[i], x, r.y, cw, ch, r.side, t, rigs, { glow: pulse, dim: landed && !isPick ? 1 : 0 });
+      ctx.restore();
+    }
+    // the selector frame + arrow
+    ctx.save(); ctx.strokeStyle = r.color; ctx.lineWidth = 8; ctx.shadowColor = r.color; ctx.shadowBlur = 20;
+    ctx.beginPath(); ctx.roundRect(W / 2 - cw / 2 - 22, r.y - ch / 2 - 22, cw + 44, ch + 44, 34); ctx.stroke();
+    ctx.fillStyle = r.color; ctx.beginPath(); ctx.moveTo(W / 2 - 26, r.y - ch / 2 - 46); ctx.lineTo(W / 2 + 26, r.y - ch / 2 - 46); ctx.lineTo(W / 2, r.y - ch / 2 - 14); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // land flash
+    if (landed && local - r.spec.spin < 0.25) { ctx.save(); ctx.globalAlpha = 1 - (local - r.spec.spin) / 0.25; ctx.fillStyle = r.color; ctx.globalCompositeOperation = 'lighter'; ctx.fillRect(0, r.y - ch / 2 - 30, W, ch + 60); ctx.restore(); }
+  }
+  // the two captions, word by word (upper third, above the reels)
+  const cap = [...HOOK_CAPTIONS].reverse().find((c) => t >= c.at);
+  if (cap) drawCaptions(ctx, [{ start: cap.at, end: 99, words: cap.words.map((w, i) => ({ ...wordColor(w), at: cap.at + i * cap.every })) }], t, { y: 470 });
+}
+
+/** VS: diagonal split, both full body, VS badge with sparks, names, the hook question */
+export function drawVs(ctx, u, pick, rigs) {
+  const k = smooth(clamp(u / 0.25, 0, 1));
+  ctx.save();
+  ctx.fillStyle = '#4a0b10'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * 0.62 + 120 * (1 - k), 0); ctx.lineTo(W * 0.38 - 120 * (1 - k), H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#0b2050'; ctx.beginPath(); ctx.moveTo(W * 0.62 + 120 * (1 - k), 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(W * 0.38 - 120 * (1 - k), H); ctx.closePath(); ctx.fill();
+  const g1 = ctx.createRadialGradient(270, 1000, 0, 270, 1000, 700); g1.addColorStop(0, 'rgba(255,40,40,0.35)'); g1.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+  const g2 = ctx.createRadialGradient(810, 1100, 0, 810, 1100, 700); g2.addColorStop(0, 'rgba(60,140,255,0.35)'); g2.addColorStop(1, 'rgba(60,140,255,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+  const who = [[pick.nightmare, 290 - 300 * (1 - k), 1290, false, RED, 'nightmares'], [pick.savior, 790 + 300 * (1 - k), 1360, true, BLUE, 'saviors']];
+  for (const [id, x, feet, flip, color] of who) {
+    const rig = rigs[id];
+    if (!rig) continue;
+    const s = 2.0 / Math.max(0.9, rig.scale?.height ?? 1) * (rig.scale?.draw ? 1 / rig.scale.draw * 0.75 : 1);
+    const clip = rig.actions[rig.card?.pose] ?? rig.actions.idle;
+    const f = sampleClip(clip, Math.min(u + clip.dur * 0.6, clip.dur), {}, { smoothness: 1 });
+    const st = stateOf(rig, { x, y: feet, scale: s, flip, view: 'front' }, { ...f, root: [0, 0], rot: 0 }, u + 1);
+    st.view = 'front';
+    ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 40;
+    drawRig(ctx, rig, st);
+    ctx.restore();
+  }
+  const name = (id, side) => ROSTER[side].find((c) => c.id === id)?.name ?? id;
+  shadowText(ctx, name(pick.nightmare, 'nightmares').toUpperCase(), 290, 1385, 70, RED, { glow: RED, blur: 24 });
+  shadowText(ctx, name(pick.savior, 'saviors').toUpperCase(), 790, 1455, 70, BLUE, { glow: BLUE, blur: 24 });
+  // VS badge + sparks
+  const s = 1.8 - 0.8 * smooth(clamp((u - 0.1) / 0.2, 0, 1));
+  ctx.save(); ctx.translate(W / 2, 1000); ctx.scale(s, s); ctx.rotate(-0.08);
+  ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = 40; ctx.beginPath(); ctx.arc(0, 0, 110, 0, 7); ctx.fill();
+  ctx.shadowBlur = 0; ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(0, 0, 96, 0, 7); ctx.fill();
+  shadowText(ctx, 'VS', 0, 44, 130, '#ffd24a', { glow: '#ffae00', blur: 30 });
+  ctx.restore();
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 26; i++) { const a = hash(i, 1) * Math.PI * 2; const r = 120 + ((u * 900 * (0.5 + hash(i, 2))) % 520); ctx.fillStyle = `rgba(255,${180 + hash(i, 3) * 60 | 0},80,${1 - r / 640})`; ctx.beginPath(); ctx.arc(W / 2 + Math.cos(a) * r, 1000 + Math.sin(a) * r, 4 + hash(i, 4) * 4, 0, 7); ctx.fill(); }
+  ctx.restore();
+  if (pick.question && u > 0.35) drawCaptions(ctx, [{ start: 0, end: 99, words: pick.question.split(' ').map((w, i) => ({ ...wordColor(w), at: 0.35 + i * 0.12 })) }], u, { y: 470 });
+}
+
+/** end card: title + the question */
+export function drawEnd(ctx, u, title, question) {
+  ctx.fillStyle = '#050507'; ctx.fillRect(0, 0, W, H);
+  shadowText(ctx, 'NIGHTMARE WHEEL', W / 2, 760, 60, '#9aa0aa');
+  shadowText(ctx, (title ?? '').toUpperCase(), W / 2, 900, 88, '#ffffff');
+  if (question) drawCaptions(ctx, [{ start: 0, end: 99, words: question.split(' ').map((w, i) => ({ ...wordColor(w), at: 0.2 + i * 0.12 })) }], u);
+}
+
+// ---------------------------------------------------------------- finishing
+let grain;
+export function finish(ctx, t, trans) {
+  // transitions at a shot start: { kind, u (0..1 into it) }
+  if (trans) {
+    const a = 1 - trans.u;
+    if (trans.kind === 'flash_white' || trans.kind === 'flash_red') { ctx.fillStyle = trans.kind === 'flash_red' ? `rgba(255,30,30,${a * 0.85})` : `rgba(255,255,255,${a * 0.9})`; ctx.fillRect(0, 0, W, H); }
+    if (trans.kind === 'fade') { ctx.fillStyle = `rgba(0,0,0,${a})`; ctx.fillRect(0, 0, W, H); }
+    if (trans.kind === 'glitch' && a > 0) { for (let i = 0; i < 10; i++) { const y = hash(i, Math.floor(t * 30)) * H; const h = 20 + hash(i, 3) * 80; ctx.drawImage(ctx.canvas, 0, y, W, h, (hash(i, 7) - 0.5) * 80 * a, y, W, h); } }
+  }
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.6)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  if (!grain) { grain = new OffscreenCanvas(256, 256); const g = grain.getContext('2d'); const img = g.createImageData(256, 256); for (let i = 0; i < img.data.length; i += 4) { const n = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = n; img.data[i + 3] = 255; } g.putImageData(img, 0, 0); }
+  ctx.save(); ctx.globalAlpha = 0.07; ctx.globalCompositeOperation = 'overlay';
+  const ox = (hash(Math.floor(t * 24), 1) * 256) | 0, oy = (hash(Math.floor(t * 24), 2) * 256) | 0;
+  for (let x = -ox; x < W; x += 256) for (let y = -oy; y < H; y += 256) ctx.drawImage(grain, x, y);
+  ctx.restore();
+}

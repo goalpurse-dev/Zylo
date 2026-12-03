@@ -1,0 +1,168 @@
+// NIGHTMARE WHEEL engine: script -> MP4 (1080x1920, 30 fps, BT.709, AAC). $0: the free local Kokoro voice (same as the
+// In This Town / Scary Stories tests), sounds made in code, frames drawn on CPU in headless Chrome.
+//   node scripts/nightmare-wheel/render.mjs <script.json> [out.mp4] [--hook-only] [--workers N] [--frames a:b]
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openPage } from './browser.mjs';
+import { buildCharacter, buildRoom } from './build.mjs';
+import { compile, spoken } from './compile.mjs';
+import { SOUNDS, tick, roomBed, RATE } from './sounds.mjs';
+import { freeVoicePaths } from '../horror-template/free-voice.mjs';
+import { HOOK } from './hook.js';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '../..');
+export const FPS = 30;
+export const NARRATOR = { voice: 'am_michael', speed: 1.06 };
+
+const probe = (file) => Number(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8', windowsHide: true }).stdout.trim());
+function decode(file, filter = 'anull') {
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-af', filter, '-ar', String(RATE), '-ac', '1', '-f', 's16le', 'pipe:1'], { windowsHide: true, maxBuffer: 1 << 28 });
+  if (r.status !== 0) throw new Error(r.stderr.toString());
+  const out = new Float32Array(r.stdout.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = r.stdout.readInt16LE(i * 2) / 32768;
+  return out;
+}
+
+/** rigs + rooms a script needs */
+export async function loadAssets(script) {
+  const ids = new Set(['you', script.nightmare, script.savior]);
+  for (const sh of script.shots ?? []) for (const c of sh.cast ?? []) ids.add(c.id);
+  const rigs = {};
+  for (const id of ids) { try { rigs[id] = await buildCharacter(id); } catch (e) { if (!/Cannot find module|ERR_MODULE_NOT_FOUND/.test(String(e))) throw e; } }
+  const rooms = {};
+  for (const id of new Set([script.room, ...(script.shots ?? []).map((s) => s.room)].filter(Boolean))) { try { rooms[id] = await buildRoom(id); } catch (e) { if (!/Cannot find module|ERR_MODULE_NOT_FOUND/.test(String(e))) throw e; } }
+  return { rigs, rooms };
+}
+
+/** voice every line (free Kokoro), returns { paths, lengths } per shot index */
+export async function voiceScript(script, rigs) {
+  const lines = [];
+  const cast = { narrator: NARRATOR };
+  script.shots.forEach((sh, i) => {
+    if (!sh.say) return;
+    const who = sh.speaker && rigs[sh.speaker]?.voice ? sh.speaker : null;
+    if (who) cast[who] = rigs[who].voice;
+    lines.push({ i, speaker: who ?? undefined, length: 99, chunks: [[0, spoken(sh.say)]] });
+  });
+  const paths = await freeVoicePaths(lines, {}, cast);
+  const voice = [], files = [];
+  for (const l of lines) { files[l.i] = paths.get(l); voice[l.i] = probe(files[l.i]); }
+  return { voice, files };
+}
+
+function mix(script, rooms, C, files, duration) {
+  const n = Math.ceil(duration * RATE);
+  const out = new Float32Array(n);
+  const add = (a, at, gain, max = Infinity) => {
+    const o = Math.round(at * RATE);
+    const m = Math.min(a.length, Math.round(max * RATE), n - o);
+    for (let i = 0; i < m; i++) out[o + i] += a[i] * gain * Math.min(1, (i + 1) / 60, (m - i) / 600);
+  };
+  // the room bed under the story, ducked under the narration
+  const storyStart = C.T.hook ? HOOK.end : 0;
+  const mainRoom = rooms[script.room] ?? rooms[script.shots.find((s) => rooms[s.room])?.room];
+  const bed = roomBed(mainRoom?.bed ?? 'house', duration - storyStart + 0.5);
+  const talking = new Float32Array(n);
+  for (const s of C.speech) for (let i = Math.round(s.start * RATE); i < Math.min(n, Math.round((s.start + s.length) * RATE)); i++) talking[i] = 1;
+  let duck = 0;
+  for (let i = Math.round(storyStart * RATE), j = 0; i < n; i++, j++) {
+    duck += (talking[i] - duck) * (talking[i] > duck ? 0.0008 : 0.00008);
+    out[i] += (bed[j] ?? 0) * 1.6 * (1 - 0.45 * duck) * Math.min(1, j / (RATE * 0.8));
+  }
+  // heartbeat speeds up through the story
+  for (let tt = storyStart + (duration - storyStart) * 0.3; tt < duration - 3; tt += 60 / (90 + 60 * (tt - storyStart) / (duration - storyStart))) add(SOUNDS.heartbeat(), tt, 0.09, 0.5);
+  // cues
+  const made = new Map();
+  for (const c of C.cues) {
+    const key = c.pitch ? `${c.name}:${c.pitch.toFixed(2)}` : c.name;
+    let a = made.get(key);
+    if (!a) { a = c.name === 'tick' ? tick(c.pitch ?? 1) : (SOUNDS[c.name] ?? (() => { C.fallbacks.push({ shot: null, what: 'sound', wanted: c.name, used: null }); return new Float32Array(1); }))(); made.set(key, a); }
+    add(a, c.at, c.gain, 6);
+  }
+  // the voice on top
+  for (const s of C.speech) add(decode(files[s.shot], 'highpass=f=80,acompressor=threshold=-18dB:ratio=3:attack=5:release=80'), s.start, 1.05);
+  // soft limit -> s16
+  const pcm = Buffer.alloc(n * 2);
+  for (let i = 0; i < n; i++) {
+    const v = out[i] * Math.min(1, (n - i) / (RATE * 0.2));
+    const l = Math.abs(v) > 0.88 ? Math.sign(v) * (0.88 + 0.1 * Math.tanh((Math.abs(v) - 0.88) / 0.1)) : v;
+    pcm.writeInt16LE(Math.round(Math.max(-1, Math.min(1, l)) * 32767), i * 2);
+  }
+  return pcm;
+}
+
+async function renderRange(data, [a, b], file) {
+  const { page, close } = await openPage({ module: 'page.js' });
+  try {
+    await page.evaluate((d) => window.loadVideo(d), data);
+    const enc = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-vcodec', 'mjpeg', '-i', 'pipe:0',
+      '-vf', 'scale=1080:1920:out_range=tv:out_color_matrix=bt709,setsar=1,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
+      '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', file], { windowsHide: true, stdio: ['pipe', 'ignore', 'inherit'] });
+    const done = once(enc, 'close');
+    enc.stdin.on('error', () => {});
+    for (let f = a; f < b; f++) {
+      const jpeg = Buffer.from(await page.evaluate((t) => window.captureFrame(t), f / FPS), 'base64');
+      if (!enc.stdin.write(jpeg)) await once(enc.stdin, 'drain');
+    }
+    enc.stdin.end();
+    const [code] = await done;
+    if (code !== 0) throw new Error(`ffmpeg ${code}`);
+  } finally { await close(); }
+}
+
+/** render a script. options: hook (default true), hookOnly, workers, frames [a,b] (no sound) */
+export async function renderVideo(script, output, { hookOnly = false, workers = 4, frames = null } = {}) {
+  const t0 = Date.now();
+  const { rigs, rooms } = await loadAssets(script);
+  let voice = [], files = [];
+  if (!hookOnly) ({ voice, files } = await voiceScript(script, rigs));
+  const tVoice = Date.now();
+  const C = hookOnly ? compile({ ...script, shots: [] }, { rigs, rooms, voice: [], endSeconds: 0.01 }) : compile(script, { rigs, rooms, voice });
+  if (hookOnly) { C.T.shots = [{ kind: 'end', start: HOOK.end, end: HOOK.end + 0.01 }]; C.T.duration = HOOK.end; }
+  const duration = C.T.duration;
+  const total = Math.round(duration * FPS);
+  const scratch = await mkdtemp(join(tmpdir(), 'nw-'));
+  await mkdir(dirname(output), { recursive: true });
+  try {
+    const data = { rigs, rooms, T: C.T };
+    const range = frames ?? [0, total];
+    const n = Math.max(1, Math.min(workers, Math.ceil((range[1] - range[0]) / 60)));
+    const parts = [];
+    const step = Math.ceil((range[1] - range[0]) / n);
+    for (let i = 0; i < n; i++) parts.push([range[0] + i * step, Math.min(range[1], range[0] + (i + 1) * step)]);
+    const files2 = parts.map((_, i) => join(scratch, `part${i}.mp4`));
+    await Promise.all(parts.map((p, i) => renderRange(data, p, files2[i])));
+    const tFrames = Date.now();
+    await writeFile(join(scratch, 'list.txt'), files2.map((f) => `file '${f.replace(/\\/g, '/')}'`).join('\n'));
+    const args = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(scratch, 'list.txt')];
+    if (!frames) {
+      await writeFile(join(scratch, 'mix.pcm'), mix(script, rooms, C, files, duration));
+      args.push('-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', join(scratch, 'mix.pcm'), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest');
+    } else args.push('-c:v', 'copy');
+    args.push('-movflags', '+faststart', output);
+    const r = spawnSync('ffmpeg', args, { windowsHide: true });
+    if (r.status !== 0) throw new Error(r.stderr.toString());
+    const stats = { duration, frames: range[1] - range[0], workers: n, voiceSeconds: (tVoice - t0) / 1000, frameSeconds: (tFrames - tVoice) / 1000, totalSeconds: (Date.now() - t0) / 1000 };
+    await writeFile(output.replace(/\.mp4$/, '.timeline.json'), JSON.stringify({ stats, fallbacks: C.fallbacks, T: C.T, cues: C.cues.length }, null, 1));
+    return { output, stats, fallbacks: C.fallbacks, T: C.T };
+  } finally { await rm(scratch, { recursive: true, force: true }); }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2);
+  const file = args.find((a) => a.endsWith('.json'));
+  const out = resolve(args.find((a) => a.endsWith('.mp4')) ?? join(root, 'artifacts/nightmare-wheel', `${(file ?? 'hook').split(/[\\/]/).pop().replace('.json', '')}.mp4`));
+  const hookOnly = args.includes('--hook-only');
+  const wi = args.indexOf('--workers');
+  const fi = args.indexOf('--frames');
+  const script = file ? JSON.parse(await readFile(resolve(file), 'utf8')) : { nightmare: args[args.indexOf('--pick') + 1] ?? 'bloody_mary', savior: args[args.indexOf('--pick') + 2] ?? 'medusa', hook_question: 'DO YOU MAKE IT TO [MORNING]?', shots: [] };
+  const res = await renderVideo(script.script ?? script, out, { hookOnly: hookOnly || !file, workers: wi > 0 ? Number(args[wi + 1]) : 4, frames: fi > 0 ? args[fi + 1].split(':').map(Number) : null });
+  console.log(JSON.stringify(res.stats));
+  if (res.fallbacks.length) console.log(`${res.fallbacks.length} fallbacks:`, JSON.stringify(res.fallbacks.slice(0, 30)));
+  console.log(res.output);
+}
