@@ -173,7 +173,10 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   };
   const planButton = makeScary ? (
     <button type="button" onClick={startScary} disabled={busy === "plan"} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-rose-500 px-4 py-2.5 text-[14px] font-black text-white shadow-[0_0_24px_rgba(255,60,60,.25)] transition hover:bg-rose-400 active:scale-[.98] disabled:opacity-70" data-testid="make-scary-episode">
-      {busy === "plan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy === "plan" ? "Starting…" : `Make episode 1 · ${scaryAccess.perEpisode ?? "…"} credits`}
+      {busy === "plan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy === "plan" ? "Starting…" : scaryAccess.freeFirst ? (
+        // (owner 2026-12-03) the free first episode: the price crossed out, 0
+        <span data-testid="scary-free-price">Make episode 1 · {scaryAccess.perEpisode != null && <s className="font-bold opacity-60">{scaryAccess.perEpisode}</s>} 0 credits</span>
+      ) : `Make episode 1 · ${scaryAccess.perEpisode ?? "…"} credits`}
     </button>
   ) : (
     <button type="button" onClick={plan} disabled={busy === "plan"} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-bold text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.25)] transition hover:bg-lime-200 active:scale-[.98] disabled:opacity-70" data-testid="plan-my-video">

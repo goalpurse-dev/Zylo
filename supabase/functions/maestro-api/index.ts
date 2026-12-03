@@ -53,7 +53,13 @@ async function user(userId: string) {
   // (2026-11-29) the column is stripe_subscription_status (as usePlanCode.js reads it): asking for "subscription_status" failed the
   // whole profile read, so Maestro saw "Free" and no balance
   const status = p?.stripe_subscription_status ? String(p.stripe_subscription_status) : null;
+  // (owner 2026-12-03) Scary Stories: open for this account (SCARY_STORIES_ACCESS, the same rule as scary-api), and its
+  // free first episode (scary_free_status = OK: never paid, not used); unknown = not free
+  const scary = studioV2Allowed({ mode: Deno.env.get("SCARY_STORIES_ACCESS"), user: u?.user, owners: OWNERS, testers: TESTERS });
+  let scaryFree = false;
+  if (scary) { const { data } = await admin.rpc("scary_free_status", { p_user: userId }); scaryFree = data === "OK"; }
   return {
+    scary, scaryFree,
     plan, paid: canWrite(plan), owner: OWNERS.includes(String(u?.user?.email ?? "").toLowerCase()),
     credits: Number.isFinite(Number(p?.credit_balance)) ? Number(p.credit_balance) : null,
     hasSub: Boolean(p?.stripe_subscription_id) && (status == null || LIVE_SUB.includes(status)),

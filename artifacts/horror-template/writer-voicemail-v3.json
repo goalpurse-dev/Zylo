@@ -1,0 +1,1087 @@
+{
+ "story": {
+  "id": "voicemail-run",
+  "scenario": "voicemail",
+  "look": 2,
+  "country": "US",
+  "storyNo": 15,
+  "cast": {
+   "HERO": "ellie",
+   "JACK": "friend",
+   "MOM": "mum"
+  },
+  "title": "3:33",
+  "clock": "02:40",
+  "clockStep": 30,
+  "bed": "rain-house",
+  "villain": {
+   "coat": "#2a2420",
+   "coatShade": "#121014",
+   "look": "hair",
+   "skin": "#be9175",
+   "hair": "#2a1d16"
+  },
+  "voices": {
+   "MY VOICE": {
+    "villain": true
+   },
+   "JACK": {
+    "voice": "am_michael",
+    "speed": 1,
+    "phone": true
+   }
+  },
+  "end": {
+   "title": "3:33",
+   "sub": "PART 2 →",
+   "cta": "FOLLOW FOR PART 2"
+  },
+  "beats": [
+   {
+    "shots": [
+     {
+      "set": "landing",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.3,
+       1.6
+      ],
+      "at": [
+       360,
+       900
+      ],
+      "act": [
+       {
+        "a": "bust",
+        "who": "VILLAIN",
+        "x": 360,
+        "y": 1120,
+        "size": 1.4,
+        "side": 1,
+        "speed": 1,
+        "light": 0.75,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "Something is standing on your landing. It has your face.",
+    "flash": true,
+    "where": {
+     "you": "landing",
+     "him": "landing"
+    },
+    "key": [
+     "FACE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.1
+      ],
+      "at": [
+       400,
+       700
+      ],
+      "panel": {
+       "kind": "flashback",
+       "text": "Earlier tonight"
+      }
+     }
+    ],
+    "say": "Earlier tonight, you wake at two forty.",
+    "clock": "02:40",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "TWO FORTY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.15
+      ],
+      "at": [
+       530,
+       320
+      ]
+     }
+    ],
+    "say": "Rain. A sleeping house. Mom down the hall.",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "RAIN"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "lock",
+       "date": "Friday, October 31",
+       "notes": [
+        [
+         "Voicemail",
+         "3 new voicemails from: Me"
+        ]
+       ]
+      }
+     }
+    ],
+    "say": "Your phone buzzes. Three new voicemails.",
+    "sfx": [
+     [
+      "chime",
+      0.3,
+      0.3
+     ]
+    ],
+    "min": 2.4,
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "VOICEMAILS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "voicemailPhone",
+      "o": {
+       "count": 3,
+       "playing": -1,
+       "from": "Me",
+       "when": "Tomorrow 3:33 AM"
+      },
+      "zoom": [
+       1,
+       1.2
+      ],
+      "at": [
+       360,
+       500
+      ]
+     }
+    ],
+    "say": "All from your own number.",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "OWN"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "voicemailPhone",
+      "o": {
+       "count": 3,
+       "playing": -1,
+       "from": "Me",
+       "when": "Tomorrow 3:33 AM"
+      },
+      "zoom": [
+       1.6,
+       2.1
+      ],
+      "at": [
+       360,
+       520
+      ],
+      "sting": true
+     }
+    ],
+    "say": "Sent tomorrow. At three thirty-three.",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "TOMORROW"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "voicemailPhone",
+      "o": {
+       "count": 3,
+       "playing": 0,
+       "from": "Me",
+       "when": "Tomorrow 3:33 AM"
+      },
+      "zoom": [
+       1.2,
+       1.4
+      ],
+      "at": [
+       360,
+       420
+      ]
+     }
+    ],
+    "say": "You press play on the first.",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "PLAY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "voicemailPhone",
+      "o": {
+       "count": 3,
+       "playing": 0,
+       "from": "Me",
+       "when": "Tomorrow 3:33 AM"
+      },
+      "zoom": [
+       1.5,
+       1.9
+      ],
+      "at": [
+       360,
+       400
+      ],
+      "shake": 2
+     }
+    ],
+    "say": "Rosie. Don't look at the window.",
+    "speaker": "MY VOICE",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "WINDOW"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1080,
+        "size": 1.35,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "scared"
+       }
+      ]
+     }
+    ],
+    "say": "That's your voice. Your exact voice.",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "EXACT"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "chat",
+       "name": "Jack",
+       "msgs": [
+        [
+         "me",
+         "jack i got voicemails from MYSELF"
+        ],
+        [
+         "me",
+         "sent tomorrow. 3:33"
+        ],
+        [
+         "Jack",
+         "lol prank. delete it and sleep"
+        ]
+       ]
+      }
+     }
+    ],
+    "say": "You text Jack. He's always awake.",
+    "min": 3,
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "JACK"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1090,
+        "size": 1.4,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "sweating"
+       }
+      ]
+     }
+    ],
+    "say": "He says prank. Delete it and sleep.",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "PRANK"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "voicemailPhone",
+      "o": {
+       "count": 3,
+       "playing": 1,
+       "from": "Me",
+       "when": "Tomorrow 3:33 AM"
+      },
+      "zoom": [
+       1.4,
+       1.8
+      ],
+      "at": [
+       360,
+       520
+      ],
+      "glitch": true,
+      "buzz": true
+     }
+    ],
+    "say": "But the second one plays by itself.",
+    "sfx": [
+     [
+      "buzz",
+      0.2,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "ITSELF"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "voicemailPhone",
+      "o": {
+       "count": 3,
+       "playing": 1,
+       "from": "Me",
+       "when": "Tomorrow 3:33 AM"
+      },
+      "zoom": [
+       1.8,
+       2.2
+      ],
+      "at": [
+       360,
+       520
+      ]
+     }
+    ],
+    "say": "He's lying. Check the street.",
+    "speaker": "MY VOICE",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "STREET"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "streetBelow",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.2,
+       1.6
+      ],
+      "at": [
+       560,
+       780
+      ],
+      "act": [
+       {
+        "a": "standFar",
+        "x": 540,
+        "y": 820,
+        "size": 0.35,
+        "side": 1,
+        "speed": 1,
+        "light": 0.4,
+        "from": 0,
+        "to": 1
+       }
+      ]
+     }
+    ],
+    "say": "Under the lamp, far below, someone stands.",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "STANDS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "streetBelow",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       2,
+       2.8
+      ],
+      "at": [
+       540,
+       790
+      ],
+      "act": [
+       {
+        "a": "stand",
+        "x": 540,
+        "y": 830,
+        "size": 0.5,
+        "side": 1,
+        "speed": 1,
+        "light": 0.5,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "Perfectly still. Face turned up to your window.",
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "STILL"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.3
+      ],
+      "at": [
+       530,
+       320
+      ]
+     }
+    ],
+    "say": "You back away from the glass.",
+    "step": {
+     "title": "STAY AWAY FROM THE WINDOW",
+     "detail": "Don't let it see you looking."
+    },
+    "sfx": [
+     [
+      "softstep",
+      0.2,
+      0.3
+     ],
+     [
+      "softstep",
+      0.7,
+      0.3
+     ]
+    ],
+    "where": {
+     "you": "bedroom",
+     "him": "street"
+    },
+    "key": [
+     "BACK AWAY"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "streetBelow",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1.2,
+      "at": [
+       560,
+       780
+      ],
+      "w": 1
+     },
+     {
+      "set": "bedPhone",
+      "o": {
+       "threat": 1
+      },
+      "notify": {
+       "from": "Doorbell",
+       "text": "Motion at your front door"
+      },
+      "glitch": true,
+      "sting": true,
+      "w": 1.4
+     }
+    ],
+    "say": "Then he's gone. The doorbell camera shows him on your front path.",
+    "min": 3,
+    "where": {
+     "you": "bedroom",
+     "him": "frontPath"
+    },
+    "move": {
+     "who": "him",
+     "to": "frontPath",
+     "how": "seen"
+    },
+    "key": [
+     "FRONT PATH"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "bedroom",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.2
+      ],
+      "at": [
+       470,
+       1000
+      ]
+     }
+    ],
+    "say": "Downstairs, the front door opens.",
+    "sfx": [
+     [
+      "creak",
+      0.2,
+      0.4
+     ],
+     [
+      "creak",
+      0.2,
+      0.35
+     ]
+    ],
+    "where": {
+     "you": "bedroom",
+     "him": "hall"
+    },
+    "move": {
+     "who": "him",
+     "to": "hall",
+     "how": "door"
+    },
+    "key": [
+     "OPENS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "wardrobe",
+      "o": {
+       "open": 0.2,
+       "threat": 0
+      },
+      "zoom": [
+       1,
+       1.8
+      ],
+      "at": [
+       360,
+       640
+      ]
+     }
+    ],
+    "say": "Your wardrobe door is open an inch.",
+    "sfx": [
+     [
+      "creak",
+      0.3,
+      0.4
+     ]
+    ],
+    "where": {
+     "you": "bedroom",
+     "him": "hall"
+    },
+    "key": [
+     "WARDROBE"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "voicemailPhone",
+      "o": {
+       "count": 3,
+       "playing": 2,
+       "from": "Me",
+       "when": "Tomorrow 3:33 AM"
+      },
+      "zoom": [
+       1.2,
+       1.5
+      ],
+      "at": [
+       360,
+       640
+      ],
+      "panel": {
+       "kind": "countdown",
+       "from": 2
+      }
+     }
+    ],
+    "say": "Three thirty-one. The third message begins.",
+    "clock": "03:31",
+    "where": {
+     "you": "bedroom",
+     "him": "hall"
+    },
+    "key": [
+     "THIRD"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "wardrobe",
+      "o": {
+       "open": 0.6,
+       "threat": 0
+      },
+      "zoom": [
+       1.6,
+       2.2
+      ],
+      "at": [
+       360,
+       640
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "Two minutes, Rosie. Then it's your turn.",
+    "speaker": "MY VOICE",
+    "where": {
+     "you": "bedroom",
+     "him": "hall"
+    },
+    "key": [
+     "YOUR TURN"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "landing",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1.1,
+      "at": [
+       200,
+       1000
+      ],
+      "act": [
+       {
+        "a": "runPast",
+        "x": 150,
+        "y": 1000,
+        "size": 0.9,
+        "side": 1,
+        "speed": 1.4,
+        "light": 0.5,
+        "from": 0,
+        "to": 1
+       }
+      ]
+     }
+    ],
+    "say": "You run to the landing. Something runs past the stairs.",
+    "sfx": [
+     [
+      "footstep",
+      0.3,
+      0.4
+     ],
+     [
+      "footstep",
+      0.5,
+      0.4
+     ]
+    ],
+    "where": {
+     "you": "landing",
+     "him": "hall"
+    },
+    "key": [
+     "RUNS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "landing",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.2,
+       1.6
+      ],
+      "at": [
+       360,
+       660
+      ],
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1090,
+        "size": 1.3,
+        "side": 1,
+        "speed": 1,
+        "light": 1,
+        "from": 0,
+        "to": 1,
+        "who": "HERO",
+        "expr": "crying"
+       }
+      ]
+     }
+    ],
+    "say": "Mom isn't answering.",
+    "where": {
+     "you": "landing",
+     "him": "hall"
+    },
+    "key": [
+     "MOM"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "landing",
+      "o": {
+       "threat": 0
+      },
+      "screen": {
+       "kind": "dial"
+      }
+     }
+    ],
+    "say": "You call nine one one.",
+    "min": 2.4,
+    "where": {
+     "you": "landing",
+     "him": "hall"
+    },
+    "key": [
+     "911"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "landing",
+      "o": {
+       "threat": 0,
+       "below": 1,
+       "shadow": 1
+      },
+      "zoom": [
+       1.3,
+       1.8
+      ],
+      "at": [
+       150,
+       1000
+      ],
+      "shake": 3
+     }
+    ],
+    "say": "Nobody picks up. The stairs creak.",
+    "sfx": [
+     [
+      "footstep",
+      0.3,
+      0.4
+     ],
+     [
+      "footstep",
+      0.9,
+      0.4
+     ],
+     [
+      "footstep",
+      1.5,
+      0.4
+     ],
+     [
+      "creak",
+      0.1,
+      0.3
+     ],
+     [
+      "footstep",
+      0.5,
+      0.25
+     ],
+     [
+      "footstep",
+      1,
+      0.25
+     ]
+    ],
+    "where": {
+     "you": "landing",
+     "him": "landing"
+    },
+    "move": {
+     "who": "him",
+     "to": "landing",
+     "how": "stairs"
+    },
+    "key": [
+     "STAIRS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "landing",
+      "o": {
+       "threat": 0
+      },
+      "zoom": [
+       1.2,
+       1.6
+      ],
+      "at": [
+       360,
+       700
+      ],
+      "act": [
+       {
+        "a": "hangDown",
+        "x": 360,
+        "y": 700,
+        "size": 1.4,
+        "side": 1,
+        "speed": 1,
+        "light": 0.6,
+        "from": 0,
+        "to": 1
+       }
+      ],
+      "glitch": true,
+      "sting": true
+     }
+    ],
+    "say": "It's wearing your pajamas.",
+    "where": {
+     "you": "landing",
+     "him": "landing"
+    },
+    "key": [
+     "PAJAMAS"
+    ]
+   },
+   {
+    "shots": [
+     {
+      "set": "landing",
+      "o": {
+       "threat": 0
+      },
+      "zoom": 1,
+      "act": [
+       {
+        "a": "bust",
+        "x": 360,
+        "y": 1120,
+        "size": 1.5,
+        "side": 1,
+        "speed": 1,
+        "light": 0.9,
+        "from": 0,
+        "to": 1,
+        "who": "VILLAIN"
+       }
+      ],
+      "glitch": true,
+      "shake": 4
+     }
+    ],
+    "say": "Hello, Rosie. Right on time.",
+    "speaker": "MY VOICE",
+    "pause": 0.4,
+    "where": {
+     "you": "landing",
+     "him": "landing"
+    },
+    "key": [
+     "TIME"
+    ]
+   }
+  ]
+ },
+ "memory": {
+  "title": "3:33",
+  "characters": [
+   {
+    "name": "Rosie",
+    "role": "you, the victim"
+   },
+   {
+    "name": "Jack",
+    "role": "friend who texts back"
+   },
+   {
+    "name": "Mom",
+    "role": "asleep down the hall, not answering"
+   },
+   {
+    "name": "The thing with your face",
+    "role": "villain"
+   }
+  ],
+  "places": [
+   "Ashford house",
+   "bedroom",
+   "landing",
+   "street"
+  ],
+  "happened": [
+   "Three voicemails arrive from your own number, sent tomorrow at 3:33",
+   "Your own voice warns you about the window and the street",
+   "Someone stands under the lamp, then comes to the front door",
+   "It climbs the stairs wearing your pajamas"
+  ],
+  "cliffhanger": "It hangs in front of you on the landing and says it is right on time.",
+  "villainLines": [
+   "Rosie. Don't look at the window.",
+   "He's lying. Check the street.",
+   "Two minutes, Rosie. Then it's your turn.",
+   "Hello, Rosie. Right on time."
+  ],
+  "where": {
+   "you": "landing",
+   "him": "landing",
+   "him2": null
+  },
+  "villain": {
+   "coat": "#2a2420",
+   "coatShade": "#121014",
+   "look": "hair",
+   "skin": "#be9175",
+   "hair": "#2a1d16"
+  },
+  "cast": {
+   "HERO": "ellie",
+   "JACK": "friend",
+   "MOM": "mum"
+  },
+  "endClock": "03:34"
+ }
+}

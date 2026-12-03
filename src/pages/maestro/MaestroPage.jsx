@@ -13,6 +13,7 @@ import SignUpOffer from "../../components/create/SignUpOffer";
 import { useAuth } from "../../context/AuthContext";
 import { MAESTRO_AVATAR } from "../../components/maestro/avatar";
 import { MAESTRO_PATH, maestroChatPath, styleById } from "../../data/styles";
+import { CLAUDE_FIRST_VIDEO_PATH } from "../../data/studioKit";
 import { MAESTRO_MOCK, compactChat, deleteChat, getChat, listChats, maestroStatus, sendToMaestro } from "../../lib/maestro";
 import { useTypewriter } from "../../components/create/motion";
 import { PageGlow } from "../../components/create/PageGlow";
@@ -23,6 +24,7 @@ import { CreditsCard, PlanOfferCard } from "../../components/maestro/MaestroSell
 import LimitNotice from "../../components/maestro/LimitNotice";
 import { suggestTemplates } from "../../components/maestro/suggest";
 import ScaryNextCard from "../../components/scary/ScaryNextCard";
+import ScaryStartCard from "../../components/scary/ScaryStartCard";
 import { refreshMaestroChats } from "../../components/maestro/useMaestroChats";
 
 const STARTS = [
@@ -72,6 +74,7 @@ function Answer({ m, reveal, onAsk, onShown }) {
           : c.type === "reference" ? <div key={i} className="mt-3"><BreakdownCard card={c.card} copy={c.copy} /></div>
           : c.type === "plan_offer" ? <PlanOfferCard key={i} card={c} />
           : c.type === "credits" ? <CreditsCard key={i} card={c} />
+          : c.type === "scary" ? <ScaryStartCard key={i} card={c} />
           : c.type === "limit" ? <LimitNotice key={i} text={c.text} upgradeUrl={c.upgradeUrl} />
           : c.type === "compacted" ? <details key={i} className="mt-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[12.5px] text-white/70" data-testid="maestro-compacted"><summary className="cursor-pointer font-semibold text-white/80">What I kept</summary><p className="mt-1.5 whitespace-pre-wrap">{c.summary}</p></details> : null)}
       </div>
@@ -99,6 +102,8 @@ export default function MaestroPage() {
   const [text, setText] = useState(() => String(location.state?.text ?? peekPendingPrompt("maestro")));
   // (owner 2026-12-03) opened from the Scary Stories next-episode popup: the story loaded, the price, "make episode N"
   const [scaryNext, setScaryNext] = useState(() => location.state?.scary?.seriesId ?? null);
+  // (owner 2026-12-03) opened from the first-video question ("Scary Story"): the Scary Stories card ready on top
+  const [scaryStart, setScaryStart] = useState(() => Boolean(location.state?.scaryStart));
   // a guest's idea from Home waits through sign-up; once signed in it is in the box, so it can go
   useEffect(() => { if (user) clearPendingPrompt("maestro"); }, [user]);
   const [tag, setTag] = useState(null);
@@ -374,6 +379,15 @@ export default function MaestroPage() {
       )}
       <div className="relative flex min-w-0 flex-1 flex-col">
       {scaryNext && signedIn && <div className="px-4 pt-3"><ScaryNextCard seriesId={scaryNext} onDismiss={() => setScaryNext(null)} /></div>}
+      {scaryStart && signedIn && (
+        <div className="mx-auto w-full max-w-[720px] px-4 pt-3" data-testid="maestro-scary-start">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-[14.5px] text-white/80">Pick a story and a twist, then press Make. Ask me anything below if you're not sure which one.</p>
+            <button type="button" onClick={() => setScaryStart(false)} className="shrink-0 text-[12px] text-white/50 hover:text-white">Close</button>
+          </div>
+          <ScaryStartCard card={{ scenario: "under-the-bed", twist: "surprise", episodes: 3 }} />
+        </div>
+      )}
       {reviewRun && signedIn ? <RunReview runId={reviewRun} /> : empty ? (
         <div className="mx-auto flex w-full max-w-[900px] flex-1 flex-col px-4 pb-10 pt-3">
           {openers && <div className="-ml-1">{openers}</div>}
@@ -391,6 +405,7 @@ export default function MaestroPage() {
           )}
           <div className="mt-7">{composer}</div>
           <div className="mx-auto mt-4 flex max-w-[760px] flex-wrap justify-center gap-2">
+            {signedIn && <Link to={CLAUDE_FIRST_VIDEO_PATH} className="rounded-full border border-lime-300/30 bg-lime-300/[0.08] px-3.5 py-1.5 text-[13px] font-semibold text-lime-100 hover:border-lime-300/60">Make a video with Claude</Link>}
             {STARTS.map((s) => <button key={s.label} type="button" onClick={() => { if (s.text.endsWith(" ")) { setText(s.text); box.current?.focus(); } else send(s.text, s.templateId ?? null); }} className="rounded-full border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-[13px] font-medium text-white/90 hover:border-lime-300/40">{s.label}</button>)}
           </div>
         </div>

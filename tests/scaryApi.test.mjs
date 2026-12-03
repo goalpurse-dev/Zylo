@@ -79,3 +79,46 @@ test("series: Maestro's card gets the saved story (no video needed), the next ep
   assert.equal(r.price, 11);
   assert.deepEqual(r.previously, { episode: 1, happened: ["b", "c", "d"], cliffhanger: "His hand is on your shoulder.", characters: ["Nina"] });
 });
+
+// (owner 2026-12-03) the free first episode for accounts that never paid
+
+test("free first episode: a never-paid account sees freeFirst and starts episode 1 with nothing charged; the next one is paid", async () => {
+  const t = { series: [], runs: [], balance: 0, used: false };
+  const db = {
+    price: async () => 15, balance: async () => t.balance,
+    freeStatus: async () => (t.used ? "USED" : "OK"),
+    startFree: async (u, sid, cap) => { assert.equal(cap, 200); t.used = true; const r = { id: "free1", user_id: u, series_id: sid, episode: 1, status: "queued", free: true }; t.runs.push(r); return r; },
+    start: async () => { throw new Error("INSUFFICIENT_CREDITS"); },
+    createSeries: async (row) => { const s = { id: `s${t.series.length + 1}`, ...row }; t.series.push(s); return s; },
+    deleteSeries: async (id) => { t.series = t.series.filter((s) => s.id !== id); },
+    series: async (u, id) => t.series.find((s) => s.id === id) ?? null,
+    runs: async (u, sid) => t.runs.filter((r) => r.series_id === sid),
+  };
+  const scary = makeScary({ db });
+  assert.deepEqual(await scary.handle("u1", { action: "access" }), { allowed: true, perEpisode: 15, freeFirst: true });
+  const r = await scary.handle("u1", { action: "start", scenario: "back-seat", episodes: 3 });
+  assert.equal(r.free, true);
+  assert.equal(r.price, 0);
+  assert.equal(t.balance, 0);
+  assert.equal((await scary.handle("u1", { action: "access" })).freeFirst, false);
+  // the second story is paid, and 0 credits is not enough
+  await assert.rejects(scary.handle("u1", { action: "start", scenario: "voicemail", episodes: 2 }), (e) => e.code === "INSUFFICIENT_CREDITS");
+  assert.equal(t.series.length, 1);
+});
+
+test("free first episode: busy or already used → a clear message, the empty series removed; no freeStatus → paid as before", async () => {
+  for (const [msg, code] of [["FREE_BUSY", "FREE_BUSY"], ["FREE_USED", "FREE_USED"]]) {
+    const t = { series: [] };
+    const scary = makeScary({ db: {
+      price: async () => 15, balance: async () => 100, freeStatus: async () => "OK",
+      startFree: async () => { throw new Error(msg); },
+      createSeries: async (row) => { const s = { id: "s1", ...row }; t.series.push(s); return s; },
+      deleteSeries: async () => { t.series = []; },
+    } });
+    await assert.rejects(scary.handle("u1", { action: "start", scenario: "back-seat", episodes: 3 }), (e) => e.code === code);
+    assert.equal(t.series.length, 0);
+  }
+  const { scary } = fakes();
+  assert.equal((await scary.handle("u1", { action: "access" })).freeFirst, false);
+  assert.equal((await scary.handle(null, { action: "access" })).freeFirst, false);
+});
