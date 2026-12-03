@@ -118,6 +118,6 @@ export function accountLine(u) {
   const plan = PLAN_NAMES[u.plan] ?? "Free";
   const free = u.freeVideo ? " FREE VIDEO: this account has ONE free In This Town video waiting. Offer it (plan it, then offer_generate as usual): the card says \"Make my free video\", writes the whole script for free and makes the first 10 seconds now; the rest is made free once they pick a plan. Never quote credits for that video." : "";
   // (owner 2026-12-03) the free first Scary Stories episode (scary_free_status = OK)
-  const scary = u.scaryFree ? ` FREE SCARY EPISODE: this account's first Scary Stories episode is free (0 credits instead of ${SCARY_EPISODE_PRICE}); its later episodes cost the normal price. Offer it with offer_scary when they want a Scary Story.` : "";
+  const scary = u.scaryFree ? ` FREE SCARY EPISODE: this account's first Scary Stories episode is free (0 credits instead of ${SCARY_EPISODE_PRICE}); it is one of our stories as it is (no own idea: that comes with a paid plan), kept for 4 days, and episode 2 needs a plan. Offer it with offer_scary when they want a Scary Story.` : "";
   return `ACCOUNT (this user, now): plan ${plan}${u.hasSub ? " (an active subscription)" : ""}; balance ${u.credits == null ? "unknown" : `${fmt(u.credits)} credits`}.${free}${scary}`;
 }

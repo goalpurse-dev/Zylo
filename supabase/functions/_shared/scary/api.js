@@ -24,7 +24,6 @@ const FREE_MESSAGES = Object.freeze({
   BUSY: "Free episodes are busy right now. Please try again a little later.",
   USED: "You've already made your free episode.",
   PAID: "The free episode is for new accounts.",
-  UNCONFIRMED: "Confirm your email first, then your free episode is ready.",
 });
 const clean = (v, max) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
@@ -66,6 +65,12 @@ export function makeScary({ db, wake = async () => {} }) {
         const done = runs.filter((r) => r.status === "done").map((r) => r.episode);
         const next = done.length ? Math.max(...done) + 1 : 1;
         if (next > series.episodes) throw new ScaryError("SERIES_DONE", "Every episode of this story is made.", 409);
+        // (owner 2026-12-04) a free episode removed at its deadline: its story can't go on
+        const firstRun = runs.find((r) => r.episode === 1);
+        if (firstRun && db.followup) {
+          const f = await db.followup(firstRun.id).catch(() => null);
+          if (f?.expired_at && !f?.paid_at) throw new ScaryError("EXPIRED", "This free episode was removed, so its story can't go on. Start a new story instead.", 410);
+        }
         if (runs.some((r) => ["queued", "writing", "rendering"].includes(r.status))) throw new ScaryError("BUSY", "An episode of this story is already being made.", 409);
         const price = await priceOrFail(userId);
         const run = await db.start(userId, series.id, next, price);
@@ -81,7 +86,8 @@ export function makeScary({ db, wake = async () => {} }) {
       const country = SCARY_COUNTRIES.some((c) => c.code === b.country) ? b.country : "US";
       // the free first episode (never paid, not used): nothing is charged; the server checks it again when it starts
       if (b.free !== false && (await freeStatus(userId)) === "OK") {
-        const series = await db.createSeries({ user_id: userId, scenario: scenario.id, twist, idea, episodes, title: scenario.title, country });
+        // (owner 2026-12-04) the free episode never takes the user's own idea: it is always a library script (~$0.01)
+        const series = await db.createSeries({ user_id: userId, scenario: scenario.id, twist, idea: null, episodes, title: scenario.title, country });
         try {
           const run = await db.startFree(userId, series.id, SCARY_FREE.dailyCap);
           await wake().catch(() => {});
@@ -113,10 +119,16 @@ export function makeScary({ db, wake = async () => {} }) {
       const series = await db.series(userId, run.series_id);
       const video = run.status === "done" && run.video_path ? await db.signedUrl(run.video_path) : null;
       const next = run.status === "done" && run.episode < series.episodes ? { episode: run.episode + 1, price: await db.price(), title: series.title } : null;
+      // (owner 2026-12-04) a free episode while nothing is bought: its deadline (when the follow-up has one) or removed
+      let free = null;
+      if (run.free && (await freeStatus(userId)) !== "PAID") {
+        const f = db.followup ? await db.followup(run.id).catch(() => null) : null;
+        free = { expiresAt: f?.paid_at ? null : f?.expires_at ?? null, removed: Boolean(f?.expired_at && !f?.paid_at) };
+      }
       return {
         run: { id: run.id, episode: run.episode, status: run.status, progress: run.progress, error: run.status === "failed" ? "This episode could not be made. Your credits are back." : null, refunded: Boolean(run.refunded_at), duration: run.duration_sec },
         series: { id: series.id, title: series.title, scenario: series.scenario, episodes: series.episodes },
-        video, next,
+        video: free?.removed ? null : video, next: free?.removed ? null : next, free,
       };
     },
 
@@ -135,6 +147,18 @@ export function makeScary({ db, wake = async () => {} }) {
         price: await db.price(),
         previously: last ? { episode: last.episode, happened: (last.happened ?? []).slice(-3), cliffhanger: last.cliffhanger ?? "", characters: (last.characters ?? []).map((c) => c.name).filter(Boolean) } : null,
       };
+    },
+
+    /** (owner 2026-12-04) Home's "Finish your next episode" popup: the free episode waiting for its episode 2, or null */
+    async pending(userId) {
+      if (!db.latestFree || (await freeStatus(userId)) === "PAID") return { pending: null };
+      const run = await db.latestFree(userId);
+      if (!run || run.status !== "done") return { pending: null };
+      const f = db.followup ? await db.followup(run.id).catch(() => null) : null;
+      if (f?.expired_at) return { pending: null };
+      const series = await db.series(userId, run.series_id);
+      if (!series || series.episodes < 2) return { pending: null };
+      return { pending: { runId: run.id, title: series.title, expiresAt: f?.expires_at ?? null } };
     },
 
     async list(userId) {

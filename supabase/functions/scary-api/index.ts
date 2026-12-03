@@ -52,6 +52,15 @@ const db = {
     if (error) throw new Error(error.message);
     return { id: data.id, episode: data.episode, status: data.status };
   },
+  // (owner 2026-12-04) the free episode's follow-up (its deadline, removed, bought) and the latest free episode
+  async followup(runId: string) {
+    const { data } = await admin.from("scary_followups").select("expires_at, expired_at, paid_at").eq("run_id", runId).maybeSingle();
+    return data;
+  },
+  async latestFree(userId: string) {
+    const { data } = await admin.from("scary_runs").select("id, series_id, status").eq("user_id", userId).eq("free", true).neq("status", "failed").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    return data;
+  },
   async run(userId: string, id: string) {
     const { data } = await admin.from("scary_runs").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
     return data;

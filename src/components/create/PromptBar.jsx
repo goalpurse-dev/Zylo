@@ -162,7 +162,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
     if (!user) { setSignIn(true); return; }
     setBusy("plan");
     try {
-      const { run } = await startScarySeries({ scenario: picked.id, twist, idea: idea.trim(), episodes, country: scaryCountry });
+      const { run } = await startScarySeries({ scenario: picked.id, twist, idea: scaryAccess.freeFirst ? "" : idea.trim(), episodes, country: scaryCountry });
       trackCreate("scary_started", { style: style.id, story: picked.id, episodes });
       try { sessionStorage.removeItem(stateKey(studioId)); } catch { /* ignore */ }
       navigate(scaryRunPath(run.id));
@@ -245,8 +245,15 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
               episodeOptions={episodeOptions} episodes={episodes} onEpisodes={(n) => { setEpisodes(n); setEpisode(1); }} country={scaryCountry} onCountry={setScaryCountry} />}
             {scenarios && makeScary && scenario && (
               <div className="mt-2">
-                <label htmlFor="scary-idea" className="text-[12px] font-semibold text-white/75">4. Your own idea <span className="font-normal text-white/50">(optional: we work it into the story)</span></label>
-                <input id="scary-idea" value={idea} maxLength={200} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. it happens on my birthday" className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 p-2 text-[14px] text-white placeholder:text-white/40 focus:border-rose-400/40 focus:outline-none" data-testid="scary-idea" />
+                <label htmlFor="scary-idea" className="text-[12px] font-semibold text-white/75">4. Your own idea <span className="font-normal text-white/50">{scaryAccess.freeFirst ? "" : "(optional: we work it into the story)"}</span></label>
+                {/* (owner 2026-12-04) the free episode is one of our stories as it is: your own idea comes with a plan */}
+                {scaryAccess.freeFirst ? (
+                  <a href="/pricing" className="mt-1 flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/30 p-2 text-[14px] text-white/45 hover:border-rose-400/40" data-testid="scary-idea-locked">
+                    <span>e.g. it happens on my birthday</span><span className="shrink-0 text-[12px] font-bold text-rose-300">🔒 Unlock with paid plan</span>
+                  </a>
+                ) : (
+                  <input id="scary-idea" value={idea} maxLength={200} onChange={(e) => setIdea(e.target.value)} placeholder="e.g. it happens on my birthday" className="mt-1 w-full rounded-xl border border-white/10 bg-black/30 p-2 text-[14px] text-white placeholder:text-white/40 focus:border-rose-400/40 focus:outline-none" data-testid="scary-idea" />
+                )}
               </div>
             )}
             {/* example ideas: the template's, or general ones; one row that scrolls sideways */}

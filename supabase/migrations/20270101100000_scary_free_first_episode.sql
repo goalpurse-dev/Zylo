@@ -29,7 +29,7 @@ CREATE OR REPLACE FUNCTION public.scary_free_status(p_user uuid)
 RETURNS text
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public
 AS $$
-DECLARE v_plan text; v_sub text; v_confirmed timestamptz;
+DECLARE v_plan text; v_sub text;
 BEGIN
   SELECT coalesce(plan_code, 'free'), stripe_subscription_id INTO v_plan, v_sub FROM public.profiles WHERE id = p_user;
   IF NOT FOUND THEN RETURN 'NO_PROFILE'; END IF;
@@ -38,8 +38,7 @@ BEGIN
              AND reason IN ('plan_renewal', 'plan_upgrade', 'subscription_create', 'annual_monthly_topup', 'topup', 'invoice_failed')) THEN
     RETURN 'PAID';
   END IF;
-  SELECT email_confirmed_at INTO v_confirmed FROM auth.users WHERE id = p_user;
-  IF v_confirmed IS NULL THEN RETURN 'UNCONFIRMED'; END IF;
+  -- (owner 2026-12-04) no email-confirmed rule: Zyvo has no email confirmation step
   IF EXISTS (SELECT 1 FROM public.scary_runs WHERE user_id = p_user AND free AND status <> 'failed') THEN RETURN 'USED'; END IF;
   RETURN 'OK';
 END;
@@ -71,3 +70,83 @@ REVOKE ALL ON FUNCTION public.scary_free_status(uuid) FROM PUBLIC, anon, authent
 REVOKE ALL ON FUNCTION public.scary_start_free(uuid, uuid, integer, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.scary_free_status(uuid) TO service_role;
 GRANT EXECUTE ON FUNCTION public.scary_start_free(uuid, uuid, integer, text) TO service_role;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- (owner 2026-12-04) THE FOLLOW-UP after a free first episode, while no plan is bought (_shared/scary/freeFollowup.js
+-- has the timing and the texts; the scary-followup function sends them every 10 minutes while the switch is on):
+--   60 min  "Your episode 2 is waiting"
+--   1 day   "Make episode 2, 10% off" (the code in scary_followup_settings.code)
+--   3 days  "Last chance": the free episode is removed at 4 days
+--   4 days  the free episode's video is deleted and its episode 2 can't be made any more
+-- Buying anything stops it all; nothing is ever removed after a purchase.
+create table if not exists public.scary_followup_settings (
+  id int primary key default 1 check (id = 1),
+  "on" boolean not null default false,
+  starts_at timestamptz,                      -- the first "on": only free episodes finished after it are followed up
+  code text,                                  -- the 10% Stripe promotion code email 2 shows (email 2 waits until it is set)
+  daily_cap int not null default 300 check (daily_cap between 0 and 2000),
+  per_tick int not null default 25 check (per_tick between 0 and 100),
+  skip_emails text[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
+insert into public.scary_followup_settings (id) values (1) on conflict (id) do nothing;
+alter table public.scary_followup_settings enable row level security;
+
+create table if not exists public.scary_followups (
+  run_id uuid primary key references public.scary_runs(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  series_id uuid not null references public.scary_series(id) on delete cascade,
+  email text not null,
+  done_at timestamptz not null,               -- when the free episode finished
+  expires_at timestamptz not null,            -- done_at + 4 days: the video and episode 2 go, unless they bought
+  paid_at timestamptz,
+  stopped_at timestamptz,
+  stop_reason text,                           -- paid / done / declined / owner / no_email / gate
+  gate_reason text,
+  expired_at timestamptz,                     -- when the video was really removed
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists scary_followups_user on public.scary_followups (user_id);
+create index if not exists scary_followups_running on public.scary_followups (done_at) where stopped_at is null;
+alter table public.scary_followups enable row level security;
+
+create table if not exists public.scary_followup_sends (
+  run_id uuid not null references public.scary_followups(run_id) on delete cascade,
+  step smallint not null check (step between 1 and 3),
+  resend_id text,
+  skipped text,
+  sent_at timestamptz not null default now(),
+  primary key (run_id, step)
+);
+create index if not exists scary_followup_sends_sent_at on public.scary_followup_sends (sent_at);
+alter table public.scary_followup_sends enable row level security;
+
+create or replace function private.trigger_scary_followup()
+returns void
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare secret text; fn_url text;
+begin
+  if not coalesce((select "on" from public.scary_followup_settings where id = 1), false) then
+    return;
+  end if;
+  select decrypted_secret into secret from vault.decrypted_secrets where name = 'ops_health_secret' limit 1;
+  select decrypted_secret into fn_url from vault.decrypted_secrets where name = 'ops_health_url' limit 1;
+  if secret is null or fn_url is null or fn_url !~ '/ops-health$' then
+    return;
+  end if;
+  perform net.http_post(
+    url := regexp_replace(fn_url, '/ops-health$', '/scary-followup'),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-ops-secret', secret),
+    body := jsonb_build_object('action', 'tick'),
+    timeout_milliseconds := 60000
+  );
+end;
+$$;
+revoke all on function private.trigger_scary_followup() from public, anon, authenticated;
+
+select cron.unschedule('scary-followup') where exists (select 1 from cron.job where jobname = 'scary-followup');
+select cron.schedule('scary-followup', '*/10 * * * *', 'select private.trigger_scary_followup();');

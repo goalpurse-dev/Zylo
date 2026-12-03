@@ -33,6 +33,10 @@ export const startNextEpisode = (seriesId) => call("start", { seriesId });
 export const scaryStatus = (runId) => call("status", { runId });
 export const scaryQuote = (episodes) => call("quote", { episodes });
 export const scaryList = () => call("list");
+// (owner 2026-12-04) the free episode waiting for its episode 2 (Home's "Finish your next episode" popup)
+export const scaryPending = () => call("pending");
+/** when a free episode is removed, in the viewer's own time: "Monday 7 December, 10:00" */
+export const removalDay = (iso) => new Date(iso).toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
 /** the story so far + the next episode and its price (Maestro's card) */
 export const scarySeries = (seriesId) => call("series", { seriesId });
 
