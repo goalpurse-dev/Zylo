@@ -92,7 +92,7 @@ function mixAudio(story, { lines, paths, T }) {
  * options: selected = [[a, b]] frame ranges (no sound, for checks), crf, onProgress(0..1)
  * -> { output, duration, timeline }
  */
-export async function renderStory(story, output, { selected = null, crf = 18, onProgress = () => {} } = {}) {
+export async function renderStory(story, output, { selected = null, crf = 18, onProgress = () => {}, guides = false } = {}) {
   const prepared = await prepareStory(story);
   const { T } = prepared;
   const scratch = await mkdtemp(join(tmpdir(), 'zyvo-story-'));
@@ -115,10 +115,11 @@ export async function renderStory(story, output, { selected = null, crf = 18, on
     await page.goto('https://story.invalid/');
     await page.waitForFunction(() => window.storyReady);
     await page.evaluate(() => document.fonts.load('52px Anton'));
-    await page.evaluate(([t, meta]) => window.loadTimeline(t, meta), [T, { clock: story.clock, clockStep: story.clockStep, part: story.part, villain: story.villain }]);
+    if (guides) await page.evaluate(() => { window.safeGuides = true; });
+    await page.evaluate(([t, meta]) => window.loadTimeline(t, meta), [T, { clock: story.clock, clockStep: story.clockStep, part: story.part, villain: story.villain, look: story.look, scenario: story.scenario, country: story.country, storyNo: story.storyNo, mood: story.mood, cast: story.cast }]);
     encoder = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-vcodec', 'mjpeg', '-i', 'pipe:0',
       ...(selected ? [] : ['-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', pcmPath]),
-      '-c:v', 'libx264', '-crf', String(crf), '-pix_fmt', 'yuv420p', ...(selected ? [] : ['-c:a', 'aac', '-b:a', '128k', '-shortest']), '-movflags', '+faststart', output],
+      '-vf', 'scale=1080:1920:flags=lanczos:out_range=tv:out_color_matrix=bt709,setsar=1,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', ...(selected ? [] : ['-c:a', 'aac', '-b:a', '128k', '-shortest']), '-movflags', '+faststart', output],
     { windowsHide: true, stdio: ['pipe', 'ignore', 'inherit'] });
     const done = once(encoder, 'close');
     encoder.stdin.on('error', () => {});

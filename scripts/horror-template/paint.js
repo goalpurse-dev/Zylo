@@ -1,5 +1,7 @@
 // The drawing kit for Scary Stories sets (2D canvas, 720x1280). Shared by sets.js and the still preview.
 // opening.js still has its own copies of these helpers; the next renderer pass moves it onto this file.
+import { drawPerson } from './characters.js';
+
 export const width = 720;
 export const height = 1280;
 
@@ -111,6 +113,14 @@ export function setVillain(look) { VILLAIN = look ?? null; }
 
 export function figure(ctx, x, y, scale, opts = {}) {
   const o = VILLAIN && opts.stare && opts.coat !== '#345355' ? { ...opts, ...VILLAIN } : opts;
+  // (owner 2026-12-03) a story's own villain from the character kit (characters.js VILLAINS): drawn with the kit
+  if (o.villain) {
+    ctx.save();
+    if (o.crouch) { ctx.translate(x, y); ctx.scale(1, 1 - o.crouch * 0.35); ctx.translate(-x, -y); }
+    drawPerson(ctx, x, y, scale * 0.73, o, { t: o.t ?? 1, stride: o.stride ?? 0, reach: o.reach ?? 0, turn: (o.tilt ?? 0) * 4 });
+    ctx.restore();
+    return;
+  }
   const { coat = '#20262c', coatShade = '#151a20', skin = '#c6a592', look = 'hood', stare = 0, back = false,
     tilt = 0, stride = 0, reach = 0, legs = '#141a20', thin = 1, crouch = 0, hair = '#2a1d16', faceless = false } = o;
   ctx.save();

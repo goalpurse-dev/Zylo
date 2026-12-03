@@ -46,7 +46,7 @@ export function buildTimeline(story, lengths) {
     const voice = beat.say ? lengths.get(index) ?? 1.5 : 0;
     const start = t + (beat.lead ?? 0);
     const span = Math.max(beat.min ?? 0, voice + TAIL + (beat.pause ?? 0), 0.6);
-    if (beat.say) speech.push({ start, length: voice + 0.05, speaker: beat.speaker, text: beat.say, chunks: chunksFor(beat.say, voice), beat: index });
+    if (beat.say) speech.push({ start, length: voice + 0.05, speaker: beat.speaker, text: beat.say, chunks: chunksFor(beat.say, voice), beat: index, key: beat.key, villain: Boolean(story.voices?.[beat.speaker]?.villain) });
     const weights = beat.shots.map((s) => s.w ?? 1);
     const sum = weights.reduce((a, b) => a + b, 0);
     let at = t;

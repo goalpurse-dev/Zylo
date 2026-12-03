@@ -24,7 +24,24 @@ import {
   History,
 } from "lucide-react";
 
+// (owner 2026-12-03) newest first: Scary Stories, In This Town, Cutaway Explainer on top of the older entries
+const SCARY_TEMPLATE_PATH = "/create/short-form?template=the-witness";
 const ANNOUNCEMENTS = [
+  {
+    title: "👻 Scary Stories is Live",
+    date: "2026.12.03",
+    desc: "First-person horror shorts. Pick a story and a twist, get a 75-second episode. Up to 5 episodes, each ending on a cliffhanger.",
+  },
+  {
+    title: "🏘️ In This Town is Live",
+    date: "2026.11.17",
+    desc: "Type one strange town rule. Get a narrated story video, built in real 3D, with a twist.",
+  },
+  {
+    title: "🏗️ Cutaway Explainer is Live",
+    date: "2026.10.31",
+    desc: "See inside how things work: one cutaway scene, step by step, narrated.",
+  },
   {
     title: "Clay Rescue is Live",
     date: "2026.06.01",
@@ -352,6 +369,13 @@ export default function TopRow({ onMenuClick, title }) {
         {/* Live Now */}
         <div className="px-4 pt-4 pb-2">
           <p className="text-white/40 text-[11px] font-bold tracking-widest uppercase mb-3">Live Now</p>
+
+          <PromoCard
+            emoji="👻"
+            title="New: Scary Stories"
+            description="Pick a story, get a 75-second horror episode."
+            onClick={() => { setGiftOpen(false); navigate(SCARY_TEMPLATE_PATH); }}
+          />
 
           <PromoCard
             emoji="🔥"

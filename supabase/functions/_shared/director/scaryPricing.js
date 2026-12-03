@@ -12,14 +12,17 @@
 // Zyvo's credit rule: the user pays $0.02 a credit (= CREDIT.userUsd in blockyWorlds/pricing.js; a test keeps them equal)
 export const CREDIT_USER_USD = 0.02;
 
+// MEASURED 2026-12-03, look 2 (70-80 s episodes, 4 writer runs): writer cold cache $0.100 / $0.122, rewrite $0.160,
+// warm + one repair round $0.096; a warm one-call run ~$0.055. Laptop render ~2 min for 79 s. Average taken: $0.10.
+// The owner set 15 credits (styles.js SCARY_EPISODE_PRICE): 3x at $0.10.
 export const SCARY_COST = Object.freeze({
   // the AI writer (Claude Sonnet 5.5, $2 / $10 per 1M; its ~12k-token system prompt cached at $0.20 / 1M on reads):
   // ~1k uncached in + ~12k cached in + ~4k out (with thinking) = ~$0.045, + a repair round about 1 time in 3 (~$0.02)
-  writerUsd: 0.052,
+  writerUsd: 0.1,
   // the free local voice and the render run on a Fly performance-2x machine started for the job and stopped after
   // ($0.0000248 a second at Fly's list price): laptop 31 s voice + 51 s render, taken as 2.5x slower on 2 CPUs, plus
   // ~45 s start (machine, Chrome, voice model) = ~250 s
-  serverSec: 250,
+  serverSec: 330,
   serverUsdPerSec: 0.0000248,
   // the MP4 (~5 MB) in storage and its plays (Supabase egress), the finished file's upload
   storageUsd: 0.003,

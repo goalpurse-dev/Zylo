@@ -80,7 +80,8 @@ export const STUDIOS = Object.freeze([
     id: "3d", name: "3D Studio", line: "Real 3D worlds we build and film for you.",
     format: "9:16", lengths: [30, 45, 60], defaultLength: 30,
     preview: "/in-this-town/clips/plane-a.mp4", poster: "/in-this-town/stories/plane.webp", sort: 3,
-    covers: [{ src: "/in-this-town/clips/plane-a.mp4", poster: "/in-this-town/stories/plane.webp" }, { src: "/cutaway-explainer/demo-landfill-clean.mp4", poster: "/onboarding/demo/landfill.jpg" }, { src: "/in-this-town/clips/tower-a.mp4", poster: "/in-this-town/stories/tower.webp" }],
+    // (owner 2026-12-03) the middle clip is Scary Stories (UNDER), instead of the landfill the Explainer card already shows
+    covers: [{ src: "/in-this-town/clips/plane-a.mp4", poster: "/in-this-town/stories/plane.webp" }, { src: "/styles/scary-stories/clips/under-the-bed.mp4", poster: "/styles/scary-stories/clips/under-the-bed.webp" }, { src: "/in-this-town/clips/tower-a.mp4", poster: "/in-this-town/stories/tower.webp" }],
   },
   {
     id: "explainer", name: "Explainer Studio", line: "Show how things work, step by step.",
@@ -101,9 +102,10 @@ const NARRATOR = "Story narrator";
 const ALL_VOICE = { voice: true, captions: true, music: true };
 // (owner 2026-12-03) a Scary Stories series is 2, 3, 4 or 5 episodes: each ends on a cliffhanger, the last on the twist
 export const WITNESS_EPISODES = Object.freeze([2, 3, 4, 5]);
-// the price of ONE episode in credits (owner 2026-12-03): our measured cost x3 (under $0.50) at $0.02 a credit, from
-// scaryPricing.js; currently 11 credits ($0.067 our cost)
-export const SCARY_EPISODE_PRICE = scaryEpisodeCredits();
+// the price of ONE episode in credits: owner's decision 2026-12-03 (after the 70-80 s upgrade) = 15 credits ($0.30).
+// scaryEpisodeCredits() is what the 3x rule alone would give on the measured costs (scaryPricing.js)
+export const SCARY_EPISODE_PRICE = 15;
+export const SCARY_RULE_PRICE = scaryEpisodeCredits();
 /** what N episodes would cost: { episodes, perEpisode, total } (perEpisode/total null until the owner sets a price) */
 export function seriesCost(episodes, perEpisode = SCARY_EPISODE_PRICE) {
   return { episodes, perEpisode, total: perEpisode == null ? null : episodes * perEpisode };
@@ -114,10 +116,8 @@ export const STYLES = Object.freeze([
     // (owner 2026-12-02) one template, many scary stories: picked from scaryScenarios.js, never typed
     id: "the-witness", name: "Scary Stories", category: "stories", studios: ["short-form"],
     poster: "/styles/posters/the-witness.webp", preview: null,
-    examples: [{ src: "/styles/the-witness/part-1.mp4", label: "Witness 1" }, { src: "/styles/the-witness/part-2.mp4", label: "Witness 2" }, { src: "/styles/the-witness/part-3.mp4", label: "Witness 3" },
-      ...OFFERED_SCENARIOS.filter((x) => x.id !== "window-witness").flatMap((x) => (x.exampleParts
-        ? Array.from({ length: x.exampleParts }, (_, i) => ({ src: `/styles/scary-stories/${x.id}-part-${i + 1}.mp4`, label: `${x.title} ${i + 1}` }))
-        : [{ src: `/styles/scary-stories/${x.id}.mp4`, label: x.title }]))],
+    // (owner 2026-12-03) one look-2 episode 1 per story (scripts/horror-template/publish-example.mjs)
+    examples: OFFERED_SCENARIOS.map((x) => ({ src: `/styles/scary-stories/${x.id}.mp4`, label: x.title })),
     scenarios: OFFERED_SCENARIOS,
     direction: "Fast first-person horror: something sees you, a clock is ticking, and every few seconds a new reveal shows it getting closer.",
     hook: "Pick a story. It already knows where you are.",

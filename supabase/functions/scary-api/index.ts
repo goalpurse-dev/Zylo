@@ -7,7 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cors, ok, err } from "../shared/cors.ts";
 import { requireUser } from "../shared/auth.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
-import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
+import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2ForGuests, studioV2Testers } from "../_shared/studioV2/access.js";
 import { ScaryError, makeScary } from "../_shared/scary/api.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -73,8 +73,16 @@ Deno.serve(async (req) => {
   if (text.length > 5_000) return err(req, "Bad request.", 413, { code: "BAD_INPUT" });
   let body: any;
   try { body = JSON.parse(text || "{}"); } catch { return err(req, "Bad request.", 400, { code: "BAD_INPUT" }); }
-  // nothing for logged-out visitors: sign in first
   const { user: u, authError } = await requireUser(req);
+  // (owner 2026-12-03) a logged-out visitor may only ask whether Scary Stories is open (yes only while
+  // SCARY_STORIES_ACCESS=all) and what an episode costs, so Home and the template show; making one needs sign-in
+  if ((authError || !u) && body?.action === "access") {
+    const open = studioV2ForGuests(Deno.env.get("SCARY_STORIES_ACCESS"));
+    let perEpisode = null;
+    if (open) { try { perEpisode = (await scary.handle(null, { action: "access" })).perEpisode ?? null; } catch { /* price unknown */ } }
+    return ok(req, { allowed: open, guest: true, perEpisode });
+  }
+  // nothing else for logged-out visitors: sign in first
   if (authError || !u) return err(req, "Sign in to make a video.", 401, { code: "SIGN_IN" });
   const allowed = studioV2Allowed({ mode: Deno.env.get("SCARY_STORIES_ACCESS"), user: u, owners: OWNERS, testers: TESTERS });
   if (body?.action === "access" && !allowed) return ok(req, { allowed: false });

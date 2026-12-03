@@ -2,6 +2,7 @@
 // (SCARY_STORIES_ACCESS) and checks credits before anything runs; the page only asks.
 import { useEffect, useState } from "react";
 import { supabase } from "./supabaseClient";
+import { useAuth } from "../context/AuthContext";
 
 const BASE = `${String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "")}/functions/v1/scary-api`;
 
@@ -34,17 +35,28 @@ export const scaryList = () => call("list");
 /** the story so far + the next episode and its price (Maestro's card) */
 export const scarySeries = (seriesId) => call("series", { seriesId });
 
-let cached = null;
+// the access answer per viewer ("guest" or the account id), so signing in asks again
+const answers = new Map();
+/** a logged-out visitor asks with the public key: the server answers only "is it open?" + the price */
+async function guestAccess() {
+  const { data, error } = await supabase.functions.invoke("scary-api", { body: { action: "access" } });
+  if (error) throw new ScaryError("SERVER", "Scary Stories is not available right now.");
+  return data ?? {};
+}
 /** may this account make Scary Stories videos? (owner-only until the switch opens it) + the price of one episode */
 export function useScaryAccess(enabled = true) {
-  const [state, setState] = useState(cached ?? { loading: true, allowed: false, perEpisode: null });
+  const { user, loading: authLoading } = useAuth();
+  const who = authLoading ? null : user?.id ?? "guest";
+  const [state, setState] = useState(() => (who && answers.get(who)) || { loading: true, allowed: false, perEpisode: null });
   useEffect(() => {
-    if (cached || !enabled) return;
+    if (!enabled || !who) return;
+    if (answers.has(who)) { setState(answers.get(who)); return; }
     let live = true;
-    call("access").then((r) => { cached = { loading: false, allowed: Boolean(r.allowed), perEpisode: r.perEpisode ?? null }; if (live) setState(cached); })
+    (who === "guest" ? guestAccess() : call("access"))
+      .then((r) => { const a = { loading: false, allowed: Boolean(r.allowed), perEpisode: r.perEpisode ?? null }; answers.set(who, a); if (live) setState(a); })
       .catch(() => { if (live) setState({ loading: false, allowed: false, perEpisode: null }); });
     return () => { live = false; };
-  }, [enabled]);
+  }, [enabled, who]);
   return enabled ? state : { loading: false, allowed: false, perEpisode: null };
 }
 

@@ -290,10 +290,10 @@ export const DETAILS = {
     for (let i = 0; i < 6; i++) box(ctx, 'rgba(255, 255, 255, 0.12)', 60 + i * 110, 190, 60, 8);
     line(ctx, '#e8c23a66', 10, [[150, 180], [150, 1040]]);
   },
-  stopDisplay(ctx) {
+  stopDisplay(ctx, { country = 'US' } = {}) {
     box(ctx, '#c83a3a', 60, 230, 160, 120);
     box(ctx, '#3a8ac8', 500, 230, 160, 120);
-    text(ctx, 'MIND THE GAP', 140, 300, 'bold 18px sans-serif', '#fff', 'center');
+    text(ctx, ['UK', 'IE'].includes(country) ? 'MIND THE GAP' : 'WATCH THE GAP', 140, 300, 'bold 18px sans-serif', '#fff', 'center');
     text(ctx, 'NO SMOKING', 580, 300, 'bold 18px sans-serif', '#fff', 'center');
     box(ctx, '#e8c23a', 330, 820, 12, 460);
   },

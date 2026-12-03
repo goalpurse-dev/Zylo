@@ -1,8 +1,9 @@
 // SCARY STORIES: the user picks a story and its twist from a fixed list (owner 2026-12-02: no free typing, a typed
 // idea can ask for something the video can't show). The list is scaryScenarios.js, shared with the server.
 import { seriesCost } from "../../data/styles";
+import { SCARY_COUNTRIES } from "../../../supabase/functions/_shared/director/scaryScenarios.js";
 
-export default function ScaryStoryPicker({ scenarios, scenario, twist, onScenario, onTwist, episodeOptions = [], episodes, onEpisodes }) {
+export default function ScaryStoryPicker({ scenarios, scenario, twist, onScenario, onTwist, episodeOptions = [], episodes, onEpisodes, country = "US", onCountry }) {
   const picked = scenarios.find((s) => s.id === scenario) ?? null;
   const cost = seriesCost(episodes);
   return (
@@ -56,6 +57,14 @@ export default function ScaryStoryPicker({ scenarios, scenario, twist, onScenari
                   ? <>Cost: {episodes} × price per episode <span className="text-white/45">(price not set yet)</span></>
                   : <>Cost: {episodes} × {cost.perEpisode} = <b className="text-white">{cost.total} credits</b></>}
               </p>
+              {onCountry && (
+                <label className="mt-2 flex items-center gap-2 text-[12px] font-semibold text-white/75">
+                  4. Where it happens
+                  <select value={country} onChange={(e) => onCountry(e.target.value)} data-testid="scary-country" className="rounded-lg border border-white/15 bg-[#202225] px-2 py-1 font-normal text-white">
+                    {SCARY_COUNTRIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+                  </select>
+                </label>
+              )}
             </>
           )}
         </>

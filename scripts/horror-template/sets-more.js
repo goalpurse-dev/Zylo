@@ -369,11 +369,11 @@ export const MORE = {
   mannequinClose: { story: 'night-shift', paint: mannequinClose },
   staffCorridor: { story: 'night-shift', paint: staffCorridor },
   grandmaKitchen: { story: 'grandmas-rules', paint: grandmaKitchen },
-  rulesNote: { story: 'grandmas-rules', paint: rulesNote },
+  rulesNote: { story: 'grandmas-rules', paint: rulesNote, keepTop: 230, maxZoom: 1.2 },
   cellarDoor: { story: 'grandmas-rules', paint: cellarDoor },
   hallMirror: { story: 'grandmas-rules', paint: hallMirror },
   gardenWindow: { story: 'grandmas-rules', paint: gardenWindow },
-  voicemailPhone: { story: 'voicemail', paint: voicemailPhone },
+  voicemailPhone: { story: 'voicemail', paint: voicemailPhone, keepTop: 200 },
   streetBelow: { story: 'voicemail', paint: streetBelow },
   wardrobe: { story: 'voicemail', paint: wardrobe },
 };
