@@ -1,0 +1,29 @@
+{
+ "stats": {
+  "duration": 7.199999999999999,
+  "frames": 216,
+  "workers": 4,
+  "voiceSeconds": 0.204,
+  "frameSeconds": 19.48,
+  "totalSeconds": 20.088
+ },
+ "fallbacks": [],
+ "T": {
+  "duration": 7.199999999999999,
+  "hook": {
+   "nightmare": "bloody_mary",
+   "savior": "medusa",
+   "question": "DO YOU MAKE IT TO [MORNING]?"
+  },
+  "shots": [
+   {
+    "kind": "end",
+    "start": 7.199999999999999,
+    "end": 7.209999999999999
+   }
+  ],
+  "caps": [],
+  "reveals": []
+ },
+ "cues": 46
+}

@@ -75,6 +75,8 @@ export function evalChar(rigs, ch, tau) {
     if (sg.swaps) f.swaps = { ...f.swaps, ...sg.swaps };
     return f;
   };
+  // stone freezes the body: sample at the moment it turned (or the shot start for one carried over)
+  if (ch.stone && tau > ch.stone[1]) tau = Math.max(0, ch.stone[1]);
   let f = frameOfSeg(active);
   if (active && tau - active.start < 0.16) f = blendFrames(frameOfSeg(prev), f, (tau - active.start) / 0.16);
   const p = pos(tau), p0 = pos(tau - 0.06);

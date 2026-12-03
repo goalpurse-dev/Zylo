@@ -63,6 +63,7 @@ export default function build() {
       limits: ['only on his own land (house, sauna, yard)'],
       sounds: ['quick footsteps on wood', 'a short whistle', 'a gruff chuckle'],
       tags: ['home', 'iron_steel', 'illusion'],
+      power_tags: ['home', 'iron_steel', 'illusion', 'strength'],
     },
     card: { rarity: 'rare', power: 48, pose: 'grow_angry' },
     sheetPoses: [['corner_peek', 'front'], ['move', 'side', 0.2], ['throw_object', 'side', 0.35], ['throw_object', 'side', 0.6], ['whistle', 'front'], ['grow_angry', 'front'], ['carry', 'side'], ['attack', 'side', 0.55], ['grab', 'side'], ['hurt', 'front', 0.2], ['victory', 'front'], ['react_angry', 'front']],

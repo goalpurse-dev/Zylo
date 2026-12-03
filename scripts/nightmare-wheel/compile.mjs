@@ -245,6 +245,12 @@ export function compile(script, { rigs, rooms, voice = [], hook = true, endSecon
             if (d.prop) setProp(d.prop, d.state ?? 'open', start + (seg.end - start) * 0.45);
           } else if (b === 'look_at') { seg.clip = resolveAction(si, c.id, 'look_at'); seg.hold = true; seg.end = start + clipDur(c.id, seg.clip, params); if (toPt) seg.flip = toPt.x < x; }
           else { seg.clip = resolveAction(si, c.id, b === 'get_up' ? 'get_up' : b); seg.hold = b !== 'get_up'; seg.end = start + clipDur(c.id, seg.clip, params); }
+        } else if (['petrify', 'stone', 'turn_to_stone', 'petrified', 'freeze_stone'].includes(d.a) && !rig.actions[d.a]) {
+          // "this one turns to stone": an effect, not an action of its own
+          ch.stone = [start, start + 1.1]; stoned.add(c.id);
+          seg.clip = rig.actions.scream ? 'scream' : 'react_scared'; seg.hold = true; seg.end = start + 1.1;
+          cue('stone', t + start, 0.65);
+          log(si, `${c.id} action`, d.a, 'stone effect');
         } else {
           const clip = resolveAction(si, c.id, d.a);
           seg.clip = clip;
@@ -252,6 +258,17 @@ export function compile(script, { rigs, rooms, voice = [], hook = true, endSecon
           seg.hold = !cl?.loop;
           seg.end = start + (cl?.loop ? (d.dur ?? 99) : clipDur(c.id, clip, params));
           if (d.target) seg.target = pointOfTarget(d.target);
+          // a gaze / beam with no target aims at the nightmare in the shot (or its glass) and turns it to stone
+          const beams = cl?.keys?.some((k) => k.fx?.beam);
+          if (beams) {
+            const tgt = d.target && targets[d.target] ? d.target : (sh.cast ?? []).map((x) => x.id).find((id) => id !== c.id && rigs[id]?.role === 'nightmare' && targets[id]);
+            if (tgt) {
+              seg.target = pointOfTarget(tgt);
+              const o = targets[tgt];
+              if (!o.ch.stone) { o.ch.stone = [start + 0.6, start + 1.7]; stoned.add(tgt); cue('stone', t + start + 0.6, 0.65); }
+              seg.flip = seg.target[0] < x;
+            } else if (!seg.target) seg.target = [x + (ch.base.flip ? -400 : 400), y - 320 * me.s * 0.8];
+          }
           if (clip === 'glitch_hop' || clip === 'reveal' && rig.motion?.gait === 'teleport') cue('zap', t + start, 0.3);
           if (clip === 'reach_through_glass') { cue('glass_crack', t + start + 0.5, 0.35); cue('hiss', t + start + 0.3, 0.2); }
           if (clip === 'knock_from_inside') { cue('knock', t + start + 0.27, 0.5); cue('knock', t + start + 0.72, 0.5); }

@@ -84,6 +84,7 @@ export default function build() {
       limits: ['you must keep your own eyes shut while she looks', 'mirrors reflect her gaze'],
       sounds: ['snake hiss', 'stone crackle', 'a low hum when the eyes glow'],
       tags: ['sight_gaze', 'stone', 'reflection', 'mirror'],
+      power_tags: ['sight_gaze', 'stone', 'reflection', 'mirror'],
     },
     card: { rarity: 'legendary', power: 69, pose: 'gaze_reveal' },
     sheetPoses: [['eyes_covered_walk', 'side', 0.3], ['cover_eyes', 'front'], ['gaze_reveal', 'front'], ['petrify', 'side', 1], ['snake_hair_writhe', 'front', 0.4], ['attack', 'side', 0.6], ['reveal', 'front'], ['grab', 'side'], ['hurt', 'front', 0.25], ['victory', 'front'], ['react_angry', 'front'], ['defeat', 'front']],

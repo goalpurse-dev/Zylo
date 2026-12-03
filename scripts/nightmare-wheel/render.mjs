@@ -142,7 +142,7 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
     const args = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(scratch, 'list.txt')];
     if (!frames) {
       await writeFile(join(scratch, 'mix.pcm'), mix(script, rooms, C, files, duration));
-      args.push('-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', join(scratch, 'mix.pcm'), '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k', '-shortest');
+      args.push('-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', join(scratch, 'mix.pcm'), '-c:v', 'copy', '-af', 'loudnorm=I=-15:TP=-1.5:LRA=11', '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-shortest');
     } else args.push('-c:v', 'copy');
     args.push('-movflags', '+faststart', output);
     const r = spawnSync('ffmpeg', args, { windowsHide: true });

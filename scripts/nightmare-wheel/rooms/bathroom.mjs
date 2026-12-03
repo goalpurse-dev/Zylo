@@ -30,7 +30,7 @@ export default function build() {
     door: { z: 'back', default: 'closed', states: door(900, 380, 160, 610, '#6b6158', '#4b443d', '#07090b') },
     water: { z: 'mid', default: 'calm', states: { calm: [], drip: [S(ellipse(584, 676, 2.4, 4), '#bfe6ff', { glow: true })], running: [S(rrect(578, 650, 6, 38, 3), '#bfe6ff', { alpha: 0.8 })] } },
   };
-  const fore = [S(rrect(0, 1240, W, 40), '#0f1213'), S(blob([[W - 160, 1280], [W - 120, 1160], [W, 1130], [W, 1280]], { tension: 0.5 }), '#141819')];
+  const fore = [S(rrect(0, 1240, W, 40), '#0f1213')];
   return {
     id: 'bathroom', name: 'Bathroom (big mirror)', size: [W, H], bed: 'bathroom', ambient: 0.46, tint: '#16302f',
     lanes: [{ y: FLOOR + 10, s: 1.05 }, { y: FLOOR + 100, s: 1.22 }, { y: FLOOR + 200, s: 1.4 }],

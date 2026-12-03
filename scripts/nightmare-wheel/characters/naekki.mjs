@@ -102,6 +102,7 @@ export default function build() {
       limits: ['cannot leave the water (except as the horse on the very shore)', 'bound by steel in the water'],
       sounds: ['drip', 'slow ripple', 'a horse snort far off', 'gurgle'],
       tags: ['water', 'iron_steel', 'darkness'],
+      weak_tags: ['iron_steel', 'dawn', 'light'],
     },
     card: { rarity: 'rare', power: 58, pose: 'rise_from_water' },
     sheetPoses: [['rise_from_water', 'front', 1.2], ['ankle_grab', 'side'], ['lure_wave', 'front', 0.5], ['sink', 'front', 0.5], ['horse_walk', 'horse', 0.3], ['horse_form', 'front', 0.45], ['attack', 'side', 0.4], ['grab', 'side'], ['hurt', 'front', 0.25], ['victory', 'front'], ['react_angry', 'front'], ['stunned', 'front']],

@@ -47,3 +47,7 @@ scripts/blockyWorlds/engine/node_modules/
 scripts/blockyWorlds/engine/out/
 dist-kit/
 scripts/horror-template/node_modules/
+
+# Nightmare Wheel: review videos + reference clips stay local
+artifacts/**/*.mp4
+artifacts/nightmare-wheel/refs/

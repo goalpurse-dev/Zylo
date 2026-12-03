@@ -1,0 +1,2390 @@
+{
+ "stats": {
+  "duration": 61.92,
+  "frames": 1858,
+  "workers": 6,
+  "voiceSeconds": 25.702,
+  "frameSeconds": 95.688,
+  "totalSeconds": 126.084
+ },
+ "fallbacks": [],
+ "T": {
+  "duration": 61.92,
+  "hook": {
+   "nightmare": "bloody_mary",
+   "savior": "medusa",
+   "question": "DO YOU MAKE IT TO [MORNING]?"
+  },
+  "shots": [
+   {
+    "kind": "insert",
+    "room": "bathroom",
+    "start": 7.199999999999999,
+    "end": 9.305125,
+    "props": {},
+    "propEvents": [],
+    "chars": [],
+    "throws": [],
+    "insert": {
+     "kind": "clock",
+     "time": "3:12",
+     "ampm": "AM"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 740,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 740,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 9.305125,
+    "end": 11.390875000000001,
+    "props": {
+     "mirror": "normal",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 300,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.3,
+        "params": {},
+        "clip": "look_at",
+        "hold": true,
+        "target": [
+         550,
+         382
+        ]
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "dark": 0.3,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "particles": [
+     "dust",
+     "dust"
+    ],
+    "cam": {
+     "from": {
+      "zoom": 1.7,
+      "cx": 300,
+      "cy": 903.5294117647059
+     },
+     "to": {
+      "zoom": 2.176,
+      "cx": 300,
+      "cy": 903.5294117647059
+     },
+     "ease": "smooth",
+     "shake": 0
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 11.390875000000001,
+    "end": 13.440875000000002,
+    "props": {
+     "mirror": "normal",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 300,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 2.2,
+        "params": {
+         "duration": 2
+        },
+        "clip": "talk",
+        "hold": false
+       },
+       {
+        "start": 1,
+        "end": 1.8,
+        "params": {},
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "dark": 0.35,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 2.7,
+      "cx": 300,
+      "cy": 822.6400000000001
+     },
+     "to": {
+      "zoom": 2.7,
+      "cx": 300,
+      "cy": 822.6400000000001
+     },
+     "ease": "smooth",
+     "shake": 0
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 13.440875000000002,
+    "end": 15.830292000000002,
+    "props": {
+     "mirror": "normal",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 300,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 2.5,
+        "params": {
+         "duration": 2.5
+        },
+        "clip": "talk",
+        "hold": false
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "dark": 0.35,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1.9,
+      "cx": 550,
+      "cy": 401
+     },
+     "to": {
+      "zoom": 2.432,
+      "cx": 550,
+      "cy": 401
+     },
+     "ease": "smooth",
+     "shake": 0
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 15.830292000000002,
+    "end": 18.415792000000003,
+    "props": {
+     "mirror": "glowing",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "bloody_mary",
+      "base": {
+       "x": 550,
+       "y": 1000,
+       "scale": 1.05,
+       "view": "front",
+       "flip": false,
+       "in": "mirror",
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 2.2,
+        "params": {
+         "intensity": 0.7,
+         "duration": 2
+        },
+        "clip": "knock_from_inside",
+        "hold": false
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "dark": 0.3,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 2.7,
+      "cx": 550,
+      "cy": 267.23999999999995
+     },
+     "to": {
+      "zoom": 2.7,
+      "cx": 550,
+      "cy": 267.23999999999995
+     },
+     "ease": "smooth",
+     "shake": 2
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 18.415792000000003,
+    "end": 21.239084000000002,
+    "props": {
+     "mirror": "glowing",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "bloody_mary",
+      "base": {
+       "x": 550,
+       "y": 1000,
+       "scale": 1.05,
+       "view": "front",
+       "flip": false,
+       "in": "mirror",
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 1.4,
+        "params": {},
+        "clip": "reveal",
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "base": {
+       "x": 760,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "side",
+       "flip": true,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.5,
+        "end": 99.5,
+        "params": {},
+        "clip": "back_away",
+        "hold": false
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "trans": "flash_red",
+    "dark": 0.3,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 550,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1.28,
+      "cx": 550,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 3
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 21.239084000000002,
+    "end": 23.310126,
+    "props": {
+     "mirror": "glowing",
+     "light": "flicker",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 760,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "back",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.2,
+        "params": {},
+        "clip": "react_scared",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "dark": 0.35,
+    "lights": {
+     "bulb": "flicker",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1.7,
+      "cx": 760,
+      "cy": 903.5294117647059,
+      "rot": 7
+     },
+     "to": {
+      "zoom": 1.7,
+      "cx": 760,
+      "cy": 903.5294117647059,
+      "rot": 7
+     },
+     "ease": "smooth",
+     "shake": 2
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 23.310126,
+    "end": 25.990626,
+    "props": {
+     "mirror": "glowing",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 980,
+       "y": 1000,
+       "scale": 1.05,
+       "view": "back",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.1,
+        "params": {},
+        "clip": "grab",
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "bloody_mary",
+      "base": {
+       "x": 550,
+       "y": 1000,
+       "scale": 1.05,
+       "view": "front",
+       "flip": false,
+       "in": "mirror",
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.5,
+        "end": 1.1,
+        "params": {},
+        "clip": "glitch_hop",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "trans": "glitch",
+    "dark": 0.35,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1.45,
+      "cx": 851.7241379310344,
+      "cy": 832
+     },
+     "to": {
+      "zoom": 1.45,
+      "cx": 851.7241379310344,
+      "cy": 832
+     },
+     "ease": "smooth",
+     "shake": 3
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 25.990626,
+    "end": 29.022418,
+    "props": {
+     "mirror": "glowing",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 760,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "side",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.6,
+        "end": 1.4,
+        "params": {},
+        "clip": "trip_fall",
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "bloody_mary",
+      "base": {
+       "x": 550,
+       "y": 1000,
+       "scale": 1.05,
+       "view": "front",
+       "flip": false,
+       "in": "mirror",
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.1,
+        "end": 1.4000000000000001,
+        "params": {
+         "intensity": 1
+        },
+        "clip": "reach_through_glass",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "dark": 0.3,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 2.7,
+      "cx": 760,
+      "cy": 822.6400000000001,
+      "rot": 7
+     },
+     "to": {
+      "zoom": 2.7,
+      "cx": 760,
+      "cy": 822.6400000000001,
+      "rot": 7
+     },
+     "ease": "smooth",
+     "shake": 5
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 29.022418,
+    "end": 31.672418,
+    "props": {
+     "mirror": "message",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "bloody_mary",
+      "base": {
+       "x": 550,
+       "y": 1000,
+       "scale": 1.05,
+       "view": "front",
+       "flip": false,
+       "in": "mirror",
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 2.4000000000000004,
+        "params": {},
+        "clip": "fog_message",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "dark": 0.3,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "fogText": {
+     "mirror": "BEHIND YOU"
+    },
+    "fogAt": 0.2,
+    "cam": {
+     "from": {
+      "zoom": 1.9,
+      "cx": 550,
+      "cy": 401
+     },
+     "to": {
+      "zoom": 1.9,
+      "cx": 550,
+      "cy": 401
+     },
+     "ease": "smooth",
+     "shake": 0
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 31.672418,
+    "end": 34.792335,
+    "props": {
+     "mirror": "glowing",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "medusa",
+      "base": {
+       "x": 1050,
+       "y": 1090,
+       "scale": 1.22,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 0.9,
+        "params": {},
+        "clip": "reveal",
+        "hold": true
+       },
+       {
+        "start": 0.5,
+        "end": 99.5,
+        "params": {},
+        "clip": "snake_hair_writhe",
+        "hold": false
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "base": {
+       "x": 760,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "side",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.3,
+        "params": {},
+        "clip": "crawl",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "trans": "flash_white",
+    "dark": 0.2,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1.3,
+      "cx": 823.0769230769231,
+      "cy": 787.6923076923077,
+      "rot": 0
+     },
+     "to": {
+      "zoom": 1.6640000000000001,
+      "cx": 823.0769230769231,
+      "cy": 787.6923076923077,
+      "rot": 0
+     },
+     "ease": "smooth",
+     "shake": 2
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 34.792335,
+    "end": 38.082752,
+    "props": {
+     "mirror": "glowing",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "medusa",
+      "base": {
+       "x": 550,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.7,
+        "params": {},
+        "clip": "gaze_reveal",
+        "hold": true,
+        "target": [
+         950,
+         831.5999999999999
+        ]
+       },
+       {
+        "start": 0.8,
+        "end": 1.6,
+        "params": {},
+        "pose": {},
+        "swaps": {
+         "eyes": "glow"
+        },
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 2.7,
+      "cx": 550,
+      "cy": 822.6400000000001
+     },
+     "to": {
+      "zoom": 2.7,
+      "cx": 550,
+      "cy": 822.6400000000001
+     },
+     "ease": "smooth",
+     "shake": 0
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 38.082752,
+    "end": 40.644252,
+    "props": {
+     "mirror": "glowing",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 760,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 0.7,
+        "params": {},
+        "clip": "cover_eyes",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "dark": 0.3,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 2.7,
+      "cx": 760,
+      "cy": 822.6400000000001
+     },
+     "to": {
+      "zoom": 2.7,
+      "cx": 760,
+      "cy": 822.6400000000001
+     },
+     "ease": "smooth",
+     "shake": 0
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 40.644252,
+    "end": 43.493794,
+    "props": {
+     "mirror": "glowing",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "medusa",
+      "base": {
+       "x": 550,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "side",
+       "flip": true,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.3,
+        "params": {},
+        "clip": "look_at",
+        "hold": true,
+        "target": [
+         550,
+         382
+        ]
+       }
+      ]
+     },
+     {
+      "id": "bloody_mary",
+      "base": {
+       "x": 550,
+       "y": 1000,
+       "scale": 1.05,
+       "view": "front",
+       "flip": false,
+       "in": "mirror",
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.1,
+        "params": {},
+        "clip": "attack",
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "base": {
+       "x": 300,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "back",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 0.5,
+        "params": {},
+        "clip": "cover_eyes",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "dark": 0.2,
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 550,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 550,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 3
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 43.493794,
+    "end": 45.671461,
+    "props": {
+     "mirror": "glowing",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "medusa",
+      "base": {
+       "x": 550,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "side",
+       "flip": true,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.5999999999999999,
+        "params": {},
+        "clip": "signature_ability",
+        "hold": true,
+        "target": [
+         550,
+         363
+        ],
+        "flip": false
+       },
+       {
+        "start": 0.3,
+        "end": 1.1,
+        "params": {},
+        "pose": {},
+        "swaps": {
+         "eyes": "glow"
+        },
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "bloody_mary",
+      "base": {
+       "x": 550,
+       "y": 1000,
+       "scale": 1.05,
+       "view": "front",
+       "flip": false,
+       "in": "mirror",
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.6,
+        "end": 1.6,
+        "params": {},
+        "clip": "react_scared",
+        "hold": true
+       }
+      ],
+      "stone": [
+       0.8,
+       1.9
+      ]
+     }
+    ],
+    "throws": [],
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1.9,
+      "cx": 550,
+      "cy": 401
+     },
+     "to": {
+      "zoom": 2.432,
+      "cx": 550,
+      "cy": 401
+     },
+     "ease": "smooth",
+     "shake": 2
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 45.671461,
+    "end": 48.450544,
+    "props": {
+     "mirror": "glowing",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "bloody_mary",
+      "base": {
+       "x": 550,
+       "y": 1000,
+       "scale": 1.05,
+       "view": "front",
+       "flip": false,
+       "in": "mirror",
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.1,
+        "end": 1.1,
+        "params": {},
+        "clip": "scream",
+        "hold": true
+       },
+       {
+        "start": 0.9,
+        "end": 2,
+        "params": {},
+        "clip": "defeat",
+        "hold": true
+       }
+      ],
+      "stone": [
+       -2,
+       -1
+      ]
+     }
+    ],
+    "throws": [],
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 4.6,
+      "cx": 550,
+      "cy": 258.87999999999994
+     },
+     "to": {
+      "zoom": 4.6,
+      "cx": 550,
+      "cy": 258.87999999999994
+     },
+     "ease": "smooth",
+     "shake": 4
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 48.450544,
+    "end": 51.197044,
+    "props": {
+     "mirror": "stone",
+     "light": "off",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "bloody_mary",
+      "base": {
+       "x": 550,
+       "y": 1000,
+       "scale": 1.05,
+       "view": "front",
+       "flip": false,
+       "in": "mirror",
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 0.6,
+        "params": {},
+        "look": [
+         0,
+         0
+        ],
+        "clip": "signature_ability",
+        "hold": true,
+        "target": [
+         550,
+         363
+        ]
+       }
+      ],
+      "stone": [
+       0.35,
+       1.5
+      ]
+     }
+    ],
+    "throws": [],
+    "trans": "flash_white",
+    "lights": {
+     "bulb": "off",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 2.7,
+      "cx": 550,
+      "cy": 267.23999999999995
+     },
+     "to": {
+      "zoom": 2.7,
+      "cx": 550,
+      "cy": 267.23999999999995
+     },
+     "ease": "smooth",
+     "shake": 0
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 51.197044,
+    "end": 54.547044,
+    "props": {
+     "mirror": "stone",
+     "light": "on",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 300,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1,
+        "params": {},
+        "clip": "peek",
+        "hold": true
+       },
+       {
+        "start": 1.5,
+        "end": 3.1,
+        "params": {},
+        "clip": "sigh",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "lights": {
+     "bulb": "on",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 2.21,
+      "cx": 300,
+      "cy": 903.5294117647059
+     },
+     "to": {
+      "zoom": 1.7,
+      "cx": 300,
+      "cy": 903.5294117647059
+     },
+     "ease": "smooth",
+     "shake": 0
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "bathroom",
+    "start": 54.547044,
+    "end": 57.219127,
+    "props": {
+     "mirror": "stone",
+     "light": "on",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 300,
+       "y": 1190,
+       "scale": 1.4,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 0.8999999999999999,
+        "params": {},
+        "clip": "look_at_camera",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "lights": {
+     "bulb": "on",
+     "door_gap": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 550,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 550,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    }
+   },
+   {
+    "kind": "insert",
+    "room": "bathroom",
+    "start": 57.219127,
+    "end": 59.716794,
+    "props": {
+     "mirror": "stone",
+     "light": "on",
+     "curtain": "closed",
+     "door": "closed",
+     "water": "drip"
+    },
+    "propEvents": [],
+    "chars": [],
+    "throws": [],
+    "insert": {
+     "kind": "lock",
+     "time": "3:15",
+     "date": "Tuesday",
+     "from": "UNKNOWN",
+     "text": "She's in every screen."
+    },
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 740,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 740,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 2
+    }
+   },
+   {
+    "kind": "end",
+    "start": 59.716794,
+    "end": 61.916794
+   }
+  ],
+  "caps": [
+   {
+    "start": 7.199999999999999,
+    "end": 7.880789999999999,
+    "words": [
+     {
+      "text": "It's",
+      "color": "#ffffff",
+      "at": 7.199999999999999
+     },
+     {
+      "text": "3:12.",
+      "color": "#ffffff",
+      "at": 7.509449999999999
+     }
+    ]
+   },
+   {
+    "start": 7.880789999999999,
+    "end": 9.355125,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 7.880789999999999
+     },
+     {
+      "text": "can't",
+      "color": "#ffffff",
+      "at": 8.12835
+     },
+     {
+      "text": "sleep.",
+      "color": "#ffffff",
+      "at": 8.49969
+     }
+    ]
+   },
+   {
+    "start": 9.305125,
+    "end": 9.876565,
+    "words": [
+     {
+      "text": "Bathroom.",
+      "color": "#ffffff",
+      "at": 9.305125
+     }
+    ]
+   },
+   {
+    "start": 9.876565,
+    "end": 10.562293,
+    "words": [
+     {
+      "text": "Lights",
+      "color": "#ffffff",
+      "at": 9.876565
+     },
+     {
+      "text": "off.",
+      "color": "#ffffff",
+      "at": 10.276573
+     }
+    ]
+   },
+   {
+    "start": 10.562293,
+    "end": 11.440875,
+    "words": [
+     {
+      "text": "A",
+      "color": "#ffffff",
+      "at": 10.562293
+     },
+     {
+      "text": "dare.",
+      "color": "#ffffff",
+      "at": 10.676581
+     }
+    ]
+   },
+   {
+    "start": 11.390875000000001,
+    "end": 12.216937222222223,
+    "words": [
+     {
+      "text": "Say",
+      "color": "#ffffff",
+      "at": 11.390875000000001
+     },
+     {
+      "text": "her",
+      "color": "#ffffff",
+      "at": 11.62689277777778
+     },
+     {
+      "text": "name.",
+      "color": "#ffffff",
+      "at": 11.862910555555557
+     }
+    ]
+   },
+   {
+    "start": 12.216937222222223,
+    "end": 13.400375,
+    "words": [
+     {
+      "text": "Three",
+      "color": "#ffffff",
+      "at": 12.216937222222223
+     },
+     {
+      "text": "times.",
+      "color": "#ffffff",
+      "at": 12.57096388888889
+     }
+    ]
+   },
+   {
+    "start": 13.440875000000002,
+    "end": 14.109488440000002,
+    "words": [
+     {
+      "text": "Bloody",
+      "color": "#ff2b2b",
+      "at": 13.440875000000002
+     },
+     {
+      "text": "Mary.",
+      "color": "#ff2b2b",
+      "at": 13.797468834666669
+     }
+    ]
+   },
+   {
+    "start": 14.109488440000002,
+    "end": 14.778101880000001,
+    "words": [
+     {
+      "text": "Bloody",
+      "color": "#ff2b2b",
+      "at": 14.109488440000002
+     },
+     {
+      "text": "Mary.",
+      "color": "#ff2b2b",
+      "at": 14.466082274666668
+     }
+    ]
+   },
+   {
+    "start": 14.778101880000001,
+    "end": 15.880292000000003,
+    "words": [
+     {
+      "text": "Bloody",
+      "color": "#ff2b2b",
+      "at": 14.778101880000001
+     },
+     {
+      "text": "Mary.",
+      "color": "#ff2b2b",
+      "at": 15.13469571466667
+     }
+    ]
+   },
+   {
+    "start": 15.830292000000002,
+    "end": 16.79354663414634,
+    "words": [
+     {
+      "text": "Something",
+      "color": "#ffffff",
+      "at": 15.830292000000002
+     },
+     {
+      "text": "knocks.",
+      "color": "#ffffff",
+      "at": 16.365433463414636
+     }
+    ]
+   },
+   {
+    "start": 16.79354663414634,
+    "end": 18.465792000000004,
+    "words": [
+     {
+      "text": "From",
+      "color": "#ffffff",
+      "at": 16.79354663414634
+     },
+     {
+      "text": "inside",
+      "color": "#ffffff",
+      "at": 17.06111736585366
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 17.435716390243904
+     },
+     {
+      "text": "glass.",
+      "color": "#ffffff",
+      "at": 17.649772975609757
+     }
+    ]
+   },
+   {
+    "start": 18.415792000000003,
+    "end": 19.420185303414637,
+    "words": [
+     {
+      "text": "She",
+      "color": "#ffffff",
+      "at": 18.415792000000003
+     },
+     {
+      "text": "never",
+      "color": "#ffffff",
+      "at": 18.652119836097565
+     },
+     {
+      "text": "walks.",
+      "color": "#ffffff",
+      "at": 19.006611590243907
+     }
+    ]
+   },
+   {
+    "start": 19.420185303414637,
+    "end": 21.289084000000006,
+    "words": [
+     {
+      "text": "She",
+      "color": "#ffffff",
+      "at": 19.420185303414637
+     },
+     {
+      "text": "only",
+      "color": "#ffffff",
+      "at": 19.6565131395122
+     },
+     {
+      "text": "hops",
+      "color": "#ff2b2b",
+      "at": 19.95192293463415
+     },
+     {
+      "text": "closer.",
+      "color": "#ffffff",
+      "at": 20.365496647804882
+     }
+    ]
+   },
+   {
+    "start": 21.239084000000002,
+    "end": 21.89722605935484,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 21.239084000000002
+     },
+     {
+      "text": "hit",
+      "color": "#ffffff",
+      "at": 21.458464686451613
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 21.677845372903228
+     }
+    ]
+   },
+   {
+    "start": 21.89722605935484,
+    "end": 22.335987432258065,
+    "words": [
+     {
+      "text": "switch.",
+      "color": "#ffffff",
+      "at": 21.89722605935484
+     }
+    ]
+   },
+   {
+    "start": 22.335987432258065,
+    "end": 23.360126000000005,
+    "words": [
+     {
+      "text": "Dead",
+      "color": "#ffffff",
+      "at": 22.335987432258065
+     },
+     {
+      "text": "bulb.",
+      "color": "#ffffff",
+      "at": 22.610213290322584
+     }
+    ]
+   },
+   {
+    "start": 23.310126,
+    "end": 23.963063142857145,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 23.310126
+     },
+     {
+      "text": "door",
+      "color": "#ffffff",
+      "at": 23.527771714285716
+     },
+     {
+      "text": "is",
+      "color": "#ffffff",
+      "at": 23.799828857142856
+     }
+    ]
+   },
+   {
+    "start": 23.963063142857145,
+    "end": 24.343943142857142,
+    "words": [
+     {
+      "text": "stuck.",
+      "color": "#ffffff",
+      "at": 23.963063142857145
+     }
+    ]
+   },
+   {
+    "start": 24.343943142857142,
+    "end": 26.040626000000003,
+    "words": [
+     {
+      "text": "She",
+      "color": "#ffffff",
+      "at": 24.343943142857142
+     },
+     {
+      "text": "glitches",
+      "color": "#ff2b2b",
+      "at": 24.56158885714286
+     },
+     {
+      "text": "closer.",
+      "color": "#ffffff",
+      "at": 25.160114571428572
+     }
+    ]
+   },
+   {
+    "start": 25.990626,
+    "end": 26.974071119999998,
+    "words": [
+     {
+      "text": "Her",
+      "color": "#ffffff",
+      "at": 25.990626
+     },
+     {
+      "text": "hand",
+      "color": "#ff2b2b",
+      "at": 26.209169359999997
+     },
+     {
+      "text": "bursts",
+      "color": "#ffffff",
+      "at": 26.591620239999997
+     }
+    ]
+   },
+   {
+    "start": 26.974071119999998,
+    "end": 27.24725032,
+    "words": [
+     {
+      "text": "out.",
+      "color": "#ffffff",
+      "at": 26.974071119999998
+     }
+    ]
+   },
+   {
+    "start": 27.24725032,
+    "end": 29.072418,
+    "words": [
+     {
+      "text": "Inches",
+      "color": "#ffffff",
+      "at": 27.24725032
+     },
+     {
+      "text": "from",
+      "color": "#ffffff",
+      "at": 27.6297012
+     },
+     {
+      "text": "your",
+      "color": "#ffffff",
+      "at": 27.902880399999997
+     },
+     {
+      "text": "throat.",
+      "color": "#ffffff",
+      "at": 28.1760596
+     }
+    ]
+   },
+   {
+    "start": 29.022418,
+    "end": 29.75650632,
+    "words": [
+     {
+      "text": "She",
+      "color": "#ffffff",
+      "at": 29.022418
+     },
+     {
+      "text": "writes",
+      "color": "#ffffff",
+      "at": 29.232157519999998
+     },
+     {
+      "text": "on",
+      "color": "#ffffff",
+      "at": 29.599201679999997
+     }
+    ]
+   },
+   {
+    "start": 29.75650632,
+    "end": 30.333289999999998,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 29.75650632
+     },
+     {
+      "text": "glass.",
+      "color": "#ffffff",
+      "at": 29.96624584
+     }
+    ]
+   },
+   {
+    "start": 30.333289999999998,
+    "end": 31.502585,
+    "words": [
+     {
+      "text": "BEHIND",
+      "color": "#ff2b2b",
+      "at": 30.333289999999998
+     },
+     {
+      "text": "YOU.",
+      "color": "#ff2b2b",
+      "at": 30.752769039999997
+     }
+    ]
+   },
+   {
+    "start": 31.672418,
+    "end": 32.16964418122449,
+    "words": [
+     {
+      "text": "Hissing.",
+      "color": "#ffffff",
+      "at": 31.672418
+     }
+    ]
+   },
+   {
+    "start": 32.16964418122449,
+    "end": 32.61162300897959,
+    "words": [
+     {
+      "text": "Snakes.",
+      "color": "#ffffff",
+      "at": 32.16964418122449
+     }
+    ]
+   },
+   {
+    "start": 32.61162300897959,
+    "end": 33.66132272489796,
+    "words": [
+     {
+      "text": "Medusa",
+      "color": "#3d8bff",
+      "at": 32.61162300897959
+     },
+     {
+      "text": "steps",
+      "color": "#ffffff",
+      "at": 33.10884919020408
+     },
+     {
+      "text": "out",
+      "color": "#ffffff",
+      "at": 33.44033331102041
+     }
+    ]
+   },
+   {
+    "start": 33.66132272489796,
+    "end": 34.842335,
+    "words": [
+     {
+      "text": "of",
+      "color": "#ffffff",
+      "at": 33.66132272489796
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 33.82706478530612
+     },
+     {
+      "text": "dark.",
+      "color": "#ffffff",
+      "at": 34.048054199183674
+     }
+    ]
+   },
+   {
+    "start": 34.792335,
+    "end": 35.344411984615384,
+    "words": [
+     {
+      "text": "Her",
+      "color": "#ffffff",
+      "at": 34.792335
+     },
+     {
+      "text": "rule:",
+      "color": "#ffffff",
+      "at": 35.013165793846156
+     }
+    ]
+   },
+   {
+    "start": 35.344411984615384,
+    "end": 36.39335825538462,
+    "words": [
+     {
+      "text": "whatever",
+      "color": "#ffffff",
+      "at": 35.344411984615384
+     },
+     {
+      "text": "meets",
+      "color": "#ffffff",
+      "at": 35.84128127076923
+     },
+     {
+      "text": "her",
+      "color": "#ffffff",
+      "at": 36.172527461538465
+     }
+    ]
+   },
+   {
+    "start": 36.39335825538462,
+    "end": 38.132752,
+    "words": [
+     {
+      "text": "eyes",
+      "color": "#ffffff",
+      "at": 36.39335825538462
+     },
+     {
+      "text": "turns",
+      "color": "#ffffff",
+      "at": 36.66939674769231
+     },
+     {
+      "text": "to",
+      "color": "#ffffff",
+      "at": 37.00064293846154
+     },
+     {
+      "text": "stone.",
+      "color": "#3d8bff",
+      "at": 37.166266033846156
+     }
+    ]
+   },
+   {
+    "start": 38.082752,
+    "end": 38.854677333333335,
+    "words": [
+     {
+      "text": "Shut",
+      "color": "#ffffff",
+      "at": 38.082752
+     },
+     {
+      "text": "your",
+      "color": "#ffffff",
+      "at": 38.32397866666667
+     },
+     {
+      "text": "eyes.",
+      "color": "#ffffff",
+      "at": 38.56520533333333
+     }
+    ]
+   },
+   {
+    "start": 38.854677333333335,
+    "end": 39.433621333333335,
+    "words": [
+     {
+      "text": "Don't",
+      "color": "#ffffff",
+      "at": 38.854677333333335
+     },
+     {
+      "text": "look.",
+      "color": "#ffffff",
+      "at": 39.14414933333333
+     }
+    ]
+   },
+   {
+    "start": 39.433621333333335,
+    "end": 40.694252,
+    "words": [
+     {
+      "text": "Don't",
+      "color": "#ffffff",
+      "at": 39.433621333333335
+     },
+     {
+      "text": "ever",
+      "color": "#ffffff",
+      "at": 39.72309333333333
+     },
+     {
+      "text": "look.",
+      "color": "#ffffff",
+      "at": 39.96432
+     }
+    ]
+   },
+   {
+    "start": 40.644252,
+    "end": 41.420307711219515,
+    "words": [
+     {
+      "text": "Mary",
+      "color": "#ffffff",
+      "at": 40.644252
+     },
+     {
+      "text": "lunges.",
+      "color": "#ffffff",
+      "at": 40.94273496585366
+     }
+    ]
+   },
+   {
+    "start": 41.420307711219515,
+    "end": 42.61423957463415,
+    "words": [
+     {
+      "text": "Medusa",
+      "color": "#ffffff",
+      "at": 41.420307711219515
+     },
+     {
+      "text": "doesn't",
+      "color": "#ffffff",
+      "at": 41.838183863414635
+     },
+     {
+      "text": "look",
+      "color": "#ffffff",
+      "at": 42.31575660878049
+     }
+    ]
+   },
+   {
+    "start": 42.61423957463415,
+    "end": 43.543794000000005,
+    "words": [
+     {
+      "text": "at",
+      "color": "#ffffff",
+      "at": 42.61423957463415
+     },
+     {
+      "text": "her.",
+      "color": "#ffffff",
+      "at": 42.793329354146344
+     }
+    ]
+   },
+   {
+    "start": 43.493794,
+    "end": 44.25276676631579,
+    "words": [
+     {
+      "text": "She",
+      "color": "#ffffff",
+      "at": 43.493794
+     },
+     {
+      "text": "stares",
+      "color": "#ffffff",
+      "at": 43.68353719157895
+     },
+     {
+      "text": "into",
+      "color": "#ffffff",
+      "at": 44.0155877768421
+     }
+    ]
+   },
+   {
+    "start": 44.25276676631579,
+    "end": 45.721461000000005,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 44.25276676631579
+     },
+     {
+      "text": "mirror",
+      "color": "#3d8bff",
+      "at": 44.442509957894735
+     },
+     {
+      "text": "instead.",
+      "color": "#ffffff",
+      "at": 44.86943213894737
+     }
+    ]
+   },
+   {
+    "start": 45.671461,
+    "end": 46.742424856,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 45.671461
+     },
+     {
+      "text": "gaze",
+      "color": "#ffffff",
+      "at": 45.909452968000004
+     },
+     {
+      "text": "bounces.",
+      "color": "#ffffff",
+      "at": 46.206942928000004
+     }
+    ]
+   },
+   {
+    "start": 46.742424856,
+    "end": 48.500544000000005,
+    "words": [
+     {
+      "text": "Into",
+      "color": "#ffffff",
+      "at": 46.742424856
+     },
+     {
+      "text": "her",
+      "color": "#ff2b2b",
+      "at": 47.039914816
+     },
+     {
+      "text": "own",
+      "color": "#ffffff",
+      "at": 47.396902768000004
+     },
+     {
+      "text": "glass.",
+      "color": "#ffffff",
+      "at": 47.634894736
+     }
+    ]
+   },
+   {
+    "start": 48.450544,
+    "end": 49.3392185945946,
+    "words": [
+     {
+      "text": "Mary",
+      "color": "#ffffff",
+      "at": 48.450544
+     },
+     {
+      "text": "freezes.",
+      "color": "#ffffff",
+      "at": 48.76792778378378
+     }
+    ]
+   },
+   {
+    "start": 49.3392185945946,
+    "end": 49.72007913513514,
+    "words": [
+     {
+      "text": "Gray.",
+      "color": "#ffffff",
+      "at": 49.3392185945946
+     }
+    ]
+   },
+   {
+    "start": 49.72007913513514,
+    "end": 50.22789318918919,
+    "words": [
+     {
+      "text": "Silent.",
+      "color": "#ffffff",
+      "at": 49.72007913513514
+     }
+    ]
+   },
+   {
+    "start": 50.22789318918919,
+    "end": 51.247044,
+    "words": [
+     {
+      "text": "Stone.",
+      "color": "#3d8bff",
+      "at": 50.22789318918919
+     }
+    ]
+   },
+   {
+    "start": 51.197044,
+    "end": 51.701823999999995,
+    "words": [
+     {
+      "text": "Silence.",
+      "color": "#ffffff",
+      "at": 51.197044
+     }
+    ]
+   },
+   {
+    "start": 51.701823999999995,
+    "end": 52.711383999999995,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 51.701823999999995
+     },
+     {
+      "text": "bulb",
+      "color": "#ffffff",
+      "at": 51.926170666666664
+     },
+     {
+      "text": "flickers",
+      "color": "#ffffff",
+      "at": 52.206604
+     }
+    ]
+   },
+   {
+    "start": 52.711383999999995,
+    "end": 53.650294,
+    "words": [
+     {
+      "text": "back",
+      "color": "#ffffff",
+      "at": 52.711383999999995
+     },
+     {
+      "text": "on.",
+      "color": "#ffffff",
+      "at": 52.99181733333333
+     }
+    ]
+   },
+   {
+    "start": 54.547044,
+    "end": 55.432621653333335,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 54.547044
+     },
+     {
+      "text": "open",
+      "color": "#ffffff",
+      "at": 54.80006618666667
+     },
+     {
+      "text": "your",
+      "color": "#ffffff",
+      "at": 55.11634392
+     }
+    ]
+   },
+   {
+    "start": 55.432621653333335,
+    "end": 55.81215493333333,
+    "words": [
+     {
+      "text": "eyes.",
+      "color": "#ffffff",
+      "at": 55.432621653333335
+     }
+    ]
+   },
+   {
+    "start": 55.81215493333333,
+    "end": 57.269127000000005,
+    "words": [
+     {
+      "text": "Medusa",
+      "color": "#ffffff",
+      "at": 55.81215493333333
+     },
+     {
+      "text": "is",
+      "color": "#ffffff",
+      "at": 56.254943759999996
+     },
+     {
+      "text": "gone.",
+      "color": "#ffffff",
+      "at": 56.4447104
+     }
+    ]
+   },
+   {
+    "start": 57.219127,
+    "end": 58.30414659314286,
+    "words": [
+     {
+      "text": "Your",
+      "color": "#ffffff",
+      "at": 57.219127
+     },
+     {
+      "text": "phone",
+      "color": "#ffffff",
+      "at": 57.52052133142857
+     },
+     {
+      "text": "lights",
+      "color": "#ffffff",
+      "at": 57.88219452914286
+     }
+    ]
+   },
+   {
+    "start": 58.30414659314286,
+    "end": 58.545262058285715,
+    "words": [
+     {
+      "text": "up.",
+      "color": "#ffffff",
+      "at": 58.30414659314286
+     }
+    ]
+   },
+   {
+    "start": 58.545262058285715,
+    "end": 59.766794000000004,
+    "words": [
+     {
+      "text": "A",
+      "color": "#ffffff",
+      "at": 58.545262058285715
+     },
+     {
+      "text": "pale",
+      "color": "#ffffff",
+      "at": 58.66581979085714
+     },
+     {
+      "text": "face.",
+      "color": "#ffffff",
+      "at": 58.96721412228572
+     }
+    ]
+   }
+  ],
+  "reveals": [
+   {
+    "at": 18.565792000000002,
+    "dur": 2.2,
+    "side": "nightmare",
+    "name": "Bloody Mary"
+   },
+   {
+    "at": 31.822418,
+    "dur": 2.2,
+    "side": "savior",
+    "name": "Medusa"
+   }
+  ],
+  "title": "THREE TIMES IN THE DARK",
+  "question": "WOULD YOU SAY HER NAME?"
+ },
+ "cues": 115
+}

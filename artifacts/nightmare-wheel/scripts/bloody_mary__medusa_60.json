@@ -1,0 +1,1032 @@
+{
+ "title": "THREE TIMES IN THE DARK",
+ "room": "bathroom",
+ "twist": "Medusa never looks at Mary; she stares into the big mirror, and her gaze reflects through the glass, so Mary, who lives only inside the reflection, meets the stone gaze and petrifies in her own glass.",
+ "twist_tags": {
+  "weakness": "mirror",
+  "power": "sight_gaze"
+ },
+ "hook_question": "DO YOU MAKE IT TO [MORNING]?",
+ "question": "WOULD YOU SAY HER NAME?",
+ "shots": [
+  {
+   "beat": 1,
+   "say": "It's 3:12. You can't sleep.",
+   "insert": {
+    "kind": "clock",
+    "time": "3:12",
+    "ampm": "AM"
+   },
+   "sfx": [
+    [
+     "tick",
+     0.2,
+     0.5
+    ],
+    [
+     "heartbeat",
+     1,
+     0.3
+    ]
+   ]
+  },
+  {
+   "beat": 1,
+   "say": "Bathroom. Lights off. A dare.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "medium",
+    "on": "you",
+    "move": "push"
+   },
+   "props": {
+    "mirror": "normal",
+    "light": "off",
+    "curtain": "closed",
+    "door": "closed",
+    "water": "drip"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "spot_A",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "look_at",
+       "t": 0.3,
+       "target": "mirror"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "drip",
+     0.4,
+     0.4
+    ]
+   ],
+   "fx": {
+    "dark": 0.3,
+    "particles": [
+     "dust"
+    ]
+   }
+  },
+  {
+   "beat": 1,
+   "say": "Say her name. Three times.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "close",
+    "on": "you"
+   },
+   "props": {
+    "mirror": "normal",
+    "light": "off",
+    "water": "drip"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "spot_A",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "talk",
+       "t": 0.2,
+       "dur": 2
+      },
+      {
+       "pose": {},
+       "swaps": {
+        "eyes": "wide",
+        "brows": "worried"
+       },
+       "t": 1
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "breath",
+     0.3,
+     0.4
+    ]
+   ],
+   "fx": {
+    "dark": 0.35
+   }
+  },
+  {
+   "beat": 2,
+   "say": "[Bloody Mary]. [Bloody Mary]. [Bloody Mary].",
+   "room": "bathroom",
+   "cam": {
+    "preset": "mirror_close",
+    "on": "mirror",
+    "move": "push"
+   },
+   "props": {
+    "mirror": "normal",
+    "light": "off"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "spot_A",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "talk",
+       "t": 0,
+       "dur": 2.5
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "whoosh",
+     2.2,
+     0.4
+    ],
+    [
+     "bass",
+     2.5,
+     0.5
+    ]
+   ],
+   "fx": {
+    "dark": 0.35
+   }
+  },
+  {
+   "beat": 2,
+   "say": "Something knocks. From inside the glass.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "close",
+    "on": "mirror"
+   },
+   "props": {
+    "mirror": "glowing",
+    "light": "off"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "bloody_mary",
+     "at": "mirror",
+     "in": "mirror",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "knock_from_inside",
+       "t": 0.2,
+       "intensity": 0.7,
+       "dur": 2
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "knock",
+     0.3,
+     0.7
+    ],
+    [
+     "knock",
+     0.9,
+     0.7
+    ],
+    [
+     "knock",
+     1.5,
+     0.8
+    ]
+   ],
+   "fx": {
+    "shake": 2,
+    "dark": 0.3
+   }
+  },
+  {
+   "beat": 2,
+   "say": "She never walks. She only [hops] closer.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "wide",
+    "on": "mirror",
+    "move": "push"
+   },
+   "props": {
+    "mirror": "glowing",
+    "light": "off"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "bloody_mary",
+     "at": "mirror",
+     "in": "mirror",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "reveal",
+       "t": 0
+      }
+     ]
+    },
+    {
+     "id": "you",
+     "at": "spot_B",
+     "face": "left",
+     "view": "side",
+     "do": [
+      {
+       "a": "back_away",
+       "t": 0.5
+      }
+     ]
+    }
+   ],
+   "reveal": "nightmare",
+   "trans": "flash_red",
+   "sfx": [
+    [
+     "shriek",
+     0.2,
+     0.6
+    ],
+    [
+     "bass",
+     0.2,
+     0.6
+    ]
+   ],
+   "fx": {
+    "shake": 3,
+    "dark": 0.3
+   }
+  },
+  {
+   "beat": 3,
+   "say": "You hit the switch. Dead bulb.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "medium",
+    "on": "you",
+    "dutch": true
+   },
+   "props": {
+    "mirror": "glowing",
+    "light": "flicker",
+    "door": "closed"
+   },
+   "lights": {
+    "bulb": "flicker",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "spot_B",
+     "face": "away",
+     "view": "back",
+     "do": [
+      {
+       "a": "react_scared",
+       "t": 0.2
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "buzz",
+     0.2,
+     0.5
+    ]
+   ],
+   "fx": {
+    "shake": 2,
+    "dark": 0.35
+   }
+  },
+  {
+   "beat": 3,
+   "say": "The door is stuck. She [glitches] closer.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "ots",
+    "on": "you"
+   },
+   "props": {
+    "mirror": "glowing",
+    "door": "closed",
+    "light": "off"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "door",
+     "face": "away",
+     "view": "back",
+     "do": [
+      {
+       "a": "grab",
+       "t": 0.2
+      }
+     ]
+    },
+    {
+     "id": "bloody_mary",
+     "at": "mirror",
+     "in": "mirror",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "glitch_hop",
+       "t": 0.5
+      }
+     ]
+    }
+   ],
+   "trans": "glitch",
+   "sfx": [
+    [
+     "buzz",
+     0.5,
+     0.5
+    ],
+    [
+     "knock",
+     1.2,
+     0.6
+    ]
+   ],
+   "fx": {
+    "shake": 3,
+    "dark": 0.35
+   }
+  },
+  {
+   "beat": 3,
+   "say": "Her [hand] bursts out. Inches from your throat.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "close",
+    "on": "you",
+    "dutch": true
+   },
+   "props": {
+    "mirror": "glowing"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "spot_B",
+     "face": "right",
+     "view": "side",
+     "do": [
+      {
+       "a": "trip_fall",
+       "t": 0.6
+      }
+     ]
+    },
+    {
+     "id": "bloody_mary",
+     "at": "mirror",
+     "in": "mirror",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "reach_through_glass",
+       "t": 0.1,
+       "intensity": 1
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "glass_crack",
+     0.2,
+     0.6
+    ],
+    [
+     "shriek",
+     0.3,
+     0.6
+    ],
+    [
+     "impact",
+     0.8,
+     0.6
+    ]
+   ],
+   "fx": {
+    "shake": 5,
+    "dark": 0.3
+   }
+  },
+  {
+   "beat": 3,
+   "say": "She writes on the glass. [BEHIND YOU].",
+   "room": "bathroom",
+   "cam": {
+    "preset": "mirror_close",
+    "on": "mirror"
+   },
+   "props": {
+    "mirror": "message"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "bloody_mary",
+     "at": "mirror",
+     "in": "mirror",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "fog_message",
+       "t": 0.2
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "hiss",
+     0.2,
+     0.4
+    ],
+    [
+     "drip",
+     1.5,
+     0.4
+    ]
+   ],
+   "fx": {
+    "fog_text": {
+     "mirror": "BEHIND YOU"
+    },
+    "dark": 0.3
+   }
+  },
+  {
+   "beat": 4,
+   "say": "Hissing. Snakes. {Medusa} steps out of the dark.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "low",
+    "on": "medusa",
+    "move": "push"
+   },
+   "props": {
+    "mirror": "glowing",
+    "light": "off"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "medusa",
+     "at": "corner_dark",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "reveal",
+       "t": 0
+      },
+      {
+       "a": "snake_hair_writhe",
+       "t": 0.5
+      }
+     ]
+    },
+    {
+     "id": "you",
+     "at": "spot_B",
+     "face": "right",
+     "view": "side",
+     "do": [
+      {
+       "b": "crawl",
+       "t": 0.2
+      }
+     ]
+    }
+   ],
+   "reveal": "savior",
+   "trans": "flash_white",
+   "sfx": [
+    [
+     "hiss",
+     0.1,
+     0.6
+    ],
+    [
+     "stone",
+     0.6,
+     0.5
+    ]
+   ],
+   "fx": {
+    "shake": 2,
+    "dark": 0.2
+   }
+  },
+  {
+   "beat": 4,
+   "say": "Her rule: whatever meets her eyes turns to {stone}.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "close",
+    "on": "medusa"
+   },
+   "props": {
+    "mirror": "glowing"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "medusa",
+     "at": "spot_C",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "gaze_reveal",
+       "t": 0.3
+      },
+      {
+       "pose": {},
+       "swaps": {
+        "eyes": "glow"
+       },
+       "t": 0.8
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "hum",
+     0.3,
+     0.5
+    ]
+   ]
+  },
+  {
+   "beat": 4,
+   "say": "Shut your eyes. Don't look. Don't ever look.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "close",
+    "on": "you"
+   },
+   "props": {
+    "mirror": "glowing"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "spot_B",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "cover_eyes",
+       "t": 0.2
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "heartbeat",
+     0.2,
+     0.5
+    ]
+   ],
+   "fx": {
+    "dark": 0.3
+   }
+  },
+  {
+   "beat": 5,
+   "say": "Mary lunges. Medusa doesn't look at her.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "wide",
+    "on": "medusa"
+   },
+   "props": {
+    "mirror": "glowing"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "medusa",
+     "at": "spot_C",
+     "face": "left",
+     "view": "side",
+     "do": [
+      {
+       "a": "look_at",
+       "t": 0.3,
+       "target": "mirror"
+      }
+     ]
+    },
+    {
+     "id": "bloody_mary",
+     "at": "mirror",
+     "in": "mirror",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "attack",
+       "t": 0.2
+      }
+     ]
+    },
+    {
+     "id": "you",
+     "at": "spot_A",
+     "face": "away",
+     "view": "back",
+     "do": [
+      {
+       "a": "cover_eyes",
+       "t": 0
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "shriek",
+     0.2,
+     0.6
+    ],
+    [
+     "hiss",
+     0.8,
+     0.5
+    ]
+   ],
+   "fx": {
+    "shake": 3,
+    "dark": 0.2
+   }
+  },
+  {
+   "beat": 5,
+   "say": "She stares into the {mirror} instead.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "mirror_close",
+    "on": "mirror",
+    "move": "push"
+   },
+   "props": {
+    "mirror": "glowing"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "medusa",
+     "at": "spot_C",
+     "face": "left",
+     "view": "side",
+     "do": [
+      {
+       "a": "signature_ability",
+       "t": 0.2
+      },
+      {
+       "pose": {},
+       "swaps": {
+        "eyes": "glow"
+       },
+       "t": 0.3
+      }
+     ]
+    },
+    {
+     "id": "bloody_mary",
+     "at": "mirror",
+     "in": "mirror",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "react_scared",
+       "t": 0.6
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "hum",
+     0.1,
+     0.6
+    ],
+    [
+     "zap",
+     1,
+     0.6
+    ]
+   ],
+   "fx": {
+    "shake": 2
+   }
+  },
+  {
+   "beat": 5,
+   "say": "The gaze bounces. Into [her] own glass.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "xclose",
+    "on": "bloody_mary"
+   },
+   "props": {
+    "mirror": "glowing"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "bloody_mary",
+     "at": "mirror",
+     "in": "mirror",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "scream",
+       "t": 0.1
+      },
+      {
+       "a": "defeat",
+       "t": 0.9
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "shriek",
+     0.1,
+     0.7
+    ],
+    [
+     "stone",
+     1,
+     0.7
+    ]
+   ],
+   "fx": {
+    "shake": 4
+   }
+  },
+  {
+   "beat": 5,
+   "say": "Mary freezes. Gray. Silent. {Stone}.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "close",
+    "on": "mirror"
+   },
+   "props": {
+    "mirror": "stone"
+   },
+   "lights": {
+    "bulb": "off",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "bloody_mary",
+     "at": "mirror",
+     "in": "mirror",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "b": "petrify",
+       "t": 0,
+       "target": "bloody_mary"
+      }
+     ]
+    }
+   ],
+   "trans": "flash_white",
+   "sfx": [
+    [
+     "stone",
+     0.2,
+     0.7
+    ],
+    [
+     "impact",
+     0.5,
+     0.5
+    ]
+   ]
+  },
+  {
+   "beat": 6,
+   "say": "Silence. The bulb flickers back on.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "medium",
+    "on": "you",
+    "move": "pull"
+   },
+   "props": {
+    "mirror": "stone",
+    "light": "on",
+    "water": "drip"
+   },
+   "lights": {
+    "bulb": "on",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "spot_A",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "peek",
+       "t": 0.3
+      },
+      {
+       "a": "sigh",
+       "t": 1.5
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "buzz",
+     0.1,
+     0.4
+    ],
+    [
+     "breath",
+     1.5,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 6,
+   "say": "You open your eyes. Medusa is gone.",
+   "room": "bathroom",
+   "cam": {
+    "preset": "wide",
+    "on": "spot_C"
+   },
+   "props": {
+    "mirror": "stone",
+    "light": "on"
+   },
+   "lights": {
+    "bulb": "on",
+    "door_gap": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "spot_A",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "look_at_camera",
+       "t": 0.3
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "hiss",
+     1,
+     0.3
+    ]
+   ]
+  },
+  {
+   "beat": 6,
+   "say": "Your phone lights up. A pale face.",
+   "insert": {
+    "kind": "lock",
+    "time": "3:15",
+    "date": "Tuesday",
+    "from": "UNKNOWN",
+    "text": "She's in every screen."
+   },
+   "sfx": [
+    [
+     "buzz",
+     0.3,
+     0.5
+    ],
+    [
+     "knock",
+     2,
+     0.6
+    ]
+   ],
+   "fx": {
+    "shake": 2
+   }
+  }
+ ],
+ "nightmare": "bloody_mary",
+ "savior": "medusa",
+ "_meta": {
+  "costUsd": 0.1511,
+  "usage": {
+   "input_tokens": 9846,
+   "output_tokens": 12216,
+   "cache_read_input_tokens": 2264,
+   "cache_creation_input_tokens": 2264
+  },
+  "calls": 2,
+  "problems": [],
+  "fallback": false,
+  "seconds": 62.265
+ }
+}

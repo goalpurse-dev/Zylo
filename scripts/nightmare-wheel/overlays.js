@@ -34,7 +34,7 @@ export function drawCaptions(ctx, caps, t, { y = 560 } = {}) {
   ctx.font = font(px);
   const shown = c.words.filter((w) => t >= w.at);
   const widths = c.words.map((w) => ctx.measureText(w.text.toUpperCase()).width);
-  const space = px * 0.28;
+  const space = px * 0.42;
   // wrap into lines of max 900 px using all the chunk's words (so words don't jump when the next appears)
   const lines = [[]];
   let lw = 0;
@@ -47,7 +47,7 @@ export function drawCaptions(ctx, caps, t, { y = 560 } = {}) {
       const w = c.words[i];
       if (shown.includes(w)) {
         const u = clamp((t - w.at) / 0.12, 0, 1);
-        const s = 1 + 0.35 * (1 - u) * (1 - u);
+        const s = 1 + 0.16 * (1 - u) * (1 - u);
         ctx.save();
         ctx.translate(x + widths[i] / 2, top + li * px * 1.08);
         ctx.scale(s, s);
@@ -104,23 +104,23 @@ export function drawInsert(ctx, ins, t, meta = {}) {
   if (k === 'phone_call') {
     phoneFrame(ctx);
     const g = ctx.createLinearGradient(0, 225, 0, 1735); g.addColorStop(0, '#1f2b3d'); g.addColorStop(1, '#0c1018'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(175, 225, 730, 1510, 60); ctx.fill();
-    shadowText(ctx, ins.from ?? 'UNKNOWN', W / 2, 560, 96, '#ffffff');
-    shadowText(ctx, ins.sub ?? 'incoming call…', W / 2, 640, 40, '#9fb0c8');
-    for (let i = 0; i < 3; i++) { const u = ((t * 0.8 + i / 3) % 1); ctx.save(); ctx.strokeStyle = `rgba(160,200,255,${0.5 * (1 - u)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W / 2, 900, 90 + u * 160, 0, 7); ctx.stroke(); ctx.restore(); }
-    ctx.fillStyle = '#2b3340'; ctx.beginPath(); ctx.arc(W / 2, 900, 90, 0, 7); ctx.fill(); shadowText(ctx, '?', W / 2, 935, 100, '#9fb0c8');
+    shadowText(ctx, ins.from ?? 'UNKNOWN', W / 2, 760, 96, '#ffffff');
+    shadowText(ctx, ins.sub ?? 'incoming call…', W / 2, 830, 40, '#9fb0c8');
+    for (let i = 0; i < 3; i++) { const u = ((t * 0.8 + i / 3) % 1); ctx.save(); ctx.strokeStyle = `rgba(160,200,255,${0.5 * (1 - u)})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W / 2, 1020, 90 + u * 160, 0, 7); ctx.stroke(); ctx.restore(); }
+    ctx.fillStyle = '#2b3340'; ctx.beginPath(); ctx.arc(W / 2, 1020, 90, 0, 7); ctx.fill(); shadowText(ctx, '?', W / 2, 1055, 100, '#9fb0c8');
     const pulse = 1 + 0.06 * Math.sin(t * 10);
     for (const [x, c, label] of [[350, '#e5484d', 'DECLINE'], [730, '#30c46b', 'ACCEPT']]) {
-      ctx.save(); ctx.translate(x, 1470); ctx.scale(pulse, pulse); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, 80, 0, 7); ctx.fill(); ctx.restore();
-      shadowText(ctx, label, x, 1610, 34, '#cfd6e0');
+      ctx.save(); ctx.translate(x, 1330); ctx.scale(pulse, pulse); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, 80, 0, 7); ctx.fill(); ctx.restore();
+      shadowText(ctx, label, x, 1450, 34, '#cfd6e0');
     }
     return;
   }
   if (k === 'texts' || k === 'chat') {
     phoneFrame(ctx);
     ctx.fillStyle = '#10141b'; ctx.beginPath(); ctx.roundRect(175, 225, 730, 1510, 60); ctx.fill();
-    shadowText(ctx, ins.name ?? (k === 'chat' ? 'LIVE CHAT' : 'UNKNOWN'), W / 2, 330, 48, '#ffffff');
-    if (k === 'chat') { ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.roundRect(230, 290, 100, 50, 10); ctx.fill(); shadowText(ctx, 'LIVE', 280, 330, 34, '#fff'); }
-    let y = 440;
+    shadowText(ctx, ins.name ?? (k === 'chat' ? 'LIVE CHAT' : 'UNKNOWN'), W / 2, 690, 48, '#ffffff');
+    if (k === 'chat') { ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.roundRect(230, 650, 100, 50, 10); ctx.fill(); shadowText(ctx, 'LIVE', 280, 690, 34, '#fff'); }
+    let y = 760;
     (ins.msgs ?? []).forEach(([from, text], i) => {
       const at = (ins.every ?? 0.7) * i;
       if (t < at) return;
@@ -141,13 +141,13 @@ export function drawInsert(ctx, ins, t, meta = {}) {
   if (k === 'lock') {
     phoneFrame(ctx);
     const g = ctx.createLinearGradient(0, 225, 0, 1735); g.addColorStop(0, '#24182e'); g.addColorStop(1, '#0d0a12'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(175, 225, 730, 1510, 60); ctx.fill();
-    shadowText(ctx, ins.time ?? '3:12', W / 2, 560, 190, '#ffffff');
-    shadowText(ctx, ins.date ?? 'Friday 13', W / 2, 640, 40, '#cbbfd8');
+    shadowText(ctx, ins.time ?? '3:12', W / 2, 900, 190, '#ffffff');
+    shadowText(ctx, ins.date ?? 'Friday 13', W / 2, 980, 40, '#cbbfd8');
     const u = clamp(t / 0.3, 0, 1);
     ctx.save(); ctx.globalAlpha = u; ctx.translate(0, (1 - u) * -40);
-    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.roundRect(215, 760, 650, 190, 36); ctx.fill();
-    shadowText(ctx, (ins.from ?? 'UNKNOWN').toUpperCase(), 260, 830, 36, '#ffffff', { align: 'left' });
-    shadowText(ctx, ins.text ?? '', 260, 900, 42, '#e8e0f0', { align: 'left' });
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; ctx.beginPath(); ctx.roundRect(215, 1080, 650, 190, 36); ctx.fill();
+    shadowText(ctx, (ins.from ?? 'UNKNOWN').toUpperCase(), 260, 1150, 36, '#ffffff', { align: 'left' });
+    shadowText(ctx, ins.text ?? '', 260, 1220, 42, '#e8e0f0', { align: 'left' });
     ctx.restore();
     return;
   }
