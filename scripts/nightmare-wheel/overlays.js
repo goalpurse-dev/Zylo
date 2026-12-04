@@ -1,6 +1,6 @@
 // NIGHTMARE WHEEL: everything drawn over (or instead of) a scene: captions, name reveals, insert screens, the hook
 // (two card reels + VS), the end card, transitions, grain + vignette. Canvas px (1080 x 1920).
-import { drawRig, hash, clamp, smooth } from './rig.js';
+import { drawRig, pointOn, hash, clamp, smooth } from './rig.js';
 import { sampleClip } from './actions.js';
 import { stateOf } from './puppet.js';
 import { HOOK, reelPos, reelCards, ROSTER, HOOK_CAPTIONS } from './hook.js';
@@ -187,6 +187,30 @@ export function drawCctv(ctx, label, clock, t) {
 // ---------------------------------------------------------------- cards + hook
 const RARITY = { common: '#9aa0a8', rare: null, legendary: 'rainbow' };
 
+/**
+ * the card portrait: the rig in its card pose, front view, drawn once per (id, size) and cached. Framed on the
+ * solved head point (works for bipeds, quads and odd proportions alike): the head sits at 30% of the card height.
+ */
+const PORTRAITS = new Map();
+function portrait(rig, id, w, h) {
+  const key = `${id}|${w}|${h}`;
+  if (PORTRAITS.has(key)) return PORTRAITS.get(key);
+  const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(Math.ceil(w), Math.ceil(h)) : Object.assign(document.createElement('canvas'), { width: Math.ceil(w), height: Math.ceil(h) });
+  const c = cv.getContext('2d');
+  const pose = rig.card?.pose && rig.actions[rig.card.pose] ? rig.card.pose : 'idle';
+  const clip = rig.actions[pose];
+  const f = sampleClip(clip, clip.loop ? clip.dur * 0.4 : clip.dur, {}, { smoothness: 1 });
+  const k = (h * 1.15) / 320 / (rig.scale?.draw ?? 1) / Math.max(0.8, rig.scale?.height ?? 1);
+  const st = stateOf(rig, { x: 0, y: 0, scale: k, view: 'front', breathe: 1 }, { ...f, root: [0, 0], rot: 0 }, 1.3);
+  st.view = 'front';
+  const [hx, hy] = pointOn(rig, st, 'head', [0, -(rig.dims?.headY ?? 30)]);
+  st.x = w / 2 - hx * 0.5; // centre the body, lean towards the head
+  st.y = 0.3 * h - hy;
+  drawRig(c, rig, st);
+  PORTRAITS.set(key, cv);
+  return cv;
+}
+
 /** a roster card: portrait from the character's own rig (or a monogram until the rig exists) */
 export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim = 0 } = {}) {
   const color = side === 'saviors' ? BLUE : RED;
@@ -209,14 +233,7 @@ export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim
   ctx.save(); ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, r); ctx.clip();
   const rig = rigs[card.id];
   if (rig) {
-    const pose = rig.card?.pose && rig.actions[rig.card.pose] ? rig.card.pose : 'idle';
-    const clip = rig.actions[pose];
-    const f = sampleClip(clip, clip.loop ? (t % clip.dur) : clip.dur, {}, { smoothness: 1 });
-    const k = (h * 1.15) / 320 / (rig.scale?.draw ?? 1) / Math.max(0.8, rig.scale?.height ?? 1);
-    const headY = 265 * k * (rig.scale?.draw ?? 1);
-    const st = stateOf(rig, { x: 0, y: -h / 2 + 0.36 * h + headY, scale: k, view: 'front', breathe: 1 }, { ...f, root: [0, 0], rot: 0 }, t);
-    st.view = 'front';
-    drawRig(ctx, rig, st);
+    ctx.drawImage(portrait(rig, card.id, w, h), -w / 2, -h / 2);
   } else {
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(0, h * 0.05, w * 0.32, h * 0.38, 0, 0, 7); ctx.fill();
     shadowText(ctx, card.name.replace(/[^A-ZÄÖ]/g, '').slice(0, 2) || card.name[0], 0, h * 0.12, w * 0.42, color, { glow: color, blur: 30 });

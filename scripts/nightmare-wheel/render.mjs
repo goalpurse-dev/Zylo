@@ -13,7 +13,7 @@ import { buildCharacter, buildRoom } from './build.mjs';
 import { compile, spoken } from './compile.mjs';
 import { SOUNDS, tick, roomBed, RATE } from './sounds.mjs';
 import { freeVoicePaths } from '../horror-template/free-voice.mjs';
-import { HOOK } from './hook.js';
+import { HOOK, ROSTER } from './hook.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -32,6 +32,8 @@ function decode(file, filter = 'anull') {
 /** rigs + rooms a script needs */
 export async function loadAssets(script) {
   const ids = new Set(['you', script.nightmare, script.savior]);
+  // the hook's wheel cards show every roster character's real portrait
+  if (script.hook !== false) for (const c of [...ROSTER.nightmares, ...ROSTER.saviors]) ids.add(c.id);
   for (const sh of script.shots ?? []) for (const c of sh.cast ?? []) ids.add(c.id);
   const rigs = {};
   for (const id of ids) { try { rigs[id] = await buildCharacter(id); } catch (e) { if (!/Cannot find module|ERR_MODULE_NOT_FOUND/.test(String(e))) throw e; } }

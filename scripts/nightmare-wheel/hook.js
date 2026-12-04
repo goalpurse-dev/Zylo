@@ -3,22 +3,36 @@
 // slows (ease-out), crawls past the neighbour card (near miss) and lands on the rigged pick. Then the VS screen.
 // Zero AI cost: captions + sounds only, so it can be rendered on its own (a free preview later).
 
+// fame: 3 = known worldwide, 2 = well known, 1 = regional. The spin pick and the filler cards both use it, so famous
+// characters come up more often while regional ones still appear.
 export const ROSTER = {
   nightmares: [
-    { id: 'bloody_mary', name: 'Bloody Mary', rarity: 'legendary', power: 66 }, { id: 'la_llorona', name: 'La Llorona', rarity: 'rare', power: 61 },
-    { id: 'rougarou', name: 'Rougarou', rarity: 'rare', power: 63 }, { id: 'krampus', name: 'Krampus', rarity: 'legendary', power: 68 },
-    { id: 'kuchisake_onna', name: 'Kuchisake-onna', rarity: 'legendary', power: 65 }, { id: 'dullahan', name: 'Dullahan', rarity: 'rare', power: 64 },
-    { id: 'naekki', name: 'Näkki', rarity: 'rare', power: 58 }, { id: 'jersey_devil', name: 'Jersey Devil', rarity: 'common', power: 55 },
-    { id: 'el_cuco', name: 'El Cuco', rarity: 'common', power: 52 }, { id: 'strigoi', name: 'Strigoi', rarity: 'rare', power: 60 },
+    { id: 'bloody_mary', name: 'Bloody Mary', rarity: 'legendary', power: 66, fame: 3 }, { id: 'la_llorona', name: 'La Llorona', rarity: 'rare', power: 61, fame: 2 },
+    { id: 'rougarou', name: 'Werewolf', rarity: 'rare', power: 63, fame: 3 }, { id: 'krampus', name: 'Krampus', rarity: 'legendary', power: 68, fame: 2 },
+    { id: 'kuchisake_onna', name: 'Kuchisake-onna', rarity: 'legendary', power: 65, fame: 1 }, { id: 'dullahan', name: 'Headless Horseman', rarity: 'rare', power: 64, fame: 3 },
+    { id: 'naekki', name: 'Näkki', rarity: 'rare', power: 58, fame: 1 }, { id: 'jersey_devil', name: 'Jersey Devil', rarity: 'common', power: 55, fame: 1 },
+    { id: 'el_cuco', name: 'El Cuco', rarity: 'common', power: 52, fame: 1 }, { id: 'strigoi', name: 'Vampire', rarity: 'rare', power: 60, fame: 3 },
+    { id: 'chupacabra', name: 'Chupacabra', rarity: 'common', power: 54, fame: 2 }, { id: 'mummy', name: 'Mummy', rarity: 'rare', power: 62, fame: 3 },
   ],
   saviors: [
-    { id: 'medusa', name: 'Medusa', rarity: 'legendary', power: 69 }, { id: 'tonttu', name: 'Tonttu', rarity: 'rare', power: 48 },
-    { id: 'domovoi', name: 'Domovoi', rarity: 'common', power: 45 }, { id: 'baku', name: 'Baku', rarity: 'rare', power: 54 },
-    { id: 'golem', name: 'Golem', rarity: 'rare', power: 67 }, { id: 'cerberus', name: 'Cerberus', rarity: 'legendary', power: 70 },
-    { id: 'kitsune', name: 'Kitsune', rarity: 'legendary', power: 62 }, { id: 'gargoyle', name: 'Gargoyle', rarity: 'common', power: 57 },
-    { id: 'death', name: 'Death', rarity: 'legendary', power: 70 }, { id: 'baba_yaga', name: 'Baba Yaga', rarity: 'rare', power: 59 },
+    { id: 'medusa', name: 'Medusa', rarity: 'legendary', power: 69, fame: 3 }, { id: 'tonttu', name: 'Tonttu', rarity: 'rare', power: 48, fame: 1 },
+    { id: 'domovoi', name: 'Domovoi', rarity: 'common', power: 45, fame: 1 }, { id: 'baku', name: 'Baku', rarity: 'rare', power: 54, fame: 1 },
+    { id: 'golem', name: 'Golem', rarity: 'rare', power: 67, fame: 2 }, { id: 'cerberus', name: 'Cerberus', rarity: 'legendary', power: 70, fame: 3 },
+    { id: 'kitsune', name: 'Kitsune', rarity: 'legendary', power: 62, fame: 2 }, { id: 'gargoyle', name: 'Gargoyle', rarity: 'common', power: 57, fame: 2 },
+    { id: 'death', name: 'Death', rarity: 'legendary', power: 70, fame: 3 }, { id: 'baba_yaga', name: 'Baba Yaga', rarity: 'rare', power: 59, fame: 2 },
   ],
 };
+
+const FAME_WEIGHT = { 3: 5, 2: 3, 1: 2 };
+
+/** weighted spin pick (famous ~2.5x as likely as regional). rand: () => [0,1). exclude: ids not allowed */
+export function spinPick(list, rand = Math.random, exclude = []) {
+  const pool = list.filter((c) => !exclude.includes(c.id));
+  const total = pool.reduce((s, c) => s + FAME_WEIGHT[c.fame ?? 1], 0);
+  let r = rand() * total;
+  for (const c of pool) { r -= FAME_WEIGHT[c.fame ?? 1]; if (r < 0) return c.id; }
+  return pool[pool.length - 1].id;
+}
 
 // timing (seconds from the start of the video)
 export const HOOK = { top: { start: 0.15, spin: 2.25 }, bottom: { start: 2.75, spin: 2.25 }, vs: { start: 5.35, dur: 1.85 } };
@@ -48,11 +62,19 @@ export function reelPos(t, spin, travel) {
 export function reelCards(list, pickId, travel = 18, seed = 7) {
   const rest = list.filter((c) => c.id !== pickId);
   const pick = list.find((c) => c.id === pickId) ?? list[0];
+  // fillers alternate famous (fame >= 2) and regional (fame 1) so both kinds flash past; no card twice in a row
+  const famous = rest.filter((c) => (c.fame ?? 1) >= 2), regional = rest.filter((c) => (c.fame ?? 1) < 2);
+  const lanes = [famous.length ? famous : rest, regional.length ? regional : rest];
   const cards = [];
-  for (let i = 0; i < travel + 4; i++) cards.push(rest[(i * 7 + seed) % rest.length]);
+  for (let i = 0; i < travel + 4; i++) {
+    const lane = lanes[i % 2];
+    let c = lane[(Math.floor(i / 2) * 5 + seed) % lane.length];
+    if (cards.length && cards[cards.length - 1].id === c.id) c = lane[(Math.floor(i / 2) * 5 + seed + 1) % lane.length];
+    cards.push(c);
+  }
   cards[travel] = pick;
-  // the near-miss neighbour is a strong card (legendary if there is one)
-  const strong = rest.find((c) => c.rarity === 'legendary') ?? rest[0];
+  // the near-miss neighbour is a strong, famous card (legendary if there is one)
+  const strong = rest.find((c) => c.rarity === 'legendary' && (c.fame ?? 1) >= 2) ?? rest.find((c) => c.rarity === 'legendary') ?? rest[0];
   cards[travel - 1] = strong;
   return cards;
 }
