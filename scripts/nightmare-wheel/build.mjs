@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bipedClips, REQUIRED } from './actions.js';
 import { fillOf } from './rig.js';
+import { quadClips } from './characters/quad.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const ASSETS = resolve(here, '../../assets/nightmare-wheel');
@@ -16,7 +17,7 @@ const only = process.argv.slice(2);
 export async function buildCharacter(id) {
   const made = (await import(`./characters/${id}.mjs?${Date.now()}`)).default();
   const { rig, ...meta } = made;
-  const actions = { ...(rig.noBipedClips ? {} : bipedClips(meta.motion)), ...meta.actions };
+  const actions = { ...(rig.noBipedClips ? {} : rig.quad ? quadClips(meta.motion) : bipedClips(meta.motion)), ...meta.actions };
   for (const [name, to] of Object.entries(meta.aliases ?? {})) actions[name] = actions[to];
   for (const [name, clip] of Object.entries(actions)) if (!clip) delete actions[name];
   const missing = REQUIRED.filter((a) => !actions[a]);

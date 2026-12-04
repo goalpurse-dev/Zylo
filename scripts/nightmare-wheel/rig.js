@@ -202,6 +202,8 @@ export function drawRig(ctx, rig, st) {
     }
     const shapes = [{ d: stroke(pts, ch.w1, ch.w2), fill: ch.fill }];
     if (ch.shade) shapes.push({ d: stroke(pts.map(([x, y]) => [x + 1.2, y + 1.6]), ch.w1 * 0.45, ch.w2 * 0.4), fill: ch.shade });
+    // a rounded tip in its own colour (fox tails, brush ends)
+    if (ch.tip) { const n = pts.length; shapes.push({ d: stroke(pts.slice(Math.max(0, n - 3)), ch.w2 * 0.9, ch.w2 * 0.5), fill: ch.tip }); const [ex, ey] = pts[n - 1]; shapes.push({ d: ellipse(ex, ey, ch.w2 * 0.5, ch.w2 * 0.5), fill: ch.tip }); }
     if (ch.head === 'snake') {
       // a real snake: tapered body with a pattern, a wedge head wider than the neck, two eyes, some with open jaws + a
       // flicking forked tongue (all in the head's own frame: +x = where the snake points)
