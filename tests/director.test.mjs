@@ -159,7 +159,7 @@ test("director: the daily plan cap counts only plans that worked", async () => {
 
 test("Scary Stories saves the selected episode and uses only the owner's previous draft", async () => {
   const f = fakes();
-  const request = { action: "plan", styleId: "the-witness", studioId: "short-form", idea: "You see someone in the courtyard.", lengthSec: 45 };
+  const request = { action: "plan", styleId: "the-witness", studioId: "short-form", idea: "You see someone in the courtyard.", lengthSec: 75 };
   await assert.rejects(f.director.handle(U, request), /how many episodes/i);
   await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2, episode: 3 } } }), /within the series/);
   await assert.rejects(f.director.handle(U, { ...request, extras: { inputs: { episodes: 2 } } }), /Pick a story/);

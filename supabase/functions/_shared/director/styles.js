@@ -130,7 +130,7 @@ export const STYLES = Object.freeze([
       "Keep geography and character continuity clear. Build fictional suspense with implication and sound.",
       "Number each episode from its first shot. Later episodes open with a flash recap. Use a short title and next-part teaser only before the finale.",
     ],
-    voice: "Ray", inputKind: "script", formats: ["9:16"], lengths: [45, 60], defaultLength: 45,
+    voice: "Ray", inputKind: "script", formats: ["9:16"], lengths: [75], defaultLength: 75, // (owner 2026-12-03) look 2 episodes run 70-80 s
     included: { voice: true, captions: true, music: false },
     // (owner 2026-12-03) made right on its page for accounts scary-api lets in (directMake); others plan in the Director
     // (owner 2026-12-03) shown only to accounts scary-api lets make episodes (SCARY_STORIES_ACCESS; owner-only for now)

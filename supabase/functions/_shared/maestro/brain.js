@@ -7,6 +7,8 @@
 // MONEY: Maestro never spends. Making something is a card with the price and a button the USER presses (the page then
 // calls the template's own start, which charges as it always does). Chatting is included in the plan: a daily number
 // of messages (MAESTRO.limits), the model by plan (Haiku on Free, Sonnet on paid plans).
+import { OFFERED_SCENARIOS } from "../director/scaryScenarios.js";
+import { SCARY_EPISODE_PRICE } from "../director/styles.js";
 import { STYLES, TOWN_LENGTHS, creditsFor, styleById, townPrice, variantOf } from "../director/styles.js";
 import { totalSeconds, narrationOf } from "../director/storyboard.js";
 import { isTownStyle, lengthFit, paceOf } from "../director/pace.js";
@@ -93,7 +95,7 @@ function templateLine(s) {
   const lengths = s.lengths.map((l) => (l < 60 ? `${l}s` : `${l / 60} min`)).join(", ");
   const versions = s.variants?.length ? ` Versions: ${s.variants.map((v) => `${v.name} (${v.id})`).join(", ")}.` : "";
   const shape = s.formats.length > 1 ? "tall 9:16 or wide 16:9" : s.formats[0] === "16:9" ? "wide 16:9" : "tall 9:16";
-  if (s.planningOnly) return `- ${s.id} · ${s.name}: ${s.direction} ${s.directMake ? "Up to 5 episodes (2-5), each a fresh script. Accounts with access make it on its own page; others plan here." : `Single story or series, ${s.episodeOptions.join(", ")} episodes. Storyboard planning and example videos. Video rendering is not available yet.`} ${lengths} each, ${shape}. ${questionsLine(s.id)}`;
+  if (s.planningOnly) return `- ${s.id} · ${s.name}: ${s.direction} ${s.directMake ? "Up to 5 episodes (2-5), each ending on a cliffhanger. Made right here with offer_scary (or on its own page), one episode at a time; never make_plan for it." : `Single story or series, ${s.episodeOptions.join(", ")} episodes. Storyboard planning and example videos. Video rendering is not available yet.`} ${lengths} each, ${shape}. ${questionsLine(s.id)}`;
   const lo = creditsFor(s, Math.min(...s.lengths)), hi = creditsFor(s, Math.max(...s.lengths));
   const price = howMade(s) === "town" ? `exactly ${TOWN_LENGTHS.map((l) => `${l} s ${townPrice(l)} credits`).join(", ")}` : lo === hi ? `about ${lo} credits` : `about ${lo}-${hi} credits`;
   const where = howMade(s) === "page" ? "Opens its own page to make it." : "Can be made right here in the chat.";
@@ -118,7 +120,7 @@ export function systemPrompt(styles = STYLES, live = LIVE) {
     "2. Ask that template's questions in ONE short message, each with a default so the user can just say \"go\": the idea (only if missing), the length (only its lengths), the version (only if it has versions), the shape (only if it has two). Skip questions the user already answered.",
     "3. Call make_plan. Then tell the user in one line what the plan is (the card shows every scene) and ask if they want anything changed.",
     "   And that template's own questions from its 'Ask:' list (the same ones its own page asks), each with its default. Pass the answers to make_plan and offer_generate as inputs, by the [name] in brackets; a default the user accepted with \"go\" is passed too. Questions its page asks ('Its page asks:') are answered on that page: say so in one line when you offer it.",
-    "   For Scary Stories (the-witness): the user PICKS a story from its list (never a typed idea: offer the list by its labels, and steer anything typed to the closest story on it), then one of THAT story's twists or Surprise me, and how many episodes (2, 3, 4 or 5, default 3: each ends on a cliffhanger, the last on the twist, episodes 2+ open with a short PREVIOUSLY hook; the price per episode is not set yet, so never quote one). Pass them as inputs.scenario, inputs.twist, inputs.episodes; idea can be the story label. Plan only one episode at a time; start at episode 1 unless they request another. For the next episode, pass the previous plan's draft_id as previous_draft_id, the same count in inputs.episodes, and the next number in inputs.episode. Accounts with Scary Stories access make it on its own page (/create/short-form?template=the-witness): pick the story, twist and episodes there; one episode costs the price its page shows, and each finished episode offers the next one. Never start one from the chat or quote a number.",
+    "   For Scary Stories (the-witness), never make_plan: it is made in this chat with ONE card. Help the user pick a story from its list (by its labels; never a typed idea: steer anything typed to the closest story), optionally one of THAT story's twists (default Surprise me) and how many episodes (2-5, default 3: each 70-80 s episode ends on a cliffhanger, the last on the twist). Then call offer_scary with the picks: its card shows the story, the twist and the Make episode 1 button with the price. One episode costs the price in ZYVO FACTS; the card shows the exact number. When the ACCOUNT line says FREE SCARY EPISODE, say their first episode is free (the card shows the price crossed out and 0): it is one of our stories as it is (their own idea comes with a paid plan), it is kept for 4 days, and episode 2 needs a plan. Each finished episode offers the next one.",
     "4. For any change (\"make the hook better\", \"change scene 2\", \"shorter\"), call change_plan with their words. Only what they asked changes.",
     "   The user's own premise or first line (\"In this town, something knocks on every door at midnight...\") goes to make_plan as the idea WORD FOR WORD: never reshape it into another hook, never add \"Except me\". With no line of their own, any hook shape that fits the idea is fine; \"Except me\" is only one of them.",
     "   In This Town lengths: the plan's script_length says its words and the range for its length. A script over words_at_most must be shortened (or the video made longer); a script under words_needed is FINE (the engine adds lines and keeps every line as written): never cut or trim it to fix a length message. When a change was asked, say you changed it only after change_plan returned the new plan.",
@@ -209,6 +211,18 @@ export function toolDefs() {
           style_id: { type: "string", enum: styleIds(), description: "the template they make, if known (the card then counts THEIR videos)" },
           length_sec: { type: "integer", description: "their usual length in seconds, if known" },
           needed_per_month: { type: "integer", description: "how many of those videos they want a month, if they said (1 a week = 4, 3 a week = 13, every day = 30)" },
+        },
+      },
+    },
+    {
+      name: "offer_scary",
+      description: "Scary Stories only: show the card that makes episode 1 of a Scary Story (the user can still change the story, twist and episodes on it, then presses Make). Nothing is charged here.",
+      input_schema: {
+        type: "object", additionalProperties: false, required: ["scenario"],
+        properties: {
+          scenario: { type: "string", enum: OFFERED_SCENARIOS.map((x) => x.id), description: "the story id" },
+          twist: { type: "string", description: "one of that story's twist ids, or surprise" },
+          episodes: { type: "integer", enum: [2, 3, 4, 5] },
         },
       },
     },
@@ -325,6 +339,17 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
           ? `${f.name} makes ${theirs.count} ${theirs.name} videos a month; you need about ${theirs.needed}, so add ${theirs.extra.count === 1 ? "a" : theirs.extra.count} ${theirs.extra.name} pack${theirs.extra.count === 1 ? "" : "s"} for the rest.`
           : theirs?.needed ? `${f.name} makes ${theirs.count} ${theirs.name} videos a month, enough for the ${theirs.needed} you need.` : theirs ? `${f.name} makes ${theirs.count} ${theirs.name} videos a month.` : null;
         return { ok: true, shown: "the plan card with a Choose plan button (opens the normal checkout)", say_this: say, plan: f.name, price, billing, currency: f.currency, monthly_credits: f.credits, in_this_town_videos: eq.town, quick_images: eq.images, their_videos_a_month: theirs };
+      }
+      if (block.name === "offer_scary") {
+        // (owner 2026-12-03) the card starts the episode itself (scary-api checks access, the free first episode, credits)
+        if (!ctx.user?.scary) throw new MaestroError("BAD_INPUT", "Scary Stories isn't open for this account yet.");
+        const story = OFFERED_SCENARIOS.find((x) => x.id === a.scenario);
+        if (!story) throw new MaestroError("BAD_INPUT", "scenario: one of the Scary Stories ids.");
+        const twist = story.twists.some((t) => t.id === a.twist) ? a.twist : "surprise";
+        const episodes = [2, 3, 4, 5].includes(Number(a.episodes)) ? Number(a.episodes) : 3;
+        cards.push({ type: "scary", scenario: story.id, twist, episodes });
+        const free = Boolean(ctx.user?.scaryFree);
+        return { ok: true, shown: `the Scary Stories card for ${story.title} (${twist === "surprise" ? "Surprise me" : story.twists.find((t) => t.id === twist).label}, ${episodes} episodes) with the Make episode 1 button`, free_first_episode: free, price_per_episode: free ? 0 : SCARY_EPISODE_PRICE, later_episodes: SCARY_EPISODE_PRICE };
       }
       if (block.name === "offer_credits") {
         const packs = packFacts(ctx.prices);

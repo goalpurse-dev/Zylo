@@ -232,3 +232,7 @@ verify_jwt = false
 # Supabase JWT (docs/zyvo-studio-kit-plan.md B).
 [functions.zyvo-mcp]
 verify_jwt = false
+
+# (owner 2026-12-04) called by the cron job scary-followup with x-ops-secret, and by the owner signed in (checked inside)
+[functions.scary-followup]
+verify_jwt = false

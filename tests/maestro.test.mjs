@@ -8,7 +8,7 @@ import { TOWN_PRICES } from "../supabase/functions/_shared/director/styles.js";
 const U = "11111111-1111-4111-8111-111111111111", V = "22222222-2222-4222-8222-222222222222";
 const DRAFT = "abcdef00-0000-4000-8000-000000000001";
 
-function fakes({ plan = "free", paid = false, script = [] } = {}) {
+function fakes({ plan = "free", paid = false, script = [], extra = {} } = {}) {
   const t = { chats: [], messages: [], usage: [], calls: [], director: [] };
   let n = 0;
   const store = {
@@ -36,7 +36,7 @@ function fakes({ plan = "free", paid = false, script = [] } = {}) {
   };
   // the fake Claude plays back a script: each step is a response (or a function of the request)
   const claude = async (req) => { t.calls.push(req); const step = script.shift(); if (!step) return { stop_reason: "end_turn", content: [{ type: "text", text: "Hi!" }], usage: { input_tokens: 10, output_tokens: 5 } }; return typeof step === "function" ? step(req) : step; };
-  const m = makeMaestro({ store, claude, director, user: async () => ({ plan, paid, owner: false }) });
+  const m = makeMaestro({ store, claude, director, user: async () => ({ plan, paid, owner: false, ...extra }) });
   return { m, t };
 }
 
@@ -73,12 +73,12 @@ test("what Maestro knows: every template with its lengths, versions, price and h
   assert.equal(howMade(styleById("ai-fruit-story")), "page");
   assert.deepEqual(generatePrice(styleById("in-this-town"), 60), { credits: TOWN_PRICES[60], exact: true });
   assert.deepEqual(generatePrice(styleById("in-this-town"), 120), { credits: TOWN_PRICES[120], exact: true });
-  assert.deepEqual(toolDefs().map((t) => t.name), ["make_plan", "change_plan", "offer_generate", "offer_quick", "offer_plan", "offer_credits"]);
+  assert.deepEqual(toolDefs().map((t) => t.name), ["make_plan", "change_plan", "offer_generate", "offer_quick", "offer_plan", "offer_scary", "offer_credits"]);
 });
 
 test("Scary Stories asks for a story and an episode count before spending a Director plan", async () => {
   const tool = (id, inputs) => ({ stop_reason: "tool_use", content: [{ type: "tool_use", id, name: "make_plan", input: {
-    style_id: "the-witness", idea: "You see someone in the courtyard.", length_sec: 45, inputs,
+    style_id: "the-witness", idea: "You see someone in the courtyard.", length_sec: 75, inputs,
   } }] });
   const { m, t } = fakes({ script: [tool("count", {}), undefined, tool("plan", { scenario: "window-witness", episodes: 3, episode: 1 }), undefined] });
   const asked = await m.handle(U, { action: "send", text: "Plan The Witness", templateId: "the-witness" });
@@ -192,4 +192,21 @@ test("Maestro down: the page says so plainly and reports it (the ops-health aler
   assert.match(client, /We're having a short outage, try again soon\./);   // (owner 2026-11-30)
   assert.doesNotMatch(client, /Check your connection/, "never blames the user's connection");
   assert.match(client, /event: "maestro_unreachable"/);
+});
+
+test("Scary Stories: offer_scary shows the make card (the twist checked), the free first episode is in the account line, closed accounts get no card", async () => {
+  const step = (input) => ({ stop_reason: "tool_use", content: [{ type: "tool_use", id: "s1", name: "offer_scary", input }], usage: { input_tokens: 10, output_tokens: 5 } });
+  const done = { stop_reason: "end_turn", content: [{ type: "text", text: "Your first episode is free." }], usage: { input_tokens: 10, output_tokens: 5 } };
+  const { m, t } = fakes({ script: [step({ scenario: "back-seat", twist: "not-real", episodes: 9 }), done], extra: { scary: true, scaryFree: true } });
+  const r = await m.handle(U, { action: "send", text: "a scary one please" });
+  assert.match(t.calls[0].system.map((x) => x.text).join(" "), /first Scary Stories episode is free/);
+  assert.deepEqual(r.messages[1].cards[0], { type: "scary", scenario: "back-seat", twist: "surprise", episodes: 3 });
+  const result = JSON.parse(t.calls[1].messages.at(-1).content[0].content);
+  assert.equal(result.free_first_episode, true);
+  assert.equal(result.price_per_episode, 0);
+
+  const closed = fakes({ script: [step({ scenario: "back-seat" }), done], extra: { scary: false } });
+  const r2 = await closed.m.handle(U, { action: "send", text: "a scary one please" });
+  assert.equal(r2.messages[1].cards.filter((c) => c.type === "scary").length, 0);
+  assert.doesNotMatch(closed.t.calls[0].system.map((x) => x.text).join(" "), /first Scary Stories episode is free/);
 });

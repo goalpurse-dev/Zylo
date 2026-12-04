@@ -26,12 +26,17 @@ async function call(action, body = {}) {
 }
 
 /** a new series and its episode 1: { scenario, twist, idea, episodes } -> { run, series, price } */
-export const startScarySeries = (input) => call("start", input);
+// (owner 2026-12-03) a start may use the free first episode: the access answers are asked again afterwards
+export const startScarySeries = async (input) => { const r = await call("start", input); answers.clear(); return r; };
 /** the next episode of a series: -> { run, series, price } */
 export const startNextEpisode = (seriesId) => call("start", { seriesId });
 export const scaryStatus = (runId) => call("status", { runId });
 export const scaryQuote = (episodes) => call("quote", { episodes });
 export const scaryList = () => call("list");
+// (owner 2026-12-04) the free episode waiting for its episode 2 (Home's "Finish your next episode" popup)
+export const scaryPending = () => call("pending");
+/** when a free episode is removed, in the viewer's own time: "Monday 7 December, 10:00" */
+export const removalDay = (iso) => new Date(iso).toLocaleString(undefined, { weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
 /** the story so far + the next episode and its price (Maestro's card) */
 export const scarySeries = (seriesId) => call("series", { seriesId });
 
@@ -53,7 +58,7 @@ export function useScaryAccess(enabled = true) {
     if (answers.has(who)) { setState(answers.get(who)); return; }
     let live = true;
     (who === "guest" ? guestAccess() : call("access"))
-      .then((r) => { const a = { loading: false, allowed: Boolean(r.allowed), perEpisode: r.perEpisode ?? null }; answers.set(who, a); if (live) setState(a); })
+      .then((r) => { const a = { loading: false, allowed: Boolean(r.allowed), perEpisode: r.perEpisode ?? null, freeFirst: Boolean(r.freeFirst) }; answers.set(who, a); if (live) setState(a); })
       .catch(() => { if (live) setState({ loading: false, allowed: false, perEpisode: null }); });
     return () => { live = false; };
   }, [enabled, who]);

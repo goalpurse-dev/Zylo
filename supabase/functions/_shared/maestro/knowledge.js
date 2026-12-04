@@ -7,7 +7,7 @@
 //   sign-up bonus     _shared/signupBonus.js            offers            _shared/offer.js, _shared/launchDeal.js
 //   Use with Claude   _shared/zyvoMcp/config.js         Maestro's limits  ./brain.js (passed in)
 // Plain JS, so the Node tests check every number against the same files.
-import { STUDIOS, STYLES, creditsFor } from "../director/styles.js";
+import { SCARY_EPISODE_PRICE, STUDIOS, STYLES, creditsFor } from "../director/styles.js";
 import { PLAN_CREDITS, TOPUP_CREDITS } from "../stripePlanPrices.js";
 import { BILLING_FAQ, FAILED_RUNS, FREE_PLAN, PLAN_FIT, PLAN_LINES, WHERE_TO_CANCEL } from "../billingPolicy.js";
 import { QUICK_IMAGE_CREDITS, TOWN_VIDEO_CREDITS, planEquivalents } from "../planEquivalents.js";
@@ -84,6 +84,8 @@ export function zyvoKnowledge({ prices = null, at = Date.now(), maestroLimits = 
   L.push("");
   L.push("WHAT EACH TEMPLATE COSTS, AND HOW MANY A PLAN'S MONTHLY CREDITS MAKE (credits ÷ price, rounded down; use these counts, never your own math):");
   for (const s of styles) {
+    // (owner 2026-12-03) Scary Stories is made for real (its page, or offer_scary here): one flat price per episode
+    if (s.directMake) { L.push(`- ${s.name}: ${SCARY_EPISODE_PRICE} credits per episode (70-80 s, first-person horror, 2-5 episodes per story) → ${plans.map((p) => `${p.name} ${videosFor(p.credits, SCARY_EPISODE_PRICE)}`).join(", ")} episodes. Accounts that never paid get their FIRST episode free.`); continue; }
     if (s.planningOnly) { L.push(`- ${s.name}: story planning and episode previews are available. Video rendering is not available yet.`); continue; }
     const rows = videoPrices(s).map((v) => `${v.label}: ${v.exact ? "" : "about "}${fmt(v.credits)} credits → ${plans.map((p) => `${p.name} ${videosFor(p.credits, v.credits)}`).join(", ")}`);
     L.push(`- ${s.name}${s.tier === "paid" ? " (paid plans)" : ""}: ${rows.join(" | ")}`);
@@ -115,5 +117,7 @@ export function accountLine(u) {
   if (!u) return "ACCOUNT: not known.";
   const plan = PLAN_NAMES[u.plan] ?? "Free";
   const free = u.freeVideo ? " FREE VIDEO: this account has ONE free In This Town video waiting. Offer it (plan it, then offer_generate as usual): the card says \"Make my free video\", writes the whole script for free and makes the first 10 seconds now; the rest is made free once they pick a plan. Never quote credits for that video." : "";
-  return `ACCOUNT (this user, now): plan ${plan}${u.hasSub ? " (an active subscription)" : ""}; balance ${u.credits == null ? "unknown" : `${fmt(u.credits)} credits`}.${free}`;
+  // (owner 2026-12-03) the free first Scary Stories episode (scary_free_status = OK)
+  const scary = u.scaryFree ? ` FREE SCARY EPISODE: this account's first Scary Stories episode is free (0 credits instead of ${SCARY_EPISODE_PRICE}); it is one of our stories as it is (no own idea: that comes with a paid plan), kept for 4 days, and episode 2 needs a plan. Offer it with offer_scary when they want a Scary Story.` : "";
+  return `ACCOUNT (this user, now): plan ${plan}${u.hasSub ? " (an active subscription)" : ""}; balance ${u.credits == null ? "unknown" : `${fmt(u.credits)} credits`}.${free}${scary}`;
 }

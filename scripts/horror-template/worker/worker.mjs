@@ -40,14 +40,33 @@ async function processRun(run) {
     const recent = (recentRows ?? []).map((r) => { try { return JSON.parse(r.fingerprint); } catch { return []; } });
     const earlier = Array.isArray(series.memory?.episodes) ? series.memory.episodes : [];
 
-    log(run.id, `episode ${run.episode}/${series.episodes} of ${series.scenario}: writing`);
+    // (owner 2026-12-03) the script library: an episode 1 without the user's own idea is the same pick for everyone
+    // (story + twist + country). A FREE first episode reuses the saved script (no writer: ~$0.01 instead of ~$0.12);
+    // any such episode written fresh is saved for the next free one.
+    const storyNo = 100 + (parseInt(series.id.replace(/-/g, '').slice(0, 6), 16) % 900);
+    const stockKey = run.episode === 1 && !series.idea ? { scenario: series.scenario, twist: series.twist ?? 'surprise', country: series.country ?? 'US' } : null;
+    let stock = null;
+    if (run.free && stockKey) {
+      const { data } = await db.from('scary_stock_scripts').select('*').match(stockKey).maybeSingle();
+      stock = data ?? null;
+    }
+
+    log(run.id, `episode ${run.episode}/${series.episodes} of ${series.scenario}: ${stock ? 'from the script library' : 'writing'}`);
     await update(run.id, { status: 'writing', progress: 5 });
-    const written = await writeEpisode({
+    const written = stock ? {
+      story: { ...stock.script, storyNo }, memory: stock.memory ?? {}, costUsd: 0, usage: null, calls: 0, notes: ['script library'], wishes: [],
+      fingerprint: (() => { try { return JSON.parse(stock.fingerprint ?? '[]'); } catch { return []; } })(),
+    } : await writeEpisode({
       scenario, twist, idea: series.idea, episode: run.episode, episodes: series.episodes, title: series.title || scenario.title,
       memory: earlier, recent, seed: parseInt(run.id.replace(/-/g, '').slice(0, 8), 16),
       // (owner 2026-12-03) US by default; the series' number on the STORY #nnn counter stays the same across its episodes
-      country: series.country ?? 'US', storyNo: 100 + (parseInt(series.id.replace(/-/g, '').slice(0, 6), 16) % 900),
+      country: series.country ?? 'US', storyNo,
     }, { log: (m) => log(run.id, m) });
+    if (stock) await db.from('scary_stock_scripts').update({ uses: (stock.uses ?? 0) + 1 }).match(stockKey);
+    else if (stockKey) {
+      const { error: stockErr } = await db.from('scary_stock_scripts').upsert({ ...stockKey, script: written.story, memory: written.memory, fingerprint: JSON.stringify(written.fingerprint), source_run: run.id }, { onConflict: 'scenario,twist,country', ignoreDuplicates: true });
+      if (stockErr) log(run.id, 'script library save failed', stockErr.message);
+    }
     cost.writer = written.costUsd;
     const story = { ...written.story, part: run.episode, parts: series.episodes };
     await update(run.id, { status: 'rendering', progress: 20, script: story, fingerprint: JSON.stringify(written.fingerprint), cost: { ...cost, writerUsage: written.usage, writerCalls: written.calls, notes: written.notes } });
@@ -59,6 +78,9 @@ async function processRun(run) {
     let last = 0;
     const { duration } = await renderStory(story, out, {
       crf: 23,
+      // (owner 2026-12-04) the free episode carries the "Made with tryzyvo.com" badge; paid episodes stay clean.
+      // Switched on with the Fly secret SCARY_FREE_WATERMARK=on (after the owner approved the still).
+      watermark: Boolean(run.free) && process.env.SCARY_FREE_WATERMARK === 'on',
       onProgress: (p) => { const pct = 20 + Math.round(p * 75); if (pct - last >= 5) { last = pct; update(run.id, { progress: pct }); } },
     });
     const path = `${run.user_id}/${run.series_id}/episode-${run.episode}-${run.id.slice(0, 8)}.mp4`;

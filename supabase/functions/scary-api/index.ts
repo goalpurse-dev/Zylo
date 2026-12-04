@@ -41,6 +41,26 @@ const db = {
     if (error) throw new Error(error.message);
     return { id: data.id, episode: data.episode, status: data.status };
   },
+  // (owner 2026-12-03) the free first episode: who may have it, and its start (nothing charged; the daily cap in SQL)
+  async freeStatus(userId: string) {
+    const { data, error } = await admin.rpc("scary_free_status", { p_user: userId });
+    if (error) throw new Error(error.message);
+    return String(data);
+  },
+  async startFree(userId: string, seriesId: string, dailyCap: number) {
+    const { data, error } = await admin.rpc("scary_start_free", { p_user: userId, p_series: seriesId, p_daily_cap: dailyCap, p_env: ENV });
+    if (error) throw new Error(error.message);
+    return { id: data.id, episode: data.episode, status: data.status };
+  },
+  // (owner 2026-12-04) the free episode's follow-up (its deadline, removed, bought) and the latest free episode
+  async followup(runId: string) {
+    const { data } = await admin.from("scary_followups").select("expires_at, expired_at, paid_at").eq("run_id", runId).maybeSingle();
+    return data;
+  },
+  async latestFree(userId: string) {
+    const { data } = await admin.from("scary_runs").select("id, series_id, status").eq("user_id", userId).eq("free", true).neq("status", "failed").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    return data;
+  },
   async run(userId: string, id: string) {
     const { data } = await admin.from("scary_runs").select("*").eq("id", id).eq("user_id", userId).maybeSingle();
     return data;
@@ -80,7 +100,8 @@ Deno.serve(async (req) => {
     const open = studioV2ForGuests(Deno.env.get("SCARY_STORIES_ACCESS"));
     let perEpisode = null;
     if (open) { try { perEpisode = (await scary.handle(null, { action: "access" })).perEpisode ?? null; } catch { /* price unknown */ } }
-    return ok(req, { allowed: open, guest: true, perEpisode });
+    // a new account's first episode is free (the free first episode), so a visitor sees it too
+    return ok(req, { allowed: open, guest: true, perEpisode, freeFirst: open });
   }
   // nothing else for logged-out visitors: sign in first
   if (authError || !u) return err(req, "Sign in to make a video.", 401, { code: "SIGN_IN" });
