@@ -97,7 +97,7 @@ function drawCharacter(ctx, room, shot, e, tau) {
   const inProp = e.active?.in ?? ch.base.in;
   const glass = inProp ? room.props[inProp]?.glass : null;
   const fx = st.fx ?? {};
-  const rim = rig.role === 'nightmare' ? '#ff2a2a' : rig.role === 'savior' ? '#3d8bff' : null;
+  const rim = rig.role === 'nightmare' ? '#ff2a2a' : rig.role === 'savior' ? '#3d8bff' : '#7fd6ff';
   // everything goes on a layer first so effects (rim, glitch, cracks, glass) apply to the silhouette
   lctx.setTransform(1, 0, 0, 1, 0, 0);
   lctx.clearRect(0, 0, layer.width, layer.height);
@@ -135,7 +135,7 @@ function drawCharacter(ctx, room, shot, e, tau) {
   // onto the frame: rim glow (nightmare red / savior blue), then glitch copies
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (rim && !st.stone) { ctx.shadowColor = rim; ctx.shadowBlur = 22; }
+  if (rim && !st.stone) { ctx.shadowColor = rim; ctx.shadowBlur = rig.role ? 22 : 12; }
   const glitch = Math.max(fx.glitch ?? 0, ch.base.glitch ?? 0);
   if (glitch > 0.05) {
     const off = 10 * glitch * (hash(Math.floor(tau * 24), 4) > 0.3 ? 1 : -1);
@@ -220,9 +220,32 @@ export function drawShot(ctx, W, H, rigs, room, shot, tau, state = {}) {
   }
   drawShapes(ctx, room.layers.mid ?? [], tau);
   for (const name of Object.keys(room.props)) if (room.props[name].z === 'mid') drawShapes(ctx, propShapes(room, shot, name, tau), tau);
-  // 2. characters, back lane first; reflections (in a glass) before everyone else
   const evals = (shot.chars ?? []).filter((c) => rigs[c.id] && !c.hidden).map((c) => evalChar(rigs, c, tau));
   evals.sort((a, b) => ((a.active?.in ?? a.ch.base.in) ? -1 : 0) - ((b.active?.in ?? b.ch.base.in) ? -1 : 0) || a.ch.base.y - b.ch.base.y);
+  const camM = ctx.getTransform();
+  ctx.restore();
+  // 2. darkness over the ROOM only (characters get a light share later, so faces always read). Night is a teal-blue
+  //    colour, never a crush to black: the mask is capped and tinted.
+  const toScreen = ([x, y]) => { const dx = (x - cam.cx) * z, dy = (y - cam.cy) * z; const c = Math.cos((cam.rot ?? 0) * Math.PI / 180), s = Math.sin((cam.rot ?? 0) * Math.PI / 180); return [W / 2 + dx * c - dy * s, H / 2 + dx * s + dy * c]; };
+  const extra = [];
+  for (const e of evals) {
+    if (e.st.fx?.phone > 0.5) extra.push({ kind: 'point', at: pointOn(e.rig, e.st, 'handR', [0, 16]), r: 150, color: '#a9d8ff', k: 0.75 });
+    if (e.st.fx?.cone > 0.5 || e.st.swaps?.holdR === 'flashlight') { const a = pointOn(e.rig, e.st, 'handR', [0, 28]), b = pointOn(e.rig, e.st, 'handR', [0, 60]); extra.push({ kind: 'cone', at: a, dir: Math.atan2(b[1] - a[1], b[0] - a[0]), r: 700, spread: 0.32, color: '#fff2c4', k: 0.95 }); }
+    if (e.st.swaps?.eyes === 'glow' || (e.st.fx?.glow ?? 0) > 0.3) extra.push({ kind: 'point', at: pointOn(e.rig, e.st, 'head', [0, -36]), r: 120, color: e.rig.role === 'savior' ? '#c8ffb8' : '#ff4040', k: 0.6 });
+  }
+  const darkness = clamp(0.12 + (1 - room.ambient + (shot.dark ?? 0)) * 0.62, 0, 0.8);
+  dctx.setTransform(1, 0, 0, 1, 0, 0);
+  dctx.globalCompositeOperation = 'source-over';
+  dctx.clearRect(0, 0, W, H);
+  dctx.fillStyle = `rgba(10,22,40,${darkness})`;
+  dctx.fillRect(0, 0, W, H);
+  dctx.globalCompositeOperation = 'destination-out';
+  const all = [...light, ...extra];
+  for (const L of all) lightHole(dctx, L, toScreen, z);
+  ctx.drawImage(dark, 0, 0);
+  // 3. characters (back lane first; reflections before everyone), throws, beams, front props, particles
+  ctx.save();
+  ctx.setTransform(camM);
   for (const e of evals) if (e.ch.base.y > -1e6) drawCharacter(ctx, room, shot, e, tau);
   // held props flying (throws): [{ from char, at, to:[x,y], what }]
   for (const th of shot.throws ?? []) {
@@ -235,37 +258,18 @@ export function drawShot(ctx, W, H, rigs, room, shot, tau, state = {}) {
     if (u <= 1) { ctx.save(); ctx.translate(x, y); ctx.rotate(u * 14); ctx.scale(2.2, 2.2); drawShapes(ctx, (HELD[th.what] ?? []).map((s) => ({ ...s, fill: s.fill })), tau); ctx.restore(); }
     else if (th.splash) { ctx.save(); ctx.fillStyle = 'rgba(200,230,245,0.85)'; for (let i = 0; i < 26; i++) { const a = hash(i, 5) * Math.PI; const r = (u - 1) * 600 * (0.4 + hash(i, 6)); ctx.beginPath(); ctx.arc(th.to[0] + Math.cos(a) * r, th.to[1] - Math.sin(a) * r + (u - 1) * (u - 1) * 900, 4, 0, 7); ctx.fill(); } ctx.restore(); }
   }
-  // gaze beams
   for (const e of evals) {
     const k = e.st.fx?.beam ?? 0;
     if (k < 0.05 || !e.active?.target) continue;
     const eyes = pointOn(e.rig, e.st, 'head', [e.st.view === 'side' ? 20 : 0, -36]);
     beam(ctx, eyes, e.active.target, k, tau);
   }
-  // 3. front props + front layer (occluders)
   for (const name of Object.keys(room.props)) if (room.props[name].z === 'fore') drawShapes(ctx, propShapes(room, shot, name, tau), tau);
   drawShapes(ctx, room.layers.fore ?? [], tau);
-  // particles (world space)
   particles(ctx, room, shot, cam, tau);
   ctx.restore();
-  // 4. darkness with light holes + coloured light (screen space)
-  const toScreen = ([x, y]) => { const dx = (x - cam.cx) * z, dy = (y - cam.cy) * z; const c = Math.cos((cam.rot ?? 0) * Math.PI / 180), s = Math.sin((cam.rot ?? 0) * Math.PI / 180); return [W / 2 + dx * c - dy * s, H / 2 + dx * s + dy * c]; };
-  const extra = [];
-  for (const e of evals) {
-    if (e.st.fx?.phone > 0.5) extra.push({ kind: 'point', at: pointOn(e.rig, e.st, 'handR', [0, 16]), r: 150, color: '#a9d8ff', k: 0.75 });
-    if (e.st.fx?.cone > 0.5 || e.st.swaps?.holdR === 'flashlight') { const a = pointOn(e.rig, e.st, 'handR', [0, 28]), b = pointOn(e.rig, e.st, 'handR', [0, 60]); extra.push({ kind: 'cone', at: a, dir: Math.atan2(b[1] - a[1], b[0] - a[0]), r: 700, spread: 0.32, color: '#fff2c4', k: 0.95 }); }
-    if (e.st.swaps?.eyes === 'glow' || (e.st.fx?.glow ?? 0) > 0.3) extra.push({ kind: 'point', at: pointOn(e.rig, e.st, 'head', [0, -36]), r: 120, color: e.rig.role === 'savior' ? '#c8ffb8' : '#ff4040', k: 0.6 });
-  }
-  const darkness = clamp(1 - room.ambient + (shot.dark ?? 0), 0, 0.97);
-  dctx.setTransform(1, 0, 0, 1, 0, 0);
-  dctx.globalCompositeOperation = 'source-over';
-  dctx.clearRect(0, 0, W, H);
-  dctx.fillStyle = `rgba(4,6,14,${darkness})`;
-  dctx.fillRect(0, 0, W, H);
-  dctx.globalCompositeOperation = 'destination-out';
-  const all = [...light, ...extra];
-  for (const L of all) lightHole(dctx, L, toScreen, z);
-  ctx.drawImage(dark, 0, 0);
+  // 4. the characters' share of the darkness (keeps them in the room's light, but faces stay readable) + coloured glow
+  ctx.save(); ctx.globalAlpha = 0.3; ctx.drawImage(dark, 0, 0); ctx.restore();
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const L of all) lightGlow(ctx, L, toScreen, z);
   ctx.restore();

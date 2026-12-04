@@ -51,6 +51,12 @@ export default function build() {
     ...[200, 420, 640, 860].map((x) => S(rrect(x, SHORE + 6, 18, 150), '#2a211b')),
     S(rrect(120, SHORE - 16, 980, 26, 4), '#6a5442'), S(rrect(120, SHORE + 8, 980, 10, 3), '#4b3b2f'),
     ...Array.from({ length: 24 }, (_, i) => S(rrect(124 + i * 40.5, SHORE - 16, 2, 26), '#4b3b2f')),
+    // a railing near the shore with a towel over it, a lantern on a tall post, wet footprints along the planks
+    ...[900, 1000, 1092].map((x) => S(rrect(x, 930, 8, 66), '#4b3b2f')), S(rrect(896, 926, 206, 7, 3), '#6a5442'),
+    S(rrect(932, 930, 50, 7, 3), '#c95a5a'), S(rrect(936, 934, 42, 56, 4), '#c95a5a'), S(rrect(936, 970, 42, 5), '#e9e5dc', { alpha: 0.6 }),
+    S(rrect(214, 890, 10, 108), '#2a211b'), S(rrect(212, 892, 26, 5, 2), '#2a211b'),
+    S(rrect(228, 896, 3, 8), '#2a2d33'), S(rrect(219, 904, 22, 30, 4), '#ffcf6a', { glow: true }), S(rrect(217, 902, 26, 5, 2), '#2a2d33'), S(rrect(217, 932, 26, 6, 2), '#2a2d33'),
+    ...Array.from({ length: 7 }, (_, i) => [S(ellipse(300 + i * 70, 1000 + (i % 2 ? 5 : -3), 9, 3.5), '#2a1e16', { alpha: 0.6 }), S(ellipse(309 + i * 70, 1000 + (i % 2 ? 5 : -3), 4, 2.6), '#2a1e16', { alpha: 0.6 })]).flat(),
   ];
   const fore = [S(blob([[1560, H], [1640, 1180], [1720, 1150], [W, 1140], [W, H]], { tension: 0.6 }), '#0c140e'), ...Array.from({ length: 8 }, (_, i) => S(stroke([[1600 + i * 26, H], [1610 + i * 24 + (i % 2) * 10, 1150 - (i % 3) * 30]], 6, 1), '#101c13'))];
   return {
@@ -67,10 +73,17 @@ export default function build() {
     },
     lights: [
       { id: 'moon', kind: 'point', at: [1320, 250], r: 900, color: '#a9c2e6', k: 0.45 },
+      { id: 'lantern', kind: 'point', at: [229, 918], r: 260, color: '#ffcf6a', k: 0.75, flicker: 'candle' },
       { id: 'sauna', kind: 'point', at: [1335, 725], r: 300, color: '#ffa04a', k: 0.7, prop: 'sauna_window', on: ['glow'], flicker: 'candle' },
       { id: 'stove', kind: 'point', at: [1520, 910], r: 260, color: '#ff8a3c', k: 0.9, prop: 'stove', on: ['glow', 'flare'], flicker: 'candle', needs: { sauna_door: ['open', 'ajar'] } },
     ],
     particles: ['mist'],
+    dressing: [
+      { x: 640, y: 994, w: 160, n: 2, layer: 'mid', kinds: ['bucket', 'rope', 'box', 'shoes'] },
+      { x: 1040, y: 994, w: 60, p: 0.7, layer: 'mid', kinds: ['bucket', 'rope'] },
+      { x: 1180, y: 984, w: 60, p: 0.8, kinds: ['box', 'bucket', 'rope'] }, { x: 1680, y: 972, w: 60, p: 0.8, kinds: ['bucket', 'box', 'rope'] },
+      { x: 1400, y: 840, w: 30, p: 0.6, kinds: ['towel', 'lantern'] },
+    ],
     cameras: cameras(W, H, { wide: { cx: 700, cy: 640, zoom: 1 } }),
   };
 }

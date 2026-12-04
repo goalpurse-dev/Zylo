@@ -5,6 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openPage, canvasPng } from './browser.mjs';
 import { buildRoom, buildCharacter, ASSETS } from './build.mjs';
+import { applyDressing } from './rooms/dressing.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = resolve(here, '../../artifacts/nightmare-wheel/rooms');
@@ -15,7 +16,7 @@ const you = JSON.parse(await readFile(join(ASSETS, 'characters/you/rig.json'), '
 const { page, close } = await openPage({ module: 'page.js' });
 try {
   for (const id of ids) {
-    const room = await buildRoom(id);
+    const room = applyDressing(await buildRoom(id), process.env.NW_SEED ?? 'preview');
     await page.evaluate(([r, rigs]) => window.drawRoomPreview(r, rigs), [room, { you }]);
     const file = join(out, `${id}.png`);
     await writeFile(file, await canvasPng(page));

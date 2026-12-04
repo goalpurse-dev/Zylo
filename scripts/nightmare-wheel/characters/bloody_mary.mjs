@@ -125,6 +125,7 @@ export default function build() {
       sounds: ['glass creak', 'wet drip', 'whisper of her own name', 'knock from inside the mirror'],
       tags: ['reflection', 'mirror', 'darkness', 'name'],
       weak_tags: ['reflection', 'mirror', 'light', 'sight_gaze'],
+      bound: 'glass', // her rule: she only exists inside reflections
     },
     card: { rarity: 'legendary', power: 66, pose: 'reveal' },
     sheetPoses: [['reveal', 'front'], ['glitch_hop', 'front', 0.3], ['reach_through_glass', 'front'], ['knock_from_inside', 'side', 0.25], ['fog_message', 'front', 0.6], ['attack', 'side', 0.55], ['grab', 'side'], ['hurt', 'front', 0.25], ['scream', 'front'], ['victory', 'front'], ['head_tilt', 'front'], ['stunned', 'front']],

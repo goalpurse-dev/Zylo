@@ -17,6 +17,13 @@ export default function build() {
     // dresser under the mirror
     S(rrect(830, 760, 200, 225, 6), '#3b3029'), S(rrect(845, 790, 170, 80, 4), '#463930'), S(rrect(845, 885, 170, 80, 4), '#463930'),
     S(circle(930, 830, 5), '#c9b27a'), S(circle(930, 925, 5), '#c9b27a'),
+    // wall shelves (their items come from the dressing layer) + skirting, cables from the desk to the wall socket
+    S(rrect(400, 470, 140, 10, 2), '#4a3d33'), S(rrect(400, 590, 140, 10, 2), '#4a3d33'), S(rrect(1150, 560, 170, 10, 2), '#4a3d33'),
+    ...[[410, 480], [528, 480], [410, 600], [528, 600], [1160, 570], [1308, 570]].map(([x, y]) => S(poly([[x, y], [x + 4, y], [x + 4, y + 14], [x, y + 8]]), '#2e2620')),
+    S(stroke([[1210, 812], [1190, 880], [1120, 930], [1060, 960], [1010, 975]], 3, 3), '#14151a'), S(stroke([[1250, 812], [1268, 900], [1236, 960], [1180, 975]], 2.6, 2.6), '#1d1f26'),
+    S(rrect(1004, 958, 18, 22, 2), '#d9d6cc'), S(rrect(0, FLOOR - 30, W, 8), '#343a4c'),
+    // a rug + a few floorboard scuffs
+    S(ellipse(780, 1100, 230, 34), '#5a3a46'), S(ellipse(780, 1100, 200, 24), '#7a5060', { alpha: 0.6 }), S(ellipse(780, 1100, 170, 16), '#5a3a46'),
   ];
   const props = {
     window: {
@@ -40,9 +47,9 @@ export default function build() {
     monitor: {
       z: 'mid', default: 'glow',
       states: {
-        off: [S(rrect(1090, 620, 240, 150, 6), '#121318'), S(rrect(1100, 630, 220, 130, 3), '#191b22'), S(rrect(1200, 770, 20, 40), '#23252d'), S(rrect(1170, 806, 80, 8, 4), '#23252d')],
-        glow: [S(rrect(1090, 620, 240, 150, 6), '#121318'), S(rrect(1100, 630, 220, 130, 3), '#6fa8ff', { glow: true }), S(rrect(1110, 640, 120, 12, 3), '#c9e0ff', { alpha: 0.7 }), S(rrect(1110, 660, 80, 8, 3), '#c9e0ff', { alpha: 0.5 }), S(rrect(1240, 680, 70, 70, 4), '#9cc4ff', { alpha: 0.6 }), S(rrect(1200, 770, 20, 40), '#23252d'), S(rrect(1170, 806, 80, 8, 4), '#23252d')],
-        static: [S(rrect(1090, 620, 240, 150, 6), '#121318'), S(rrect(1100, 630, 220, 130, 3), '#b9c2cc', { glow: true, noise: true }), S(rrect(1200, 770, 20, 40), '#23252d'), S(rrect(1170, 806, 80, 8, 4), '#23252d')],
+        off: [S(rrect(1090, 620, 240, 150, 6), '#121318'), S(poly([[1086, 616], [1104, 614], [1106, 634], [1088, 636]]), '#f4e27a'), S(poly([[1306, 618], [1324, 620], [1322, 640], [1304, 638]]), '#f7a8c4'), S(poly([[1316, 742], [1334, 740], [1336, 760], [1318, 762]]), '#9fe0f0'), S(rrect(1100, 630, 220, 130, 3), '#191b22'), S(rrect(1200, 770, 20, 40), '#23252d'), S(rrect(1170, 806, 80, 8, 4), '#23252d')],
+        glow: [S(rrect(1090, 620, 240, 150, 6), '#121318'), S(poly([[1086, 616], [1104, 614], [1106, 634], [1088, 636]]), '#f4e27a'), S(poly([[1306, 618], [1324, 620], [1322, 640], [1304, 638]]), '#f7a8c4'), S(poly([[1316, 742], [1334, 740], [1336, 760], [1318, 762]]), '#9fe0f0'), S(rrect(1100, 630, 220, 130, 3), '#6fa8ff', { glow: true }), S(rrect(1110, 640, 120, 12, 3), '#c9e0ff', { alpha: 0.7 }), S(rrect(1110, 660, 80, 8, 3), '#c9e0ff', { alpha: 0.5 }), S(rrect(1240, 680, 70, 70, 4), '#9cc4ff', { alpha: 0.6 }), S(rrect(1200, 770, 20, 40), '#23252d'), S(rrect(1170, 806, 80, 8, 4), '#23252d')],
+        static: [S(rrect(1090, 620, 240, 150, 6), '#121318'), S(poly([[1086, 616], [1104, 614], [1106, 634], [1088, 636]]), '#f4e27a'), S(poly([[1306, 618], [1324, 620], [1322, 640], [1304, 638]]), '#f7a8c4'), S(poly([[1316, 742], [1334, 740], [1336, 760], [1318, 762]]), '#9fe0f0'), S(rrect(1100, 630, 220, 130, 3), '#b9c2cc', { glow: true, noise: true }), S(rrect(1200, 770, 20, 40), '#23252d'), S(rrect(1170, 806, 80, 8, 4), '#23252d')],
       },
       screen: { x: 1100, y: 630, w: 220, h: 130 },
     },
@@ -80,6 +87,16 @@ export default function build() {
       { id: 'phone', kind: 'point', at: [487, 800], r: 160, color: '#a9d8ff', k: 0.6, prop: 'phone', on: ['ringing', 'call'], flicker: 'pulse' },
     ],
     particles: ['dust'],
+    dressing: [
+      { x: 470, y: 470, w: 130, n: 3, kinds: ['books', 'figure', 'plant', 'books', 'mug'] },
+      { x: 470, y: 590, w: 130, n: 3, kinds: ['figure', 'books', 'box', 'mug', 'frame'] },
+      { x: 1235, y: 560, w: 160, n: 4, kinds: ['figure', 'figure', 'books', 'plant', 'frame'] },
+      { x: 470, y: 340, w: 100, h: 130, kinds: ['poster'] }, { x: 660, y: 330, w: 120, h: 120, kinds: ['poster'] },
+      { x: 790, y: 500, w: 40, kinds: ['clock', 'calendar', 'frame'] }, { x: 1290, y: 640, w: 20, kinds: ['switch'] }, { x: 760, y: 930, w: 20, kinds: ['outlet'] },
+      { x: 1160, y: 812, w: 60, kinds: ['mug', 'candle', 'figure', 'bottle'] }, { x: 960, y: 760, w: 90, n: 2, kinds: ['books', 'plant', 'frame', 'candle', 'mug'] },
+      { x: 640, y: 1000, w: 60, p: 0.9, kinds: ['clothes', 'shoes', 'box'] }, { x: 1040, y: 1000, w: 60, p: 0.8, kinds: ['clothes', 'box', 'shoes'] },
+      { x: 1250, y: 1000, w: 60, p: 0.7, kinds: ['shoes', 'box'] }, { x: 820, y: 360, w: 30, p: 0.6, kinds: ['crack', 'stain'] },
+    ],
     cameras: cameras(W, H, { wide: { cx: 700, cy: 640, zoom: 1 } }),
   };
 }

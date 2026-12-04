@@ -10,18 +10,9 @@ let D = null;
 
 window.loadVideo = (data) => { D = data; return true; };
 
-export function drawFrame(t) {
+/** the picture of a shot (no captions / reveals): scene, insert or end card, plus its auto-lift */
+function drawContent(shot, tau, W, H) {
   const { rigs, rooms, T } = D;
-  const W = canvas.width, H = canvas.height;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
-  if (T.hook && t < HOOK.end) {
-    drawHook(ctx, t, T.hook, rigs);
-    finish(ctx, t, null);
-    return;
-  }
-  const shot = T.shots.find((s) => t >= s.start && t < s.end) ?? T.shots.at(-1);
-  const tau = t - shot.start;
   if (shot.kind === 'insert') drawInsert(ctx, shot.insert, tau, T);
   else if (shot.kind === 'end') drawEnd(ctx, tau, T.title, T.question);
   else {
@@ -29,6 +20,62 @@ export function drawFrame(t) {
     if (shot.cctv) drawCctv(ctx, shot.cctv.label, shot.cctv.clock, tau);
     if (shot.insertOver) { ctx.save(); ctx.globalAlpha = 0.92; drawInsert(ctx, shot.insertOver, tau, T); ctx.restore(); }
   }
+  applyLift(shot.lift, W, H);
+}
+
+/** auto-lift (set by the render's brightness probe): a gain (the picture added onto itself, keeps contrast and colour)
+ *  then, only if still needed, a little cool screen to open the shadows */
+function applyLift(lift, W, H) {
+  if (!lift) return;
+  const { g = 0, s = 0 } = typeof lift === 'number' ? { s: lift } : lift;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (g > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, g); ctx.drawImage(canvas, 0, 0); }
+  if (s > 0) { ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = `rgba(150,170,195,${Math.min(0.5, s)})`; ctx.fillRect(0, 0, W, H); }
+  ctx.restore();
+}
+
+const small = new OffscreenCanvas(54, 96), sctx = small.getContext('2d', { willReadFrequently: true });
+const lumaOfCanvas = () => {
+  sctx.drawImage(canvas, 0, 0, 54, 96);
+  const px = sctx.getImageData(0, 0, 54, 96).data;
+  let y = 0;
+  for (let i = 0; i < px.length; i += 4) y += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+  return y / (px.length / 4);
+};
+/** brightness probe: average luma (0-255) of shot i at a few moments, without captions */
+window.probeShot = (i, lift = 0) => {
+  const shot = D.T.shots[i];
+  const keep = shot.lift; shot.lift = lift;
+  const out = [];
+  for (const u of [0.2, 0.5, 0.85]) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
+    drawContent(shot, (shot.end - shot.start) * u, canvas.width, canvas.height);
+    out.push(lumaOfCanvas());
+  }
+  shot.lift = keep;
+  return out.reduce((a, b) => a + b, 0) / out.length;
+};
+window.probeHook = (lift) => {
+  const out = [];
+  for (const t of [0.8, 1.8, 3.2, 4.4, 5.8, 6.6]) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; drawHook(ctx, t, D.T.hook, D.rigs); applyLift(lift, canvas.width, canvas.height); out.push(lumaOfCanvas()); }
+  return out.reduce((a, b) => a + b, 0) / out.length;
+};
+window.setLifts = (lifts) => { lifts.forEach((v, i) => { if (D.T.shots[i]) D.T.shots[i].lift = v; }); return true; };
+
+export function drawFrame(t) {
+  const { rigs, rooms, T } = D;
+  const W = canvas.width, H = canvas.height;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
+  if (T.hook && t < HOOK.end) {
+    drawHook(ctx, t, T.hook, rigs);
+    applyLift(T.hookLift, W, H);
+    finish(ctx, t, null);
+    return;
+  }
+  const shot = T.shots.find((s) => t >= s.start && t < s.end) ?? T.shots.at(-1);
+  const tau = t - shot.start;
+  drawContent(shot, tau, W, H);
   for (const rv of T.reveals ?? []) drawReveal(ctx, rv, t);
   if (shot.kind !== 'end') drawCaptions(ctx, T.caps, t);
   const trans = shot.trans && tau < 0.3 ? { kind: shot.trans, u: tau / 0.3 } : null;

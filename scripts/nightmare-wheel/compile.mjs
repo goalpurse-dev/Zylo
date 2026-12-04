@@ -2,6 +2,7 @@
 // + every sound cue. This is the improvisation layer's VALIDATOR: unknown actions / anchors / props / poses never fail a
 // video; they fall back to the nearest safe thing and are logged (fallbacks[]) so we can add what the AI wanted later.
 import { HOOK, reelTicks, ROSTER } from './hook.js';
+import { checkLogic, planFraming } from './checks.mjs';
 
 const STORY_TAIL = 0.3; // breath after each line
 const ACTION_ALIASES = {
@@ -29,9 +30,13 @@ export function colourOf(raw) {
 
 export const spoken = (say) => String(say ?? '').replace(/[[\]{}]/g, '').replace(/\s+/g, ' ').trim();
 
-export function compile(script, { rigs, rooms, voice = [], hook = true, endSeconds = 2.2 }) {
+export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeconds = 2.2 }) {
   const fallbacks = [];
   const log = (shot, what, wanted, used) => fallbacks.push({ shot, what, wanted, used });
+  // logic checks (repaired + logged) and the framing rules work on a copy of the script
+  const script = structuredClone(script0);
+  checkLogic(script, rigs, rooms, log);
+  const framing = planFraming(script, rigs, voice, hook ? HOOK.end : 0);
   const cues = [];
   const cue = (name, at, gain = 0.3, extra = {}) => cues.push({ name, at: Math.max(0, at), gain, ...extra });
   const speech = [];
@@ -292,19 +297,44 @@ export function compile(script, { rigs, rooms, voice = [], hook = true, endSecon
     }
     dur = Math.max(dur, Math.min(actionsEnd + 0.25, v + 2.2));
 
+    // ---------------- an empty glass in frame shows the reflection of whoever stands in front of it (you)
+    {
+      const camOn = sh.cam?.on;
+      const gName = camOn && (room.props[camOn]?.glass ? camOn : room.anchors[camOn]?.prop && room.props[room.anchors[camOn].prop]?.glass ? room.anchors[camOn].prop : null);
+      const you = shot.chars.find((c) => c.id === 'you' && !c.base.in);
+      if (gName && you && !shot.chars.some((c) => c.base.in === gName)) {
+        shot.chars.unshift({ id: 'you', reflection: true, base: { ...you.base, in: gName, view: 'front', flip: false }, segs: you.segs.map((g) => ({ ...g, path: null, view: null, flip: null, in: null })) });
+      }
+    }
+
     // ---------------- camera
     const camOf = (spec = {}) => {
       const preset = spec.preset ?? 'wide';
       const on = spec.on;
-      let px, py, h = 384;
+      let px, py, h = 384, g = null;
       const tg = on && targets[on];
-      if (tg) { px = tg.x; py = tg.y; h = 320 * tg.s; if (tg.in) { const g = room.props[tg.in].glass; px = g.x + g.w / 2; py = g.y + g.h; h = g.h * 1.1; } }
-      else { const an = anchor(on ?? 'spot_B'); const g = an.prop && room.props[an.prop]?.glass; px = an.x; py = an.y ?? laneOf(an).y; if (g) { px = g.x + g.w / 2; py = g.y + g.h; h = g.h * 1.1; } }
-      const P = {
-        wide: { zoom: 1, cx: px, cy: 640 }, medium: { zoom: 1.7, cx: px, cy: py - h * 0.55 }, close: { zoom: 2.7, cx: px, cy: py - h * 0.82 },
-        xclose: { zoom: 4.6, cx: px, cy: py - h * 0.84 }, low: { zoom: 1.3, cx: px, cy: py - h * 0.25, rot: 0 }, ots: { zoom: 1.45, cx: px, cy: py - h * 0.5 },
-        pov: { zoom: 1.35, cx: px, cy: py - h * 0.6 }, mirror_close: { zoom: 1.9, cx: px, cy: py - h * 0.5 },
-      }[preset];
+      if (tg) { px = tg.x; py = tg.y; h = 320 * tg.s * (tg.rig.scale?.draw ?? 1); if (tg.in) g = room.props[tg.in].glass; }
+      else { const an = anchor(on ?? 'spot_B'); g = an.prop && room.props[an.prop]?.glass; px = an.x; py = an.y ?? laneOf(an).y; }
+      // a face at screen y `at` (logical 1280-high frame; captions sit at ~310-440, the TikTok UI below ~1088)
+      const face = (k, at) => { const zoom = k * 320 / h; return { zoom, cx: px, cy: py - h * 0.85 - (at - 640) / zoom }; };
+      let P;
+      const falls = tg && tg.ch.segs.some((sg) => ['trip_fall', 'fall', 'lie', 'crawl', 'hide_under_covers', 'defeat'].includes(sg.clip));
+      if (falls && !g && ['medium', 'close', 'xclose'].includes(preset)) {
+        // someone going down: frame the floor-to-chest area so the fall stays in shot
+        const zoom = 2.0 * 320 / h;
+        return { zoom, cx: px, cy: py - h * 0.32 };
+      }
+      if (g) {
+        // a reflection: the head sits in the glass's upper quarter
+        const hy = g.y + g.h * 0.3, cx = g.x + g.w / 2;
+        const z = (k, at) => ({ zoom: k * 1280 / g.h, cx, cy: hy - (at - 640) / (k * 1280 / g.h) });
+        P = { wide: { zoom: 1, cx, cy: 640 }, medium: z(0.5, 640), mirror_close: z(0.6, 660), close: z(0.8, 700), xclose: z(1.1, 720), low: z(0.45, 640), ots: z(0.5, 640), pov: z(0.5, 640) }[preset];
+      } else {
+        P = {
+          wide: { zoom: 1, cx: px, cy: 640 }, medium: face(2.1, 600), close: face(4.0, 700), xclose: face(6.2, 720),
+          low: { zoom: 1.4, cx: px, cy: py - h * 0.3 }, ots: face(1.8, 620), pov: { zoom: 1.35, cx: px, cy: py - h * 0.6 }, mirror_close: face(2.4, 640),
+        }[preset];
+      }
       if (!P) { log(si, 'camera', preset, 'medium'); return camOf({ ...spec, preset: 'medium' }); }
       return P;
     };
@@ -358,6 +388,6 @@ export function compile(script, { rigs, rooms, voice = [], hook = true, endSecon
   const duration = Math.round((t + endSeconds) * 100) / 100;
   return {
     T: { duration, hook: hook ? { nightmare: script.nightmare, savior: script.savior, question: script.hook_question } : null, shots, caps, reveals, title: script.title, question: script.question },
-    cues, speech, fallbacks,
+    cues, speech, fallbacks, framing,
   };
 }

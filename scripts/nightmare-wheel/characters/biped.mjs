@@ -28,7 +28,9 @@ SIGN.q3 = SIGN.front;
 export function limb(len, r1, r2, fill, { far = false, side = 1, shade = true } = {}) {
   const base = far ? `${fill}.s` : fill;
   const out = [S(capsule(0, 0, 0, len, r1, r2), base)];
-  if (shade && !far) out.push(S(capsule(r1 * 0.38 * side, 0, r2 * 0.38 * side, len, r1 * 0.62, r2 * 0.62), `${fill}.s`));
+  // no visible joint seams: the shadow sliver stops short of both joints, so where two pieces overlap both are the
+  // same solid base colour (the rounded ends hide the pivot)
+  if (shade && !far) out.push(S(capsule(r1 * 0.36 * side, len * 0.2, r2 * 0.36 * side, len * 0.8, r1 * 0.5, r2 * 0.5), `${fill}.s`));
   return out;
 }
 

@@ -51,3 +51,4 @@ scripts/horror-template/node_modules/
 # Nightmare Wheel: review videos + reference clips stay local
 artifacts/**/*.mp4
 artifacts/nightmare-wheel/refs/
+artifacts/nightmare-wheel/refsheets/

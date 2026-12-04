@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openPage } from './browser.mjs';
+import { applyDressing } from './rooms/dressing.mjs';
 import { buildCharacter, buildRoom } from './build.mjs';
 import { compile, spoken } from './compile.mjs';
 import { SOUNDS, tick, roomBed, RATE } from './sounds.mjs';
@@ -35,7 +36,7 @@ export async function loadAssets(script) {
   const rigs = {};
   for (const id of ids) { try { rigs[id] = await buildCharacter(id); } catch (e) { if (!/Cannot find module|ERR_MODULE_NOT_FOUND/.test(String(e))) throw e; } }
   const rooms = {};
-  for (const id of new Set([script.room, ...(script.shots ?? []).map((s) => s.room)].filter(Boolean))) { try { rooms[id] = await buildRoom(id); } catch (e) { if (!/Cannot find module|ERR_MODULE_NOT_FOUND/.test(String(e))) throw e; } }
+  for (const id of new Set([script.room, ...(script.shots ?? []).map((s) => s.room)].filter(Boolean))) { try { rooms[id] = applyDressing(await buildRoom(id), script.seed ?? `${script.title}|${script.nightmare}|${script.savior}`); } catch (e) { if (!/Cannot find module|ERR_MODULE_NOT_FOUND/.test(String(e))) throw e; } }
   return { rigs, rooms };
 }
 
@@ -101,7 +102,7 @@ async function renderRange(data, [a, b], file) {
   try {
     await page.evaluate((d) => window.loadVideo(d), data);
     const enc = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-vcodec', 'mjpeg', '-i', 'pipe:0',
-      '-vf', 'scale=1080:1920:out_range=tv:out_color_matrix=bt709,setsar=1,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-pix_fmt', 'yuv420p',
+      '-vf', 'scale=1080:1920:out_range=tv:out_color_matrix=bt709,setsar=1,format=yuv420p', '-c:v', 'libx264', '-preset', 'medium', '-crf', '23', '-pix_fmt', 'yuv420p',
       '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', file], { windowsHide: true, stdio: ['pipe', 'ignore', 'inherit'] });
     const done = once(enc, 'close');
     enc.stdin.on('error', () => {});
@@ -113,6 +114,56 @@ async function renderRange(data, [a, b], file) {
     const [code] = await done;
     if (code !== 0) throw new Error(`ffmpeg ${code}`);
   } finally { await close(); }
+}
+
+const LIFT_BELOW = 45, LIFT_TO = 54;
+/** the lift for a picture of average luma y: gain first (keeps contrast), a little screen only if still short */
+async function liftFor(y, probe) {
+  if (y >= LIFT_BELOW) return [0, y];
+  const g = Math.round(Math.min(1, Math.max(0.05, LIFT_TO / Math.max(4, y) - 1)) * 100) / 100;
+  let after = await probe({ g });
+  if (after >= LIFT_TO - 4) return [{ g }, after];
+  const s = Math.round(Math.min(0.45, (LIFT_TO - after) / (167 * (1 - after / 255))) * 100) / 100;
+  after = await probe({ g, s });
+  return [{ g, s }, after];
+}
+async function probeLifts(data) {
+  const { page, close } = await openPage({ module: 'page.js' });
+  const out = [];
+  try {
+    await page.evaluate((d) => window.loadVideo(d), data);
+    if (data.T.hook) {
+      const y = await page.evaluate(() => window.probeHook(null));
+      const [lift, after] = await liftFor(y, (l) => page.evaluate((x) => window.probeHook(x), l));
+      data.T.hookLift = lift;
+      out.hook = { y: Math.round(y), lift, after: Math.round(after) };
+    }
+    for (const [i, shot] of data.T.shots.entries()) {
+      // short blackout beats on purpose (<= 1 s, marked blackout) stay dark
+      if (shot.blackout && shot.end - shot.start <= 1) { out.push({ shot: i, y: null, lift: 0 }); continue; }
+      const y = await page.evaluate((k) => window.probeShot(k, 0), i);
+      const [lift, after] = await liftFor(y, (l) => page.evaluate(([k, x]) => window.probeShot(k, x), [i, l]));
+      out.push({ shot: i, kind: shot.kind, y: Math.round(y), lift, after: Math.round(after) });
+      shot.lift = lift;
+    }
+  } finally { await close(); }
+  return out;
+}
+
+/** average luma per shot of the finished video (4 samples a second), for the report */
+async function measureShots(file, T, lifts) {
+  const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-vf', 'fps=4,scale=108:-1,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-', '-f', 'null', '-'], { windowsHide: true, maxBuffer: 64 << 20 });
+  const samples = [];
+  let at = null;
+  for (const line of r.stdout.toString().split(/\r?\n/)) {
+    const m = /pts_time:([\d.]+)/.exec(line); if (m) at = Number(m[1]);
+    const y = /YAVG=([\d.]+)/.exec(line); if (y && at != null) samples.push([at, Number(y[1])]);
+  }
+  const avg = (a, b) => { const v = samples.filter(([t]) => t >= a && t < b).map(([, y]) => y); return v.length ? Math.round(v.reduce((p, q) => p + q, 0) / v.length) : null; };
+  const out = [];
+  if (T.hook) out.push({ shot: 'hook', start: 0, end: T.shots[0]?.start ?? 0, y: avg(0, T.shots[0]?.start ?? 0) });
+  T.shots.forEach((s, i) => out.push({ shot: i, kind: s.kind, start: Math.round(s.start * 10) / 10, end: Math.round(s.end * 10) / 10, y: avg(s.start, s.end), lifted: lifts[i]?.lift || 0 }));
+  return out;
 }
 
 /** render a script. options: hook (default true), hookOnly, workers, frames [a,b] (no sound) */
@@ -130,6 +181,8 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
   await mkdir(dirname(output), { recursive: true });
   try {
     const data = { rigs, rooms, T: C.T };
+    // brightness probe: every shot is drawn at 3 moments; a shot under 45 gets an auto-lift (logged) aimed at ~54
+    const lifts = hookOnly ? [] : await probeLifts(data);
     const range = frames ?? [0, total];
     const n = Math.max(1, Math.min(workers, Math.ceil((range[1] - range[0]) / 60)));
     const parts = [];
@@ -147,9 +200,10 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
     args.push('-movflags', '+faststart', output);
     const r = spawnSync('ffmpeg', args, { windowsHide: true });
     if (r.status !== 0) throw new Error(r.stderr.toString());
+    const brightness = frames ? null : await measureShots(output, C.T, lifts);
     const stats = { duration, frames: range[1] - range[0], workers: n, voiceSeconds: (tVoice - t0) / 1000, frameSeconds: (tFrames - tVoice) / 1000, totalSeconds: (Date.now() - t0) / 1000 };
-    await writeFile(output.replace(/\.mp4$/, '.timeline.json'), JSON.stringify({ stats, fallbacks: C.fallbacks, T: C.T, cues: C.cues.length }, null, 1));
-    return { output, stats, fallbacks: C.fallbacks, T: C.T };
+    await writeFile(output.replace(/\.mp4$/, '.timeline.json'), JSON.stringify({ stats, brightness, framing: C.framing, lifts: lifts.filter((l) => l.lift), hookLift: lifts.hook, fallbacks: C.fallbacks, T: C.T, cues: C.cues.length }, null, 1));
+    return { output, stats, brightness, lifts, framing: C.framing, fallbacks: C.fallbacks, T: C.T };
   } finally { await rm(scratch, { recursive: true, force: true }); }
 }
 
@@ -163,6 +217,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const script = file ? JSON.parse(await readFile(resolve(file), 'utf8')) : { nightmare: args[args.indexOf('--pick') + 1] ?? 'bloody_mary', savior: args[args.indexOf('--pick') + 2] ?? 'medusa', hook_question: 'DO YOU MAKE IT TO [MORNING]?', shots: [] };
   const res = await renderVideo(script.script ?? script, out, { hookOnly: hookOnly || !file, workers: wi > 0 ? Number(args[wi + 1]) : 4, frames: fi > 0 ? args[fi + 1].split(':').map(Number) : null });
   console.log(JSON.stringify(res.stats));
+  if (res.brightness) console.log('brightness per shot:', res.brightness.map((b) => `${b.shot}:${b.y}${b.lifted ? '^' : ''}`).join(' '));
+  console.log('framing:', Math.round(res.framing.closeShare * 100) + '% medium or closer;', res.framing.notes.length, 'changes');
   if (res.fallbacks.length) console.log(`${res.fallbacks.length} fallbacks:`, JSON.stringify(res.fallbacks.slice(0, 30)));
   console.log(res.output);
 }

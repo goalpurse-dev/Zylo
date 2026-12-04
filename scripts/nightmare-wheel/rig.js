@@ -3,7 +3,7 @@
 //   { parent, pivot:[x,y] in the parent's space, z, shapes:[{ d: SVG path, fill: palette key | #hex }] }
 // Character space: feet centre at 0,0, up is -y, the protagonist is 300 units tall.
 // The procedural layer (breathing, blinks, look-at, IK, tremble, squash, springs) is applied here on every draw.
-import { stroke, ellipse } from './shapes.js';
+import { stroke, ellipse, blob } from './shapes.js';
 import { HELD } from './held.js';
 
 // ---------------------------------------------------------------- colour
@@ -203,13 +203,40 @@ export function drawRig(ctx, rig, st) {
     const shapes = [{ d: stroke(pts, ch.w1, ch.w2), fill: ch.fill }];
     if (ch.shade) shapes.push({ d: stroke(pts.map(([x, y]) => [x + 1.2, y + 1.6]), ch.w1 * 0.45, ch.w2 * 0.4), fill: ch.shade });
     if (ch.head === 'snake') {
-      const [hx, hy] = pts[pts.length - 1];
-      const [px, py] = pts[pts.length - 2];
+      // a real snake: tapered body with a pattern, a wedge head wider than the neck, two eyes, some with open jaws + a
+      // flicking forked tongue (all in the head's own frame: +x = where the snake points)
+      const n = pts.length;
+      for (let i = 1; i < n - 1; i += 1) {
+        const k = 1 - i / n;
+        const [x, y] = pts[i];
+        shapes.push({ d: ellipse(x, y, (ch.w1 * 0.22 + 0.6) * (0.6 + k * 0.5), (ch.w1 * 0.16 + 0.5) * (0.6 + k * 0.5)), fill: `${ch.fill}.s` });
+      }
+      const [hx, hy] = pts[n - 1];
+      const [px, py] = pts[n - 2];
       const a = Math.atan2(hy - py, hx - px);
-      const hd = (dx, dy) => [hx + Math.cos(a) * dx - Math.sin(a) * dy, hy + Math.sin(a) * dx + Math.cos(a) * dy];
-      const [ex, ey] = hd(2, -2.4);
-      shapes.push({ d: ellipse(...hd(1.5, 0), ch.w1 * 0.95, ch.w1 * 0.7), fill: ch.fill });
-      shapes.push({ d: ellipse(ex, ey, 1.1, 1.1), fill: ch.eye ?? '#ffe08a', glow: true });
+      const hs = ch.hs ?? 1;
+      const hd = (dx, dy) => [hx + (Math.cos(a) * dx - Math.sin(a) * dy) * hs, hy + (Math.sin(a) * dx + Math.cos(a) * dy) * hs];
+      const open = ch.mouth ? 0.5 + 0.5 * Math.sin(t * 2.2 + (ch.wave?.phase ?? 0)) : 0;
+      const jaw = open * 0.42; // radians each way
+      const wedge = (s) => [[-3, 3.4 * s], [2, 4.6 * s], [8, 3.8 * s], [12, 1.2 * s], [12.5, 0], [-3, 0]];
+      const rotP = (list, r) => list.map(([x, y]) => hd(x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)));
+      if (open > 0.15) shapes.push({ d: blob(rotP([[0, 0], [11, -3.2], [11, 3.2]], 0)), fill: '#5a1a24' });
+      // forked tongue flicks out now and then
+      const flick = (ch.tongue || ch.mouth) && Math.sin(t * 5.3 + (ch.wave?.phase ?? 0) * 2) > 0.45;
+      if (flick) {
+        const tip = hd(19, 0);
+        shapes.push({ d: stroke([hd(9, 0), tip], 1.1, 0.9), fill: '#d8344a' });
+        shapes.push({ d: stroke([tip, hd(22.5, -2.2)], 0.9, 0.5), fill: '#d8344a' });
+        shapes.push({ d: stroke([tip, hd(22.5, 2.2)], 0.9, 0.5), fill: '#d8344a' });
+      }
+      shapes.push({ d: blob(rotP(wedge(-1), -jaw), { tension: 0.5 }), fill: ch.fill });
+      shapes.push({ d: blob(rotP(wedge(1), jaw), { tension: 0.5 }), fill: ch.fill });
+      shapes.push({ d: blob(rotP([[0, -1.2], [6, -2.4], [10, -1], [5, -0.4]], -jaw), { tension: 0.5 }), fill: `${ch.fill}.s` });
+      for (const s of [-1, 1]) {
+        const [ex, ey] = hd(5.5, 2.9 * s);
+        shapes.push({ d: ellipse(ex, ey, 1.5 * hs, 1.5 * hs), fill: ch.eye ?? '#ffe08a', glow: true });
+        shapes.push({ d: ellipse(ex + Math.cos(a) * 0.2, ey + Math.sin(a) * 0.2, 0.35 * hs, 1.15 * hs), fill: '#1a1408' });
+      }
     }
     items.push({ z: ch.z, m: I, shapes });
   }

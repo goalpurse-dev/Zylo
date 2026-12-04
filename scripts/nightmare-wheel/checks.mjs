@@ -1,0 +1,158 @@
+// NIGHTMARE WHEEL: story-logic checks + framing rules, run by compile() on a copy of the script before the timeline is
+// built. Every logic problem is REPAIRED and logged as a fallback (what: 'logic: ...'); every framing change is logged
+// in `framing` (not a fallback: it is the house style, not an AI mistake).
+import { REQUIRED } from './actions.js';
+
+// items / props -> the tags they carry (a nightmare must never use its own weakness)
+const ITEM_TAGS = {
+  axe: ['iron_steel'], knife: ['iron_steel'], horseshoe: ['iron_steel'], nail: ['iron_steel'], scissors: ['iron_steel'],
+  flashlight: ['light'], lamp: ['light'], light: ['light'], torch: ['fire', 'light'], candle: ['fire', 'light'], lantern: ['fire', 'light'],
+  mirror: ['mirror', 'reflection'], hand_mirror: ['mirror', 'reflection'], phone: ['light'], coins: ['counting'], seeds: ['counting'],
+  salt: ['salt'], bell: ['sound'], stove: ['fire'], fire: ['fire'], water: ['running_water'], book: ['written_word'], note: ['written_word'],
+};
+const HOSTILE_A = ['attack', 'grab', 'petrify', 'drain_bite', 'bandage_lash', 'ankle_grab', 'pounce', 'bite', 'throw_object'];
+const HOSTILE_B = ['grab', 'drag', 'pounce', 'petrify', 'throw'];
+const STONE_WORDS = ['petrify', 'stone', 'turn_to_stone', 'petrified', 'freeze_stone'];
+
+const roleOf = (rigs, id) => rigs[id]?.role ?? (id === 'you' ? 'you' : null);
+const hasGaze = (rig) => Boolean(rig?.actions?.petrify || Object.values(rig?.actions ?? {}).some((c) => c?.keys?.some((k) => k.fx?.beam)));
+const itemsOfStep = (d) => [d.what, d.prop, d.swaps?.holdR, d.swaps?.holdL, d.a === 'hold_flashlight' ? 'flashlight' : null, d.a === 'hold_phone' ? 'phone' : null].filter(Boolean);
+
+/** logic checks: repairs `script` in place, logs to log(si, what, wanted, used) */
+export function checkLogic(script, rigs, rooms, log) {
+  // roles swapped at the top level
+  if (roleOf(rigs, script.nightmare) === 'savior' && roleOf(rigs, script.savior) === 'nightmare') {
+    log(-1, 'logic: roles swapped', `${script.nightmare} as nightmare`, `${script.savior} as nightmare`);
+    [script.nightmare, script.savior] = [script.savior, script.nightmare];
+  }
+  const N = script.nightmare, Sv = script.savior;
+  script.shots.forEach((sh, si) => {
+    const cast = sh.cast ?? [];
+    const ids = cast.map((c) => c.id);
+    const room = rooms[sh.room ?? script.room];
+    // a reveal shows the right side
+    if (sh.reveal === 'nightmare' && !ids.includes(N) && ids.includes(Sv)) { log(si, 'logic: reveal side', 'nightmare', 'savior'); sh.reveal = 'savior'; }
+    if (sh.reveal === 'savior' && !ids.includes(Sv) && ids.includes(N)) { log(si, 'logic: reveal side', 'savior', 'nightmare'); sh.reveal = 'nightmare'; }
+    const opponent = (id) => {
+      const r = roleOf(rigs, id);
+      if (r === 'nightmare') return ids.find((x) => roleOf(rigs, x) === 'savior') ?? (ids.includes('you') ? 'you' : null);
+      if (r === 'savior') return ids.find((x) => roleOf(rigs, x) === 'nightmare') ?? null;
+      return ids.find((x) => roleOf(rigs, x) === 'nightmare') ?? null;
+    };
+    for (const c of cast) {
+      const rig = rigs[c.id];
+      if (!rig) continue;
+      const role = roleOf(rigs, c.id);
+      const weak = rig.lore?.weak_tags ?? [];
+      const moved = [];
+      c.do = (c.do ?? []).map((d) => {
+        const name = d.a ?? d.b;
+        const tgt = d.target ?? (d.b === 'petrify' ? d.to : null);
+        const hostile = (d.a && HOSTILE_A.includes(d.a)) || (d.b && HOSTILE_B.includes(d.b));
+        const stoneStep = STONE_WORDS.includes(d.a) || d.b === 'petrify';
+        // 1. a gaze / petrify by someone without that power
+        if (stoneStep && !hasGaze(rig)) {
+          if (!tgt || tgt === c.id) {
+            // what the AI meant: "this one turns to stone" -> the stone effect on itself (the savior's power did it)
+            log(si, 'logic: petrify by the wrong character', `${c.id} ${name} -> ${tgt ?? 'none'}`, `stone effect on ${c.id}`);
+            return { a: 'petrify', t: d.t };
+          }
+          const owner = ids.find((x) => x !== c.id && hasGaze(rigs[x]));
+          if (owner) { log(si, 'logic: ability used by the wrong character', `${c.id} ${name}`, `${owner} ${name}`); moved.push([owner, { ...d }]); return { a: 'react_scared', t: d.t }; }
+          log(si, 'logic: ability used by the wrong character', `${c.id} ${name}`, role === 'nightmare' ? 'attack' : 'point');
+          return { a: role === 'nightmare' ? 'attack' : 'point', t: d.t, target: tgt };
+        }
+        // 2. hostile action aimed at itself
+        if (hostile && tgt === c.id) {
+          const o = opponent(c.id);
+          log(si, 'logic: aimed at itself', `${c.id} ${name} -> ${c.id}`, o ? `${c.id} ${name} -> ${o}` : `${c.id} ${name} (no target)`);
+          const nd = { ...d }; if (o) nd.target = o; else delete nd.target; if (nd.to === c.id) delete nd.to;
+          return nd;
+        }
+        // 3. the savior attacking you (roles mixed up)
+        if (hostile && role === 'savior' && tgt === 'you') {
+          const o = opponent(c.id);
+          log(si, 'logic: savior attacks you', `${c.id} ${name} -> you`, o ? `-> ${o}` : 'look_at');
+          return o ? { ...d, target: o } : { a: 'look_at', t: d.t };
+        }
+        // 4. an ability that belongs to someone else in the shot
+        if (d.a && !rig.actions?.[d.a] && !REQUIRED.includes(d.a)) {
+          const owner = ids.find((x) => x !== c.id && rigs[x]?.actions?.[d.a] && !REQUIRED.includes(d.a));
+          if (owner) { log(si, 'logic: ability used by the wrong character', `${c.id} ${d.a}`, `${owner} ${d.a}`); moved.push([owner, { ...d }]); return { a: 'look_at', t: d.t }; }
+        }
+        // 5. a nightmare using its own weakness (e.g. Näkki throwing the steel axe, Mary holding a mirror)
+        if (role === 'nightmare') {
+          const bad = itemsOfStep(d).find((it) => (ITEM_TAGS[it] ?? []).some((tag) => weak.includes(tag)));
+          if (bad) {
+            const o = ids.find((x) => roleOf(rigs, x) === 'savior') ?? (ids.includes('you') ? 'you' : null);
+            log(si, 'logic: nightmare uses its own weakness', `${c.id} ${name} ${bad}`, o ? `${o} ${name} ${bad}` : 'react_scared');
+            if (o) moved.push([o, { ...d }]);
+            return { a: 'react_scared', t: d.t };
+          }
+        }
+        return d;
+      });
+      for (const [owner, d] of moved) { const oc = cast.find((x) => x.id === owner); (oc.do ??= []).push(d); }
+      // 6. a character breaking its own rule (lore.bound): reflection-dwellers stay inside a glass, water-dwellers in water
+      const bound = rig.lore?.bound;
+      if (bound === 'glass' && !c.in && room) {
+        const glass = Object.keys(room.props).find((p) => room.props[p].glass);
+        if (glass) { log(si, 'logic: outside its rule', `${c.id} outside a reflection`, `${c.id} in ${glass}`); c.in = glass; c.at = glass; }
+        else log(si, 'logic: outside its rule', `${c.id} outside a reflection`, 'no glass in this room (kept)');
+      }
+      if (bound === 'water' && room && c.at && !room.anchors[c.at]?.water) {
+        const landForm = (c.do ?? []).some((d) => /horse/.test(d.a ?? '') || d.view === 'horse') || c.view === 'horse';
+        const water = Object.keys(room.anchors).find((a) => room.anchors[a].water);
+        if (!landForm && water) { log(si, 'logic: outside its rule', `${c.id} on land at ${c.at}`, `${c.id} at ${water}`); c.at = water; }
+      }
+    }
+  });
+}
+
+// ---------------------------------------------------------------- framing
+const RANK = { wide: 0, low: 0, pov: 0, ots: 1, medium: 1, mirror_close: 1, close: 2, xclose: 3 };
+const CLOSE_EVERY = 10; // seconds between close-ups of the protagonist's face
+
+/** framing rules: >= 50% medium or closer, reveals medium/close, a protagonist face close-up every ~10 s */
+export function planFraming(script, rigs, voice, startAt = 0) {
+  const notes = [];
+  const note = (si, wanted, used) => notes.push({ shot: si, wanted, used });
+  let t = startAt;
+  const times = script.shots.map((sh, si) => { const d = Math.max((voice[si] ?? 0) + 0.3, sh.min ?? 1.3); const r = [t, t + d]; t += d; return r; });
+  const scene = script.shots.map((sh, si) => ({ sh, si })).filter(({ sh }) => !sh.insert || sh.insertOver);
+  const set = (sh, si, cam, why) => { const before = `${sh.cam?.preset ?? 'wide'} on ${sh.cam?.on ?? '-'}`; sh.cam = { ...(sh.cam ?? {}), ...cam }; note(si, before, `${sh.cam.preset} on ${sh.cam.on ?? '-'} (${why})`); };
+  // reveals: medium or close on the revealed one
+  for (const { sh, si } of scene) {
+    if (!sh.reveal) continue;
+    const id = sh.reveal === 'savior' ? script.savior : script.nightmare;
+    const inCast = (sh.cast ?? []).find((c) => c.id === id);
+    if ((RANK[sh.cam?.preset ?? 'wide'] ?? 0) < 1 || (inCast && sh.cam?.on !== id)) set(sh, si, { preset: inCast?.in ? 'close' : 'medium', on: inCast ? id : sh.cam?.on, move: 'push' }, 'reveal');
+  }
+  // the protagonist's face, close, at least every ~10 s
+  let last = startAt;
+  for (const { sh, si } of scene) {
+    const [a, b] = times[si];
+    const you = (sh.cast ?? []).find((c) => c.id === 'you');
+    const isClose = (RANK[sh.cam?.preset] ?? 0) >= 2 && sh.cam?.on === 'you';
+    if (isClose) { last = b; continue; }
+    if (you && !sh.reveal && a - last > CLOSE_EVERY - 3.5 && (sh.cast ?? []).length <= 3) {
+      if (you.face === 'away' || you.view === 'back') { you.face = 'camera'; you.view = 'front'; }
+      set(sh, si, { preset: 'close', on: 'you' }, 'protagonist close-up');
+      last = b;
+    }
+  }
+  // gaps with no protagonist close-up possible are only noted
+  // at least half the story shots medium or closer: upgrade wides (never the first shot of a room = the establishing shot)
+  const seen = new Set();
+  const establishing = new Set(scene.filter(({ sh }) => { const r = sh.room ?? script.room; if (seen.has(r)) return false; seen.add(r); return true; }).map(({ si }) => si));
+  const closeCount = () => scene.filter(({ sh }) => (RANK[sh.cam?.preset ?? 'wide'] ?? 0) >= 1).length;
+  for (const { sh, si } of scene) {
+    if (closeCount() >= Math.ceil(scene.length * 0.6)) break;
+    if ((RANK[sh.cam?.preset ?? 'wide'] ?? 0) >= 1 || establishing.has(si)) continue;
+    const cast = sh.cast ?? [];
+    const on = cast.find((c) => rigs[c.id]?.role === 'nightmare')?.id ?? cast.find((c) => c.id === 'you')?.id ?? cast[0]?.id ?? sh.cam?.on;
+    if (!on) continue;
+    set(sh, si, { preset: 'medium', on }, 'closer');
+  }
+  return { notes, closeShare: scene.length ? closeCount() / scene.length : 1 };
+}
