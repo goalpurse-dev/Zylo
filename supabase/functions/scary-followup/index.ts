@@ -9,7 +9,8 @@
 //                       4. the emails that are due (small numbers: per tick and a day)
 // The owner (ADMIN_EMAILS, signed in):
 //   { action: "dry" }            what a tick would do now: writes, deletes and sends nothing, whatever the switch says
-//   { action: "test" }           one proof copy of each email to the owner's own address
+//   { action: "test" }           one proof copy of each email to the owner's own address (also with x-ops-secret:
+//                                always the first ADMIN_EMAILS address, never anyone else)
 //   { action: "switch", on }     on/off; the first "on" sets starts_at = now (episodes made before it are never touched)
 //   { action: "code", code }     the 10% Stripe promotion code email 2 shows (email 2 waits until it is set)
 //   { action: "stats" }          the numbers
@@ -216,6 +217,13 @@ Deno.serve(async (req) => {
     if (secret && req.headers.get("x-ops-secret") === secret) {
       if (body?.action === "dry") return json(await tick(true));
       if (body?.action === "tick") return json(await tick(false));
+      // the proof copies, to the owner (the first ADMIN_EMAILS address) only: never to anyone else
+      if (body?.action === "test") {
+        const to = emails("ADMIN_EMAILS")[0];
+        const { data: prof } = to ? await admin.from("profiles").select("id, email").ilike("email", to).limit(1).maybeSingle() : { data: null };
+        if (!prof) return json({ error: "No owner profile" }, 404);
+        return json(await ownerTest({ id: prof.id, email: prof.email }));
+      }
       return json({ error: "Unknown action" }, 400);
     }
     const owner = await ownerOf(req);
