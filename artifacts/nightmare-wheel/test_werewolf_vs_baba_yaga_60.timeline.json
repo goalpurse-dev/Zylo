@@ -1,0 +1,2213 @@
+{
+ "stats": {
+  "duration": 51.98,
+  "frames": 1559,
+  "workers": 6,
+  "voiceSeconds": 37.434,
+  "frameSeconds": 152.851,
+  "totalSeconds": 198.606
+ },
+ "brightness": [
+  {
+   "shot": "hook",
+   "start": 0,
+   "end": 7.199999999999999,
+   "y": 56
+  },
+  {
+   "shot": 0,
+   "kind": "insert",
+   "start": 7.2,
+   "end": 10.5,
+   "y": 58,
+   "lifted": {
+    "g": 1,
+    "s": 0.22
+   }
+  },
+  {
+   "shot": 1,
+   "kind": "scene",
+   "start": 10.5,
+   "end": 13.2,
+   "y": 60,
+   "lifted": {
+    "g": 0.37
+   }
+  },
+  {
+   "shot": 2,
+   "kind": "scene",
+   "start": 13.2,
+   "end": 15.5,
+   "y": 76,
+   "lifted": 0
+  },
+  {
+   "shot": 3,
+   "kind": "scene",
+   "start": 15.5,
+   "end": 18.3,
+   "y": 57,
+   "lifted": {
+    "g": 0.81
+   }
+  },
+  {
+   "shot": 4,
+   "kind": "scene",
+   "start": 18.3,
+   "end": 21,
+   "y": 61,
+   "lifted": {
+    "g": 0.33
+   }
+  },
+  {
+   "shot": 5,
+   "kind": "scene",
+   "start": 21,
+   "end": 23.5,
+   "y": 64,
+   "lifted": {
+    "g": 0.54
+   }
+  },
+  {
+   "shot": 6,
+   "kind": "scene",
+   "start": 23.5,
+   "end": 26.5,
+   "y": 67,
+   "lifted": 0
+  },
+  {
+   "shot": 7,
+   "kind": "scene",
+   "start": 26.5,
+   "end": 29.2,
+   "y": 58,
+   "lifted": {
+    "g": 0.54
+   }
+  },
+  {
+   "shot": 8,
+   "kind": "scene",
+   "start": 29.2,
+   "end": 31.6,
+   "y": 55,
+   "lifted": 0
+  },
+  {
+   "shot": 9,
+   "kind": "scene",
+   "start": 31.6,
+   "end": 34.1,
+   "y": 58,
+   "lifted": {
+    "g": 0.33
+   }
+  },
+  {
+   "shot": 10,
+   "kind": "scene",
+   "start": 34.1,
+   "end": 37.8,
+   "y": 60,
+   "lifted": {
+    "g": 0.89
+   }
+  },
+  {
+   "shot": 11,
+   "kind": "scene",
+   "start": 37.8,
+   "end": 40.9,
+   "y": 60,
+   "lifted": {
+    "g": 0.29
+   }
+  },
+  {
+   "shot": 12,
+   "kind": "scene",
+   "start": 40.9,
+   "end": 44.1,
+   "y": 59,
+   "lifted": {
+    "g": 0.48
+   }
+  },
+  {
+   "shot": 13,
+   "kind": "scene",
+   "start": 44.1,
+   "end": 46.4,
+   "y": 53,
+   "lifted": 0
+  },
+  {
+   "shot": 14,
+   "kind": "insert",
+   "start": 46.4,
+   "end": 49.8,
+   "y": 58,
+   "lifted": {
+    "g": 1,
+    "s": 0.11
+   }
+  },
+  {
+   "shot": 15,
+   "kind": "end",
+   "start": 49.8,
+   "end": 52,
+   "y": 58,
+   "lifted": {
+    "g": 1,
+    "s": 0.2
+   }
+  }
+ ],
+ "framing": {
+  "notes": [
+   {
+    "shot": 3,
+    "wanted": "low on treeline",
+    "used": "medium on rougarou (reveal)"
+   },
+   {
+    "shot": 7,
+    "wanted": "low on roof",
+    "used": "medium on baba_yaga (reveal)"
+   },
+   {
+    "shot": 8,
+    "wanted": "ots on baba_yaga",
+    "used": "close on you (protagonist close-up)"
+   },
+   {
+    "shot": 13,
+    "wanted": "wide on porch",
+    "used": "close on you (protagonist close-up)"
+   }
+  ],
+  "closeShare": 0.6923076923076923
+ },
+ "lifts": [
+  {
+   "shot": 0,
+   "kind": "insert",
+   "y": 11,
+   "lift": {
+    "g": 1,
+    "s": 0.22
+   },
+   "after": 53
+  },
+  {
+   "shot": 1,
+   "kind": "scene",
+   "y": 39,
+   "lift": {
+    "g": 0.37
+   },
+   "after": 53
+  },
+  {
+   "shot": 3,
+   "kind": "scene",
+   "y": 30,
+   "lift": {
+    "g": 0.81
+   },
+   "after": 54
+  },
+  {
+   "shot": 4,
+   "kind": "scene",
+   "y": 41,
+   "lift": {
+    "g": 0.33
+   },
+   "after": 54
+  },
+  {
+   "shot": 5,
+   "kind": "scene",
+   "y": 35,
+   "lift": {
+    "g": 0.54
+   },
+   "after": 54
+  },
+  {
+   "shot": 7,
+   "kind": "scene",
+   "y": 35,
+   "lift": {
+    "g": 0.54
+   },
+   "after": 54
+  },
+  {
+   "shot": 9,
+   "kind": "scene",
+   "y": 41,
+   "lift": {
+    "g": 0.33
+   },
+   "after": 54
+  },
+  {
+   "shot": 10,
+   "kind": "scene",
+   "y": 29,
+   "lift": {
+    "g": 0.89
+   },
+   "after": 54
+  },
+  {
+   "shot": 11,
+   "kind": "scene",
+   "y": 42,
+   "lift": {
+    "g": 0.29
+   },
+   "after": 54
+  },
+  {
+   "shot": 12,
+   "kind": "scene",
+   "y": 37,
+   "lift": {
+    "g": 0.48
+   },
+   "after": 54
+  },
+  {
+   "shot": 14,
+   "kind": "insert",
+   "y": 22,
+   "lift": {
+    "g": 1,
+    "s": 0.11
+   },
+   "after": 53
+  },
+  {
+   "shot": 15,
+   "kind": "end",
+   "y": 18,
+   "lift": {
+    "g": 1,
+    "s": 0.2
+   },
+   "after": 54
+  }
+ ],
+ "hookLift": {
+  "y": 41,
+  "lift": {
+   "g": 0.31
+  },
+  "after": 51
+ },
+ "fallbacks": [
+  {
+   "shot": null,
+   "what": "sound",
+   "wanted": "howl",
+   "used": null
+  }
+ ],
+ "T": {
+  "duration": 51.98,
+  "hook": {
+   "nightmare": "rougarou",
+   "savior": "baba_yaga",
+   "question": "CAN YOU OUTLAST THE [NIGHT]?"
+  },
+  "shots": [
+   {
+    "kind": "insert",
+    "room": "forest_cabin",
+    "start": 7.199999999999999,
+    "end": 10.461791999999999,
+    "props": {},
+    "propEvents": [],
+    "chars": [],
+    "throws": [],
+    "insert": {
+     "kind": "clock",
+     "time": "11:47",
+     "ampm": "PM"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 1150,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 1150,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.22
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 10.461791999999999,
+    "end": 13.176459,
+    "props": {
+     "window": "glow",
+     "door": "closed",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "on"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 820,
+       "y": 970,
+       "scale": 1,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.9000000000000001,
+        "params": {},
+        "clip": "sigh",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "lights": {
+     "window": "on",
+     "lantern": "on",
+     "stove": "on",
+     "moon": "on"
+    },
+    "particles": [
+     "mist",
+     "mist"
+    ],
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 820,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1.28,
+      "cx": 820,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.37
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 13.176459,
+    "end": 15.516333999999999,
+    "props": {
+     "window": "glow",
+     "door": "closed",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "on"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 820,
+       "y": 970,
+       "scale": 1,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.1,
+        "params": {},
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "open",
+         "brows": "worried"
+        },
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "lights": {
+     "lantern": "flicker"
+    },
+    "cam": {
+     "from": {
+      "zoom": 4,
+      "cx": 820,
+      "cy": 683
+     },
+     "to": {
+      "zoom": 4,
+      "cx": 820,
+      "cy": 683
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": 0
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 15.516333999999999,
+    "end": 18.285041999999997,
+    "props": {
+     "window": "glow",
+     "door": "closed",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "flicker"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "rougarou",
+      "base": {
+       "x": 120,
+       "y": 1090,
+       "scale": 1.2,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 0.9,
+        "params": {},
+        "clip": "reveal",
+        "hold": true
+       },
+       {
+        "start": 1.2,
+        "end": 2.4,
+        "params": {},
+        "clip": "sniff",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "trans": "flash_red",
+    "lights": {
+     "lantern": "flicker",
+     "moon": "on"
+    },
+    "particles": [
+     "mist",
+     "mist"
+    ],
+    "cam": {
+     "from": {
+      "zoom": 1.75,
+      "cx": 205.71428571428572,
+      "cy": 786.4571428571429
+     },
+     "to": {
+      "zoom": 2.24,
+      "cx": 205.71428571428572,
+      "cy": 786.4571428571429
+     },
+     "ease": "smooth",
+     "shake": 2
+    },
+    "lift": {
+     "g": 0.81
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 18.285041999999997,
+    "end": 21.042624999999997,
+    "props": {
+     "window": "glow",
+     "door": "open",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "flicker"
+    },
+    "propEvents": [
+     [
+      1.2,
+      "door",
+      "slam"
+     ]
+    ],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 1035,
+       "y": 970,
+       "scale": 1,
+       "view": "back",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 0.4,
+        "params": {},
+        "clip": "run",
+        "path": {
+         "from": [
+          1035,
+          970
+         ],
+         "to": [
+          1030,
+          970
+         ],
+         "hops": 0,
+         "arc": 0
+        },
+        "flip": true,
+        "view": "side"
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.75,
+      "cx": 1035,
+      "cy": 666.4571428571429,
+      "rot": 7
+     },
+     "to": {
+      "zoom": 1.75,
+      "cx": 1030,
+      "cy": 666.4571428571429,
+      "rot": 9
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.33
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 21.042624999999997,
+    "end": 23.539499999999997,
+    "props": {
+     "window": "glow",
+     "door": "closed",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "flicker"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "rougarou",
+      "base": {
+       "x": 900,
+       "y": 1200,
+       "scale": 1.4,
+       "view": "side",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 0.8,
+        "params": {},
+        "clip": "drop_to_all_fours",
+        "hold": true
+       },
+       {
+        "start": 0.5,
+        "end": 0.9,
+        "params": {},
+        "clip": "run",
+        "path": {
+         "from": [
+          900,
+          1200
+         ],
+         "to": [
+          820,
+          1200
+         ],
+         "hops": 0,
+         "arc": 0
+        },
+        "flip": true,
+        "view": "side"
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 900,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 820,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.54
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 23.539499999999997,
+    "end": 26.528416999999997,
+    "props": {
+     "window": "glow",
+     "door": "closed",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "flicker"
+    },
+    "propEvents": [
+     [
+      1,
+      "window",
+      "dark"
+     ]
+    ],
+    "chars": [
+     {
+      "id": "rougarou",
+      "base": {
+       "x": 765,
+       "y": 970,
+       "scale": 1,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.8,
+        "end": 1.6,
+        "params": {},
+        "clip": "claw_swipe",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 10.830769230769231,
+      "cx": 765,
+      "cy": 671.6136363636364,
+      "rot": 7
+     },
+     "to": {
+      "zoom": 10.830769230769231,
+      "cx": 765,
+      "cy": 671.6136363636364,
+      "rot": 7
+     },
+     "ease": "smooth",
+     "shake": 4
+    },
+    "particles": [
+     "mist",
+     "shards"
+    ],
+    "shardsFrom": [
+     765,
+     705
+    ],
+    "shardsAt": 1,
+    "lift": 0
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 26.528416999999997,
+    "end": 29.207624999999997,
+    "props": {
+     "window": "dark",
+     "door": "closed",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "flicker"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "baba_yaga",
+      "base": {
+       "x": 920,
+       "y": 970,
+       "scale": 1,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 99,
+        "params": {},
+        "clip": "mortar_fly",
+        "hold": false
+       },
+       {
+        "start": 1.2,
+        "end": 2.4,
+        "params": {},
+        "clip": "cackle",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "trans": "flash_white",
+    "lights": {
+     "moon": "on"
+    },
+    "cam": {
+     "from": {
+      "zoom": 2.1,
+      "cx": 920,
+      "cy": 717.047619047619
+     },
+     "to": {
+      "zoom": 2.688,
+      "cx": 920,
+      "cy": 717.047619047619
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.54
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 29.207624999999997,
+    "end": 31.581666999999996,
+    "props": {
+     "window": "dark",
+     "door": "ajar",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "flicker"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "baba_yaga",
+      "base": {
+       "x": 820,
+       "y": 970,
+       "scale": 1,
+       "view": "side",
+       "flip": true,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.5999999999999999,
+        "params": {},
+        "clip": "riddle",
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "base": {
+       "x": 1035,
+       "y": 970,
+       "scale": 1,
+       "view": "q3",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.8,
+        "end": 99.8,
+        "params": {},
+        "clip": "talk",
+        "hold": false
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 4,
+      "cx": 1035,
+      "cy": 683
+     },
+     "to": {
+      "zoom": 4,
+      "cx": 1035,
+      "cy": 683
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": 0
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 31.581666999999996,
+    "end": 34.111084,
+    "props": {
+     "window": "dark",
+     "door": "ajar",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "on"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "baba_yaga",
+      "base": {
+       "x": 820,
+       "y": 970,
+       "scale": 1,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.7,
+        "params": {
+         "intensity": 0.9
+        },
+        "clip": "signature_ability",
+        "hold": true
+       },
+       {
+        "start": 0.3,
+        "end": 1.1,
+        "params": {},
+        "pose": {},
+        "swaps": {
+         "mouth": "grin",
+         "eyes": "glow"
+        },
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 4,
+      "cx": 820,
+      "cy": 683
+     },
+     "to": {
+      "zoom": 4,
+      "cx": 820,
+      "cy": 683
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.33
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 34.111084,
+    "end": 37.837019828877004,
+    "props": {
+     "window": "dark",
+     "door": "ajar",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "on"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "baba_yaga",
+      "base": {
+       "x": 820,
+       "y": 970,
+       "scale": 1,
+       "view": "side",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 1.4,
+        "params": {},
+        "clip": "signature_ability",
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "rougarou",
+      "base": {
+       "x": 120,
+       "y": 1090,
+       "scale": 1.2,
+       "view": "side",
+       "flip": true,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 3.4759358288770055,
+        "params": {},
+        "clip": "run",
+        "path": {
+         "from": [
+          120,
+          1090
+         ],
+         "to": [
+          900,
+          1090
+         ],
+         "hops": 0,
+         "arc": 0
+        },
+        "flip": false,
+        "view": "side"
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "particles": [
+     "mist",
+     "dust"
+    ],
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 900,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 360,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.89
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 37.837019828877004,
+    "end": 40.918436828877006,
+    "props": {
+     "window": "dark",
+     "door": "ajar",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "on"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "rougarou",
+      "base": {
+       "x": 900,
+       "y": 1200,
+       "scale": 1.4,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 0.4,
+        "params": {},
+        "clip": "freeze",
+        "hold": true
+       },
+       {
+        "start": 0.5,
+        "end": 99.5,
+        "params": {},
+        "clip": "count",
+        "hold": false
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.5,
+      "cx": 900,
+      "cy": 845.8666666666667
+     },
+     "to": {
+      "zoom": 1.92,
+      "cx": 900,
+      "cy": 845.8666666666667
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.29
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 40.918436828877006,
+    "end": 44.081936828877005,
+    "props": {
+     "window": "dark",
+     "door": "ajar",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "on"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "rougarou",
+      "base": {
+       "x": 900,
+       "y": 1200,
+       "scale": 1.4,
+       "view": "back",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 99,
+        "params": {
+         "speed": 1.5
+        },
+        "clip": "count",
+        "hold": false
+       },
+       {
+        "start": 1.5,
+        "end": 100.5,
+        "params": {},
+        "clip": "stunned",
+        "hold": false
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "dark": 0.2,
+    "cam": {
+     "from": {
+      "zoom": 1.4,
+      "cx": 900,
+      "cy": 822.8571428571429
+     },
+     "to": {
+      "zoom": 1.4,
+      "cx": 900,
+      "cy": 822.8571428571429
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.48
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "forest_cabin",
+    "start": 44.081936828877005,
+    "end": 46.43193682887701,
+    "props": {
+     "window": "dark",
+     "door": "ajar",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "off"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 820,
+       "y": 970,
+       "scale": 1,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.5,
+        "end": 2.1,
+        "params": {},
+        "clip": "sigh",
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "baba_yaga",
+      "base": {
+       "x": 920,
+       "y": 970,
+       "scale": 1,
+       "view": "side",
+       "flip": true,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 1,
+        "end": 100,
+        "params": {},
+        "clip": "mortar_fly",
+        "hold": false
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "lights": {
+     "lantern": "off",
+     "moon": "off"
+    },
+    "particles": [
+     "mist",
+     "mist"
+    ],
+    "cam": {
+     "from": {
+      "zoom": 5.2,
+      "cx": 820,
+      "cy": 683
+     },
+     "to": {
+      "zoom": 4,
+      "cx": 820,
+      "cy": 683
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": 0
+   },
+   {
+    "kind": "insert",
+    "room": "forest_cabin",
+    "start": 46.43193682887701,
+    "end": 49.780811828877006,
+    "props": {
+     "window": "dark",
+     "door": "ajar",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "off"
+    },
+    "propEvents": [],
+    "chars": [],
+    "throws": [],
+    "insert": {
+     "kind": "lock",
+     "time": "6:01",
+     "date": "Morning",
+     "from": "UNKNOWN",
+     "text": "Seed 4,812... 4,813... still counting."
+    },
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 1150,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 1150,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.11
+    }
+   },
+   {
+    "kind": "end",
+    "start": 49.780811828877006,
+    "end": 51.98081182887701,
+    "lift": {
+     "g": 1,
+     "s": 0.2
+    }
+   }
+  ],
+  "caps": [
+   {
+    "start": 7.199999999999999,
+    "end": 8.07486779076923,
+    "words": [
+     {
+      "text": "It's",
+      "color": "#ffffff",
+      "at": 7.199999999999999
+     },
+     {
+      "text": "11:47.",
+      "color": "#ffffff",
+      "at": 7.564528246153845
+     }
+    ]
+   },
+   {
+    "start": 8.07486779076923,
+    "end": 9.241358178461539,
+    "words": [
+     {
+      "text": "You're",
+      "color": "#ffffff",
+      "at": 8.07486779076923
+     },
+     {
+      "text": "alone",
+      "color": "#ffffff",
+      "at": 8.585207335384615
+     },
+     {
+      "text": "at",
+      "color": "#ffffff",
+      "at": 9.02264123076923
+     }
+    ]
+   },
+   {
+    "start": 9.241358178461539,
+    "end": 10.511791999999998,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 9.241358178461539
+     },
+     {
+      "text": "cabin.",
+      "color": "#ffffff",
+      "at": 9.532980775384615
+     }
+    ]
+   },
+   {
+    "start": 10.461791999999999,
+    "end": 11.140254532682926,
+    "words": [
+     {
+      "text": "Pine",
+      "color": "#ffffff",
+      "at": 10.461791999999999
+     },
+     {
+      "text": "woods.",
+      "color": "#ffffff",
+      "at": 10.744484721951219
+     }
+    ]
+   },
+   {
+    "start": 11.140254532682926,
+    "end": 11.818717065365853,
+    "words": [
+     {
+      "text": "Stove",
+      "color": "#ffffff",
+      "at": 11.140254532682926
+     },
+     {
+      "text": "warm.",
+      "color": "#ffffff",
+      "at": 11.479485799024388
+     }
+    ]
+   },
+   {
+    "start": 11.818717065365853,
+    "end": 12.271025420487804,
+    "words": [
+     {
+      "text": "Safe.",
+      "color": "#3d8bff",
+      "at": 11.818717065365853
+     }
+    ]
+   },
+   {
+    "start": 12.271025420487804,
+    "end": 13.226458999999998,
+    "words": [
+     {
+      "text": "For",
+      "color": "#ffffff",
+      "at": 12.271025420487804
+     },
+     {
+      "text": "now.",
+      "color": "#ffffff",
+      "at": 12.49717959804878
+     }
+    ]
+   },
+   {
+    "start": 13.176459,
+    "end": 14.015721857142857,
+    "words": [
+     {
+      "text": "Then",
+      "color": "#ffffff",
+      "at": 13.176459
+     },
+     {
+      "text": "you",
+      "color": "#ffffff",
+      "at": 13.456213285714286
+     },
+     {
+      "text": "smell",
+      "color": "#ffffff",
+      "at": 13.680016714285713
+     }
+    ]
+   },
+   {
+    "start": 14.015721857142857,
+    "end": 14.239525285714285,
+    "words": [
+     {
+      "text": "it.",
+      "color": "#ffffff",
+      "at": 14.015721857142857
+     }
+    ]
+   },
+   {
+    "start": 14.239525285714285,
+    "end": 14.743082999999999,
+    "words": [
+     {
+      "text": "Wet",
+      "color": "#ffffff",
+      "at": 14.239525285714285
+     },
+     {
+      "text": "fur.",
+      "color": "#ffffff",
+      "at": 14.463328714285714
+     }
+    ]
+   },
+   {
+    "start": 14.743082999999999,
+    "end": 15.566334,
+    "words": [
+     {
+      "text": "Close.",
+      "color": "#ffffff",
+      "at": 14.743082999999999
+     }
+    ]
+   },
+   {
+    "start": 15.516333999999999,
+    "end": 16.30632056,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 15.516333999999999
+     },
+     {
+      "text": "Werewolf.",
+      "color": "#ff2b2b",
+      "at": 15.71383064
+     }
+    ]
+   },
+   {
+    "start": 16.30632056,
+    "end": 16.898810479999998,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 16.30632056
+     },
+     {
+      "text": "hunts",
+      "color": "#ffffff",
+      "at": 16.454443039999997
+     },
+     {
+      "text": "by",
+      "color": "#ffffff",
+      "at": 16.750688
+     }
+    ]
+   },
+   {
+    "start": 16.898810479999998,
+    "end": 17.244429599999997,
+    "words": [
+     {
+      "text": "scent.",
+      "color": "#ffffff",
+      "at": 16.898810479999998
+     }
+    ]
+   },
+   {
+    "start": 17.244429599999997,
+    "end": 18.335042,
+    "words": [
+     {
+      "text": "Every",
+      "color": "#ffffff",
+      "at": 17.244429599999997
+     },
+     {
+      "text": "night.",
+      "color": "#ffffff",
+      "at": 17.54067456
+     }
+    ]
+   },
+   {
+    "start": 18.285041999999997,
+    "end": 19.287735864,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 18.285041999999997
+     },
+     {
+      "text": "bolt",
+      "color": "#ffffff",
+      "at": 18.520969967999996
+     },
+     {
+      "text": "inside.",
+      "color": "#ffffff",
+      "at": 18.815879927999998
+     }
+    ]
+   },
+   {
+    "start": 19.287735864,
+    "end": 21.092624999999998,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 19.287735864
+     },
+     {
+      "text": "follows",
+      "color": "#ffffff",
+      "at": 19.464681839999997
+     },
+     {
+      "text": "your",
+      "color": "#ffffff",
+      "at": 19.936537775999998
+     },
+     {
+      "text": "scent.",
+      "color": "#ffffff",
+      "at": 20.231447735999996
+     }
+    ]
+   },
+   {
+    "start": 21.042624999999997,
+    "end": 21.726625,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 21.042624999999997
+     },
+     {
+      "text": "drops",
+      "color": "#ffffff",
+      "at": 21.213624999999997
+     },
+     {
+      "text": "to",
+      "color": "#ffffff",
+      "at": 21.555625
+     }
+    ]
+   },
+   {
+    "start": 21.726625,
+    "end": 22.353624999999997,
+    "words": [
+     {
+      "text": "all",
+      "color": "#ffffff",
+      "at": 21.726625
+     },
+     {
+      "text": "fours.",
+      "color": "#ffffff",
+      "at": 21.954624999999997
+     }
+    ]
+   },
+   {
+    "start": 22.353624999999997,
+    "end": 23.589499999999997,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 22.353624999999997
+     },
+     {
+      "text": "sprints.",
+      "color": "#ff2b2b",
+      "at": 22.524624999999997
+     }
+    ]
+   },
+   {
+    "start": 23.539499999999997,
+    "end": 24.48775481142857,
+    "words": [
+     {
+      "text": "Claws",
+      "color": "#ffffff",
+      "at": 23.539499999999997
+     },
+     {
+      "text": "through",
+      "color": "#ffffff",
+      "at": 23.855584937142854
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 24.277031519999998
+     }
+    ]
+   },
+   {
+    "start": 24.48775481142857,
+    "end": 24.90920139428571,
+    "words": [
+     {
+      "text": "window.",
+      "color": "#ffffff",
+      "at": 24.48775481142857
+     }
+    ]
+   },
+   {
+    "start": 24.90920139428571,
+    "end": 26.578416999999998,
+    "words": [
+     {
+      "text": "Inches",
+      "color": "#ffffff",
+      "at": 24.90920139428571
+     },
+     {
+      "text": "from",
+      "color": "#ffffff",
+      "at": 25.27796715428571
+     },
+     {
+      "text": "your",
+      "color": "#ffffff",
+      "at": 25.541371268571424
+     },
+     {
+      "text": "face.",
+      "color": "#ffffff",
+      "at": 25.80477538285714
+     }
+    ]
+   },
+   {
+    "start": 26.528416999999997,
+    "end": 27.60699129333333,
+    "words": [
+     {
+      "text": "A",
+      "color": "#ffffff",
+      "at": 26.528416999999997
+     },
+     {
+      "text": "mortar",
+      "color": "#ffffff",
+      "at": 26.655308093333332
+     },
+     {
+      "text": "crashes",
+      "color": "#ffffff",
+      "at": 27.09942692
+     }
+    ]
+   },
+   {
+    "start": 27.60699129333333,
+    "end": 27.98766457333333,
+    "words": [
+     {
+      "text": "down.",
+      "color": "#ffffff",
+      "at": 27.60699129333333
+     }
+    ]
+   },
+   {
+    "start": 27.98766457333333,
+    "end": 29.257624999999997,
+    "words": [
+     {
+      "text": "Baba",
+      "color": "#3d8bff",
+      "at": 27.98766457333333
+     },
+     {
+      "text": "Yaga.",
+      "color": "#3d8bff",
+      "at": 28.36833785333333
+     }
+    ]
+   },
+   {
+    "start": 29.207624999999997,
+    "end": 30.004057127999996,
+    "words": [
+     {
+      "text": "She",
+      "color": "#ffffff",
+      "at": 29.207624999999997
+     },
+     {
+      "text": "helps",
+      "color": "#3d8bff",
+      "at": 29.406733031999998
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 29.804949095999998
+     }
+    ]
+   },
+   {
+    "start": 30.004057127999996,
+    "end": 30.402273191999996,
+    "words": [
+     {
+      "text": "polite.",
+      "color": "#ffffff",
+      "at": 30.004057127999996
+     }
+    ]
+   },
+   {
+    "start": 30.402273191999996,
+    "end": 31.631666999999997,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 30.402273191999996
+     },
+     {
+      "text": "say",
+      "color": "#ffffff",
+      "at": 30.601381223999997
+     },
+     {
+      "text": "please.",
+      "color": "#ffffff",
+      "at": 30.800489255999995
+     }
+    ]
+   },
+   {
+    "start": 31.581666999999996,
+    "end": 32.20121025052631,
+    "words": [
+     {
+      "text": "She",
+      "color": "#ffffff",
+      "at": 31.581666999999996
+     },
+     {
+      "text": "grins.",
+      "color": "#ffffff",
+      "at": 31.806955454736837
+     }
+    ]
+   },
+   {
+    "start": 32.20121025052631,
+    "end": 33.04604195578947,
+    "words": [
+     {
+      "text": "Opens",
+      "color": "#ffffff",
+      "at": 32.20121025052631
+     },
+     {
+      "text": "her",
+      "color": "#ffffff",
+      "at": 32.53914293263158
+     },
+     {
+      "text": "sack",
+      "color": "#ffffff",
+      "at": 32.76443138736842
+     }
+    ]
+   },
+   {
+    "start": 33.04604195578947,
+    "end": 34.161083999999995,
+    "words": [
+     {
+      "text": "of",
+      "color": "#ffffff",
+      "at": 33.04604195578947
+     },
+     {
+      "text": "seeds.",
+      "color": "#3d8bff",
+      "at": 33.2150082968421
+     }
+    ]
+   },
+   {
+    "start": 34.111084,
+    "end": 35.14749901767442,
+    "words": [
+     {
+      "text": "Seeds",
+      "color": "#ffffff",
+      "at": 34.111084
+     },
+     {
+      "text": "rain",
+      "color": "#ffffff",
+      "at": 34.45655567255814
+     },
+     {
+      "text": "across",
+      "color": "#ffffff",
+      "at": 34.744448733023255
+     }
+    ]
+   },
+   {
+    "start": 35.14749901767442,
+    "end": 35.95359958697674,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 35.14749901767442
+     },
+     {
+      "text": "clearing.",
+      "color": "#ffffff",
+      "at": 35.37781346604651
+     }
+    ]
+   },
+   {
+    "start": 35.95359958697674,
+    "end": 37.040126,
+    "words": [
+     {
+      "text": "Thousands.",
+      "color": "#ffffff",
+      "at": 35.95359958697674
+     }
+    ]
+   },
+   {
+    "start": 37.837019828877004,
+    "end": 39.144853454999456,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 37.837019828877004
+     },
+     {
+      "text": "Werewolf",
+      "color": "#ff2b2b",
+      "at": 38.05499209989741
+     },
+     {
+      "text": "freezes.",
+      "color": "#ffffff",
+      "at": 38.65441584520354
+     }
+    ]
+   },
+   {
+    "start": 39.144853454999456,
+    "end": 39.90775640357088,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 39.144853454999456
+     },
+     {
+      "text": "must",
+      "color": "#ffffff",
+      "at": 39.30833265826476
+     },
+     {
+      "text": "count",
+      "color": "#ffffff",
+      "at": 39.58079799704027
+     }
+    ]
+   },
+   {
+    "start": 39.90775640357088,
+    "end": 40.968436828877,
+    "words": [
+     {
+      "text": "every",
+      "color": "#ffffff",
+      "at": 39.90775640357088
+     },
+     {
+      "text": "one.",
+      "color": "#ffffff",
+      "at": 40.234714810101494
+     }
+    ]
+   },
+   {
+    "start": 40.918436828877006,
+    "end": 41.17297016221034,
+    "words": [
+     {
+      "text": "One.",
+      "color": "#ffffff",
+      "at": 40.918436828877006
+     }
+    ]
+   },
+   {
+    "start": 41.17297016221034,
+    "end": 41.427503495543675,
+    "words": [
+     {
+      "text": "Two.",
+      "color": "#ffffff",
+      "at": 41.17297016221034
+     }
+    ]
+   },
+   {
+    "start": 41.427503495543675,
+    "end": 41.78385016221034,
+    "words": [
+     {
+      "text": "Three.",
+      "color": "#ffffff",
+      "at": 41.427503495543675
+     }
+    ]
+   },
+   {
+    "start": 41.78385016221034,
+    "end": 42.54745016221034,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 41.78385016221034
+     },
+     {
+      "text": "can't",
+      "color": "#ffffff",
+      "at": 41.93657016221034
+     },
+     {
+      "text": "stop.",
+      "color": "#ffffff",
+      "at": 42.24201016221034
+     }
+    ]
+   },
+   {
+    "start": 42.54745016221034,
+    "end": 44.13193682887701,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 42.54745016221034
+     },
+     {
+      "text": "won't",
+      "color": "#3d8bff",
+      "at": 42.70017016221034
+     },
+     {
+      "text": "reach",
+      "color": "#ffffff",
+      "at": 43.10742349554367
+     },
+     {
+      "text": "you.",
+      "color": "#ffffff",
+      "at": 43.412863495543675
+     }
+    ]
+   },
+   {
+    "start": 44.081936828877005,
+    "end": 44.973642800489905,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 44.081936828877005
+     },
+     {
+      "text": "watch",
+      "color": "#ffffff",
+      "at": 44.30486332178023
+     },
+     {
+      "text": "until",
+      "color": "#ffffff",
+      "at": 44.63925306113507
+     }
+    ]
+   },
+   {
+    "start": 44.973642800489905,
+    "end": 46.231603828877006,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 44.973642800489905
+     },
+     {
+      "text": "sun",
+      "color": "#ffffff",
+      "at": 45.19656929339313
+     },
+     {
+      "text": "rises.",
+      "color": "#ffffff",
+      "at": 45.41949578629636
+     }
+    ]
+   },
+   {
+    "start": 46.43193682887701,
+    "end": 47.23936303577356,
+    "words": [
+     {
+      "text": "Then",
+      "color": "#ffffff",
+      "at": 46.43193682887701
+     },
+     {
+      "text": "your",
+      "color": "#ffffff",
+      "at": 46.68425751853218
+     },
+     {
+      "text": "phone",
+      "color": "#ffffff",
+      "at": 46.93657820818735
+     }
+    ]
+   },
+   {
+    "start": 47.23936303577356,
+    "end": 47.79446855301494,
+    "words": [
+     {
+      "text": "lights",
+      "color": "#ffffff",
+      "at": 47.23936303577356
+     },
+     {
+      "text": "up.",
+      "color": "#ffffff",
+      "at": 47.5926120012908
+     }
+    ]
+   },
+   {
+    "start": 47.79446855301494,
+    "end": 48.450502346118384,
+    "words": [
+     {
+      "text": "Three",
+      "color": "#ffffff",
+      "at": 47.79446855301494
+     },
+     {
+      "text": "words:",
+      "color": "#ffffff",
+      "at": 48.097253380601146
+     }
+    ]
+   },
+   {
+    "start": 48.450502346118384,
+    "end": 49.83081182887701,
+    "words": [
+     {
+      "text": "still",
+      "color": "#ff2b2b",
+      "at": 48.450502346118384
+     },
+     {
+      "text": "counting?",
+      "color": "#ff2b2b",
+      "at": 48.80375131163563
+     }
+    ]
+   }
+  ],
+  "reveals": [
+   {
+    "at": 15.666333999999999,
+    "dur": 2.2,
+    "side": "nightmare",
+    "name": "Werewolf"
+   },
+   {
+    "at": 26.678416999999996,
+    "dur": 2.2,
+    "side": "savior",
+    "name": "Baba Yaga"
+   }
+  ],
+  "title": "COUNT UNTIL DAWN",
+  "question": "Would you spill the seeds?",
+  "hookLift": {
+   "g": 0.31
+  }
+ },
+ "cues": 105
+}

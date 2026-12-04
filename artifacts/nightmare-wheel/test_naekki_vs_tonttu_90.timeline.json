@@ -1,0 +1,4299 @@
+{
+ "stats": {
+  "duration": 100.65,
+  "frames": 3020,
+  "workers": 6,
+  "voiceSeconds": 72.319,
+  "frameSeconds": 255.013,
+  "totalSeconds": 343.089
+ },
+ "brightness": [
+  {
+   "shot": "hook",
+   "start": 0,
+   "end": 7.199999999999999,
+   "y": 56
+  },
+  {
+   "shot": 0,
+   "kind": "insert",
+   "start": 7.2,
+   "end": 10.2,
+   "y": 60,
+   "lifted": {
+    "g": 1,
+    "s": 0.23
+   }
+  },
+  {
+   "shot": 1,
+   "kind": "scene",
+   "start": 10.2,
+   "end": 14.5,
+   "y": 60,
+   "lifted": {
+    "g": 1,
+    "s": 0.11
+   }
+  },
+  {
+   "shot": 2,
+   "kind": "scene",
+   "start": 14.5,
+   "end": 18.1,
+   "y": 60,
+   "lifted": {
+    "g": 0.48
+   }
+  },
+  {
+   "shot": 3,
+   "kind": "scene",
+   "start": 18.1,
+   "end": 21.1,
+   "y": 61,
+   "lifted": {
+    "g": 0.36
+   }
+  },
+  {
+   "shot": 4,
+   "kind": "scene",
+   "start": 21.1,
+   "end": 24.9,
+   "y": 60,
+   "lifted": {
+    "g": 1,
+    "s": 0.09
+   }
+  },
+  {
+   "shot": 5,
+   "kind": "scene",
+   "start": 24.9,
+   "end": 27.4,
+   "y": 60,
+   "lifted": {
+    "g": 0.65
+   }
+  },
+  {
+   "shot": 6,
+   "kind": "scene",
+   "start": 27.4,
+   "end": 31.6,
+   "y": 60,
+   "lifted": {
+    "g": 1,
+    "s": 0.05
+   }
+  },
+  {
+   "shot": 7,
+   "kind": "scene",
+   "start": 31.6,
+   "end": 34.5,
+   "y": 60,
+   "lifted": {
+    "g": 0.6
+   }
+  },
+  {
+   "shot": 8,
+   "kind": "scene",
+   "start": 34.5,
+   "end": 37.7,
+   "y": 61,
+   "lifted": {
+    "g": 1,
+    "s": 0.06
+   }
+  },
+  {
+   "shot": 9,
+   "kind": "scene",
+   "start": 37.7,
+   "end": 40.2,
+   "y": 60,
+   "lifted": {
+    "g": 0.68
+   }
+  },
+  {
+   "shot": 10,
+   "kind": "scene",
+   "start": 40.2,
+   "end": 43.3,
+   "y": 59,
+   "lifted": {
+    "g": 1
+   }
+  },
+  {
+   "shot": 11,
+   "kind": "scene",
+   "start": 43.3,
+   "end": 45.8,
+   "y": 61,
+   "lifted": {
+    "g": 0.57
+   }
+  },
+  {
+   "shot": 12,
+   "kind": "scene",
+   "start": 45.8,
+   "end": 49.3,
+   "y": 60,
+   "lifted": {
+    "g": 0.95
+   }
+  },
+  {
+   "shot": 13,
+   "kind": "scene",
+   "start": 49.3,
+   "end": 53.1,
+   "y": 59,
+   "lifted": {
+    "g": 0.38
+   }
+  },
+  {
+   "shot": 14,
+   "kind": "scene",
+   "start": 53.1,
+   "end": 55.3,
+   "y": 75,
+   "lifted": {
+    "g": 0.23
+   }
+  },
+  {
+   "shot": 15,
+   "kind": "scene",
+   "start": 55.3,
+   "end": 58.3,
+   "y": 68,
+   "lifted": 0
+  },
+  {
+   "shot": 16,
+   "kind": "scene",
+   "start": 58.3,
+   "end": 61.3,
+   "y": 59,
+   "lifted": {
+    "g": 0.53
+   }
+  },
+  {
+   "shot": 17,
+   "kind": "scene",
+   "start": 61.3,
+   "end": 64.3,
+   "y": 60,
+   "lifted": {
+    "g": 0.56
+   }
+  },
+  {
+   "shot": 18,
+   "kind": "scene",
+   "start": 64.3,
+   "end": 66.7,
+   "y": 59,
+   "lifted": {
+    "g": 0.33
+   }
+  },
+  {
+   "shot": 19,
+   "kind": "scene",
+   "start": 66.7,
+   "end": 70.7,
+   "y": 61,
+   "lifted": {
+    "g": 0.39
+   }
+  },
+  {
+   "shot": 20,
+   "kind": "scene",
+   "start": 70.7,
+   "end": 74.1,
+   "y": 60,
+   "lifted": {
+    "g": 1,
+    "s": 0.1
+   }
+  },
+  {
+   "shot": 21,
+   "kind": "scene",
+   "start": 74.1,
+   "end": 78.2,
+   "y": 61,
+   "lifted": {
+    "g": 1,
+    "s": 0.04
+   }
+  },
+  {
+   "shot": 22,
+   "kind": "scene",
+   "start": 78.2,
+   "end": 80.8,
+   "y": 55,
+   "lifted": 0
+  },
+  {
+   "shot": 23,
+   "kind": "scene",
+   "start": 80.8,
+   "end": 84.2,
+   "y": 61,
+   "lifted": {
+    "g": 1,
+    "s": 0.06
+   }
+  },
+  {
+   "shot": 24,
+   "kind": "scene",
+   "start": 84.2,
+   "end": 87.2,
+   "y": 60,
+   "lifted": {
+    "g": 0.48
+   }
+  },
+  {
+   "shot": 25,
+   "kind": "scene",
+   "start": 87.2,
+   "end": 91.2,
+   "y": 52,
+   "lifted": 0
+  },
+  {
+   "shot": 26,
+   "kind": "scene",
+   "start": 91.2,
+   "end": 93.1,
+   "y": 60,
+   "lifted": {
+    "g": 1,
+    "s": 0.13
+   }
+  },
+  {
+   "shot": 27,
+   "kind": "scene",
+   "start": 93.1,
+   "end": 95.4,
+   "y": 61,
+   "lifted": {
+    "g": 0.53
+   }
+  },
+  {
+   "shot": 28,
+   "kind": "scene",
+   "start": 95.4,
+   "end": 98.5,
+   "y": 60,
+   "lifted": {
+    "g": 1,
+    "s": 0.07
+   }
+  },
+  {
+   "shot": 29,
+   "kind": "end",
+   "start": 98.5,
+   "end": 100.7,
+   "y": 57,
+   "lifted": {
+    "g": 1,
+    "s": 0.18
+   }
+  }
+ ],
+ "framing": {
+  "notes": [
+   {
+    "shot": 2,
+    "wanted": "medium on you",
+    "used": "close on you (protagonist close-up)"
+   },
+   {
+    "shot": 7,
+    "wanted": "medium on you",
+    "used": "close on you (protagonist close-up)"
+   },
+   {
+    "shot": 11,
+    "wanted": "close on dock_edge",
+    "used": "close on you (protagonist close-up)"
+   },
+   {
+    "shot": 19,
+    "wanted": "close on dock_edge",
+    "used": "close on you (protagonist close-up)"
+   },
+   {
+    "shot": 24,
+    "wanted": "medium on you",
+    "used": "close on you (protagonist close-up)"
+   }
+  ],
+  "closeShare": 0.6428571428571429
+ },
+ "lifts": [
+  {
+   "shot": 0,
+   "kind": "insert",
+   "y": 11,
+   "lift": {
+    "g": 1,
+    "s": 0.23
+   },
+   "after": 55
+  },
+  {
+   "shot": 1,
+   "kind": "scene",
+   "y": 19,
+   "lift": {
+    "g": 1,
+    "s": 0.11
+   },
+   "after": 53
+  },
+  {
+   "shot": 2,
+   "kind": "scene",
+   "y": 36,
+   "lift": {
+    "g": 0.48
+   },
+   "after": 53
+  },
+  {
+   "shot": 3,
+   "kind": "scene",
+   "y": 40,
+   "lift": {
+    "g": 0.36
+   },
+   "after": 53
+  },
+  {
+   "shot": 4,
+   "kind": "scene",
+   "y": 21,
+   "lift": {
+    "g": 1,
+    "s": 0.09
+   },
+   "after": 54
+  },
+  {
+   "shot": 5,
+   "kind": "scene",
+   "y": 33,
+   "lift": {
+    "g": 0.65
+   },
+   "after": 53
+  },
+  {
+   "shot": 6,
+   "kind": "scene",
+   "y": 24,
+   "lift": {
+    "g": 1,
+    "s": 0.05
+   },
+   "after": 54
+  },
+  {
+   "shot": 7,
+   "kind": "scene",
+   "y": 34,
+   "lift": {
+    "g": 0.6
+   },
+   "after": 53
+  },
+  {
+   "shot": 8,
+   "kind": "scene",
+   "y": 24,
+   "lift": {
+    "g": 1,
+    "s": 0.06
+   },
+   "after": 54
+  },
+  {
+   "shot": 9,
+   "kind": "scene",
+   "y": 32,
+   "lift": {
+    "g": 0.68
+   },
+   "after": 53
+  },
+  {
+   "shot": 10,
+   "kind": "scene",
+   "y": 27,
+   "lift": {
+    "g": 1
+   },
+   "after": 53
+  },
+  {
+   "shot": 11,
+   "kind": "scene",
+   "y": 34,
+   "lift": {
+    "g": 0.57
+   },
+   "after": 53
+  },
+  {
+   "shot": 12,
+   "kind": "scene",
+   "y": 28,
+   "lift": {
+    "g": 0.95
+   },
+   "after": 51
+  },
+  {
+   "shot": 13,
+   "kind": "scene",
+   "y": 39,
+   "lift": {
+    "g": 0.38
+   },
+   "after": 53
+  },
+  {
+   "shot": 14,
+   "kind": "scene",
+   "y": 44,
+   "lift": {
+    "g": 0.23
+   },
+   "after": 54
+  },
+  {
+   "shot": 16,
+   "kind": "scene",
+   "y": 35,
+   "lift": {
+    "g": 0.53
+   },
+   "after": 52
+  },
+  {
+   "shot": 17,
+   "kind": "scene",
+   "y": 35,
+   "lift": {
+    "g": 0.56
+   },
+   "after": 54
+  },
+  {
+   "shot": 18,
+   "kind": "scene",
+   "y": 41,
+   "lift": {
+    "g": 0.33
+   },
+   "after": 53
+  },
+  {
+   "shot": 19,
+   "kind": "scene",
+   "y": 39,
+   "lift": {
+    "g": 0.39
+   },
+   "after": 53
+  },
+  {
+   "shot": 20,
+   "kind": "scene",
+   "y": 21,
+   "lift": {
+    "g": 1,
+    "s": 0.1
+   },
+   "after": 54
+  },
+  {
+   "shot": 21,
+   "kind": "scene",
+   "y": 26,
+   "lift": {
+    "g": 1,
+    "s": 0.04
+   },
+   "after": 54
+  },
+  {
+   "shot": 23,
+   "kind": "scene",
+   "y": 24,
+   "lift": {
+    "g": 1,
+    "s": 0.06
+   },
+   "after": 54
+  },
+  {
+   "shot": 24,
+   "kind": "scene",
+   "y": 37,
+   "lift": {
+    "g": 0.48
+   },
+   "after": 54
+  },
+  {
+   "shot": 26,
+   "kind": "scene",
+   "y": 18,
+   "lift": {
+    "g": 1,
+    "s": 0.13
+   },
+   "after": 54
+  },
+  {
+   "shot": 27,
+   "kind": "scene",
+   "y": 35,
+   "lift": {
+    "g": 0.53
+   },
+   "after": 54
+  },
+  {
+   "shot": 28,
+   "kind": "scene",
+   "y": 22,
+   "lift": {
+    "g": 1,
+    "s": 0.07
+   },
+   "after": 54
+  },
+  {
+   "shot": 29,
+   "kind": "end",
+   "y": 21,
+   "lift": {
+    "g": 1,
+    "s": 0.18
+   },
+   "after": 53
+  }
+ ],
+ "hookLift": {
+  "y": 42,
+  "lift": {
+   "g": 0.29
+  },
+  "after": 52
+ },
+ "fallbacks": [
+  {
+   "shot": 25,
+   "what": "tonttu action",
+   "wanted": "peek",
+   "used": "idle"
+  }
+ ],
+ "T": {
+  "duration": 100.65,
+  "hook": {
+   "nightmare": "naekki",
+   "savior": "tonttu",
+   "question": "DO YOU LEAVE THE [LAKE]?"
+  },
+  "shots": [
+   {
+    "kind": "insert",
+    "room": "lakeside",
+    "start": 7.199999999999999,
+    "end": 10.214208,
+    "props": {},
+    "propEvents": [],
+    "chars": [],
+    "throws": [],
+    "insert": {
+     "kind": "clock",
+     "time": "9:47",
+     "ampm": "PM"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 860,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 860,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.23
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 10.214208,
+    "end": 14.524207999999998,
+    "props": {
+     "water": "calm",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 560,
+       "y": 998,
+       "scale": 1.08,
+       "view": "side",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.9000000000000001,
+        "params": {},
+        "clip": "sigh",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "lights": {
+     "moon": "on",
+     "lantern": "on",
+     "sauna": "on"
+    },
+    "particles": [
+     "mist",
+     "mist"
+    ],
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 560,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 560,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.11
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 14.524207999999998,
+    "end": 18.103749999999998,
+    "props": {
+     "water": "calm",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 170,
+       "y": 998,
+       "scale": 1.08,
+       "view": "q3",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.3,
+        "params": {},
+        "clip": "look_at",
+        "hold": true,
+        "target": [
+         260,
+         922.64
+        ]
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 3.7037037037037033,
+      "cx": 170,
+      "cy": 688.04
+     },
+     "to": {
+      "zoom": 3.7037037037037033,
+      "cx": 170,
+      "cy": 688.04
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.48
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 18.103749999999998,
+    "end": 21.056458,
+    "props": {
+     "water": "calm",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 170,
+       "y": 998,
+       "scale": 1.08,
+       "view": "q3",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.1,
+        "params": {},
+        "pose": {
+         "head": -10
+        },
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "particles": [
+     "mist",
+     "mist"
+    ],
+    "cam": {
+     "from": {
+      "zoom": 3.7037037037037033,
+      "cx": 170,
+      "cy": 688.04
+     },
+     "to": {
+      "zoom": 4.7407407407407405,
+      "cx": 170,
+      "cy": 688.04
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.36
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 21.056458,
+    "end": 24.850832999999998,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [],
+    "throws": [],
+    "lights": {
+     "lantern": "flicker"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1.4,
+      "cx": 260,
+      "cy": 822.8571428571429
+     },
+     "to": {
+      "zoom": 1.4,
+      "cx": 260,
+      "cy": 822.8571428571429
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.09
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 24.850832999999998,
+    "end": 27.447374999999997,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "naekki",
+      "base": {
+       "x": 260,
+       "y": 1130,
+       "scale": 1.3,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": 1130,
+       "idle": "idle_water"
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 99.3,
+        "params": {},
+        "clip": "lure_wave",
+        "hold": false
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "base": {
+       "x": 170,
+       "y": 998,
+       "scale": 1.08,
+       "view": "side",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": []
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.75,
+      "cx": 260,
+      "cy": 826.4571428571429
+     },
+     "to": {
+      "zoom": 1.75,
+      "cx": 260,
+      "cy": 826.4571428571429
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.65
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 27.447374999999997,
+    "end": 31.5585,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "naekki",
+      "base": {
+       "x": 260,
+       "y": 1130,
+       "scale": 1.3,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": 1130,
+       "idle": "idle_water"
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 2.6,
+        "params": {},
+        "clip": "rise_from_water",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "trans": "flash_red",
+    "cam": {
+     "from": {
+      "zoom": 3.076923076923077,
+      "cx": 260,
+      "cy": 756.9000000000001
+     },
+     "to": {
+      "zoom": 3.9384615384615387,
+      "cx": 260,
+      "cy": 756.9000000000001
+     },
+     "ease": "smooth",
+     "shake": 2
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.05
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 31.5585,
+    "end": 34.54275,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 560,
+       "y": 998,
+       "scale": 1.08,
+       "view": "q3",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 99.2,
+        "params": {},
+        "clip": "back_away",
+        "hold": false
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 3.7037037037037033,
+      "cx": 560,
+      "cy": 688.04
+     },
+     "to": {
+      "zoom": 3.7037037037037033,
+      "cx": 560,
+      "cy": 688.04
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.6
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 34.54275,
+    "end": 37.69275,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "naekki",
+      "base": {
+       "x": 260,
+       "y": 1130,
+       "scale": 1.3,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": 1130,
+       "idle": "idle_water"
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 99,
+        "params": {},
+        "clip": "idle_water",
+        "hold": false
+       },
+       {
+        "start": 0.5,
+        "end": 2.9,
+        "params": {},
+        "clip": "rise_from_water",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.4,
+      "cx": 260,
+      "cy": 822.8571428571429
+     },
+     "to": {
+      "zoom": 1.4,
+      "cx": 260,
+      "cy": 822.8571428571429
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.06
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 37.69275,
+    "end": 40.189457999999995,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "naekki",
+      "base": {
+       "x": 1080,
+       "y": 998,
+       "scale": 1.08,
+       "view": "horse",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.4,
+        "params": {},
+        "clip": "horse_form",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 1080,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 1080,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.68
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 40.189457999999995,
+    "end": 43.33404099999999,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 560,
+       "y": 998,
+       "scale": 1.08,
+       "view": "side",
+       "flip": true,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 2.5602033405954976,
+        "params": {},
+        "clip": "run",
+        "path": {
+         "from": [
+          560,
+          998
+         ],
+         "to": [
+          1080,
+          998
+         ],
+         "hops": 0,
+         "arc": 0
+        },
+        "flip": false,
+        "view": "side"
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.9444444444444444,
+      "cx": 560,
+      "cy": 724.8114285714286,
+      "rot": 7
+     },
+     "to": {
+      "zoom": 1.9444444444444444,
+      "cx": 1080,
+      "cy": 724.8114285714286,
+      "rot": 9
+     },
+     "ease": "smooth",
+     "shake": 2
+    },
+    "lift": {
+     "g": 1
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 43.33404099999999,
+    "end": 45.81212399999999,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "naekki",
+      "base": {
+       "x": 260,
+       "y": 1130,
+       "scale": 1.3,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": 1130,
+       "idle": "idle_water"
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.2,
+        "params": {},
+        "clip": "ankle_grab",
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "base": {
+       "x": 170,
+       "y": 998,
+       "scale": 1.08,
+       "view": "side",
+       "flip": true,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1,
+        "params": {},
+        "clip": "trip_fall",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.8518518518518516,
+      "cx": 194.40000000000003,
+      "cy": 887.408,
+      "rot": 7
+     },
+     "to": {
+      "zoom": 1.8518518518518516,
+      "cx": 194.40000000000003,
+      "cy": 887.408,
+      "rot": 7
+     },
+     "ease": "smooth",
+     "shake": 4
+    },
+    "lift": {
+     "g": 0.57
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 45.81212399999999,
+    "end": 49.25949899999999,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "naekki",
+      "base": {
+       "x": 260,
+       "y": 1130,
+       "scale": 1.3,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": 1130,
+       "idle": "idle_water"
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.1,
+        "params": {},
+        "look": [
+         -1,
+         0
+        ],
+        "clip": "grab",
+        "hold": true,
+        "ik": {
+         "armUR": [
+          170,
+          819.8
+         ],
+         "armUL": [
+          180,
+          839.8
+         ]
+        }
+       },
+       {
+        "start": 1.1,
+        "end": 2.5,
+        "params": {},
+        "look": [
+         -1,
+         0
+        ],
+        "clip": "move",
+        "hold": true,
+        "ik": null,
+        "path": {
+         "from": [
+          260,
+          1130
+         ],
+         "to": [
+          170,
+          1130
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "base": {
+       "x": 170,
+       "y": 998,
+       "scale": 1.08,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 99.2,
+        "params": {},
+        "clip": "crawl",
+        "hold": false
+       },
+       {
+        "start": 0.3,
+        "end": 1.1,
+        "params": {},
+        "pose": {
+         "torso": 10
+        },
+        "swaps": {
+         "mouth": "scream"
+        },
+        "hold": true
+       },
+       {
+        "start": 1.1,
+        "end": 2.5,
+        "clip": "fall",
+        "hold": true,
+        "path": {
+         "from": [
+          170,
+          998
+         ],
+         "to": [
+          230,
+          998
+         ]
+        },
+        "params": {}
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.4,
+      "cx": 257.14285714285717,
+      "cy": 822.8571428571429,
+      "rot": 7
+     },
+     "to": {
+      "zoom": 1.4,
+      "cx": 257.14285714285717,
+      "cy": 822.8571428571429,
+      "rot": 7
+     },
+     "ease": "smooth",
+     "shake": 3
+    },
+    "lift": {
+     "g": 0.95
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 49.25949899999999,
+    "end": 53.09962399999999,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 170,
+       "y": 998,
+       "scale": 1.08,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.1,
+        "params": {},
+        "clip": "scream",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 3.7037037037037033,
+      "cx": 170,
+      "cy": 688.04,
+      "rot": 7
+     },
+     "to": {
+      "zoom": 3.7037037037037033,
+      "cx": 170,
+      "cy": 688.04,
+      "rot": 7
+     },
+     "ease": "smooth",
+     "shake": 3
+    },
+    "lift": {
+     "g": 0.38
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 53.09962399999999,
+    "end": 55.34129099999999,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [],
+    "throws": [],
+    "lights": {
+     "sauna": "flicker"
+    },
+    "cam": {
+     "from": {
+      "zoom": 1.75,
+      "cx": 1520,
+      "cy": 694.4571428571429
+     },
+     "to": {
+      "zoom": 1.75,
+      "cx": 1520,
+      "cy": 694.4571428571429
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.23
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 55.34129099999999,
+    "end": 58.34408299999999,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "tonttu",
+      "base": {
+       "x": 1520,
+       "y": 998,
+       "scale": 1.08,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.1,
+        "params": {},
+        "clip": "reveal",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "trans": "flash_white",
+    "cam": {
+     "from": {
+      "zoom": 5.973715651135006,
+      "cx": 1520,
+      "cy": 805.8248
+     },
+     "to": {
+      "zoom": 7.646356033452808,
+      "cx": 1520,
+      "cy": 805.8248
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": 0
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 58.34408299999999,
+    "end": 61.340999999999994,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "tonttu",
+      "base": {
+       "x": 380,
+       "y": 998,
+       "scale": 1.08,
+       "view": "side",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.4,
+        "params": {},
+        "clip": "grow_angry",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 3.136200716845878,
+      "cx": 380,
+      "cy": 828.6230857142857
+     },
+     "to": {
+      "zoom": 3.136200716845878,
+      "cx": 380,
+      "cy": 828.6230857142857
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.53
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 61.340999999999994,
+    "end": 64.2855,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "tonttu",
+      "base": {
+       "x": 1230,
+       "y": 998,
+       "scale": 1.08,
+       "view": "side",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 99.2,
+        "params": {},
+        "clip": "hop_scurry",
+        "hold": false
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 1230,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 1230,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.56
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 64.2855,
+    "end": 66.74575,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "there",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [
+     [
+      1.2,
+      "axe",
+      "gone"
+     ]
+    ],
+    "chars": [
+     {
+      "id": "tonttu",
+      "base": {
+       "x": 1230,
+       "y": 998,
+       "scale": 1.08,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.5,
+        "end": 1.1,
+        "params": {},
+        "clip": "carry",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 3.3333333333333335,
+      "cx": 1230,
+      "cy": 653.6
+     },
+     "to": {
+      "zoom": 3.3333333333333335,
+      "cx": 1230,
+      "cy": 653.6
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.33
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 66.74575,
+    "end": 70.657792,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "gone",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "naekki",
+      "base": {
+       "x": 260,
+       "y": 1130,
+       "scale": 1.3,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": 1130,
+       "idle": "idle_water"
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.1,
+        "params": {},
+        "clip": "attack",
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "base": {
+       "x": 170,
+       "y": 998,
+       "scale": 1.08,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.1,
+        "params": {},
+        "clip": "scream",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 3.7037037037037033,
+      "cx": 170,
+      "cy": 688.04,
+      "rot": 7
+     },
+     "to": {
+      "zoom": 3.7037037037037033,
+      "cx": 170,
+      "cy": 688.04,
+      "rot": 7
+     },
+     "ease": "smooth",
+     "shake": 4
+    },
+    "lift": {
+     "g": 0.39
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 70.657792,
+    "end": 74.118292,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "gone",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [
+     [
+      1.2,
+      "water",
+      "splash"
+     ]
+    ],
+    "chars": [
+     {
+      "id": "tonttu",
+      "base": {
+       "x": 560,
+       "y": 998,
+       "scale": 1.08,
+       "view": "side",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.2,
+        "params": {
+         "intensity": 1
+        },
+        "clip": "throw_object",
+        "hold": true
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "base": {
+       "x": 260,
+       "y": 1130,
+       "scale": 1.3,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": 1130,
+       "idle": "idle_water"
+      },
+      "segs": [
+       {
+        "start": 1,
+        "end": 2,
+        "params": {},
+        "clip": "react_scared",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 560,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 560,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 2
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.1
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 74.118292,
+    "end": 78.20025,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "gone",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "naekki",
+      "base": {
+       "x": 260,
+       "y": 1130,
+       "scale": 1.3,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": 1130,
+       "idle": "idle_water"
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.3,
+        "params": {},
+        "clip": "react_scared",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.4,
+      "cx": 260,
+      "cy": 822.8571428571429
+     },
+     "to": {
+      "zoom": 1.4,
+      "cx": 260,
+      "cy": 822.8571428571429
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.04
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 78.20025,
+    "end": 80.796083,
+    "props": {
+     "water": "calm",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "gone",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "naekki",
+      "base": {
+       "x": 260,
+       "y": 1130,
+       "scale": 1.3,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": 1130,
+       "idle": "idle_water"
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 99.2,
+        "params": {},
+        "clip": "stunned",
+        "hold": false
+       },
+       {
+        "start": 0.6,
+        "end": 1.2999999999999998,
+        "params": {},
+        "clip": "hurt",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 3.076923076923077,
+      "cx": 260,
+      "cy": 756.9000000000001
+     },
+     "to": {
+      "zoom": 3.9384615384615387,
+      "cx": 260,
+      "cy": 756.9000000000001
+     },
+     "ease": "smooth",
+     "shake": 3
+    },
+    "lift": 0
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 80.796083,
+    "end": 84.176458,
+    "props": {
+     "water": "calm",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "gone",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "naekki",
+      "base": {
+       "x": 260,
+       "y": 1130,
+       "scale": 1.3,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": 1130,
+       "idle": "idle_water"
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.3,
+        "params": {},
+        "clip": "defeat",
+        "hold": true
+       },
+       {
+        "start": 1,
+        "end": 2.6,
+        "params": {},
+        "clip": "sink",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.4,
+      "cx": 260,
+      "cy": 822.8571428571429
+     },
+     "to": {
+      "zoom": 1.4,
+      "cx": 260,
+      "cy": 822.8571428571429
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.06
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 84.176458,
+    "end": 87.226458,
+    "props": {
+     "water": "calm",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "gone",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 1080,
+       "y": 998,
+       "scale": 1.08,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0,
+        "end": 99,
+        "params": {},
+        "clip": "crawl",
+        "hold": false
+       },
+       {
+        "start": 1.2,
+        "end": 2.8,
+        "params": {},
+        "clip": "sigh",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.8518518518518516,
+      "cx": 1080,
+      "cy": 887.408
+     },
+     "to": {
+      "zoom": 1.8518518518518516,
+      "cx": 1080,
+      "cy": 887.408
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.48
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 87.226458,
+    "end": 91.23124999999999,
+    "props": {
+     "water": "calm",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "gone",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "tonttu",
+      "base": {
+       "x": 1520,
+       "y": 998,
+       "scale": 1.08,
+       "view": "front",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.2,
+        "end": 1.4,
+        "params": {},
+        "clip": "victory",
+        "hold": true
+       },
+       {
+        "start": 1.2,
+        "end": 2.2893246187363836,
+        "params": {},
+        "clip": "move",
+        "path": {
+         "from": [
+          1520,
+          998
+         ],
+         "to": [
+          1760,
+          998
+         ],
+         "hops": 0,
+         "arc": 0
+        },
+        "flip": false,
+        "view": "side"
+       },
+       {
+        "start": 2.2893246187363836,
+        "end": 3.2893246187363836,
+        "params": {},
+        "clip": "idle",
+        "path": null,
+        "flip": false,
+        "view": "side",
+        "hold": true
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.75,
+      "cx": 1520,
+      "cy": 694.4571428571429
+     },
+     "to": {
+      "zoom": 1.75,
+      "cx": 1520,
+      "cy": 694.4571428571429
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": 0
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 91.23124999999999,
+    "end": 93.145417,
+    "props": {
+     "water": "calm",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "gone",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [],
+    "throws": [],
+    "lights": {
+     "moon": "on",
+     "lantern": "off"
+    },
+    "particles": [
+     "mist",
+     "mist"
+    ],
+    "cam": {
+     "from": {
+      "zoom": 1,
+      "cx": 360,
+      "cy": 640
+     },
+     "to": {
+      "zoom": 1,
+      "cx": 360,
+      "cy": 640
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.13
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 93.145417,
+    "end": 95.361875,
+    "props": {
+     "water": "calm",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "gone",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [
+     {
+      "id": "you",
+      "base": {
+       "x": 1080,
+       "y": 998,
+       "scale": 1.08,
+       "view": "side",
+       "flip": false,
+       "in": null,
+       "water": null
+      },
+      "segs": [
+       {
+        "start": 0.3,
+        "end": 1.3,
+        "params": {},
+        "clip": "look_at",
+        "hold": true,
+        "target": [
+         260,
+         922.64
+        ]
+       }
+      ]
+     }
+    ],
+    "throws": [],
+    "cam": {
+     "from": {
+      "zoom": 1.9444444444444444,
+      "cx": 1080,
+      "cy": 724.8114285714286
+     },
+     "to": {
+      "zoom": 1.9444444444444444,
+      "cx": 1080,
+      "cy": 724.8114285714286
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 0.53
+    }
+   },
+   {
+    "kind": "scene",
+    "room": "lakeside",
+    "start": 95.361875,
+    "end": 98.452708,
+    "props": {
+     "water": "ripple",
+     "sauna_window": "glow",
+     "stove": "glow",
+     "smoke": "on",
+     "axe": "gone",
+     "sauna_door": "ajar"
+    },
+    "propEvents": [],
+    "chars": [],
+    "throws": [],
+    "dark": 0.3,
+    "cam": {
+     "from": {
+      "zoom": 5.166666666666667,
+      "cx": 260,
+      "cy": 788.1161290322581
+     },
+     "to": {
+      "zoom": 6.613333333333334,
+      "cx": 260,
+      "cy": 788.1161290322581
+     },
+     "ease": "smooth",
+     "shake": 0
+    },
+    "lift": {
+     "g": 1,
+     "s": 0.07
+    }
+   },
+   {
+    "kind": "end",
+    "start": 98.452708,
+    "end": 100.652708,
+    "lift": {
+     "g": 1,
+     "s": 0.18
+    }
+   }
+  ],
+  "caps": [
+   {
+    "start": 7.199999999999999,
+    "end": 8.155401216,
+    "words": [
+     {
+      "text": "It's",
+      "color": "#ffffff",
+      "at": 7.199999999999999
+     },
+     {
+      "text": "9:47.",
+      "color": "#ffffff",
+      "at": 7.6342732799999995
+     }
+    ]
+   },
+   {
+    "start": 8.155401216,
+    "end": 10.264207999999998,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 8.155401216
+     },
+     {
+      "text": "sun",
+      "color": "#ffffff",
+      "at": 8.502819839999999
+     },
+     {
+      "text": "just",
+      "color": "#ffffff",
+      "at": 8.850238464
+     },
+     {
+      "text": "died.",
+      "color": "#ffffff",
+      "at": 9.284511744
+     }
+    ]
+   },
+   {
+    "start": 10.214208,
+    "end": 11.147444363636362,
+    "words": [
+     {
+      "text": "You're",
+      "color": "#ffffff",
+      "at": 10.214208
+     },
+     {
+      "text": "alone",
+      "color": "#ffffff",
+      "at": 10.622498909090908
+     },
+     {
+      "text": "at",
+      "color": "#ffffff",
+      "at": 10.972462545454544
+     }
+    ]
+   },
+   {
+    "start": 11.147444363636362,
+    "end": 11.789044363636362,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 11.147444363636362
+     },
+     {
+      "text": "cabin.",
+      "color": "#ffffff",
+      "at": 11.380753454545454
+     }
+    ]
+   },
+   {
+    "start": 11.789044363636362,
+    "end": 12.547298909090909,
+    "words": [
+     {
+      "text": "Last",
+      "color": "#ffffff",
+      "at": 11.789044363636362
+     },
+     {
+      "text": "swim",
+      "color": "#ffffff",
+      "at": 12.080680727272727
+     },
+     {
+      "text": "of",
+      "color": "#ffffff",
+      "at": 12.372317090909089
+     }
+    ]
+   },
+   {
+    "start": 12.547298909090909,
+    "end": 13.01391709090909,
+    "words": [
+     {
+      "text": "summer.",
+      "color": "#ffffff",
+      "at": 12.547298909090909
+     }
+    ]
+   },
+   {
+    "start": 13.01391709090909,
+    "end": 14.574207999999999,
+    "words": [
+     {
+      "text": "Nobody",
+      "color": "#ffffff",
+      "at": 13.01391709090909
+     },
+     {
+      "text": "for",
+      "color": "#ffffff",
+      "at": 13.422208
+     },
+     {
+      "text": "miles.",
+      "color": "#ffffff",
+      "at": 13.65551709090909
+     }
+    ]
+   },
+   {
+    "start": 14.524207999999998,
+    "end": 15.43238886153846,
+    "words": [
+     {
+      "text": "Everyone",
+      "color": "#ffffff",
+      "at": 14.524207999999998
+     },
+     {
+      "text": "says:",
+      "color": "#ffffff",
+      "at": 15.069116516923074
+     }
+    ]
+   },
+   {
+    "start": 15.43238886153846,
+    "end": 16.401115113846153,
+    "words": [
+     {
+      "text": "never",
+      "color": "#ffffff",
+      "at": 15.43238886153846
+     },
+     {
+      "text": "touch",
+      "color": "#ffffff",
+      "at": 15.795661206153845
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 16.15893355076923
+     }
+    ]
+   },
+   {
+    "start": 16.401115113846153,
+    "end": 18.15375,
+    "words": [
+     {
+      "text": "water",
+      "color": "#ffffff",
+      "at": 16.401115113846153
+     },
+     {
+      "text": "after",
+      "color": "#ffffff",
+      "at": 16.764387458461535
+     },
+     {
+      "text": "sundown.",
+      "color": "#ffffff",
+      "at": 17.12765980307692
+     }
+    ]
+   },
+   {
+    "start": 18.103749999999998,
+    "end": 18.8167979104,
+    "words": [
+     {
+      "text": "Then",
+      "color": "#ffffff",
+      "at": 18.103749999999998
+     },
+     {
+      "text": "you",
+      "color": "#ffffff",
+      "at": 18.358409967999997
+     },
+     {
+      "text": "hear",
+      "color": "#ffffff",
+      "at": 18.5621379424
+     }
+    ]
+   },
+   {
+    "start": 18.8167979104,
+    "end": 19.275185852799996,
+    "words": [
+     {
+      "text": "singing.",
+      "color": "#ffffff",
+      "at": 18.8167979104
+     }
+    ]
+   },
+   {
+    "start": 19.275185852799996,
+    "end": 19.580777814399998,
+    "words": [
+     {
+      "text": "Soft.",
+      "color": "#ffffff",
+      "at": 19.275185852799996
+     }
+    ]
+   },
+   {
+    "start": 19.580777814399998,
+    "end": 21.106458,
+    "words": [
+     {
+      "text": "From",
+      "color": "#ffffff",
+      "at": 19.580777814399998
+     },
+     {
+      "text": "under",
+      "color": "#ffffff",
+      "at": 19.8354377824
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 20.141029743999997
+     },
+     {
+      "text": "dock.",
+      "color": "#ffffff",
+      "at": 20.344757718399997
+     }
+    ]
+   },
+   {
+    "start": 21.056458,
+    "end": 21.821542210526314,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 21.056458
+     },
+     {
+      "text": "water",
+      "color": "#ffffff",
+      "at": 21.29186852631579
+     },
+     {
+      "text": "is",
+      "color": "#ffffff",
+      "at": 21.644984315789472
+     }
+    ]
+   },
+   {
+    "start": 21.821542210526314,
+    "end": 22.82203694736842,
+    "words": [
+     {
+      "text": "perfectly",
+      "color": "#ffffff",
+      "at": 21.821542210526314
+     },
+     {
+      "text": "still.",
+      "color": "#ffffff",
+      "at": 22.41006852631579
+     }
+    ]
+   },
+   {
+    "start": 22.82203694736842,
+    "end": 23.46941589473684,
+    "words": [
+     {
+      "text": "Too",
+      "color": "#ffffff",
+      "at": 22.82203694736842
+     },
+     {
+      "text": "still.",
+      "color": "#ffffff",
+      "at": 23.05744747368421
+     }
+    ]
+   },
+   {
+    "start": 23.46941589473684,
+    "end": 24.900833,
+    "words": [
+     {
+      "text": "Not",
+      "color": "#ffffff",
+      "at": 23.46941589473684
+     },
+     {
+      "text": "one",
+      "color": "#ffffff",
+      "at": 23.70482642105263
+     },
+     {
+      "text": "ripple.",
+      "color": "#ffffff",
+      "at": 23.94023694736842
+     }
+    ]
+   },
+   {
+    "start": 24.850832999999998,
+    "end": 25.512237095999996,
+    "words": [
+     {
+      "text": "A",
+      "color": "#ffffff",
+      "at": 24.850832999999998
+     },
+     {
+      "text": "pale",
+      "color": "#ffffff",
+      "at": 24.961067015999998
+     },
+     {
+      "text": "hand",
+      "color": "#ffffff",
+      "at": 25.236652055999997
+     }
+    ]
+   },
+   {
+    "start": 25.512237095999996,
+    "end": 26.228758199999998,
+    "words": [
+     {
+      "text": "waves",
+      "color": "#ffffff",
+      "at": 25.512237095999996
+     },
+     {
+      "text": "at",
+      "color": "#ffffff",
+      "at": 25.842939144
+     },
+     {
+      "text": "you",
+      "color": "#ffffff",
+      "at": 26.008290168
+     }
+    ]
+   },
+   {
+    "start": 26.228758199999998,
+    "end": 27.497374999999998,
+    "words": [
+     {
+      "text": "from",
+      "color": "#ffffff",
+      "at": 26.228758199999998
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 26.504343239999997
+     },
+     {
+      "text": "lake.",
+      "color": "#ffffff",
+      "at": 26.724811271999997
+     }
+    ]
+   },
+   {
+    "start": 27.447374999999997,
+    "end": 28.362045,
+    "words": [
+     {
+      "text": "That's",
+      "color": "#ffffff",
+      "at": 27.447374999999997
+     },
+     {
+      "text": "Näkki.",
+      "color": "#ff2b2b",
+      "at": 27.847543124999998
+     }
+    ]
+   },
+   {
+    "start": 28.362045,
+    "end": 29.219548124999996,
+    "words": [
+     {
+      "text": "After",
+      "color": "#ffffff",
+      "at": 28.362045
+     },
+     {
+      "text": "sundown,",
+      "color": "#ffffff",
+      "at": 28.70504625
+     }
+    ]
+   },
+   {
+    "start": 29.219548124999996,
+    "end": 30.191384999999997,
+    "words": [
+     {
+      "text": "it",
+      "color": "#ffffff",
+      "at": 29.219548124999996
+     },
+     {
+      "text": "drowns",
+      "color": "#ffffff",
+      "at": 29.391048749999996
+     },
+     {
+      "text": "anyone",
+      "color": "#ffffff",
+      "at": 29.791216874999996
+     }
+    ]
+   },
+   {
+    "start": 30.191384999999997,
+    "end": 31.6085,
+    "words": [
+     {
+      "text": "near",
+      "color": "#ffffff",
+      "at": 30.191384999999997
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 30.477219374999997
+     },
+     {
+      "text": "water.",
+      "color": "#ffffff",
+      "at": 30.705886874999997
+     }
+    ]
+   },
+   {
+    "start": 31.5585,
+    "end": 32.45741162790698,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 31.5585
+     },
+     {
+      "text": "step",
+      "color": "#ffffff",
+      "at": 31.798209767441858
+     },
+     {
+      "text": "back.",
+      "color": "#ffffff",
+      "at": 32.09784697674419
+     }
+    ]
+   },
+   {
+    "start": 32.45741162790698,
+    "end": 32.936831162790696,
+    "words": [
+     {
+      "text": "Slowly.",
+      "color": "#ffffff",
+      "at": 32.45741162790698
+     }
+    ]
+   },
+   {
+    "start": 32.936831162790696,
+    "end": 34.59275,
+    "words": [
+     {
+      "text": "Your",
+      "color": "#ffffff",
+      "at": 32.936831162790696
+     },
+     {
+      "text": "heart",
+      "color": "#ffffff",
+      "at": 33.23646837209302
+     },
+     {
+      "text": "is",
+      "color": "#ffffff",
+      "at": 33.59603302325581
+     },
+     {
+      "text": "loud.",
+      "color": "#ffffff",
+      "at": 33.775815348837206
+     }
+    ]
+   },
+   {
+    "start": 34.54275,
+    "end": 35.37039,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 34.54275
+     },
+     {
+      "text": "makes",
+      "color": "#ffffff",
+      "at": 34.74966
+     },
+     {
+      "text": "no",
+      "color": "#ffffff",
+      "at": 35.16348
+     }
+    ]
+   },
+   {
+    "start": 35.37039,
+    "end": 35.853179999999995,
+    "words": [
+     {
+      "text": "sound.",
+      "color": "#ffffff",
+      "at": 35.37039
+     }
+    ]
+   },
+   {
+    "start": 35.853179999999995,
+    "end": 37.479124999999996,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 35.853179999999995
+     },
+     {
+      "text": "simply",
+      "color": "#ffffff",
+      "at": 36.060089999999995
+     },
+     {
+      "text": "rises.",
+      "color": "#ffffff",
+      "at": 36.54288
+     }
+    ]
+   },
+   {
+    "start": 37.69275,
+    "end": 38.430843888,
+    "words": [
+     {
+      "text": "On",
+      "color": "#ffffff",
+      "at": 37.69275
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 37.850912976
+     },
+     {
+      "text": "shore,",
+      "color": "#ffffff",
+      "at": 38.061796943999994
+     }
+    ]
+   },
+   {
+    "start": 38.430843888,
+    "end": 39.116216783999995,
+    "words": [
+     {
+      "text": "a",
+      "color": "#ffffff",
+      "at": 38.430843888
+     },
+     {
+      "text": "pale",
+      "color": "#ffffff",
+      "at": 38.53628587199999
+     },
+     {
+      "text": "horse",
+      "color": "#ffffff",
+      "at": 38.799890831999996
+     }
+    ]
+   },
+   {
+    "start": 39.116216783999995,
+    "end": 40.239458,
+    "words": [
+     {
+      "text": "watches",
+      "color": "#ffffff",
+      "at": 39.116216783999995
+     },
+     {
+      "text": "you.",
+      "color": "#ffffff",
+      "at": 39.53798472
+     }
+    ]
+   },
+   {
+    "start": 40.189457999999995,
+    "end": 40.71237708765957,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 40.189457999999995
+     },
+     {
+      "text": "run.",
+      "color": "#ffffff",
+      "at": 40.42186648340425
+     }
+    ]
+   },
+   {
+    "start": 40.71237708765957,
+    "end": 41.40960253787234,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 40.71237708765957
+     },
+     {
+      "text": "dock",
+      "color": "#ffffff",
+      "at": 40.944785571063825
+     },
+     {
+      "text": "is",
+      "color": "#ffffff",
+      "at": 41.23529617531914
+     }
+    ]
+   },
+   {
+    "start": 41.40960253787234,
+    "end": 41.758215262978716,
+    "words": [
+     {
+      "text": "long.",
+      "color": "#ffffff",
+      "at": 41.40960253787234
+     }
+    ]
+   },
+   {
+    "start": 41.758215262978716,
+    "end": 43.384040999999996,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 41.758215262978716
+     },
+     {
+      "text": "water",
+      "color": "#ffffff",
+      "at": 41.99062374638297
+     },
+     {
+      "text": "is",
+      "color": "#ffffff",
+      "at": 42.33923647148936
+     },
+     {
+      "text": "close.",
+      "color": "#ffffff",
+      "at": 42.513542834042546
+     }
+    ]
+   },
+   {
+    "start": 43.33404099999999,
+    "end": 44.327246847999994,
+    "words": [
+     {
+      "text": "Cold",
+      "color": "#ffffff",
+      "at": 43.33404099999999
+     },
+     {
+      "text": "fingers",
+      "color": "#ffffff",
+      "at": 43.595410959999995
+     },
+     {
+      "text": "close",
+      "color": "#ffffff",
+      "at": 44.013602895999995
+     }
+    ]
+   },
+   {
+    "start": 44.327246847999994,
+    "end": 45.862123999999994,
+    "words": [
+     {
+      "text": "around",
+      "color": "#ffffff",
+      "at": 44.327246847999994
+     },
+     {
+      "text": "your",
+      "color": "#ffffff",
+      "at": 44.69316479199999
+     },
+     {
+      "text": "ankle.",
+      "color": "#ff2b2b",
+      "at": 44.954534751999994
+     }
+    ]
+   },
+   {
+    "start": 45.81212399999999,
+    "end": 46.53951733333332,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 45.81212399999999
+     },
+     {
+      "text": "drags",
+      "color": "#ffffff",
+      "at": 45.97998399999999
+     },
+     {
+      "text": "you",
+      "color": "#ffffff",
+      "at": 46.31570399999999
+     }
+    ]
+   },
+   {
+    "start": 46.53951733333332,
+    "end": 47.49072399999999,
+    "words": [
+     {
+      "text": "toward",
+      "color": "#ffffff",
+      "at": 46.53951733333332
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 46.93119066666666
+     },
+     {
+      "text": "edge.",
+      "color": "#ffffff",
+      "at": 47.15500399999999
+     }
+    ]
+   },
+   {
+    "start": 47.49072399999999,
+    "end": 49.30949899999999,
+    "words": [
+     {
+      "text": "Your",
+      "color": "#ffffff",
+      "at": 47.49072399999999
+     },
+     {
+      "text": "nails",
+      "color": "#ffffff",
+      "at": 47.77049066666666
+     },
+     {
+      "text": "scrape",
+      "color": "#ffffff",
+      "at": 48.106210666666655
+     },
+     {
+      "text": "wood.",
+      "color": "#ffffff",
+      "at": 48.49788399999999
+     }
+    ]
+   },
+   {
+    "start": 49.25949899999999,
+    "end": 50.028975226415085,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 49.25949899999999
+     },
+     {
+      "text": "scream.",
+      "color": "#ffffff",
+      "at": 49.51599107547169
+     }
+    ]
+   },
+   {
+    "start": 50.028975226415085,
+    "end": 50.92669749056603,
+    "words": [
+     {
+      "text": "Nobody",
+      "color": "#ffffff",
+      "at": 50.028975226415085
+     },
+     {
+      "text": "hears.",
+      "color": "#ffffff",
+      "at": 50.477836358490556
+     }
+    ]
+   },
+   {
+    "start": 50.92669749056603,
+    "end": 51.760296735849046,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 50.92669749056603
+     },
+     {
+      "text": "cabin",
+      "color": "#ffffff",
+      "at": 51.183189566037726
+     },
+     {
+      "text": "is",
+      "color": "#ffffff",
+      "at": 51.56792767924527
+     }
+    ]
+   },
+   {
+    "start": 51.760296735849046,
+    "end": 53.149623999999996,
+    "words": [
+     {
+      "text": "too",
+      "color": "#ffffff",
+      "at": 51.760296735849046
+     },
+     {
+      "text": "far",
+      "color": "#ffffff",
+      "at": 52.016788811320744
+     },
+     {
+      "text": "away.",
+      "color": "#ffffff",
+      "at": 52.27328088679244
+     }
+    ]
+   },
+   {
+    "start": 53.09962399999999,
+    "end": 53.73870982399999,
+    "words": [
+     {
+      "text": "Then",
+      "color": "#ffffff",
+      "at": 53.09962399999999
+     },
+     {
+      "text": "a",
+      "color": "#ffffff",
+      "at": 53.365909759999994
+     },
+     {
+      "text": "tiny",
+      "color": "#ffffff",
+      "at": 53.472424063999995
+     }
+    ]
+   },
+   {
+    "start": 53.73870982399999,
+    "end": 55.391290999999995,
+    "words": [
+     {
+      "text": "whistle",
+      "color": "#ffffff",
+      "at": 53.73870982399999
+     },
+     {
+      "text": "cuts",
+      "color": "#ffffff",
+      "at": 54.164767039999994
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 54.43105279999999
+     },
+     {
+      "text": "dark.",
+      "color": "#ffffff",
+      "at": 54.64408140799999
+     }
+    ]
+   },
+   {
+    "start": 55.34129099999999,
+    "end": 55.84026798461537,
+    "words": [
+     {
+      "text": "Tonttu.",
+      "color": "#3d8bff",
+      "at": 55.34129099999999
+     }
+    ]
+   },
+   {
+    "start": 55.84026798461537,
+    "end": 56.53883576307692,
+    "words": [
+     {
+      "text": "He",
+      "color": "#ffffff",
+      "at": 55.84026798461537
+     },
+     {
+      "text": "guards",
+      "color": "#ffffff",
+      "at": 55.98996107999999
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 56.33924496923076
+     }
+    ]
+   },
+   {
+    "start": 56.53883576307692,
+    "end": 56.88811965230769,
+    "words": [
+     {
+      "text": "house,",
+      "color": "#ffffff",
+      "at": 56.53883576307692
+     }
+    ]
+   },
+   {
+    "start": 56.88811965230769,
+    "end": 57.436994335384604,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 56.88811965230769
+     },
+     {
+      "text": "sauna,",
+      "color": "#ffffff",
+      "at": 57.087710446153835
+     }
+    ]
+   },
+   {
+    "start": 57.436994335384604,
+    "end": 58.394082999999995,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 57.436994335384604
+     },
+     {
+      "text": "yard.",
+      "color": "#ffffff",
+      "at": 57.63658512923076
+     }
+    ]
+   },
+   {
+    "start": 58.34408299999999,
+    "end": 59.26103477999999,
+    "words": [
+     {
+      "text": "Anyone",
+      "color": "#ffffff",
+      "at": 58.34408299999999
+     },
+     {
+      "text": "who",
+      "color": "#ffffff",
+      "at": 58.72165137999999
+     },
+     {
+      "text": "means",
+      "color": "#ffffff",
+      "at": 58.93740473999999
+     }
+    ]
+   },
+   {
+    "start": 59.26103477999999,
+    "end": 59.90829485999999,
+    "words": [
+     {
+      "text": "harm",
+      "color": "#ffffff",
+      "at": 59.26103477999999
+     },
+     {
+      "text": "on",
+      "color": "#ffffff",
+      "at": 59.53072647999999
+     },
+     {
+      "text": "his",
+      "color": "#ffffff",
+      "at": 59.69254149999999
+     }
+    ]
+   },
+   {
+    "start": 59.90829485999999,
+    "end": 61.39099999999999,
+    "words": [
+     {
+      "text": "land",
+      "color": "#ffffff",
+      "at": 59.90829485999999
+     },
+     {
+      "text": "gets",
+      "color": "#ffffff",
+      "at": 60.177986559999994
+     },
+     {
+      "text": "tricked.",
+      "color": "#ffffff",
+      "at": 60.44767825999999
+     }
+    ]
+   },
+   {
+    "start": 61.340999999999994,
+    "end": 62.29301999999999,
+    "words": [
+     {
+      "text": "He",
+      "color": "#ffffff",
+      "at": 61.340999999999994
+     },
+     {
+      "text": "doesn't",
+      "color": "#ffffff",
+      "at": 61.499669999999995
+     },
+     {
+      "text": "fight.",
+      "color": "#ffffff",
+      "at": 61.92278999999999
+     }
+    ]
+   },
+   {
+    "start": 62.29301999999999,
+    "end": 62.927699999999994,
+    "words": [
+     {
+      "text": "He",
+      "color": "#ffffff",
+      "at": 62.29301999999999
+     },
+     {
+      "text": "runs",
+      "color": "#ffffff",
+      "at": 62.45168999999999
+     },
+     {
+      "text": "for",
+      "color": "#ffffff",
+      "at": 62.716139999999996
+     }
+    ]
+   },
+   {
+    "start": 62.927699999999994,
+    "end": 64.3355,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 62.927699999999994
+     },
+     {
+      "text": "old",
+      "color": "#ffffff",
+      "at": 63.13925999999999
+     },
+     {
+      "text": "woodpile.",
+      "color": "#ffffff",
+      "at": 63.35081999999999
+     }
+    ]
+   },
+   {
+    "start": 64.2855,
+    "end": 64.96175217391304,
+    "words": [
+     {
+      "text": "He",
+      "color": "#ffffff",
+      "at": 64.2855
+     },
+     {
+      "text": "knows",
+      "color": "#ffffff",
+      "at": 64.4207504347826
+     },
+     {
+      "text": "where",
+      "color": "#ffffff",
+      "at": 64.69125130434783
+     }
+    ]
+   },
+   {
+    "start": 64.96175217391304,
+    "end": 65.68308782608696,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 64.96175217391304
+     },
+     {
+      "text": "old",
+      "color": "#ffffff",
+      "at": 65.14208608695652
+     },
+     {
+      "text": "steel",
+      "color": "#3d8bff",
+      "at": 65.32242
+     }
+    ]
+   },
+   {
+    "start": 65.68308782608696,
+    "end": 66.79575,
+    "words": [
+     {
+      "text": "axe",
+      "color": "#ffffff",
+      "at": 65.68308782608696
+     },
+     {
+      "text": "is",
+      "color": "#ffffff",
+      "at": 65.86342173913043
+     },
+     {
+      "text": "hidden.",
+      "color": "#ffffff",
+      "at": 65.99867217391304
+     }
+    ]
+   },
+   {
+    "start": 66.74575,
+    "end": 68.03210302193548,
+    "words": [
+     {
+      "text": "Näkki's",
+      "color": "#ffffff",
+      "at": 66.74575
+     },
+     {
+      "text": "grip",
+      "color": "#ffffff",
+      "at": 67.19317713806451
+     },
+     {
+      "text": "tightens.",
+      "color": "#ffffff",
+      "at": 67.47281909935484
+     }
+    ]
+   },
+   {
+    "start": 68.03210302193548,
+    "end": 68.98288569032258,
+    "words": [
+     {
+      "text": "The",
+      "color": "#ffffff",
+      "at": 68.03210302193548
+     },
+     {
+      "text": "water",
+      "color": "#ffffff",
+      "at": 68.25581659096774
+     },
+     {
+      "text": "pulls.",
+      "color": "#ffffff",
+      "at": 68.59138694451613
+     }
+    ]
+   },
+   {
+    "start": 68.98288569032258,
+    "end": 70.707792,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 68.98288569032258
+     },
+     {
+      "text": "are",
+      "color": "#ffffff",
+      "at": 69.20659925935485
+     },
+     {
+      "text": "almost",
+      "color": "#ffffff",
+      "at": 69.4303128283871
+     },
+     {
+      "text": "under.",
+      "color": "#ffffff",
+      "at": 69.82181157419355
+     }
+    ]
+   },
+   {
+    "start": 70.657792,
+    "end": 71.4746596923077,
+    "words": [
+     {
+      "text": "Tonttu",
+      "color": "#ffffff",
+      "at": 70.657792
+     },
+     {
+      "text": "spins.",
+      "color": "#ffffff",
+      "at": 71.06622584615384
+     }
+    ]
+   },
+   {
+    "start": 71.4746596923077,
+    "end": 72.34987507692308,
+    "words": [
+     {
+      "text": "And",
+      "color": "#ffffff",
+      "at": 71.4746596923077
+     },
+     {
+      "text": "throws",
+      "color": "#ffffff",
+      "at": 71.70805046153846
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 72.1164843076923
+     }
+    ]
+   },
+   {
+    "start": 72.34987507692308,
+    "end": 74.168292,
+    "words": [
+     {
+      "text": "steel",
+      "color": "#3d8bff",
+      "at": 72.34987507692308
+     },
+     {
+      "text": "into",
+      "color": "#ffffff",
+      "at": 72.81665661538462
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 73.10839507692307
+     },
+     {
+      "text": "lake.",
+      "color": "#ffffff",
+      "at": 73.34178584615384
+     }
+    ]
+   },
+   {
+    "start": 74.118292,
+    "end": 75.01003788631579,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 74.118292
+     },
+     {
+      "text": "sinks",
+      "color": "#ffffff",
+      "at": 74.30938040421053
+     },
+     {
+      "text": "like",
+      "color": "#ffffff",
+      "at": 74.69155721263158
+     }
+    ]
+   },
+   {
+    "start": 75.01003788631579,
+    "end": 75.58330309894737,
+    "words": [
+     {
+      "text": "a",
+      "color": "#ffffff",
+      "at": 75.01003788631579
+     },
+     {
+      "text": "stone.",
+      "color": "#ffffff",
+      "at": 75.13743015578947
+     }
+    ]
+   },
+   {
+    "start": 75.58330309894737,
+    "end": 76.72983352421052,
+    "words": [
+     {
+      "text": "Cold",
+      "color": "#ffffff",
+      "at": 75.58330309894737
+     },
+     {
+      "text": "iron",
+      "color": "#ffffff",
+      "at": 75.90178377263157
+     },
+     {
+      "text": "touches",
+      "color": "#ffffff",
+      "at": 76.22026444631578
+     }
+    ]
+   },
+   {
+    "start": 76.72983352421052,
+    "end": 78.25025,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 76.72983352421052
+     },
+     {
+      "text": "dark",
+      "color": "#ffffff",
+      "at": 76.9846180631579
+     },
+     {
+      "text": "water.",
+      "color": "#ffffff",
+      "at": 77.3030987368421
+     }
+    ]
+   },
+   {
+    "start": 78.20025,
+    "end": 78.8784037476923,
+    "words": [
+     {
+      "text": "Iron",
+      "color": "#ffffff",
+      "at": 78.20025
+     },
+     {
+      "text": "in",
+      "color": "#ffffff",
+      "at": 78.48281406153846
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 78.65235249846154
+     }
+    ]
+   },
+   {
+    "start": 78.8784037476923,
+    "end": 79.27399343384614,
+    "words": [
+     {
+      "text": "water.",
+      "color": "#ffffff",
+      "at": 78.8784037476923
+     }
+    ]
+   },
+   {
+    "start": 79.27399343384614,
+    "end": 80.846083,
+    "words": [
+     {
+      "text": "Näkki",
+      "color": "#ffffff",
+      "at": 79.27399343384614
+     },
+     {
+      "text": "can't",
+      "color": "#ffffff",
+      "at": 79.61307030769231
+     },
+     {
+      "text": "move.",
+      "color": "#ff2b2b",
+      "at": 79.95214718153846
+     }
+    ]
+   },
+   {
+    "start": 80.796083,
+    "end": 81.82466039130435,
+    "words": [
+     {
+      "text": "Its",
+      "color": "#ffffff",
+      "at": 80.796083
+     },
+     {
+      "text": "fingers",
+      "color": "#ffffff",
+      "at": 81.05322734782608
+     },
+     {
+      "text": "let",
+      "color": "#ffffff",
+      "at": 81.56751604347825
+     }
+    ]
+   },
+   {
+    "start": 81.82466039130435,
+    "end": 82.08180473913043,
+    "words": [
+     {
+      "text": "go.",
+      "color": "#ffffff",
+      "at": 81.82466039130435
+     }
+    ]
+   },
+   {
+    "start": 82.08180473913043,
+    "end": 82.72466560869564,
+    "words": [
+     {
+      "text": "It",
+      "color": "#ffffff",
+      "at": 82.08180473913043
+     },
+     {
+      "text": "sinks,",
+      "color": "#ffffff",
+      "at": 82.27466299999999
+     }
+    ]
+   },
+   {
+    "start": 82.72466560869564,
+    "end": 84.226458,
+    "words": [
+     {
+      "text": "bound",
+      "color": "#ffffff",
+      "at": 82.72466560869564
+     },
+     {
+      "text": "by",
+      "color": "#ffffff",
+      "at": 83.11038213043477
+     },
+     {
+      "text": "steel.",
+      "color": "#ffffff",
+      "at": 83.30324039130434
+     }
+    ]
+   },
+   {
+    "start": 84.176458,
+    "end": 85.07554905454545,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 84.176458
+     },
+     {
+      "text": "crawl",
+      "color": "#ffffff",
+      "at": 84.41621561454545
+     },
+     {
+      "text": "onto",
+      "color": "#ffffff",
+      "at": 84.77585203636363
+     }
+    ]
+   },
+   {
+    "start": 85.07554905454545,
+    "end": 85.73488249454545,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 85.07554905454545
+     },
+     {
+      "text": "shore.",
+      "color": "#ffffff",
+      "at": 85.3153066690909
+     }
+    ]
+   },
+   {
+    "start": 85.73488249454545,
+    "end": 86.58687499999999,
+    "words": [
+     {
+      "text": "Alive.",
+      "color": "#ffffff",
+      "at": 85.73488249454545
+     }
+    ]
+   },
+   {
+    "start": 87.226458,
+    "end": 88.174884752,
+    "words": [
+     {
+      "text": "Tonttu",
+      "color": "#ffffff",
+      "at": 87.226458
+     },
+     {
+      "text": "tips",
+      "color": "#ffffff",
+      "at": 87.64139470399999
+     },
+     {
+      "text": "his",
+      "color": "#ffffff",
+      "at": 87.937778064
+     }
+    ]
+   },
+   {
+    "start": 88.174884752,
+    "end": 88.767651472,
+    "words": [
+     {
+      "text": "tiny",
+      "color": "#ffffff",
+      "at": 88.174884752
+     },
+     {
+      "text": "hat.",
+      "color": "#ffffff",
+      "at": 88.47126811199999
+     }
+    ]
+   },
+   {
+    "start": 88.767651472,
+    "end": 89.716078224,
+    "words": [
+     {
+      "text": "Then",
+      "color": "#ffffff",
+      "at": 88.767651472
+     },
+     {
+      "text": "he's",
+      "color": "#ffffff",
+      "at": 89.06403483199999
+     },
+     {
+      "text": "gone,",
+      "color": "#ffffff",
+      "at": 89.360418192
+     }
+    ]
+   },
+   {
+    "start": 89.716078224,
+    "end": 91.28124999999999,
+    "words": [
+     {
+      "text": "back",
+      "color": "#ffffff",
+      "at": 89.716078224
+     },
+     {
+      "text": "to",
+      "color": "#ffffff",
+      "at": 90.012461584
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 90.1902916
+     },
+     {
+      "text": "yard.",
+      "color": "#ffffff",
+      "at": 90.42739828799999
+     }
+    ]
+   },
+   {
+    "start": 91.23124999999999,
+    "end": 91.79474102545453,
+    "words": [
+     {
+      "text": "By",
+      "color": "#ffffff",
+      "at": 91.23124999999999
+     },
+     {
+      "text": "morning,",
+      "color": "#ffffff",
+      "at": 91.37212275636362
+     }
+    ]
+   },
+   {
+    "start": 91.79474102545453,
+    "end": 93.19541699999998,
+    "words": [
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 91.79474102545453
+     },
+     {
+      "text": "lake",
+      "color": "#ffffff",
+      "at": 91.98257136727271
+     },
+     {
+      "text": "looks",
+      "color": "#ffffff",
+      "at": 92.21735929454545
+     },
+     {
+      "text": "calm.",
+      "color": "#ffffff",
+      "at": 92.49910480727272
+     }
+    ]
+   },
+   {
+    "start": 93.145417,
+    "end": 93.9120002,
+    "words": [
+     {
+      "text": "You",
+      "color": "#ffffff",
+      "at": 93.145417
+     },
+     {
+      "text": "never",
+      "color": "#ffffff",
+      "at": 93.34983918666666
+     },
+     {
+      "text": "swim",
+      "color": "#ffffff",
+      "at": 93.65647246666666
+     }
+    ]
+   },
+   {
+    "start": 93.9120002,
+    "end": 95.411875,
+    "words": [
+     {
+      "text": "after",
+      "color": "#ffffff",
+      "at": 93.9120002
+     },
+     {
+      "text": "sundown",
+      "color": "#ffffff",
+      "at": 94.21863348
+     },
+     {
+      "text": "again.",
+      "color": "#ffffff",
+      "at": 94.62747785333333
+     }
+    ]
+   },
+   {
+    "start": 95.361875,
+    "end": 96.2739429761702,
+    "words": [
+     {
+      "text": "But",
+      "color": "#ffffff",
+      "at": 95.361875
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 95.58989199404255
+     },
+     {
+      "text": "water",
+      "color": "#ff2b2b",
+      "at": 95.81790898808511
+     }
+    ]
+   },
+   {
+    "start": 96.2739429761702,
+    "end": 96.61596846723404,
+    "words": [
+     {
+      "text": "hums.",
+      "color": "#ffffff",
+      "at": 96.2739429761702
+     }
+    ]
+   },
+   {
+    "start": 96.61596846723404,
+    "end": 97.12900670382979,
+    "words": [
+     {
+      "text": "Faintly.",
+      "color": "#ffffff",
+      "at": 96.61596846723404
+     }
+    ]
+   },
+   {
+    "start": 97.12900670382979,
+    "end": 98.502708,
+    "words": [
+     {
+      "text": "Under",
+      "color": "#ffffff",
+      "at": 97.12900670382979
+     },
+     {
+      "text": "the",
+      "color": "#ffffff",
+      "at": 97.47103219489361
+     },
+     {
+      "text": "dock.",
+      "color": "#ffffff",
+      "at": 97.69904918893617
+     }
+    ]
+   }
+  ],
+  "reveals": [
+   {
+    "at": 27.597374999999996,
+    "dur": 2.2,
+    "side": "nightmare",
+    "name": "Näkki"
+   },
+   {
+    "at": 55.49129099999999,
+    "dur": 2.2,
+    "side": "savior",
+    "name": "Tonttu"
+   }
+  ],
+  "title": "The Lake Wants Your Ankles",
+  "question": "Would you have run to the sauna?",
+  "hookLift": {
+   "g": 0.29
+  }
+ },
+ "cues": 116
+}

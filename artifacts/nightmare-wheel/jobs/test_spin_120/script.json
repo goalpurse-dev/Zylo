@@ -1,0 +1,1242 @@
+{
+ "title": "COUNT UNTIL DAWN",
+ "room": "forest_cabin",
+ "twist": "Baba Yaga spills a sack of seeds across the clearing, and the werewolf's compulsion to count forces it to stop and tally every seed until dawn ends its hunt.",
+ "twist_tags": {
+  "weakness": "counting",
+  "power": "seeds"
+ },
+ "hook_question": "DO YOU SEE THE [DAWN]?",
+ "question": "Would you answer her riddle politely?",
+ "shots": [
+  {
+   "beat": 1,
+   "say": "It's 11:48. Deep in the pine barrens, miles from anyone.",
+   "insert": {
+    "kind": "clock",
+    "time": "11:48",
+    "ampm": "PM"
+   },
+   "sfx": [
+    [
+     "tick",
+     0.2,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 1,
+   "say": "You chop wood. Alone. The cabin glows warm behind you.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "wide",
+    "on": "porch",
+    "move": "push"
+   },
+   "props": {
+    "window": "glow",
+    "door": "closed",
+    "stove": "glow",
+    "smoke": "on",
+    "axe": "there",
+    "lantern": "on"
+   },
+   "lights": {
+    "window": "on",
+    "lantern": "on",
+    "moon": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "woodpile",
+     "face": "right",
+     "view": "side",
+     "do": [
+      {
+       "a": "attack",
+       "t": 0,
+       "speed": 1,
+       "intensity": 0.5
+      }
+     ]
+    }
+   ],
+   "fx": {
+    "particles": [
+     "mist"
+    ]
+   },
+   "sfx": [
+    [
+     "knock",
+     0.5,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 1,
+   "say": "The axe slips. Your hand is cut. Just a little [blood].",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "close",
+    "on": "you"
+   },
+   "props": {
+    "window": "glow",
+    "lantern": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "porch",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "react_scared",
+       "t": 0.2,
+       "intensity": 0.4
+      },
+      {
+       "pose": {
+        "head": 10
+       },
+       "swaps": {
+        "eyes": "wide",
+        "mouth": "frown"
+       },
+       "t": 0.5,
+       "dur": 1
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "drip",
+     0.5,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 2,
+   "say": "The woods go silent. Too silent. Even the crickets stop.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "wide",
+    "on": "treeline",
+    "move": "pan",
+    "to": "treeline"
+   },
+   "props": {
+    "window": "glow",
+    "lantern": "flicker"
+   },
+   "lights": {
+    "lantern": "flicker",
+    "moon": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "porch",
+     "face": "away",
+     "view": "back",
+     "do": [
+      {
+       "a": "look_at",
+       "t": 0.3,
+       "target": "treeline"
+      }
+     ]
+    }
+   ],
+   "fx": {
+    "particles": [
+     "mist"
+    ]
+   },
+   "sfx": [
+    [
+     "hum",
+     0,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 2,
+   "say": "Something out there is sniffing the air. It smells your [blood].",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "medium",
+    "on": "treeline",
+    "move": "push"
+   },
+   "cast": [
+    {
+     "id": "rougarou",
+     "at": "treeline",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "sniff",
+       "t": 0.2,
+       "intensity": 0.8
+      },
+      {
+       "a": "ear_twitch",
+       "t": 1.5
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "snort",
+     0.4,
+     0.5
+    ],
+    [
+     "breath",
+     1.5,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 2,
+   "say": "The [Werewolf]. It hunts by scent. Only at night. It never loses a trail.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "low",
+    "on": "rougarou",
+    "move": "push"
+   },
+   "cast": [
+    {
+     "id": "rougarou",
+     "at": "treeline",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "reveal",
+       "t": 0,
+       "intensity": 1
+      },
+      {
+       "a": "howl",
+       "t": 1.2,
+       "intensity": 1
+      }
+     ]
+    }
+   ],
+   "reveal": "nightmare",
+   "trans": "flash_red",
+   "sfx": [
+    [
+     "howl",
+     0.5,
+     0.8
+    ],
+    [
+     "bass",
+     0,
+     0.6
+    ]
+   ],
+   "fx": {
+    "shake": 3
+   }
+  },
+  {
+   "beat": 3,
+   "say": "You run for the cabin. It drops to all fours. It sprints.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "wide",
+    "on": "porch",
+    "move": "follow",
+    "dutch": true
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "porch",
+     "face": "left",
+     "view": "side",
+     "do": [
+      {
+       "b": "flee",
+       "t": 0,
+       "to": "door"
+      }
+     ]
+    },
+    {
+     "id": "rougarou",
+     "at": "treeline",
+     "face": "left",
+     "view": "side",
+     "do": [
+      {
+       "a": "drop_to_all_fours",
+       "t": 0
+      },
+      {
+       "b": "approach",
+       "t": 0.8,
+       "target": "you",
+       "style": "rush"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "footsteps_wood",
+     0,
+     0.5
+    ],
+    [
+     "growl",
+     1,
+     0.6
+    ]
+   ]
+  },
+  {
+   "beat": 3,
+   "say": "You slam the door and bolt it. Claws rake the wood.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "close",
+    "on": "door"
+   },
+   "props": {
+    "door": "slam",
+    "window": "glow"
+   },
+   "events": [
+    {
+     "t": 0.6,
+     "prop": "door",
+     "state": "slam"
+    }
+   ],
+   "cast": [
+    {
+     "id": "you",
+     "at": "door",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "close_door",
+       "t": 0
+      },
+      {
+       "a": "back_away",
+       "t": 1
+      }
+     ]
+    }
+   ],
+   "fx": {
+    "shake": 4
+   },
+   "sfx": [
+    [
+     "slam",
+     0,
+     0.8
+    ],
+    [
+     "impact",
+     0.7,
+     0.7
+    ],
+    [
+     "growl",
+     1.2,
+     0.5
+    ]
+   ]
+  },
+  {
+   "beat": 3,
+   "say": "It scents you through the walls. Every breath you take. It's {close}.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "ots",
+    "on": "window"
+   },
+   "props": {
+    "window": "glow",
+    "door": "closed"
+   },
+   "lights": {
+    "window": "flicker",
+    "lantern": "off"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "window",
+     "face": "camera",
+     "view": "q3",
+     "do": [
+      {
+       "b": "hide",
+       "t": 0,
+       "to": "window"
+      }
+     ]
+    },
+    {
+     "id": "rougarou",
+     "at": "window",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "look_at",
+       "t": 0.3,
+       "target": "you"
+      },
+      {
+       "a": "sniff",
+       "t": 1
+      }
+     ]
+    }
+   ],
+   "fx": {
+    "dark": 0.2
+   },
+   "sfx": [
+    [
+     "breath",
+     0.3,
+     0.6
+    ],
+    [
+     "heartbeat",
+     0,
+     0.5
+    ]
+   ]
+  },
+  {
+   "beat": 3,
+   "say": "The window shatters. Claws stop an inch from your face.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "xclose",
+    "on": "you",
+    "dutch": true
+   },
+   "props": {
+    "window": "dark"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "window",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "scream",
+       "t": 0.3
+      },
+      {
+       "b": "fall",
+       "t": 0.6
+      }
+     ]
+    },
+    {
+     "id": "rougarou",
+     "at": "window",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "claw_swipe",
+       "t": 0.2,
+       "intensity": 1
+      }
+     ]
+    }
+   ],
+   "fx": {
+    "shake": 5,
+    "shards": "window",
+    "shardsAt": 0.2
+   },
+   "sfx": [
+    [
+     "glass_crack",
+     0.2,
+     0.8
+    ],
+    [
+     "shriek",
+     0.4,
+     0.5
+    ]
+   ]
+  },
+  {
+   "beat": 4,
+   "say": "Then, a knock. Three slow raps on the roof. The beast freezes.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "wide",
+    "on": "roof",
+    "move": "pull"
+   },
+   "lights": {
+    "moon": "on"
+   },
+   "cast": [
+    {
+     "id": "rougarou",
+     "at": "porch",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "freeze",
+       "t": 0
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "knock",
+     0.3,
+     0.7
+    ],
+    [
+     "knock",
+     1,
+     0.7
+    ],
+    [
+     "knock",
+     1.7,
+     0.7
+    ]
+   ]
+  },
+  {
+   "beat": 4,
+   "say": "A giant mortar crashes down out of the night sky.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "low",
+    "on": "clearing",
+    "move": "push"
+   },
+   "cast": [
+    {
+     "id": "baba_yaga",
+     "at": "clearing",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "mortar_fly",
+       "t": 0,
+       "intensity": 1
+      }
+     ]
+    }
+   ],
+   "fx": {
+    "shake": 3,
+    "particles": [
+     "dust"
+    ]
+   },
+   "sfx": [
+    [
+     "whoosh",
+     0,
+     0.7
+    ],
+    [
+     "boom",
+     1,
+     0.6
+    ]
+   ]
+  },
+  {
+   "beat": 4,
+   "say": "{Baba Yaga}. She helps the polite. The rude get eaten.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "medium",
+    "on": "baba_yaga",
+    "move": "push"
+   },
+   "cast": [
+    {
+     "id": "baba_yaga",
+     "at": "clearing",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "reveal",
+       "t": 0
+      },
+      {
+       "a": "cackle",
+       "t": 1.2
+      }
+     ]
+    }
+   ],
+   "reveal": "savior",
+   "trans": "flash_white",
+   "sfx": [
+    [
+     "chime",
+     0,
+     0.6
+    ],
+    [
+     "hiss",
+     1.2,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 4,
+   "say": "She flies in a mortar. Her riddles bind. Her {seeds} must be counted.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "close",
+    "on": "baba_yaga"
+   },
+   "cast": [
+    {
+     "id": "baba_yaga",
+     "at": "clearing",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "talk",
+       "t": 0.2
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "hum",
+     0,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 4,
+   "say": "\"Child. Answer my riddle. And be polite, or I eat you.\"",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "ots",
+    "on": "baba_yaga"
+   },
+   "cast": [
+    {
+     "id": "baba_yaga",
+     "at": "clearing",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "riddle",
+       "t": 0,
+       "intensity": 0.8
+      }
+     ]
+    },
+    {
+     "id": "you",
+     "at": "porch",
+     "face": "right",
+     "view": "q3",
+     "do": [
+      {
+       "a": "look_at",
+       "t": 0.3,
+       "target": "baba_yaga"
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "hum",
+     0,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 5,
+   "say": "\"What must be counted, but never ends?\"",
+   "insert": {
+    "kind": "note",
+    "text": "WHAT MUST BE COUNTED, BUT NEVER ENDS?"
+   },
+   "min": 2.5
+  },
+  {
+   "beat": 5,
+   "say": "You swallow your fear. \"Please, Grandmother. Is it... {seeds}?\"",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "close",
+    "on": "you"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "porch",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "talk",
+       "t": 0.2
+      },
+      {
+       "pose": {
+        "head": -5
+       },
+       "swaps": {
+        "eyes": "open",
+        "mouth": "talkA",
+        "brows": "worried"
+       },
+       "t": 0.3,
+       "dur": 1.5
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "breath",
+     0.2,
+     0.3
+    ]
+   ]
+  },
+  {
+   "beat": 5,
+   "say": "She grins wide. \"Polite. Good. Now watch, little one.\"",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "close",
+    "on": "baba_yaga"
+   },
+   "cast": [
+    {
+     "id": "baba_yaga",
+     "at": "clearing",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "pose": {},
+       "swaps": {
+        "mouth": "grin",
+        "eyes": "glow"
+       },
+       "t": 0.2,
+       "dur": 2
+      },
+      {
+       "a": "cackle",
+       "t": 0.5
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "chime",
+     0.3,
+     0.5
+    ]
+   ]
+  },
+  {
+   "beat": 5,
+   "say": "The werewolf lunges at you. She {spills} a whole sack of seeds.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "wide",
+    "on": "clearing",
+    "move": "follow"
+   },
+   "cast": [
+    {
+     "id": "rougarou",
+     "at": "treeline",
+     "face": "right",
+     "view": "side",
+     "do": [
+      {
+       "b": "pounce",
+       "t": 0,
+       "target": "you"
+      }
+     ]
+    },
+    {
+     "id": "baba_yaga",
+     "at": "clearing",
+     "face": "left",
+     "view": "side",
+     "do": [
+      {
+       "a": "signature_ability",
+       "t": 0.3,
+       "intensity": 1
+      }
+     ]
+    }
+   ],
+   "fx": {
+    "shake": 2,
+    "particles": [
+     "dust"
+    ]
+   },
+   "sfx": [
+    [
+     "whoosh",
+     0.2,
+     0.6
+    ],
+    [
+     "drip",
+     0.6,
+     0.7
+    ]
+   ]
+  },
+  {
+   "beat": 5,
+   "say": "Seeds scatter across the clearing. Hundreds. Thousands. Too many to count.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "low",
+    "on": "clearing"
+   },
+   "cast": [
+    {
+     "id": "baba_yaga",
+     "at": "clearing",
+     "face": "left",
+     "view": "side",
+     "do": [
+      {
+       "a": "cackle",
+       "t": 0.3
+      }
+     ]
+    }
+   ],
+   "fx": {
+    "particles": [
+     "dust"
+    ]
+   },
+   "sfx": [
+    [
+     "drip",
+     0.1,
+     0.5
+    ],
+    [
+     "drip",
+     0.5,
+     0.5
+    ],
+    [
+     "drip",
+     0.9,
+     0.5
+    ]
+   ]
+  },
+  {
+   "beat": 5,
+   "say": "It freezes. Its lips move. [One]. Two. Three.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "xclose",
+    "on": "rougarou",
+    "move": "push"
+   },
+   "cast": [
+    {
+     "id": "rougarou",
+     "at": "clearing",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "freeze",
+       "t": 0
+      },
+      {
+       "a": "count",
+       "t": 0.4,
+       "intensity": 1
+      },
+      {
+       "pose": {},
+       "swaps": {
+        "eyes": "wide",
+        "mouth": "talkB"
+       },
+       "t": 0.5,
+       "dur": 2
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "tick",
+     0.3,
+     0.5
+    ],
+    [
+     "tick",
+     0.9,
+     0.5
+    ],
+    [
+     "tick",
+     1.5,
+     0.5
+    ]
+   ]
+  },
+  {
+   "beat": 5,
+   "say": "Every single seed. It cannot stop. It must [count] them all.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "low",
+    "on": "rougarou"
+   },
+   "cast": [
+    {
+     "id": "rougarou",
+     "at": "clearing",
+     "face": "away",
+     "view": "back",
+     "do": [
+      {
+       "b": "crawl",
+       "t": 0
+      },
+      {
+       "a": "count",
+       "t": 0.5
+      }
+     ]
+    },
+    {
+     "id": "you",
+     "at": "porch",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "sigh",
+       "t": 1
+      }
+     ]
+    }
+   ],
+   "fx": {
+    "particles": [
+     "dust"
+    ]
+   },
+   "sfx": [
+    [
+     "tick",
+     0.2,
+     0.4
+    ],
+    [
+     "tick",
+     0.8,
+     0.4
+    ],
+    [
+     "tick",
+     1.4,
+     0.4
+    ],
+    [
+     "growl",
+     1.8,
+     0.3
+    ]
+   ]
+  },
+  {
+   "beat": 5,
+   "say": "You tiptoe past it. It doesn't even look up. It just counts.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "medium",
+    "on": "you",
+    "move": "follow"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "porch",
+     "face": "left",
+     "view": "side",
+     "do": [
+      {
+       "b": "flee",
+       "t": 0,
+       "to": "offscreen_left"
+      }
+     ]
+    },
+    {
+     "id": "rougarou",
+     "at": "clearing",
+     "face": "away",
+     "view": "back",
+     "do": [
+      {
+       "a": "count",
+       "t": 0
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "footsteps_wood",
+     0,
+     0.3
+    ],
+    [
+     "tick",
+     0.5,
+     0.4
+    ],
+    [
+     "tick",
+     1.1,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 6,
+   "say": "Hours pass. Your legs shake. It is still counting.",
+   "insert": {
+    "kind": "clock",
+    "time": "5:52",
+    "ampm": "AM"
+   },
+   "min": 2,
+   "sfx": [
+    [
+     "tick",
+     0.3,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 6,
+   "say": "The sky turns pale. {Dawn} comes. And the hunt is over.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "wide",
+    "on": "clearing",
+    "move": "pull"
+   },
+   "lights": {
+    "moon": "off",
+    "window": "on"
+   },
+   "cast": [
+    {
+     "id": "rougarou",
+     "at": "clearing",
+     "face": "away",
+     "view": "back",
+     "do": [
+      {
+       "a": "defeat",
+       "t": 0.5
+      }
+     ]
+    }
+   ],
+   "trans": "fade",
+   "sfx": [
+    [
+     "howl",
+     0.5,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 6,
+   "say": "The beast shrinks back into the trees, mid-number. Baba Yaga cackles and flies away.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "wide",
+    "on": "clearing"
+   },
+   "cast": [
+    {
+     "id": "baba_yaga",
+     "at": "clearing",
+     "face": "left",
+     "view": "side",
+     "do": [
+      {
+       "a": "mortar_fly",
+       "t": 0.5
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "whoosh",
+     1.2,
+     0.5
+    ]
+   ]
+  },
+  {
+   "beat": 6,
+   "say": "You breathe. Safe. The cut on your hand is gone.",
+   "room": "forest_cabin",
+   "cam": {
+    "preset": "medium",
+    "on": "you"
+   },
+   "props": {
+    "window": "glow",
+    "stove": "glow",
+    "smoke": "on"
+   },
+   "cast": [
+    {
+     "id": "you",
+     "at": "porch",
+     "face": "camera",
+     "view": "front",
+     "do": [
+      {
+       "a": "sigh",
+       "t": 0
+      },
+      {
+       "a": "look_at_camera",
+       "t": 1.2
+      }
+     ]
+    }
+   ],
+   "sfx": [
+    [
+     "breath",
+     0.2,
+     0.3
+    ]
+   ]
+  },
+  {
+   "beat": 6,
+   "say": "Your phone buzzes. A text from an unknown number.",
+   "insert": {
+    "kind": "texts",
+    "name": "UNKNOWN",
+    "msgs": [
+     [
+      "UNKNOWN",
+      "I lost count."
+     ],
+     [
+      "UNKNOWN",
+      "Starting over."
+     ]
+    ],
+    "every": 0.8
+   },
+   "sfx": [
+    [
+     "buzz",
+     0.2,
+     0.6
+    ],
+    [
+     "howl",
+     1.8,
+     0.4
+    ]
+   ]
+  },
+  {
+   "beat": 6,
+   "say": "\"I lost count. Starting over.\"",
+   "insert": {
+    "kind": "lock",
+    "time": "6:01",
+    "date": "DAWN",
+    "from": "UNKNOWN",
+    "text": "I lost count. Starting over."
+   },
+   "min": 2,
+   "sfx": [
+    [
+     "buzz",
+     0.1,
+     0.5
+    ]
+   ]
+  }
+ ],
+ "nightmare": "rougarou",
+ "savior": "baba_yaga"
+}

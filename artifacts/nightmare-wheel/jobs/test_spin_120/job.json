@@ -1,0 +1,481 @@
+{
+ "nightmare": "rougarou",
+ "savior": "baba_yaga",
+ "spun": {
+  "nightmare": true,
+  "savior": true
+ },
+ "length": 120,
+ "room": "forest_cabin",
+ "situation": null,
+ "script": "script.json",
+ "stills": [
+  {
+   "scene": 0,
+   "file": "stills/shot_00.png",
+   "say": "It's 11:48. Deep in the pine barrens, miles from anyone."
+  },
+  {
+   "scene": 1,
+   "file": "stills/shot_01.png",
+   "say": "You chop wood. Alone. The cabin glows warm behind you."
+  },
+  {
+   "scene": 2,
+   "file": "stills/shot_02.png",
+   "say": "The axe slips. Your hand is cut. Just a little [blood]."
+  },
+  {
+   "scene": 3,
+   "file": "stills/shot_03.png",
+   "say": "The woods go silent. Too silent. Even the crickets stop."
+  },
+  {
+   "scene": 4,
+   "file": "stills/shot_04.png",
+   "say": "Something out there is sniffing the air. It smells your [blood]."
+  },
+  {
+   "scene": 5,
+   "file": "stills/shot_05.png",
+   "say": "The [Werewolf]. It hunts by scent. Only at night. It never loses a trail."
+  },
+  {
+   "scene": 6,
+   "file": "stills/shot_06.png",
+   "say": "You run for the cabin. It drops to all fours. It sprints."
+  },
+  {
+   "scene": 7,
+   "file": "stills/shot_07.png",
+   "say": "You slam the door and bolt it. Claws rake the wood."
+  },
+  {
+   "scene": 8,
+   "file": "stills/shot_08.png",
+   "say": "It scents you through the walls. Every breath you take. It's {close}."
+  },
+  {
+   "scene": 9,
+   "file": "stills/shot_09.png",
+   "say": "The window shatters. Claws stop an inch from your face."
+  },
+  {
+   "scene": 10,
+   "file": "stills/shot_10.png",
+   "say": "Then, a knock. Three slow raps on the roof. The beast freezes."
+  },
+  {
+   "scene": 11,
+   "file": "stills/shot_11.png",
+   "say": "A giant mortar crashes down out of the night sky."
+  },
+  {
+   "scene": 12,
+   "file": "stills/shot_12.png",
+   "say": "{Baba Yaga}. She helps the polite. The rude get eaten."
+  },
+  {
+   "scene": 13,
+   "file": "stills/shot_13.png",
+   "say": "She flies in a mortar. Her riddles bind. Her {seeds} must be counted."
+  },
+  {
+   "scene": 14,
+   "file": "stills/shot_14.png",
+   "say": "\"Child. Answer my riddle. And be polite, or I eat you.\""
+  },
+  {
+   "scene": 15,
+   "file": "stills/shot_15.png",
+   "say": "\"What must be counted, but never ends?\""
+  },
+  {
+   "scene": 16,
+   "file": "stills/shot_16.png",
+   "say": "You swallow your fear. \"Please, Grandmother. Is it... {seeds}?\""
+  },
+  {
+   "scene": 17,
+   "file": "stills/shot_17.png",
+   "say": "She grins wide. \"Polite. Good. Now watch, little one.\""
+  },
+  {
+   "scene": 18,
+   "file": "stills/shot_18.png",
+   "say": "The werewolf lunges at you. She {spills} a whole sack of seeds."
+  },
+  {
+   "scene": 19,
+   "file": "stills/shot_19.png",
+   "say": "Seeds scatter across the clearing. Hundreds. Thousands. Too many to count."
+  },
+  {
+   "scene": 20,
+   "file": "stills/shot_20.png",
+   "say": "It freezes. Its lips move. [One]. Two. Three."
+  },
+  {
+   "scene": 21,
+   "file": "stills/shot_21.png",
+   "say": "Every single seed. It cannot stop. It must [count] them all."
+  },
+  {
+   "scene": 22,
+   "file": "stills/shot_22.png",
+   "say": "You tiptoe past it. It doesn't even look up. It just counts."
+  },
+  {
+   "scene": 23,
+   "file": "stills/shot_23.png",
+   "say": "Hours pass. Your legs shake. It is still counting."
+  },
+  {
+   "scene": 24,
+   "file": "stills/shot_24.png",
+   "say": "The sky turns pale. {Dawn} comes. And the hunt is over."
+  },
+  {
+   "scene": 25,
+   "file": "stills/shot_25.png",
+   "say": "The beast shrinks back into the trees, mid-number. Baba Yaga cackles and flies away."
+  },
+  {
+   "scene": 26,
+   "file": "stills/shot_26.png",
+   "say": "You breathe. Safe. The cut on your hand is gone."
+  },
+  {
+   "scene": 27,
+   "file": "stills/shot_27.png",
+   "say": "Your phone buzzes. A text from an unknown number."
+  },
+  {
+   "scene": 28,
+   "file": "stills/shot_28.png",
+   "say": "\"I lost count. Starting over.\""
+  }
+ ],
+ "sheet": "stills/stills_sheet.png",
+ "costs": [
+  {
+   "step": "write",
+   "usd": 0.1656,
+   "calls": 2
+  }
+ ],
+ "problems": [],
+ "fallback": false,
+ "fallbacks": [],
+ "seconds": {
+  "write": 79.197,
+  "stills": 97.356,
+  "final": 312
+ },
+ "video": "video.mp4",
+ "duration": 119.93,
+ "renderSeconds": 311.987,
+ "totalUsd": 0.1656,
+ "brightness": [
+  {
+   "shot": "hook",
+   "start": 0,
+   "end": 7.199999999999999,
+   "y": 56
+  },
+  {
+   "shot": 0,
+   "kind": "insert",
+   "start": 7.2,
+   "end": 11.8,
+   "y": 59,
+   "lifted": {
+    "g": 1,
+    "s": 0.22
+   }
+  },
+  {
+   "shot": 1,
+   "kind": "scene",
+   "start": 11.8,
+   "end": 15.9,
+   "y": 60,
+   "lifted": {
+    "g": 0.39
+   }
+  },
+  {
+   "shot": 2,
+   "kind": "scene",
+   "start": 15.9,
+   "end": 19.4,
+   "y": 77,
+   "lifted": 0
+  },
+  {
+   "shot": 3,
+   "kind": "scene",
+   "start": 19.4,
+   "end": 23.2,
+   "y": 60,
+   "lifted": {
+    "g": 0.99
+   }
+  },
+  {
+   "shot": 4,
+   "kind": "scene",
+   "start": 23.2,
+   "end": 26.9,
+   "y": 61,
+   "lifted": {
+    "g": 0.93
+   }
+  },
+  {
+   "shot": 5,
+   "kind": "scene",
+   "start": 26.9,
+   "end": 31.8,
+   "y": 59,
+   "lifted": {
+    "g": 0.99
+   }
+  },
+  {
+   "shot": 6,
+   "kind": "scene",
+   "start": 31.8,
+   "end": 35.6,
+   "y": 59,
+   "lifted": 0
+  },
+  {
+   "shot": 7,
+   "kind": "scene",
+   "start": 35.6,
+   "end": 38.9,
+   "y": 60,
+   "lifted": {
+    "g": 0.27
+   }
+  },
+  {
+   "shot": 8,
+   "kind": "scene",
+   "start": 38.9,
+   "end": 42.8,
+   "y": 75,
+   "lifted": 0
+  },
+  {
+   "shot": 9,
+   "kind": "scene",
+   "start": 42.8,
+   "end": 46.3,
+   "y": 60,
+   "lifted": {
+    "g": 0.5
+   }
+  },
+  {
+   "shot": 10,
+   "kind": "scene",
+   "start": 46.3,
+   "end": 50.5,
+   "y": 60,
+   "lifted": {
+    "g": 0.78
+   }
+  },
+  {
+   "shot": 11,
+   "kind": "scene",
+   "start": 50.5,
+   "end": 53.5,
+   "y": 69,
+   "lifted": {
+    "g": 0.49
+   }
+  },
+  {
+   "shot": 12,
+   "kind": "scene",
+   "start": 53.5,
+   "end": 56.8,
+   "y": 59,
+   "lifted": {
+    "g": 0.47
+   }
+  },
+  {
+   "shot": 13,
+   "kind": "scene",
+   "start": 56.8,
+   "end": 61.2,
+   "y": 59,
+   "lifted": {
+    "g": 0.39
+   }
+  },
+  {
+   "shot": 14,
+   "kind": "scene",
+   "start": 61.2,
+   "end": 64.8,
+   "y": 62,
+   "lifted": {
+    "g": 0.41
+   }
+  },
+  {
+   "shot": 15,
+   "kind": "insert",
+   "start": 64.8,
+   "end": 67.3,
+   "y": 90,
+   "lifted": 0
+  },
+  {
+   "shot": 16,
+   "kind": "scene",
+   "start": 67.3,
+   "end": 71,
+   "y": 60,
+   "lifted": {
+    "g": 0.38
+   }
+  },
+  {
+   "shot": 17,
+   "kind": "scene",
+   "start": 71,
+   "end": 74.7,
+   "y": 59,
+   "lifted": {
+    "g": 0.38
+   }
+  },
+  {
+   "shot": 18,
+   "kind": "scene",
+   "start": 74.7,
+   "end": 79.4,
+   "y": 59,
+   "lifted": {
+    "g": 0.89
+   }
+  },
+  {
+   "shot": 19,
+   "kind": "scene",
+   "start": 79.4,
+   "end": 83.9,
+   "y": 60,
+   "lifted": {
+    "g": 0.6
+   }
+  },
+  {
+   "shot": 20,
+   "kind": "scene",
+   "start": 83.9,
+   "end": 87.1,
+   "y": 55,
+   "lifted": 0
+  },
+  {
+   "shot": 21,
+   "kind": "scene",
+   "start": 87.1,
+   "end": 91.1,
+   "y": 60,
+   "lifted": {
+    "g": 0.38
+   }
+  },
+  {
+   "shot": 22,
+   "kind": "scene",
+   "start": 91.1,
+   "end": 96.5,
+   "y": 59,
+   "lifted": {
+    "g": 1,
+    "s": 0.04
+   }
+  },
+  {
+   "shot": 23,
+   "kind": "insert",
+   "start": 96.5,
+   "end": 99.6,
+   "y": 56,
+   "lifted": {
+    "g": 1,
+    "s": 0.22
+   }
+  },
+  {
+   "shot": 24,
+   "kind": "scene",
+   "start": 99.6,
+   "end": 103.3,
+   "y": 59,
+   "lifted": {
+    "g": 0.65
+   }
+  },
+  {
+   "shot": 25,
+   "kind": "scene",
+   "start": 103.3,
+   "end": 109,
+   "y": 60,
+   "lifted": {
+    "g": 0.79
+   }
+  },
+  {
+   "shot": 26,
+   "kind": "scene",
+   "start": 109,
+   "end": 112.2,
+   "y": 73,
+   "lifted": 0
+  },
+  {
+   "shot": 27,
+   "kind": "insert",
+   "start": 112.2,
+   "end": 115.6,
+   "y": 61,
+   "lifted": {
+    "g": 1,
+    "s": 0.16
+   }
+  },
+  {
+   "shot": 28,
+   "kind": "insert",
+   "start": 115.6,
+   "end": 117.7,
+   "y": 60,
+   "lifted": {
+    "g": 1,
+    "s": 0.12
+   }
+  },
+  {
+   "shot": 29,
+   "kind": "end",
+   "start": 117.7,
+   "end": 119.9,
+   "y": 56,
+   "lifted": {
+    "g": 1,
+    "s": 0.18
+   }
+  }
+ ]
+}
