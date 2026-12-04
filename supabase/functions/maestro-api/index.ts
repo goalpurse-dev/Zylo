@@ -58,8 +58,10 @@ async function user(userId: string) {
   const scary = studioV2Allowed({ mode: Deno.env.get("SCARY_STORIES_ACCESS"), user: u?.user, owners: OWNERS, testers: TESTERS });
   let scaryFree = false;
   if (scary) { const { data } = await admin.rpc("scary_free_status", { p_user: userId }); scaryFree = data === "OK"; }
+  // (owner 2026-12-04) Nightmare Wheel: owner-only by default (NIGHTMARE_WHEEL_ACCESS); Maestro gets its brief only then
+  const nightmareWheel = studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u?.user, owners: OWNERS, testers: TESTERS });
   return {
-    scary, scaryFree,
+    scary, scaryFree, nightmareWheel,
     plan, paid: canWrite(plan), owner: OWNERS.includes(String(u?.user?.email ?? "").toLowerCase()),
     credits: Number.isFinite(Number(p?.credit_balance)) ? Number(p.credit_balance) : null,
     hasSub: Boolean(p?.stripe_subscription_id) && (status == null || LIVE_SUB.includes(status)),
@@ -115,7 +117,8 @@ Deno.serve(async (req) => {
   if (authError || !u) return err(req, "Sign in to chat with Maestro.", 401, { code: "SIGN_IN" });
   // the owner-only switch, before anything is read, written or sent to a model
   const allowed = studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS, testers: TESTERS });
-  if (body?.action === "access") return ok(req, { studioV2: allowed });
+  // (owner 2026-12-04) Nightmare Wheel: owner-only by default (NIGHTMARE_WHEEL_ACCESS, the same modes as STUDIO_V2_ACCESS)
+  if (body?.action === "access") return ok(req, { studioV2: allowed, nightmareWheel: allowed && studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u, owners: OWNERS, testers: TESTERS }) });
   if (!allowed) return new Response(JSON.stringify(STUDIO_V2_CLOSED), { status: 404, headers: { ...cors(req), "content-type": "application/json" } });
   try {
     return ok(req, await maestro.handle(u.id, body));

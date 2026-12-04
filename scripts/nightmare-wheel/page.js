@@ -60,6 +60,8 @@ window.probeHook = (lift) => {
   for (const t of [0.8, 1.8, 3.2, 4.4, 5.8, 6.6]) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; drawHook(ctx, t, D.T.hook, D.rigs); applyLift(lift, canvas.width, canvas.height); out.push(lumaOfCanvas()); }
   return out.reduce((a, b) => a + b, 0) / out.length;
 };
+/** a review still: shot i at 55% of its length (with its lift), no captions */
+window.drawStill = (i) => { const shot = D.T.shots[i]; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; drawContent(shot, (shot.end - shot.start) * 0.55, canvas.width, canvas.height); return shot.kind ?? 'scene'; };
 window.setLifts = (lifts) => { lifts.forEach((v, i) => { if (D.T.shots[i]) D.T.shots[i].lift = v; }); return true; };
 
 export function drawFrame(t) {

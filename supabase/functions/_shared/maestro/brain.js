@@ -9,7 +9,7 @@
 // of messages (MAESTRO.limits), the model by plan (Haiku on Free, Sonnet on paid plans).
 import { OFFERED_SCENARIOS } from "../director/scaryScenarios.js";
 import { SCARY_EPISODE_PRICE } from "../director/styles.js";
-import { STYLES, TOWN_LENGTHS, creditsFor, styleById, townPrice, variantOf } from "../director/styles.js";
+import { STYLES, TOWN_LENGTHS, creditsFor, styleById, townPrice, variantOf, NIGHTMARE_WHEEL, NIGHTMARE_WHEEL_BRIEF } from "../director/styles.js";
 import { totalSeconds, narrationOf } from "../director/storyboard.js";
 import { isTownStyle, lengthFit, paceOf } from "../director/pace.js";
 import { cleanInputs, missingInputs, questionsLine, TEMPLATE_INPUTS } from "../director/templateInputs.js";
@@ -273,6 +273,8 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
     return { p, blocks: [
       { type: "text", text: `${base}\n\n${zyvoKnowledge({ prices: p, at: now(), maestroLimits: MAESTRO.limits, live })}`, cache_control: { type: "ephemeral" } },
       { type: "text", text: accountLine(u) },
+      // (owner 2026-12-04) the owner-only Nightmare Wheel: only an account maestro-api allows ever gets the brief
+      ...(u?.nightmareWheel === true ? [{ type: "text", text: NIGHTMARE_WHEEL_BRIEF }] : []),
     ] };
   };
 
@@ -442,7 +444,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
     async send(userId, b) {
       const text = clean(b.text, MAESTRO.textMax);
       if (!text) throw new MaestroError("BAD_INPUT", "Write a message first.");
-      const tagged = b.templateId ? styleById(String(b.templateId)) : null;
+      let tagged = b.templateId ? styleById(String(b.templateId)) : null;
       const st = await status(userId);
       if (st.left <= 0) throw new MaestroError("DAILY_LIMIT", `You've hit today's limit of ${st.limit} Maestro messages${st.plan === "free" ? " on the free plan" : ""}. ${st.plan === "generative" ? "More tomorrow." : "Upgrade for more, or come back tomorrow."}`, 429, { limit: st.limit, upgrade_url: st.plan === "generative" ? null : "/pricing" });
       let chat = b.chatId ? await mine(userId, b.chatId) : null;
@@ -456,6 +458,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
       if (!chat) chat = await store.createChat({ user_id: userId, title: text.slice(0, 60), style_id: tagged?.id ?? null });
 
       const u = await user(userId);
+      if (!tagged && String(b.templateId ?? "") === NIGHTMARE_WHEEL.id && u?.nightmareWheel === true) tagged = NIGHTMARE_WHEEL;
       const model = modelFor(u.paid, u.owner);
       // (2026-11-29) the free first video: the page knows it from the engine (access.freeVideo); here it only changes the
       // words (the engine itself decides who gets one, and the card makes it)

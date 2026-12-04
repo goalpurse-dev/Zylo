@@ -218,3 +218,17 @@ test("Scary Stories: offer_scary shows the make card (the twist checked), the fr
   assert.equal(r2.messages[1].cards.filter((c) => c.type === "scary").length, 0);
   assert.doesNotMatch(closed.t.calls[0].system.map((x) => x.text).join(" "), /first Scary Stories episode is free/);
 });
+
+test("Nightmare Wheel (owner-only): the brief and the tag only for an account the server allows; never in the shared prompt", async () => {
+  assert.doesNotMatch(systemPrompt(), /NIGHTMARE WHEEL|nightmare-wheel/);
+  const owner = fakes({ extra: { owner: true, nightmareWheel: true } });
+  const r = await owner.m.handle(U, { action: "send", text: "spin both", templateId: "nightmare-wheel" });
+  const sys = owner.t.calls[0].system.map((x) => x.text).join(" ");
+  assert.match(sys, /NIGHTMARE WHEEL \(owner-only template/);
+  assert.match(owner.t.calls[0].messages.at(-1).content, /\[Template: Nightmare Wheel \(nightmare-wheel\)\]/);
+  assert.ok(r.messages[1]);
+  const other = fakes({ extra: { owner: false, nightmareWheel: false } });
+  await other.m.handle(U, { action: "send", text: "spin both", templateId: "nightmare-wheel" });
+  assert.doesNotMatch(other.t.calls[0].system.map((x) => x.text).join(" "), /NIGHTMARE WHEEL/);
+  assert.doesNotMatch(other.t.calls[0].messages.at(-1).content, /Nightmare Wheel/);
+});

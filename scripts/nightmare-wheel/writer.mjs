@@ -27,7 +27,7 @@ export function spentSoFar() {
 }
 const costOf = (u) => ((u.input_tokens ?? 0) * PRICE.input + (u.output_tokens ?? 0) * PRICE.output + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead + (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite) / 1e6;
 
-const WORDS = { 60: [100, 140], 90: [175, 225], 120: [245, 300] };
+const WORDS = { 60: [100, 140], 90: [205, 230], 120: [275, 305] }; // measured 2026-12-04: 60 s ok at 100-140; 250 words -> 100.6 s, 189 -> 74.6 s (Kokoro + 7 s hook + pauses)
 const INSERTS = {
   clock: '{ kind:"clock", time:"3:12", ampm:"AM" }', phone_call: '{ kind:"phone_call", from:"UNKNOWN", sub }', texts: '{ kind:"texts", name, msgs:[["NAME"|"me", "text"]], every:0.6 }',
   lock: '{ kind:"lock", time, date, from, text }', tv_static: '{ kind:"tv_static", text (news ticker, optional) }', note: '{ kind:"note", text }', book: '{ kind:"book", title, text }', chat: '{ kind:"chat", name, msgs }',
@@ -124,7 +124,7 @@ async function client() {
 }
 
 /** write (1 call + at most 1 repair). -> { script, problems, usage, costUsd, calls, fallback } */
-export async function writeVideo({ nightmare, savior, length = 60, room = null, situation = null, rigs, rooms, purpose = 'nightmare-wheel writer' }) {
+export async function writeVideo({ nightmare, savior, length = 60, room = null, situation = null, rigs, rooms, purpose = 'nightmare-wheel writer', previous = null, fixes = null }) {
   const hint = matchupOf(nightmare, savior);
   const pick = room ?? hint?.room;
   const usable = Object.fromEntries(Object.entries(rooms).filter(([id]) => !pick || id === pick || Object.keys(rooms).length <= 3));
@@ -134,6 +134,11 @@ export async function writeVideo({ nightmare, savior, length = 60, room = null, 
   });
   const api = await client();
   const messages = [{ role: 'user', content: `Write the video.\n${user}` }];
+  // the stills review: the customer's fix per scene (scene = shot index) on the script they saw; only that changes
+  if (previous && fixes && Object.keys(fixes).length) {
+    const asks = Object.entries(fixes).map(([k, v]) => `- scene ${k}: ${String(v).slice(0, 300)}`).join('\n');
+    messages.push({ role: 'assistant', content: JSON.stringify(previous) }, { role: 'user', content: `The customer looked at the stills and asks for these changes (scene number = shot index from 0). Change only what they ask, keep everything else the same, and answer with the whole JSON:\n${asks}` });
+  }
   const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
   let script = null, problems = ['not written'], calls = 0;
   for (let round = 0; round < 2 && problems.length; round++) {

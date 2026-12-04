@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { openPage } from './browser.mjs';
+import { openPage, canvasPng } from './browser.mjs';
 import { applyDressing } from './rooms/dressing.mjs';
 import { buildCharacter, buildRoom } from './build.mjs';
 import { compile, spoken } from './compile.mjs';
@@ -207,6 +207,40 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
     await writeFile(output.replace(/\.mp4$/, '.timeline.json'), JSON.stringify({ stats, brightness, framing: C.framing, lifts: lifts.filter((l) => l.lift), hookLift: lifts.hook, fallbacks: C.fallbacks, T: C.T, cues: C.cues.length }, null, 1));
     return { output, stats, brightness, lifts, framing: C.framing, fallbacks: C.fallbacks, T: C.T };
   } finally { await rm(scratch, { recursive: true, force: true }); }
+}
+
+/**
+ * the stills review step: one PNG per shot (the frame the video will show at 55% of the shot, lift applied) + a
+ * contact sheet. The customer reads these and may write a fix per scene before the final render. Free (voice is the
+ * local Kokoro and is cached for the final render).
+ */
+export async function renderStills(script, outDir) {
+  const { rigs, rooms } = await loadAssets(script);
+  const { voice } = await voiceScript(script, rigs);
+  const C = compile(script, { rigs, rooms, voice });
+  const data = { rigs, rooms, T: C.T };
+  const lifts = await probeLifts(data);
+  await mkdir(outDir, { recursive: true });
+  const { page, close } = await openPage({ module: 'page.js' });
+  const files = [];
+  try {
+    await page.evaluate((d) => window.loadVideo(d), data);
+    await page.evaluate((l) => window.setLifts(l), C.T.shots.map((_, i) => lifts[i]?.lift ?? null));
+    for (let i = 0; i < C.T.shots.length; i++) {
+      const kind = await page.evaluate((k) => window.drawStill(k), i);
+      if (kind === 'end') continue;
+      const f = join(outDir, `shot_${String(i).padStart(2, '0')}.png`);
+      await writeFile(f, await canvasPng(page));
+      files.push({ shot: i, file: f, say: script.shots?.[i]?.say ?? null });
+    }
+  } finally { await close(); }
+  const sheet = join(outDir, 'stills_sheet.png');
+  const cols = 6;
+  const layout = files.map((_, i) => `${(i % cols) * 240}_${Math.floor(i / cols) * 427}`).join('|');
+  const graph = files.map((_, i) => `[${i}]scale=240:427[s${i}]`).join(';') + ';' + files.map((_, i) => `[s${i}]`).join('') + `xstack=inputs=${files.length}:layout=${layout}:fill=black`;
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', ...files.flatMap((f) => ['-i', f.file]), '-filter_complex', graph, sheet], { windowsHide: true });
+  if (r.status !== 0) throw new Error(r.stderr.toString());
+  return { stills: files, sheet, fallbacks: C.fallbacks, framing: C.framing, duration: C.T.duration };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

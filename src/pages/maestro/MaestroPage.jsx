@@ -12,7 +12,7 @@ import { clearPendingPrompt, peekPendingPrompt, savePendingPrompt } from "../../
 import SignUpOffer from "../../components/create/SignUpOffer";
 import { useAuth } from "../../context/AuthContext";
 import { MAESTRO_AVATAR } from "../../components/maestro/avatar";
-import { MAESTRO_PATH, maestroChatPath, styleById } from "../../data/styles";
+import { MAESTRO_PATH, maestroChatPath, styleById, nightmareWheelStyle } from "../../data/styles";
 import { CLAUDE_FIRST_VIDEO_PATH } from "../../data/studioKit";
 import { MAESTRO_MOCK, compactChat, deleteChat, getChat, listChats, maestroStatus, sendToMaestro } from "../../lib/maestro";
 import { useTypewriter } from "../../components/create/motion";
@@ -39,7 +39,7 @@ const greeting = () => { const h = new Date().getHours(); return h < 5 ? "Up lat
 
 /** the template tag in blue, like a slash command */
 function TemplateTag({ id, onRemove }) {
-  const s = styleById(id);
+  const s = styleById(id) ?? nightmareWheelStyle(id);
   if (!s) return null;
   return (
     <span className="inline-flex items-center gap-1 rounded-lg bg-sky-400/15 px-2 py-0.5 font-mono text-[13px] font-semibold text-sky-300" data-testid="template-tag">

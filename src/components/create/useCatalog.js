@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { useShortFormTools } from "../workspace/CreateMenu";
-import { STUDIOS, STYLES, stylesInStudio, visibleStyles } from "../../data/styles";
+import { STUDIOS, STYLES, NIGHTMARE_WHEEL, stylesInStudio, visibleStyles } from "../../data/styles";
+import { useAuth } from "../../context/AuthContext";
+import { nightmareWheelAllowed } from "../../lib/studioV2";
 import { trackLaunch } from "../launch/launch";
 
 /**
@@ -10,10 +12,14 @@ import { trackLaunch } from "../launch/launch";
  */
 export function useVisibleStyles(studioId = null) {
   const tools = useShortFormTools();
+  const auth = useAuth();
+  // (owner 2026-12-04) the owner-only Nightmare Wheel: only in the all-templates list (Maestro's tags), only on the server's yes
+  const wheel = !studioId && nightmareWheelAllowed(auth?.user?.id);
   return useMemo(() => {
     const gates = new Set(tools.map((t) => t.id));
-    return visibleStyles(studioId ? stylesInStudio(studioId) : [...STYLES].sort((a, b) => a.sort - b.sort), gates);
-  }, [tools, studioId]);
+    const list = visibleStyles(studioId ? stylesInStudio(studioId) : [...STYLES].sort((a, b) => a.sort - b.sort), gates);
+    return wheel ? [...list, NIGHTMARE_WHEEL] : list;
+  }, [tools, studioId, wheel]);
 }
 
 /** each studio with the number of templates this viewer sees in it */

@@ -58,12 +58,19 @@ export function askStudioV2(userId) {
         if (error) return false;
         const allowed = data?.studioV2 === true;
         if (userId === GUEST) { try { localStorage.setItem(GUEST_KEY, JSON.stringify({ allowed, at: Date.now() })); } catch { /* no storage */ } }
-        try { localStorage.setItem(KEY, JSON.stringify({ userId, allowed, at: Date.now() })); } catch { /* no storage */ }
+        // (owner 2026-12-04) Nightmare Wheel rides on the same answer (owner-only on the server: NIGHTMARE_WHEEL_ACCESS)
+        const nightmareWheel = allowed && data?.nightmareWheel === true;
+        try { localStorage.setItem(KEY, JSON.stringify({ userId, allowed, nightmareWheel, at: Date.now() })); } catch { /* no storage */ }
         return allowed;
       } catch { return false; } finally { setTimeout(() => asking.delete(userId), 1000); }
     })());
   }
   return asking.get(userId);
+}
+
+/** Nightmare Wheel for this account: only the server's remembered yes (fails closed) */
+export function nightmareWheelAllowed(userId) {
+  try { const r = JSON.parse(localStorage.getItem(KEY) ?? "null"); return Boolean(userId && r?.userId === userId && r?.nightmareWheel === true); } catch { return false; }
 }
 
 /** { on, ready }: on = show the new UI; ready = the server has answered (or there is nothing to ask) */

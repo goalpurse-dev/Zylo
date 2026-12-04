@@ -1,0 +1,104 @@
+// NIGHTMARE WHEEL: one video job, the way Maestro's /nightmare-wheel runs it (owner-only). Two steps, like the
+// Scary Stories / In This Town stills review:
+//   1) node scripts/nightmare-wheel/make.mjs stills --nightmare spin|<id> --savior spin|<id> [--room auto|<id>]
+//        [--length 60|90|120] [--situation "..."] [--job <dir>]
+//      -> spins (fame-weighted; the savior always has a power that hits the nightmare's weakness), writes the script
+//         (1 Sonnet call + at most 1 repair), renders one still per scene + a contact sheet, writes job.json.
+//   2) node scripts/nightmare-wheel/make.mjs final --job <dir> [--fixes fixes.json]   (fixes: { "<scene>": "fix" })
+//      -> applies the customer's fixes (1 more call, only when there are fixes), renders the final MP4.
+// job.json keeps every cost (paid: the writer calls; free: Kokoro voice + rendering on this machine) and the times.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { ROSTER, spinPick } from './hook.js';
+import { matchupOf, MATCHUPS } from './matchups.js';
+import { writeVideo, ROOM_IDS } from './writer.mjs';
+import { loadAssets, renderStills, renderVideo } from './render.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '../..');
+const arg = (k, d = null) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : d; };
+
+/** the saviors whose power tags hit this nightmare's weak tags (the twist must exist) */
+export function compatibleSaviors(nightmareLore, saviorLores) {
+  return Object.entries(saviorLores).filter(([, L]) => (L.power_tags ?? []).some((t) => (nightmareLore.weak_tags ?? []).includes(t))).map(([id]) => id);
+}
+
+/** pick or spin: { nightmare, savior, spun: { nightmare: bool, savior: bool } } */
+export async function choose({ nightmare = 'spin', savior = 'spin', rand = Math.random }) {
+  const lore = {};
+  for (const c of [...ROSTER.nightmares, ...ROSTER.saviors]) lore[c.id] = (await import(`./characters/${c.id}.mjs`)).default().lore;
+  const n = nightmare === 'spin' ? spinPick(ROSTER.nightmares, rand) : nightmare;
+  if (!lore[n]) throw new Error(`unknown nightmare ${n}`);
+  const ok = compatibleSaviors(lore[n], Object.fromEntries(ROSTER.saviors.map((s) => [s.id, lore[s.id]])));
+  let s = savior;
+  if (savior === 'spin') {
+    // a known good pair first (60% when one exists), else any savior whose power hits the weakness
+    const pairs = Object.keys(MATCHUPS).filter((k) => k.startsWith(`${n}/`)).map((k) => k.split('/')[1]);
+    s = pairs.length && rand() < 0.6 ? pairs[Math.floor(rand() * pairs.length)] : spinPick(ROSTER.saviors.filter((x) => ok.includes(x.id)), rand);
+  } else if (!ok.includes(s)) throw new Error(`${s} has no power that hits ${n}'s weakness; pick one of: ${ok.join(', ')}`);
+  return { nightmare: n, savior: s, spun: { nightmare: nightmare === 'spin', savior: savior === 'spin' } };
+}
+
+async function stillsStep() {
+  const t0 = Date.now();
+  const length = Number(arg('length', '60'));
+  if (![60, 90, 120].includes(length)) throw new Error('length is 60, 90 or 120');
+  const pick = await choose({ nightmare: arg('nightmare', 'spin'), savior: arg('savior', 'spin') });
+  const roomArg = arg('room', 'auto');
+  if (roomArg !== 'auto' && !ROOM_IDS.includes(roomArg)) throw new Error(`room is auto or one of ${ROOM_IDS.join(', ')}`);
+  const room = roomArg === 'auto' ? matchupOf(pick.nightmare, pick.savior)?.room ?? null : roomArg;
+  const situation = arg('situation');
+  const job = resolve(arg('job', join(root, 'artifacts/nightmare-wheel/jobs', `${pick.nightmare}__${pick.savior}_${length}_${Date.now().toString(36)}`)));
+  await mkdir(job, { recursive: true });
+  // the writer sees the suggested room only (or every room when none is suggested)
+  const { rigs, rooms } = await loadAssets({ nightmare: pick.nightmare, savior: pick.savior, shots: (room ? [room] : ROOM_IDS).map((r) => ({ room: r })), hook: false });
+  const w = await writeVideo({ ...pick, length, room, situation, rigs, rooms, purpose: 'nightmare-wheel job' });
+  const tWrite = Date.now();
+  const st = await renderStills(w.script, join(job, 'stills'));
+  const out = {
+    ...pick, length, room: room ?? 'writer chose', situation, script: 'script.json', stills: st.stills.map((s) => ({ scene: s.shot, file: `stills/${s.file.split(/[\\/]/).pop()}`, say: s.say })), sheet: 'stills/stills_sheet.png',
+    costs: [{ step: 'write', usd: w.costUsd, calls: w.calls }], problems: w.problems, fallback: w.fallback, fallbacks: st.fallbacks,
+    seconds: { write: (tWrite - t0) / 1000, stills: (Date.now() - tWrite) / 1000 },
+  };
+  await writeFile(join(job, 'script.json'), JSON.stringify(w.script, null, 1));
+  await writeFile(join(job, 'job.json'), JSON.stringify(out, null, 1));
+  console.log(JSON.stringify({ job, nightmare: pick.nightmare, savior: pick.savior, room: out.room, scenes: out.stills.length, writeUsd: w.costUsd, problems: w.problems, seconds: out.seconds }));
+}
+
+async function finalStep() {
+  const job = resolve(arg('job'));
+  const meta = JSON.parse(await readFile(join(job, 'job.json'), 'utf8'));
+  let script = JSON.parse(await readFile(join(job, 'script.json'), 'utf8'));
+  const fixFile = arg('fixes');
+  const t0 = Date.now();
+  if (fixFile && existsSync(fixFile)) {
+    const fixes = JSON.parse(await readFile(fixFile, 'utf8'));
+    if (Object.keys(fixes).length) {
+      const { rigs, rooms } = await loadAssets({ nightmare: meta.nightmare, savior: meta.savior, shots: ROOM_IDS.map((r) => ({ room: r })), hook: false });
+      const w = await writeVideo({ nightmare: meta.nightmare, savior: meta.savior, length: meta.length, room: script.room ?? null, situation: meta.situation, rigs, rooms, purpose: 'nightmare-wheel fixes', previous: script, fixes });
+      meta.costs.push({ step: 'fixes', usd: w.costUsd, calls: w.calls });
+      meta.fixProblems = w.problems;
+      if (!w.problems.length) script = w.script; // a fix round that still has problems keeps the script the customer approved
+      await writeFile(join(job, 'script.json'), JSON.stringify(script, null, 1));
+    }
+  }
+  const r = await renderVideo(script, join(job, 'video.mp4'), { workers: Number(arg('workers', '6')) });
+  meta.video = 'video.mp4';
+  meta.duration = r.stats.duration;
+  meta.renderSeconds = r.stats.totalSeconds;
+  meta.seconds = { ...meta.seconds, final: (Date.now() - t0) / 1000 };
+  meta.totalUsd = Number(meta.costs.reduce((a, c) => a + c.usd, 0).toFixed(4));
+  meta.brightness = r.brightness;
+  meta.fallbacks = r.fallbacks;
+  await writeFile(join(job, 'job.json'), JSON.stringify(meta, null, 1));
+  console.log(JSON.stringify({ video: join(job, 'video.mp4'), duration: meta.duration, totalUsd: meta.totalUsd, seconds: meta.seconds, fallbacks: r.fallbacks.length }));
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const step = process.argv[2];
+  if (step === 'stills') await stillsStep();
+  else if (step === 'final') await finalStep();
+  else console.log('usage: make.mjs stills|final ... (see the top of this file)');
+}
