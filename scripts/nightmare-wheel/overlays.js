@@ -98,7 +98,8 @@ export function drawInsert(ctx, ins, t, meta = {}) {
     const blink = Math.floor(t * 2) % 2 === 0;
     const [hh, mm] = String(ins.time ?? '3:12').split(':');
     shadowText(ctx, `${hh}${blink ? ':' : ' '}${mm}`, W / 2 + 10, 1080, 250, '#ff3030', { glow: '#ff2020', blur: 40 });
-    shadowText(ctx, ins.ampm ?? 'AM', 840, 880, 46, '#ff3030', { glow: '#ff2020', blur: 20 });
+    // a night story: 1:00-6:59 is always the early morning, whatever the writer said
+    shadowText(ctx, (Number(hh) >= 1 && Number(hh) <= 6) ? 'AM' : (ins.ampm ?? 'AM'), 840, 880, 46, '#ff3030', { glow: '#ff2020', blur: 20 });
     return;
   }
   if (k === 'phone_call') {
