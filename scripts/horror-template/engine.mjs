@@ -92,7 +92,12 @@ function mixAudio(story, { lines, paths, T }) {
  * options: selected = [[a, b]] frame ranges (no sound, for checks), crf, onProgress(0..1)
  * -> { output, duration, timeline }
  */
-export async function renderStory(story, output, { selected = null, crf = 18, onProgress = () => {}, guides = false } = {}) {
+// (owner 2026-12-04) the FREE episode carries our "Made with tryzyvo.com" badge: the same file as the Rewards page's
+// Download (public/rewards/made-with-zyvo.png, copied unchanged). Top-left, inside the TikTok safe zone, just under the
+// clock + flag block (which ends at canvas y ~250 = 375 in the 1080x1920 video). Paid episodes have none.
+export const WATERMARK = Object.freeze({ file: join(here, 'assets', 'made-with-zyvo.png'), x: 84, y: 390, width: 225 });
+
+export async function renderStory(story, output, { selected = null, crf = 18, onProgress = () => {}, guides = false, watermark = false } = {}) {
   const prepared = await prepareStory(story);
   const { T } = prepared;
   const scratch = await mkdtemp(join(tmpdir(), 'zyvo-story-'));
@@ -119,7 +124,11 @@ export async function renderStory(story, output, { selected = null, crf = 18, on
     await page.evaluate(([t, meta]) => window.loadTimeline(t, meta), [T, { clock: story.clock, clockStep: story.clockStep, part: story.part, villain: story.villain, look: story.look, scenario: story.scenario, country: story.country, storyNo: story.storyNo, mood: story.mood, cast: story.cast }]);
     encoder = spawn('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-vcodec', 'mjpeg', '-i', 'pipe:0',
       ...(selected ? [] : ['-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', pcmPath]),
-      '-vf', 'scale=1080:1920:flags=lanczos:out_range=tv:out_color_matrix=bt709,setsar=1,format=yuv420p', '-c:v', 'libx264', '-profile:v', 'high', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', ...(selected ? [] : ['-c:a', 'aac', '-b:a', '128k', '-shortest']), '-movflags', '+faststart', output],
+      ...(watermark ? ['-i', WATERMARK.file] : []),
+      ...(watermark ? [
+        '-filter_complex', `[0:v]scale=1080:1920:flags=lanczos:out_range=tv:out_color_matrix=bt709,setsar=1,format=yuv420p[base];[${selected ? 1 : 2}:v]scale=${WATERMARK.width}:-1:flags=lanczos:out_range=tv:out_color_matrix=bt709,format=yuva420p[wm];[base][wm]overlay=${WATERMARK.x}:${WATERMARK.y},format=yuv420p[v]`,
+        '-map', '[v]', ...(selected ? [] : ['-map', '1:a']),
+      ] : ['-vf', 'scale=1080:1920:flags=lanczos:out_range=tv:out_color_matrix=bt709,setsar=1,format=yuv420p']), '-c:v', 'libx264', '-profile:v', 'high', '-crf', String(crf), '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', ...(selected ? [] : ['-c:a', 'aac', '-b:a', '128k', '-shortest']), '-movflags', '+faststart', output],
     { windowsHide: true, stdio: ['pipe', 'ignore', 'inherit'] });
     const done = once(encoder, 'close');
     encoder.stdin.on('error', () => {});

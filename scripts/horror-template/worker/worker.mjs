@@ -78,6 +78,9 @@ async function processRun(run) {
     let last = 0;
     const { duration } = await renderStory(story, out, {
       crf: 23,
+      // (owner 2026-12-04) the free episode carries the "Made with tryzyvo.com" badge; paid episodes stay clean.
+      // Switched on with the Fly secret SCARY_FREE_WATERMARK=on (after the owner approved the still).
+      watermark: Boolean(run.free) && process.env.SCARY_FREE_WATERMARK === 'on',
       onProgress: (p) => { const pct = 20 + Math.round(p * 75); if (pct - last >= 5) { last = pct; update(run.id, { progress: pct }); } },
     });
     const path = `${run.user_id}/${run.series_id}/episode-${run.episode}-${run.id.slice(0, 8)}.mp4`;
