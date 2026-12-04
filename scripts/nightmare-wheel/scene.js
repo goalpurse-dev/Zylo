@@ -52,7 +52,7 @@ function propShapes(room, shot, name, tau) {
 /** evaluate a character at shot time tau -> { st, rig, ch, frame, pos } */
 export function evalChar(rigs, ch, tau) {
   const rig = rigs[ch.id];
-  const pos = (t) => {
+  const pos0 = (t) => {
     let p = [ch.base.x, ch.base.y];
     for (const sg of ch.segs) if (sg.path && t >= sg.start) {
       const u = clamp((t - sg.start) / Math.max(0.01, sg.end - sg.start), 0, 1);
@@ -79,12 +79,15 @@ export function evalChar(rigs, ch, tau) {
   if (ch.stone && tau > ch.stone[1]) tau = Math.max(0, ch.stone[1]);
   let f = frameOfSeg(active);
   if (active && tau - active.start < 0.16) f = blendFrames(frameOfSeg(prev), f, (tau - active.start) / 0.16);
+  // pushed by a beam (water spout): slides back fast, then stays there
+  const shove = (u) => (ch.push ? ch.push[2] * 280 * smooth(clamp((u - ch.push[0]) / Math.max(0.01, ch.push[1] - ch.push[0]), 0, 1)) : 0);
+  const pos = (u) => { const q = pos0(u); return [q[0] + shove(u), q[1]]; };
   const p = pos(tau), p0 = pos(tau - 0.06);
   const vel = [(p[0] - p0[0]) / 0.06 / (ch.base.scale ?? 1), (p[1] - p0[1]) / 0.06];
   const flip = active?.flip ?? ch.base.flip;
   const look = active?.look ?? ch.base.look ?? [0, 0];
   const stone = ch.stone ? clamp((tau - ch.stone[0]) / Math.max(0.01, ch.stone[1] - ch.stone[0]), 0, 1) : 0;
-  const base = { x: p[0], y: p[1], scale: ch.base.scale, flip, view: active?.view ?? ch.base.view, look, vel, stone, tint: ch.tint, swaps: ch.base.swaps, alpha: ch.alpha };
+  const base = { x: p[0], y: p[1], scale: ch.base.scale, flip, view: active?.view ?? ch.base.view, look, vel, stone, tint: ch.tint, swaps: ch.base.swaps, alpha: (ch.alpha ?? 1) * (ch.fade ? 1 - clamp((tau - ch.fade[0]) / Math.max(0.01, ch.fade[1] - ch.fade[0]), 0, 1) : 1) };
   if (stone >= 1) { base.breathe = 0; base.blink = false; f = { ...f, pose: ch.stonePose ?? f.pose }; }
   const extra = active?.ik ? { ik: active.ik } : {};
   const st = stateOf(rig, base, f, tau, extra);
@@ -150,6 +153,13 @@ function drawCharacter(ctx, room, shot, e, tau) {
     ctx.globalAlpha = 1;
     if (hash(Math.floor(tau * 24), 8) < glitch * 0.5) { ctx.restore(); return; } // a dropped frame
   }
+  // illusion copies (Kitsune): faint ghost copies of the silhouette drifting to both sides
+  const copies = e.copies ?? 0;
+  if (copies > 0.05) {
+    const save = ctx.globalAlpha;
+    for (const [dx, a] of [[-230, 0.4], [230, 0.4], [-430, 0.22], [430, 0.22]]) { ctx.globalAlpha = a * copies * (0.8 + 0.2 * Math.sin(tau * 6 + dx)); ctx.drawImage(layer, dx * copies * (st.scale ?? 1), 0); }
+    ctx.globalAlpha = save;
+  }
   ctx.drawImage(layer, 0, 0);
   ctx.restore();
   // ripples around a body in the water
@@ -162,11 +172,12 @@ function drawCharacter(ctx, room, shot, e, tau) {
 }
 
 /** the gaze beam (Medusa) from the eyes to a target point */
-function beam(ctx, from, to, k, tau) {
+function beam(ctx, from, to, k, tau, color) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createLinearGradient(from[0], from[1], to[0], to[1]);
-  g.addColorStop(0, `rgba(210,255,190,${0.9 * k})`); g.addColorStop(1, `rgba(140,255,170,${0.25 * k})`);
+  const [r, gg, b] = color ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) : [180, 255, 180];
+  g.addColorStop(0, `rgba(${Math.min(255, r + 30)},${Math.min(255, gg + 30)},${Math.min(255, b + 30)},${0.9 * k})`); g.addColorStop(1, `rgba(${r},${gg},${b},${0.25 * k})`);
   ctx.strokeStyle = g; ctx.lineCap = 'round';
   for (const [w, a] of [[46, 0.25], [20, 0.5], [7, 1]]) { ctx.globalAlpha = a * (0.85 + 0.15 * Math.sin(tau * 40)); ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(...from); ctx.lineTo(...to); ctx.stroke(); }
   ctx.restore();
@@ -246,6 +257,9 @@ export function drawShot(ctx, W, H, rigs, room, shot, tau, state = {}) {
   // 3. characters (back lane first; reflections before everyone), throws, beams, front props, particles
   ctx.save();
   ctx.setTransform(camM);
+  // an illusion (fx.copies) multiplies the kid when the kid is in the shot, else the caster itself
+  const illusion = Math.max(0, ...evals.map((x) => x.st.fx?.copies ?? 0));
+  if (illusion > 0.05) { const kid = evals.find((x) => x.ch.id === 'you'); for (const x of evals) x.copies = kid ? (x === kid ? illusion : 0) : (x.st.fx?.copies ?? 0); }
   for (const e of evals) if (e.ch.base.y > -1e6) drawCharacter(ctx, room, shot, e, tau);
   // held props flying (throws): [{ from char, at, to:[x,y], what }]
   for (const th of shot.throws ?? []) {
@@ -262,7 +276,7 @@ export function drawShot(ctx, W, H, rigs, room, shot, tau, state = {}) {
     const k = e.st.fx?.beam ?? 0;
     if (k < 0.05 || !e.active?.target) continue;
     const eyes = pointOn(e.rig, e.st, 'head', [e.st.view === 'side' ? 20 : 0, -36]);
-    beam(ctx, eyes, e.active.target, k, tau);
+    beam(ctx, eyes, e.active.target, k, tau, e.rig.beamColor);
   }
   for (const name of Object.keys(room.props)) if (room.props[name].z === 'fore') drawShapes(ctx, propShapes(room, shot, name, tau), tau);
   drawShapes(ctx, room.layers.fore ?? [], tau);

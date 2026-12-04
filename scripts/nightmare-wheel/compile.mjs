@@ -46,6 +46,7 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
   const roomState = {};      // room -> { prop: state } carried between shots
   const where = {};          // char -> { room, x, lane, y, water, in }
   const stoned = new Set();  // characters already turned to stone
+  const faded = new Set();   // characters already eaten / faded away
   const names = { nightmare: ROSTER.nightmares.find((c) => c.id === script.nightmare)?.name ?? script.nightmare, savior: ROSTER.saviors.find((c) => c.id === script.savior)?.name ?? script.savior };
   let t = hook ? HOOK.end : 0;
 
@@ -136,6 +137,7 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
       if (c.glassDx) base.glassDx = c.glassDx;
       const ch = { id: c.id, base, segs: [] };
       if (stoned.has(c.id)) ch.stone = [-2, -1];
+      if (faded.has(c.id)) ch.fade = [-2, -1];
       targets[c.id] = { x, y: p.y, s: p.s, rig, ch, in: inGlass };
       shot.chars.push(ch);
       where[c.id] = { room: roomId, x, lane: a.lane ?? 1, water: a.water, in: inGlass };
@@ -270,7 +272,11 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
             if (tgt) {
               seg.target = pointOfTarget(tgt);
               const o = targets[tgt];
-              if (!o.ch.stone) { o.ch.stone = [start + 0.6, start + 1.7]; stoned.add(tgt); cue('stone', t + start + 0.6, 0.65); }
+              // what the beam does: stone (Medusa, default), fade (Baku eats it), push (Gargoyle's water spout)
+              const eff = rig.beamEffect ?? 'stone';
+              if (eff === 'fade') { if (!o.ch.fade) { o.ch.fade = [start + 0.6, start + 1.9]; faded.add(tgt); cue('hum', t + start + 0.6, 0.4); } }
+              else if (eff === 'push') { if (!o.ch.push) { o.ch.push = [start + 0.5, start + 1.1, pointOfTarget(tgt)[0] < x ? -1 : 1]; cue('splash', t + start + 0.5, 0.5); cue('impact', t + start + 0.9, 0.45); } }
+              else if (!o.ch.stone) { o.ch.stone = [start + 0.6, start + 1.7]; stoned.add(tgt); cue('stone', t + start + 0.6, 0.65); }
               seg.flip = seg.target[0] < x;
             } else if (!seg.target) seg.target = [x + (ch.base.flip ? -400 : 400), y - 320 * me.s * 0.8];
           }
