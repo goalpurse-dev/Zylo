@@ -94,8 +94,8 @@ window.drawRoomPreview = (room, rigs) => {
   canvas.width = W; canvas.height = H;
   const zoom = W / (RW * SCALE);
   const you = rigs.you;
-  const lane = room.lanes[1] ?? room.lanes[0];
   const spot = room.anchors.spot_B ?? Object.values(room.anchors)[0];
+  const lane = room.lanes[spot.lane ?? 1] ?? room.lanes[0];
   const shot = { room: room.id, start: 0, end: 1, cam: { from: { cx: RW / 2, cy: RH / 2, zoom } }, props: {}, chars: you ? [{ id: 'you', base: { x: spot.x, y: lane.y, scale: lane.s, view: 'q3' }, segs: [] }] : [] };
   drawShot(ctx, W, H, rigs, room, shot, 0.5);
   const k = W / RW;

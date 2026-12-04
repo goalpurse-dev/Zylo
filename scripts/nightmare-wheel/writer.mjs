@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { matchupOf } from './matchups.js';
+export const ROOM_IDS = ['bedroom', 'bathroom', 'lakeside', 'living_room', 'kitchen', 'school_hallway', 'village_street', 'forest_cabin', 'stone_bridge', 'hospital_corridor', 'attic', 'barn'];
 import { SOUND_NAMES } from './sounds.mjs';
 import { spoken } from './compile.mjs';
 
@@ -161,7 +162,7 @@ export async function writeVideo({ nightmare, savior, length = 60, room = null, 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [nightmare, savior, len = '60', room, out, situation] = process.argv.slice(2);
   const { loadAssets } = await import('./render.mjs');
-  const allRooms = ['bedroom', 'bathroom', 'lakeside'];
+  const allRooms = ROOM_IDS;
   const { rigs, rooms } = await loadAssets({ nightmare, savior, room: null, shots: allRooms.map((r) => ({ room: r })) });
   const t0 = Date.now();
   const r = await writeVideo({ nightmare, savior, length: Number(len), room: room && room !== '-' ? room : null, situation, rigs, rooms });

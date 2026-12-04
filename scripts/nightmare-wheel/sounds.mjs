@@ -72,6 +72,24 @@ export function roomBed(kind, sec) {
     const lap = lowpass(noise(sec, 43), 420); norm(lap, 1); for (let i = 0; i < n; i++) { const t = i / RATE; a[i] += lap[i] * 0.05 * (0.6 + 0.4 * Math.sin(t * 1.3)); }
     const wind = lowpass(highpass(noise(sec, 47), 200), 1200); norm(wind, 1); for (let i = 0; i < n; i++) a[i] += wind[i] * 0.018 * (0.5 + 0.5 * Math.sin(i / RATE * 0.4));
   }
+  if (kind === 'wind' || kind === 'forest' || kind === 'barn') {
+    // low gusting wind (street, forest edge, barn); the barn adds slow wood creaks, the forest a far owl-like hoot
+    const wind = lowpass(highpass(noise(sec, 53), 120), 900); norm(wind, 1);
+    for (let i = 0; i < n; i++) { const t = i / RATE; a[i] += wind[i] * 0.03 * (0.45 + 0.55 * Math.max(0, Math.sin(t * 0.35) * Math.sin(t * 0.13 + 1))); }
+    const r = rng(59);
+    if (kind === 'forest') for (let s = 3; s < sec; s += 7 + r() * 6) for (const [o, d] of [[0, 0.22], [0.32, 0.5]]) { const i0 = len(s + o), m = len(d); for (let i = 0; i < m && i0 + i < n; i++) a[i0 + i] += Math.sin(2 * Math.PI * 410 * i / RATE) * Math.sin(Math.PI * i / m) * 0.012; }
+    if (kind === 'barn') for (let s = 2; s < sec; s += 4 + r() * 4) { const i0 = len(s), m = len(0.5), f = 70 + r() * 40; for (let i = 0; i < m && i0 + i < n; i++) a[i0 + i] += Math.sign(Math.sin(2 * Math.PI * f * i / RATE)) * Math.sin(Math.PI * i / m) * 0.006; }
+  }
+  if (kind === 'river') {
+    // running water: a steady broadband rush + brighter babble
+    const rush = lowpass(noise(sec, 61), 1400); norm(rush, 1); const bab = highpass(lowpass(noise(sec, 67), 3200), 900); norm(bab, 1);
+    for (let i = 0; i < n; i++) { const t = i / RATE; a[i] += rush[i] * 0.045 + bab[i] * 0.012 * (0.6 + 0.4 * Math.sin(t * 2.3) * Math.sin(t * 0.7)); }
+  }
+  if (kind === 'hospital') {
+    // fluorescent hum + a far monitor beep every ~2.4 s
+    for (let i = 0; i < n; i++) a[i] += Math.sin(2 * Math.PI * 120 * i / RATE) * 0.007 + Math.sin(2 * Math.PI * 360 * i / RATE) * 0.002;
+    for (let s = 1.2; s < sec; s += 2.4) { const i0 = len(s), m = len(0.12); for (let i = 0; i < m && i0 + i < n; i++) a[i0 + i] += Math.sin(2 * Math.PI * 980 * i / RATE) * 0.01; }
+  }
   for (let i = 0; i < n; i++) { const t = i / RATE; a[i] += (Math.sin(2 * Math.PI * 49 * t) + 0.5 * Math.sin(2 * Math.PI * 73.4 * t)) * 0.012 * (0.4 + 0.6 * t / sec); }
   return a;
 }
