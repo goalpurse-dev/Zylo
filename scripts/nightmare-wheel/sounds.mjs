@@ -45,6 +45,8 @@ export function splash(seed = 13) {
 export function drip() { const n = len(0.3); const a = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / RATE; a[i] = Math.sin(2 * Math.PI * (900 + 1600 * t) * t) * Math.exp(-t * 30); } return norm(a, 0.6); }
 export function chains(seed = 17) { const n = len(1.2); const a = new Float32Array(n); const r = rng(seed); for (let k = 0; k < 40; k++) { const o = len(r() * 1.0); const f = 2500 + r() * 3500; for (let i = 0; i < len(0.08) && o + i < n; i++) { const t = i / RATE; a[o + i] += (Math.sin(2 * Math.PI * f * t) + Math.sin(2 * Math.PI * f * 1.37 * t)) * Math.exp(-t * 50); } } return norm(a, 0.8); }
 export function bells() { const n = len(2.2); const a = new Float32Array(n); for (const [f, o] of [[1320, 0], [1660, 0.18], [1320, 0.36], [1980, 0.54]]) for (let i = 0; len(o) + i < n; i++) { const t = i / RATE; a[len(o) + i] += (Math.sin(2 * Math.PI * f * t) + 0.5 * Math.sin(2 * Math.PI * f * 2.76 * t)) * Math.exp(-t * 4); } return norm(a, 0.7); }
+/** a long wolf howl: a voice that rises, holds with a wobble, then falls (plus a little breath) */
+export function howl(sec = 2.4, seed = 23) { const n = len(sec); const a = new Float32Array(n); const r = rng(seed); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sec / RATE; const f = 330 + 260 * Math.sin(Math.PI * Math.min(1, t * 1.6)) - 140 * Math.max(0, t - 0.6) + 9 * Math.sin(i / RATE * 33); ph += f / RATE; a[i] = (Math.sin(2 * Math.PI * ph) + 0.35 * Math.sin(4 * Math.PI * ph) + 0.08 * (r() * 2 - 1)) * env(i, n, 0.25, 0.7); } return norm(lowpass(a, 2400), 0.8); }
 export function growl(sec = 1.6, seed = 19) { const n = len(sec); const a = new Float32Array(n); const r = rng(seed); let ph = 0; for (let i = 0; i < n; i++) { const t = i / RATE; ph += (70 + 25 * Math.sin(t * 13) + r() * 30) / RATE; a[i] = ((ph % 1) * 2 - 1) * env(i, n, 0.15, 0.4); } return norm(lowpass(a, 900), 0.85); }
 export function shriek(sec = 1.2) { const n = len(sec); const a = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / RATE; ph += (1400 + 900 * Math.sin(t * 7) - 500 * t) / RATE; a[i] = (Math.sin(2 * Math.PI * ph) + 0.4 * Math.sin(4 * Math.PI * ph + Math.sin(t * 90))) * env(i, n, 0.03, 0.5); } const h = highpass(noise(sec, 23), 3000); for (let i = 0; i < n; i++) a[i] += h[i] * 0.2 * env(i, n, 0.03, 0.5); return norm(a, 0.8); }
 export function hiss(sec = 1.0) { const a = highpass(noise(sec, 29), 3500); for (let i = 0; i < a.length; i++) a[i] *= env(i, a.length, 0.08, 0.4); return norm(a, 0.6); }
@@ -55,10 +57,10 @@ export function snort() { return norm(lowpass(noise(0.5, 37), 700).map((v, i, ar
 
 export const SOUNDS = {
   ...SCARY, tick: () => tick(1), whoosh: () => whoosh(), impact, bass, slam, glass_crack: () => glassCrack(), splash: () => splash(), drip, chains: () => chains(),
-  bells, growl: () => growl(), shriek: () => shriek(), hiss: () => hiss(), stone: () => stone(), hum: () => hum(), whistle, snort, door_creak: () => SCARY.creak(1.4, 3, 1.3),
+  bells, growl: () => growl(), howl: () => howl(), shriek: () => shriek(), hiss: () => hiss(), stone: () => stone(), hum: () => hum(), whistle, snort, door_creak: () => SCARY.creak(1.4, 3, 1.3),
   footsteps_wood: () => SCARY.footstep(7), footsteps_tile: () => SCARY.footstep(9, true), knock: () => SCARY.knock(), heartbeat: SCARY.heartbeat ?? (() => new Float32Array(1)),
 };
-export const SOUND_NAMES = ['tick', 'whoosh', 'impact', 'bass', 'slam', 'door_creak', 'glass_crack', 'splash', 'drip', 'chains', 'bells', 'growl', 'shriek', 'hiss', 'stone', 'hum', 'whistle', 'snort', 'knock', 'footsteps_wood', 'footsteps_tile', 'heartbeat', 'breath', 'zap', 'buzz', 'boom', 'creak', 'chime'];
+export const SOUND_NAMES = ['howl', 'tick', 'whoosh', 'impact', 'bass', 'slam', 'door_creak', 'glass_crack', 'splash', 'drip', 'chains', 'bells', 'growl', 'shriek', 'hiss', 'stone', 'hum', 'whistle', 'snort', 'knock', 'footsteps_wood', 'footsteps_tile', 'heartbeat', 'breath', 'zap', 'buzz', 'boom', 'creak', 'chime'];
 
 /** the room's bed (loop under the whole story) */
 export function roomBed(kind, sec) {

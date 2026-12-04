@@ -27,7 +27,7 @@ export function spentSoFar() {
 }
 const costOf = (u) => ((u.input_tokens ?? 0) * PRICE.input + (u.output_tokens ?? 0) * PRICE.output + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead + (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite) / 1e6;
 
-const WORDS = { 60: [100, 140], 90: [205, 230], 120: [275, 305] }; // measured 2026-12-04: 60 s ok at 100-140; 250 words -> 100.6 s, 189 -> 74.6 s (Kokoro + 7 s hook + pauses)
+const WORDS = { 60: [125, 145], 90: [210, 230], 120: [295, 315] }; // measured 2026-12-04: 110 words -> 52 s, 250 -> 100.6 s (~0.35 s per word + ~14 s hook and pauses)
 const INSERTS = {
   clock: '{ kind:"clock", time:"3:12", ampm:"AM" }', phone_call: '{ kind:"phone_call", from:"UNKNOWN", sub }', texts: '{ kind:"texts", name, msgs:[["NAME"|"me", "text"]], every:0.6 }',
   lock: '{ kind:"lock", time, date, from, text }', tv_static: '{ kind:"tv_static", text (news ticker, optional) }', note: '{ kind:"note", text }', book: '{ kind:"book", title, text }', chat: '{ kind:"chat", name, msgs }',
