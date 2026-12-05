@@ -45,7 +45,7 @@ const easeOut = (u) => 1 - Math.pow(1 - u, 3.2);
 /**
  * reel position in cards (0 = the first card centred) at time t into the spin.
  * travel: whole cards to the pick. Fast phase -> stops near the neighbour (travel - 1.18) -> crawls to the pick
- * with a tiny overshoot and settle.
+ * and stops exactly on it (round 4: no overshoot, so the selector frame sits exactly on the landed card).
  */
 export function reelPos(t, spin, travel) {
   const fast = spin * 0.7, crawl = spin - fast;
@@ -54,10 +54,9 @@ export function reelPos(t, spin, travel) {
   if (t < spin) {
     const u = (t - fast) / crawl;
     const s = u * u * (3 - 2 * u);
-    return travel - 1.18 + 1.24 * s;
+    return travel - 1.18 + 1.18 * s;
   }
-  const after = t - spin;
-  return travel + 0.06 * Math.exp(-after * 9) * Math.cos(after * 22);
+  return travel;
 }
 
 /** the card strip of a reel: fillers from the rest of the roster, the pick at index `travel` */

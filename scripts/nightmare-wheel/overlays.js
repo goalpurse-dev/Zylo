@@ -223,6 +223,19 @@ function portrait(rig, id, w, h) {
   return cv;
 }
 
+/** a card name that always fits the card: shrinks to fit one line; under minPx it splits into 2 lines (space/hyphen) */
+function drawCardName(ctx, text, cy, maxW, px, minPx) {
+  const width = (s, p) => { ctx.save(); ctx.font = font(p); const m = ctx.measureText(s).width; ctx.restore(); return m; };
+  let p = px;
+  while (p > minPx && width(text, p) > maxW) p -= 1;
+  if (width(text, p) <= maxW) { shadowText(ctx, text, 0, cy + p * 0.36, p, '#ffffff'); return; }
+  const cut = [...text.matchAll(/[ -]/g)].map((m) => m.index).sort((a, b) => Math.abs(a - text.length / 2) - Math.abs(b - text.length / 2))[0];
+  const lines = cut == null ? [text] : [text.slice(0, cut + (text[cut] === '-' ? 1 : 0)), text.slice(cut + 1)];
+  p = px * 0.8;
+  while (p > 12 && lines.some((l) => width(l, p) > maxW)) p -= 1;
+  lines.forEach((l, i) => shadowText(ctx, l, 0, cy + p * 0.36 + (i - (lines.length - 1) / 2) * p * 1.02, p, '#ffffff'));
+}
+
 /** a roster card: portrait from the character's own rig (or a monogram until the rig exists) */
 export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim = 0 } = {}) {
   const color = side === 'saviors' ? BLUE : RED;
@@ -254,7 +267,7 @@ export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim
   ctx.restore();
   // name bar + power
   ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(-w / 2, h / 2 - 78 * k, w, 78 * k);
-  shadowText(ctx, card.name.toUpperCase(), 0, h / 2 - 24 * k, (card.name.length > 11 ? 34 : 42) * k, '#ffffff');
+  drawCardName(ctx, card.name.toUpperCase(), h / 2 - 39 * k, w - 28 * k, 42 * k, 26 * k);
   ctx.fillStyle = color; ctx.beginPath(); ctx.arc(-w / 2 + 42 * k, -h / 2 + 42 * k, 30 * k, 0, 7); ctx.fill();
   shadowText(ctx, String(card.power), -w / 2 + 42 * k, -h / 2 + 57 * k, 40 * k, '#ffffff');
   if (dim) { ctx.fillStyle = `rgba(0,0,0,${0.62 * dim})`; ctx.beginPath(); ctx.roundRect(-w / 2 - 8 * k, -h / 2 - 8 * k, w + 16 * k, h + 16 * k, r + 4 * k); ctx.fill(); }
@@ -265,7 +278,9 @@ export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim
 // over the top reel (small WHAT HUNTS YOU above it), SAVIOR header under the bottom reel (small WHAT SAVES YOU under it);
 // 1.5x cards with room between the reels, the captions between them; a selector frame + arrows; the landed card grows
 // and glows while its neighbours dim.
-export const HOOK_LAYOUT = { cw: 400, ch: 536, gap: 470, top: 588, bottom: 1350, capY: 985 };
+// (round 4) gap = card spacing: card + frame is 420 px wide, spacing 480 leaves 60 px (5.5% of the width) between
+// neighbours; motion blur max 5 px so the gap stays >= 4% at full speed and names never double
+export const HOOK_LAYOUT = { cw: 400, ch: 536, gap: 480, top: 588, bottom: 1350, capY: 985 };
 export function drawHook(ctx, t, pick, rigs) {
   if (t >= HOOK.vs.start) return drawVs(ctx, t - HOOK.vs.start, pick, rigs);
   const { cw, ch, gap } = HOOK_LAYOUT;
@@ -305,14 +320,16 @@ export function drawHook(ctx, t, pick, rigs) {
       const isPick = i === travel && landed;
       const s = isPick ? 1 + 0.12 * grow + 0.015 * Math.sin(since * 10) : landed ? 1 - 0.08 * grow : 1;
       ctx.save();
-      if (speed > 4) ctx.filter = `blur(${Math.min(16, speed * 0.5)}px)`;
+      if (speed > 6) ctx.filter = `blur(${Math.min(5, speed * 0.15)}px)`;
       ctx.translate(x, r.y); ctx.scale(s, s); ctx.translate(-x, -r.y);
       drawCard(ctx, cards[i], x, r.y, cw, ch, r.side, t, rigs, { glow: isPick ? 0.7 + 0.3 * Math.sin(since * 9) : 0, dim: landed && !isPick ? grow : 0 });
       ctx.restore();
     }
     // the selector: a frame + two arrows pointing in
     ctx.save(); ctx.strokeStyle = r.color; ctx.lineWidth = 9; ctx.shadowColor = r.color; ctx.shadowBlur = 26;
-    const fw = cw + 40 + (landed ? 50 * grow : 0), fh = ch + 40 + (landed ? 66 * grow : 0);
+    // exactly around the landed card: its outer frame (card + 7k each side) x its scale + 14 px
+    const ps = landed ? 1 + 0.12 * grow + 0.015 * Math.sin(since * 10) : 1, kk = cw / 280;
+    const fw = (cw + 14 * kk) * ps + 28, fh = (ch + 14 * kk) * ps + 28;
     ctx.beginPath(); ctx.roundRect(W / 2 - fw / 2, r.y - fh / 2, fw, fh, 40); ctx.stroke();
     ctx.fillStyle = '#ffffff';
     for (const sx of [-1, 1]) {
