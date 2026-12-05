@@ -1,6 +1,6 @@
 // NIGHTMARE WHEEL: everything drawn over (or instead of) a scene: captions, name reveals, insert screens, the hook
 // (two card reels + VS), the end card, transitions, grain + vignette. Canvas px (1080 x 1920).
-import { drawRig, pointOn, hash, clamp, smooth } from './rig.js';
+import { drawRig, drawRigLit, pointOn, hash, clamp, smooth } from './rig.js';
 import { sampleClip } from './actions.js';
 import { stateOf } from './puppet.js';
 import { HOOK, reelPos, reelCards, ROSTER, HOOK_CAPTIONS } from './hook.js';
@@ -207,7 +207,7 @@ function portrait(rig, id, w, h) {
   const [hx, hy] = pointOn(rig, st, 'head', [0, -(rig.dims?.headY ?? 30)]);
   st.x = w / 2 - hx * 0.5; // centre the body, lean towards the head
   st.y = 0.3 * h - hy;
-  drawRig(c, rig, st);
+  drawRigLit(c, rig, st);
   PORTRAITS.set(key, cv);
   return cv;
 }
@@ -314,7 +314,7 @@ export function drawVs(ctx, u, pick, rigs) {
     const st = stateOf(rig, { x, y: feet, scale: s, flip, view: 'front' }, { ...f, root: [0, 0], rot: 0 }, u + 1);
     st.view = 'front';
     ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 40;
-    drawRig(ctx, rig, st);
+    drawRigLit(ctx, rig, st);
     ctx.restore();
   }
   const name = (id, side) => ROSTER[side].find((c) => c.id === id)?.name ?? id;

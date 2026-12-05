@@ -1,6 +1,6 @@
 // NIGHTMARE WHEEL: a sampled action frame -> a rig draw state (root motion, view switch, IK to the character's own
 // parts, effects). Used by the sheets and the video page.
-import { solve, apply, drawRig, clamp } from './rig.js';
+import { solve, apply, drawRig, drawRigLit, clamp } from './rig.js';
 import { sampleClip, blendFrames } from './actions.js';
 
 export const EMPTY = { pose: {}, root: [0, 0], rot: 0, swaps: {}, fx: {}, view: null, ik: null };
@@ -48,7 +48,7 @@ export function stateOf(rig, base, f, t, extra = {}) {
 /** draw a character's action frame on a canvas: returns the state (for lights, beams) */
 export function drawFrame(ctx, rig, base, f, t, extra) {
   const st = stateOf(rig, base, f, t, extra);
-  drawRig(ctx, rig, st);
+  drawRigLit(ctx, rig, st);
   return st;
 }
 

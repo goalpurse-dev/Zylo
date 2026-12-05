@@ -6,7 +6,7 @@ import { S, ellipse, rrect, blob, stroke, poly, clip, skirt } from './kit.mjs';
 import { biped, face, hands } from './biped.mjs';
 
 export default function build() {
-  const palette = { skin: '#e9dccb', coat: '#a8865a', top: '#a8865a', bottom: '#2a2830', shoe: '#1a1a1e', hair: '#0e0e12', mask: '#f4f4f0', belt: '#6a4a2a', eye: '#f2ece2', iris: '#1a0a0a', mouth: '#2a0a10', lip: '#c9b8a8', stitch: '#3a1a1a' };
+  const palette = { skin: '#e9dccb', coat: '#a8865a', top: '#a8865a', bottom: '#2a2830', shoe: '#1a1a1e', hair: '#0e0e12', mask: '#f4f4f0', belt: '#6a4a2a', eye: '#f2ece2', iris: '#1a0a0a', mouth: '#2a0a10', lip: '#c9b8a8', stitch: '#3a1a1a', rim: '#ffe0d0' };
   const rig = biped({
     dims: { hip: 150, torso: 96, shoulder: 27, hipW: 10, neck: 10, headR: 27, headH: 35, headY: 34, armU: 58, armL: 56, legU: 74, legL: 70, limbR: 9, legR: 9.5 },
     views: ['front', 'side', 'back'],
@@ -48,7 +48,7 @@ export default function build() {
   actions.signature_ability = actions.mask_reveal;
   return {
     id: 'kuchisake_onna', name: 'Kuchisake-onna', role: 'nightmare', palette, seed: 151, rig, swaps, actions,
-    defaultSwaps: { eyes: 'open', mouth: 'closed', brows: 'calm', handR: 'grip', handL: 'open', holdR: 'scissors' },
+    defaultSwaps: { eyes: 'open', mouth: 'closed', brows: 'angry', handR: 'grip', handL: 'open', holdR: 'scissors' },
     scale: { height: 1.12, ground: 0, shadow: 44 },
     motion: { gait: 'teleport', speed: 0, weight: 0.2, smoothness: 0.5, tics: [{ action: 'head_tilt', every: 6, dur: 0.6 }], secondary: ['hair hangs still'] },
     lore: {

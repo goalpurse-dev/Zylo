@@ -5,7 +5,7 @@ import { S, ellipse, rrect, blob, poly, clip } from './kit.mjs';
 import { quad, quadFace } from './quad.mjs';
 
 export default function build() {
-  const palette = { fur: '#f3f1ea', belly: '#ffffff', tip: '#d2e9ff', mark: '#d8543a', nose: '#2a1a1a', fire: '#7fd0ff', eye: '#ffcf6a', iris: '#3a1a0a', mouth: '#5a1a1a', lip: '#c9c4b8', skin: '#f3f1ea', hair: '#f3f1ea' };
+  const palette = { fur: '#f3f1ea', belly: '#ffffff', tip: '#d2e9ff', mark: '#d8543a', nose: '#2a1a1a', fire: '#7fd0ff', eye: '#ffcf6a', iris: '#3a1a0a', mouth: '#5a1a1a', lip: '#c9c4b8', skin: '#f3f1ea', hair: '#f3f1ea', rim: '#d6e4ff' };
   const rig = quad({
     dims: { legH: 96, bodyL: 128, bodyH: 64, legR: 10, neckL: 34, headR: 26, headH: 22, headY: 6, w: 22 },
     parts: (view, d, { side, back }) => {

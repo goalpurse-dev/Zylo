@@ -54,3 +54,24 @@ export const strands = (part, list, { fill, seg = 10, w1 = 6, w2 = 2, z = 6.2, a
 export const ears = (hy, x, fill, inner, { h = 34, w = 14, tilt = 6 } = {}) => [-1, 1].flatMap((s) => [S(poly([[s * x - w, hy], [s * (x + tilt), hy - h], [s * x + w, hy + 2]]), fill), S(poly([[s * x - w * 0.5, hy - 2], [s * (x + tilt * 0.8), hy - h * 0.7], [s * x + w * 0.4, hy]]), inner)]);
 
 export { S, ellipse, rrect, blob, stroke, poly, capsule };
+
+/**
+ * (owner 2026-12-05) a shaggy fur shape: the outline of a closed polygon broken into tufts (sharp outward spikes), so a
+ * furry body reads as fur in silhouette. pts: the smooth outline; spike: tuft length; every: tuft spacing (px).
+ */
+export function shag(pts, { spike = 9, every = 16, seed = 1 } = {}) {
+  const out = [];
+  let r = seed * 9301 + 49297;
+  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < pts.length; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(bx - ax, by - ay), n = Math.max(1, Math.round(len / every));
+    const nx = (by - ay) / (len || 1), ny = -(bx - ax) / (len || 1);
+    for (let k = 0; k < n; k++) {
+      const u = k / n, v = (k + 0.5) / n, s = spike * (0.6 + rnd() * 0.8);
+      out.push([ax + (bx - ax) * u, ay + (by - ay) * u]);
+      out.push([ax + (bx - ax) * v + nx * s, ay + (by - ay) * v + ny * s]);
+    }
+  }
+  return poly(out);
+}

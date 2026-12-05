@@ -19,7 +19,8 @@ export const QUAD_LIMITS = {
  *         parts:(view, d, h) => { part: shapes }, chains:(view, d) => [...], extras:(view, d) => {...} }
  */
 export function quad(spec) {
-  const d = { legH: 120, bodyL: 150, bodyH: 70, legR: 11, neckL: 40, headR: 30, headH: 26, headY: 10, w: 26, ...spec.dims };
+  const d0 = { legH: 120, bodyL: 150, bodyH: 70, legR: 11, neckL: 40, headR: 30, headH: 26, headY: 10, w: 26, ...spec.dims };
+  const d = { ...d0, legR: d0.legR * (spec.bulk ?? 1.25) }; // (owner 2026-12-05) sturdier legs
   const up = d.legH - d.bodyH * 0.15;
   const L1 = up * 0.52, L2 = up * 0.4, L3 = up * 0.08;
   const views = {};

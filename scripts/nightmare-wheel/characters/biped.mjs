@@ -25,7 +25,7 @@ const SIGN = {
 SIGN.q3 = SIGN.front;
 
 /** a limb piece with a flat shadow sliver on one side (no outlines: base + one shadow tone) */
-export function limb(len, r1, r2, fill, { far = false, side = 1, shade = true } = {}) {
+export function limb(len, r1, r2, fill, { far = false, side = 1, shade = false } = {}) {
   const base = far ? `${fill}.s` : fill;
   const out = [S(capsule(0, 0, 0, len, r1, r2), base)];
   // no visible joint seams: the shadow sliver stops short of both joints, so where two pieces overlap both are the
@@ -39,7 +39,11 @@ export function limb(len, r1, r2, fill, { far = false, side = 1, shade = true } 
  * Parts the spec leaves out get plain defaults (top / bottom / shoe / skin palette keys).
  */
 export function biped(spec) {
-  const d = { ...DIMS, ...spec.dims };
+  const d0 = { ...DIMS, ...spec.dims };
+  // (owner 2026-12-05) solid chunky bodies, not sticks: every biped gets thicker limbs and a slightly wider frame
+  // (spec.bulk overrides; 1 = the old thin look). Shading is the whole-body edge light in the scene, not per-limb stripes.
+  const bulk = spec.bulk ?? 1.4;
+  const d = { ...d0, limbR: d0.limbR * bulk, legR: d0.legR * bulk, shoulder: d0.shoulder * (1 + (bulk - 1) * 0.3), hipW: d0.hipW * (1 + (bulk - 1) * 0.6) };
   const views = {};
   for (const view of spec.views ?? ['front', 'q3', 'side', 'back']) {
     const side = view === 'side';

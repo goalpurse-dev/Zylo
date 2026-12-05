@@ -13,7 +13,7 @@ const dogHead = (side, d, eyes) => {
 };
 
 export default function build() {
-  const palette = { fur: '#2e2622', belly: '#4a3a30', muzzle: '#4a3a30', nose: '#0e0b0a', collar: '#3a3e44', spike: '#a7b0b8', eye: '#ffb347', iris: '#2a0e00', mouth: '#5a1a1a', lip: '#1a1210', skin: '#2e2622', hair: '#2e2622' };
+  const palette = { fur: '#2e2622', belly: '#4a3a30', muzzle: '#4a3a30', nose: '#0e0b0a', collar: '#3a3e44', spike: '#a7b0b8', eye: '#ffb347', iris: '#2a0e00', mouth: '#5a1a1a', lip: '#1a1210', skin: '#2e2622', hair: '#2e2622', rim: '#d6e4ff' };
   const rig = quad({
     dims: { legH: 132, bodyL: 178, bodyH: 112, legR: 19, neckL: 40, headR: 34, headH: 29, headY: 6, w: 40 },
     parts: (view, d, { side, back }) => ({ head: back ? [S(ellipse(0, -d.headY, d.headR, d.headH), 'fur')] : dogHead(side, d, false) }),

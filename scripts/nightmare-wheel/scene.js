@@ -1,7 +1,7 @@
 // NIGHTMARE WHEEL: draws one story shot (a room + its characters + lights + particles) at shot time `tau`.
 // Shot (compiled by compile.mjs): { room, cam:{ from, to, ease, shake, dutch, sway }, props:{ name: state }, propEvents:[[at, prop, state]],
 //   lights:{ id: 'on'|'off'|'flicker' }, dark (extra darkness 0..1), chars:[{ id, base, segs, stone, tint, hidden }], fx:[...] }
-import { drawRig, pointOn, hash, clamp, smooth, mix } from './rig.js';
+import { drawRig, drawRigLit, edgeLight, pointOn, hash, clamp, smooth, mix } from './rig.js';
 import { sampleClip, blendFrames, ticAt } from './actions.js';
 import { stateOf, floorShadow } from './puppet.js';
 import { HELD } from './held.js';
@@ -135,6 +135,8 @@ function drawCharacter(ctx, room, shot, e, tau) {
     }
     lctx.restore();
   }
+  // the edge light: a moonlit rim on the upper-left outline (not on stone or inside a glass)
+  if (!st.stone && !glass) { const px = Math.max(2.5, Math.min(10, 3.2 * (st.scale ?? 1) * (rig.scale?.draw ?? 1) * Math.abs(lctx.getTransform().a))); edgeLight(lctx, layer, rig.palette?.rim ?? '#d6e4ff', -px, -px * 1.2, 0.7); }
   // onto the frame: rim glow (nightmare red / savior blue), then glitch copies
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);

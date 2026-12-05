@@ -9,7 +9,7 @@ const K = (t, pose = {}, more = {}) => ({ t, pose, ...more });
 const EYES = { front: [0, -30], side: [20, -32], back: [0, -30] };
 
 export default function build() {
-  const palette = { skin: '#aa9f6e', top: '#aa9f6e', scalp: '#2d5734', snake: '#4d7a3c', belly: '#c9c46a', robe: '#e9e0cb', sash: '#2f6fe0', gold: '#d6a83f', bottom: '#e9e0cb', shoe: '#aa9f6e', strap: '#7a5532', eye: '#f1edd8', iris: '#d8b13a', mouth: '#3b1a1f', lip: '#6c5e44' };
+  const palette = { skin: '#aa9f6e', top: '#aa9f6e', scalp: '#2d5734', snake: '#4d7a3c', belly: '#c9c46a', robe: '#e9e0cb', sash: '#2f6fe0', gold: '#d6a83f', bottom: '#e9e0cb', shoe: '#aa9f6e', strap: '#7a5532', eye: '#f1edd8', iris: '#d8b13a', mouth: '#3b1a1f', lip: '#6c5e44', rim: '#d6e4ff' };
   const rig = biped({
     dims: { shoulder: 26, hipW: 10, headR: 33, headH: 39, limbR: 9, legR: 10 },
     views: ['front', 'side', 'back'],

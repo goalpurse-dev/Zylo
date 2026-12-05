@@ -274,3 +274,29 @@ export function pointOn(rig, st, part, local = [0, 0]) {
   const s = (st.scale ?? 1) * (rig.scale?.draw ?? 1);
   return [st.x + x * s * (st.flip ? -1 : 1), st.y + y * s];
 }
+
+// ---------------------------------------------------------------- edge light (owner 2026-12-05)
+// Every character gets a thin moonlit rim on its upper-left outline, so it reads as one solid shape on a dark night.
+// src = a canvas holding ONLY this character's silhouette; the rim is drawn back onto it inside the silhouette.
+let rimC = null, rimX = null;
+export function edgeLight(lctx, src, color = '#d6e4ff', dx = -4, dy = -5, alpha = 0.7) {
+  const w = src.width, h = src.height;
+  if (!rimC || rimC.width !== w || rimC.height !== h) { rimC = new OffscreenCanvas(w, h); rimX = rimC.getContext('2d'); }
+  rimX.setTransform(1, 0, 0, 1, 0, 0); rimX.globalAlpha = 1; rimX.globalCompositeOperation = 'source-over'; rimX.clearRect(0, 0, w, h);
+  rimX.drawImage(src, 0, 0);
+  rimX.globalCompositeOperation = 'source-in'; rimX.fillStyle = color; rimX.fillRect(0, 0, w, h);
+  rimX.globalCompositeOperation = 'destination-out'; rimX.drawImage(src, -dx, -dy);
+  lctx.save(); lctx.setTransform(1, 0, 0, 1, 0, 0); lctx.globalAlpha = alpha; lctx.globalCompositeOperation = 'source-atop'; lctx.drawImage(rimC, 0, 0); lctx.restore();
+}
+/** draw a rig with its edge light (for sheets / cards: anywhere without the scene's own layer) */
+let litC = null, litX = null;
+export function drawRigLit(ctx, rig, st) {
+  const c = ctx.canvas, w = c.width, h = c.height;
+  if (!litC || litC.width !== w || litC.height !== h) { litC = new OffscreenCanvas(w, h); litX = litC.getContext('2d'); }
+  litX.setTransform(1, 0, 0, 1, 0, 0); litX.clearRect(0, 0, w, h);
+  litX.setTransform(ctx.getTransform());
+  drawRig(litX, rig, st);
+  const px = Math.max(2.5, Math.min(9, 3.2 * (st.scale ?? 1) * (rig.scale?.draw ?? 1) * Math.abs(ctx.getTransform().a)));
+  edgeLight(litX, litC, rig.palette?.rim ?? '#d6e4ff', -px, -px * 1.2, 0.7);
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(litC, 0, 0); ctx.restore();
+}

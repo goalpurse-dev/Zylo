@@ -15,7 +15,7 @@ export const zBadge = (x, y, r = 6.5) => [
 ];
 
 export default function build() {
-  const palette = { skin: '#c4875e', hair: '#2a1c18', top: '#2f7268', shirt: '#e9dfc9', bottom: '#2c3140', shoe: '#ece6d9', sole: '#b9b1a1', eye: '#f6f1e7', iris: '#3b2517', mouth: '#4c1d24', lip: '#7d3f37', badge: '#7b4dff' };
+  const palette = { skin: '#c4875e', hair: '#2a1c18', top: '#2f7268', shirt: '#e9dfc9', bottom: '#2c3140', shoe: '#ece6d9', sole: '#b9b1a1', eye: '#f6f1e7', iris: '#3b2517', mouth: '#4c1d24', lip: '#7d3f37', badge: '#7b4dff', rim: '#d6e4ff' };
   const rig = biped({
     views: ['front', 'q3', 'side', 'back'],
     parts: (view, d, { side, back, q3, sx, sw }) => {

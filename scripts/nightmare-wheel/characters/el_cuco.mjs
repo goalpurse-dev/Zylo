@@ -6,13 +6,15 @@ import { S, ellipse, rrect, blob, stroke, poly, clip, strands } from './kit.mjs'
 import { biped, face, hands } from './biped.mjs';
 
 export default function build() {
-  const palette = { skin: '#141018', shadow: '#141018', top: '#141018', bottom: '#141018', shoe: '#141018', gourd: '#d98a2a', carve: '#ffd27a', eye: '#141018', iris: '#ffb347', mouth: '#000000', lip: '#141018' };
+  const palette = { skin: '#16121c', shadow: '#433a54', top: '#433a54', bottom: '#433a54', shoe: '#433a54', gourd: '#d98a2a', carve: '#ffd27a', eye: '#16121c', iris: '#ffb347', mouth: '#000000', lip: '#16121c', rim: '#c8b8ff' };
   const rig = biped({
     dims: { hip: 150, torso: 100, shoulder: 28, hipW: 10, neck: 8, headR: 30, headH: 36, headY: 34, armU: 66, armL: 64, legU: 72, legL: 70, limbR: 8, legR: 9 },
     views: ['front', 'side', 'back'],
     parts: (view, d, { side, back, sw }) => {
       const hy = -d.headY, T = d.torso;
-      const head = [S(blob([[-32, hy + 30], [-34, hy - 10], [-14, hy - 44], [10, hy - 46], [32, hy - 16], [30, hy + 30], [10, hy + 40], [-12, hy + 36]], { tension: 0.7 }), 'shadow')];
+      const head = [S(blob([[-32, hy + 30], [-34, hy - 10], [-14, hy - 44], [10, hy - 46], [32, hy - 16], [30, hy + 30], [10, hy + 40], [-12, hy + 36]], { tension: 0.7 }), 'shadow'),
+        // (owner 2026-12-05) the dark hood opening so the glowing eyes sit in a void
+        ...(back ? [] : [S(blob(side ? [[0, hy - 22], [26, hy - 14], [28, hy + 22], [6, hy + 30], [-2, hy + 4]] : [[-20, hy - 20], [20, hy - 20], [24, hy + 16], [0, hy + 32], [-24, hy + 16]], { tension: 0.6 }), 'skin')])];
       const torso = side
         ? [S(blob([[-22, 30], [-24, -T + 10], [-6, -T - 4], [16, -T + 6], [22, -T + 40], [16, 30]], { tension: 0.6 }), 'shadow')]
         : [S(blob([[-sw - 12, 30], [-sw - 8, -T + 10], [-sw + 6, -T - 4], [sw - 6, -T - 4], [sw + 8, -T + 10], [sw + 12, 30]], { tension: 0.6 }), 'shadow')];
@@ -22,7 +24,7 @@ export default function build() {
     },
     chains: (view, d) => strands('torso', [[-26, -d.torso + 10, 4, 160], [26, -d.torso + 10, 4, 20], [-30, -20, 4, 140], [30, -20, 4, 40]], { fill: 'shadow', w1: 10, w2: 2, seg: 10, z: 3.9, amp: 20, freq: 0.6, gravity: 0.1 }),
   });
-  const swaps = { ...face(rig.dims, { eyeX: 12, eyeW: 6, eyeH: 4.5, iris: 1, noWhites: true, browY: rig.dims.headY + 12, browFill: 'shadow', glow: '#ffb347', lid: 'shadow', mouthFill: 'mouth' }), hand: hands('shadow', { nails: '#141018', size: 1.2 }) };
+  const swaps = { ...face(rig.dims, { eyeX: 12, eyeW: 6, eyeH: 4.5, iris: 1, noWhites: true, browY: rig.dims.headY + 12, browFill: 'shadow', glow: '#ffb347', lid: 'shadow', mouthFill: 'mouth' }), hand: hands('shadow', { nails: '#433a54', size: 1.2 }) };
   // the carved gourd head (a swap slot on the head: none / on)
   for (const v of ['front', 'side', 'back']) rig.views[v].slots.gourd = { part: 'head', dz: 0.5 };
   const hy = -rig.dims.headY;

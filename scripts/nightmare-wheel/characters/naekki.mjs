@@ -26,7 +26,7 @@ function horseView() {
 }
 
 export default function build() {
-  const palette = { skin: '#b6c8bf', top: '#b6c8bf', hair: '#173326', wet: '#3f6e5a', weed: '#2f4a2c', bottom: '#2f4a2c', shoe: '#9fb3a9', eye: '#2c4b5c', iris: '#e2f6ff', mouth: '#16221f', lip: '#5f7a70', web: '#8fb0a2', horse: '#dfe4dc', hoof: '#4b5550', nail: '#3f5a4c' };
+  const palette = { skin: '#b6c8bf', top: '#b6c8bf', hair: '#173326', wet: '#3f6e5a', weed: '#2f4a2c', bottom: '#2f4a2c', shoe: '#9fb3a9', eye: '#2c4b5c', iris: '#e2f6ff', mouth: '#16221f', lip: '#5f7a70', web: '#8fb0a2', horse: '#dfe4dc', hoof: '#4b5550', nail: '#3f5a4c', rim: '#bff0ff' };
   const rig = biped({
     dims: { shoulder: 28, hipW: 11, headR: 33, headH: 40, limbR: 9.5, legR: 11, armU: 50, armL: 48 },
     views: ['front', 'side', 'back'],
@@ -91,7 +91,7 @@ export default function build() {
 
   return {
     id: 'naekki', name: 'Näkki', role: 'nightmare', palette, seed: 41, rig, swaps, actions,
-    defaultSwaps: { eyes: 'open', mouth: 'closed', brows: 'calm', handR: 'open', handL: 'open' },
+    defaultSwaps: { eyes: 'glow', mouth: 'closed', brows: 'angry', handR: 'open', handL: 'open' },
     scale: { height: 1.08, ground: 0, shadow: 54 },
     motion: { gait: 'biped', speed: 50, weight: 0.5, smoothness: 0.8, tics: [], secondary: ['kelp strands', 'wet hair', 'ripples around the body'], water: true },
     lore: {

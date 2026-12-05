@@ -22,7 +22,7 @@ function hem(x0, x1, y, teeth, depth, seed = 1) {
 const crack = (pts) => [S(stroke(pts, 1.8, 1.2), 'crack'), S(stroke(pts.map(([x, y]) => [x + 1.1, y + 0.8]), 0.9, 0.6), 'glint')];
 
 export default function build() {
-  const palette = { skin: '#cfc8cd', hair: '#121116', wet: '#2b3140', top: '#5a2a33', bottom: '#5a2a33', dress: '#5a2a33', lace: '#8f6f6c', shoe: '#cfc8cd', eye: '#1b1216', iris: '#ff3434', mouth: '#2a0d12', lip: '#6b4650', crack: '#4a3540', glint: '#f2f5ff' };
+  const palette = { skin: '#cfc8cd', hair: '#121116', wet: '#2b3140', top: '#5a2a33', bottom: '#5a2a33', dress: '#5a2a33', lace: '#8f6f6c', shoe: '#cfc8cd', eye: '#1b1216', iris: '#ff3434', mouth: '#2a0d12', lip: '#6b4650', crack: '#4a3540', glint: '#f2f5ff', rim: '#ffd6dc' };
   const rig = biped({
     dims: { shoulder: 25, hipW: 10, headR: 32, headH: 38, headY: 36, limbR: 8.5, legR: 9, armU: 52, armL: 50 },
     views: ['front', 'side', 'back'],

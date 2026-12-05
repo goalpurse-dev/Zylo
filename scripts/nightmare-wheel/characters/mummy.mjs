@@ -8,7 +8,7 @@ import { biped, face, hands } from './biped.mjs';
 const wraps = (x0, x1, y0, y1, n, fill = 'wrap.s') => Array.from({ length: n }, (_, i) => { const y = y0 + ((y1 - y0) * (i + 0.5)) / n; return S(stroke([[x0, y - 3], [x1, y + 3]], 2.2, 2.2), fill); });
 
 export default function build() {
-  const palette = { skin: '#cbbd98', wrap: '#cbbd98', top: '#cbbd98', bottom: '#c2b38c', shoe: '#b8a982', gold: '#d6a83f', lapis: '#2f5fa8', gap: '#1a140e', eye: '#1a140e', iris: '#ffb347', mouth: '#1a140e', lip: '#a89a76', sand: '#d9c08a' };
+  const palette = { skin: '#cbbd98', wrap: '#cbbd98', top: '#cbbd98', bottom: '#c2b38c', shoe: '#b8a982', gold: '#d6a83f', lapis: '#2f5fa8', gap: '#1a140e', eye: '#1a140e', iris: '#ffb347', mouth: '#1a140e', lip: '#a89a76', sand: '#d9c08a', rim: '#fff0c8' };
   const rig = biped({
     dims: { hip: 140, torso: 86, shoulder: 27, hipW: 10, neck: 8, headR: 28, headH: 34, headY: 34, armU: 56, armL: 54, legU: 68, legL: 64, limbR: 9.5, legR: 10.5 },
     views: ['front', 'side', 'back'],
@@ -43,7 +43,7 @@ export default function build() {
   actions.move = actions.shuffle; actions.signature_ability = actions.bandage_lash; actions.reveal = actions.rise_from_sarcophagus;
   return {
     id: 'mummy', name: 'Mummy', role: 'nightmare', palette, seed: 131, rig, swaps, actions,
-    defaultSwaps: { eyes: 'open', mouth: 'closed', brows: 'calm', handR: 'open', handL: 'open' },
+    defaultSwaps: { eyes: 'glow', mouth: 'closed', brows: 'angry', handR: 'open', handL: 'open' },
     scale: { height: 1.08, ground: 0, shadow: 46 },
     motion: { gait: 'biped', speed: 45, weight: 0.7, smoothness: 0.9, tics: [], secondary: ['loose bandages sway', 'sand trickles'] },
     lore: {

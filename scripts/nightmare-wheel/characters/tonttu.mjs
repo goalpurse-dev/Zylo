@@ -7,7 +7,7 @@ import { biped, face, hands } from './biped.mjs';
 const K = (t, pose = {}, more = {}) => ({ t, pose, ...more });
 
 export default function build() {
-  const palette = { skin: '#e2b39b', cap: '#c8312e', beard: '#eeeae2', top: '#8c8b84', bottom: '#6b6a64', belt: '#5b3b22', buckle: '#d1b35a', shoe: '#5e3d26', nose: '#d97f6f', eye: '#f7f2e8', iris: '#1d1410', mouth: '#5a2027', lip: '#a46d62' };
+  const palette = { skin: '#e2b39b', cap: '#c8312e', beard: '#eeeae2', top: '#8c8b84', bottom: '#6b6a64', belt: '#5b3b22', buckle: '#d1b35a', shoe: '#5e3d26', nose: '#d97f6f', eye: '#f7f2e8', iris: '#1d1410', mouth: '#5a2027', lip: '#a46d62', rim: '#d6e4ff' };
   const rig = biped({
     dims: { hip: 80, torso: 56, shoulder: 27, hipW: 11, neck: 2, headR: 34, headH: 34, headY: 32, armU: 36, armL: 32, legU: 36, legL: 34, limbR: 10, legR: 11.5 },
     views: ['front', 'side', 'back'],

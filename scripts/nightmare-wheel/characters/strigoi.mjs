@@ -5,7 +5,7 @@ import { S, ellipse, rrect, blob, stroke, poly, clip, strands } from './kit.mjs'
 import { biped, face, hands } from './biped.mjs';
 
 export default function build() {
-  const palette = { skin: '#cfcabe', hair: '#a8402c', top: '#d2c8b0', vest: '#3a3440', bottom: '#2c2a33', shoe: '#b9b4a8', eye: '#efe6d6', iris: '#c8202a', mouth: '#2a0e12', lip: '#7a5c5c', nail: '#3a3030' };
+  const palette = { skin: '#cfcabe', hair: '#a8402c', top: '#d2c8b0', vest: '#3a3440', bottom: '#2c2a33', shoe: '#b9b4a8', eye: '#efe6d6', iris: '#c8202a', mouth: '#2a0e12', lip: '#7a5c5c', nail: '#3a3030', rim: '#ffd0d0' };
   const rig = biped({
     dims: { hip: 138, torso: 88, shoulder: 26, hipW: 10, neck: 9, headR: 30, headH: 38, headY: 36, armU: 54, armL: 54, legU: 66, legL: 62, limbR: 8.5, legR: 9.5 },
     views: ['front', 'side', 'back'],
@@ -40,7 +40,7 @@ export default function build() {
   actions.signature_ability = actions.beckon;
   return {
     id: 'strigoi', name: 'Vampire', role: 'nightmare', palette, seed: 77, rig, swaps, actions,
-    defaultSwaps: { eyes: 'open', mouth: 'closed', brows: 'calm', handR: 'open', handL: 'open' },
+    defaultSwaps: { eyes: 'glow', mouth: 'closed', brows: 'angry', handR: 'open', handL: 'open' },
     scale: { height: 1.05, ground: 0, shadow: 46 },
     motion: { gait: 'glide', speed: 70, weight: 0.2, smoothness: 1, tics: [], secondary: ['hair drifts'] },
     lore: {

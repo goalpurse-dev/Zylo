@@ -5,7 +5,7 @@ import { S, ellipse, rrect, blob, stroke, poly, clip, skirt, strands } from './k
 import { biped, face, hands } from './biped.mjs';
 
 export default function build() {
-  const palette = { skin: '#c9cfcc', gown: '#e6e8e2', top: '#e6e8e2', bottom: '#e6e8e2', shoe: '#c9cfcc', veil: '#d6dcdc', hair: '#141418', eye: '#0e0e12', iris: '#d9e6ec', mouth: '#1a1014', lip: '#8a9494', drip: '#a9d8ff' };
+  const palette = { skin: '#c9cfcc', gown: '#e6e8e2', top: '#e6e8e2', bottom: '#e6e8e2', shoe: '#c9cfcc', veil: '#d6dcdc', hair: '#141418', eye: '#0e0e12', iris: '#d9e6ec', mouth: '#1a1014', lip: '#8a9494', drip: '#a9d8ff', rim: '#d6ecff' };
   const rig = biped({
     dims: { hip: 146, torso: 90, shoulder: 26, hipW: 10, neck: 8, headR: 28, headH: 36, headY: 34, armU: 56, armL: 54, legU: 70, legL: 66, limbR: 8.5, legR: 9 },
     views: ['front', 'side', 'back'],
