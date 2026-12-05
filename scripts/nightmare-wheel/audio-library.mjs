@@ -7,7 +7,7 @@
 //   node audio-library.mjs review    -> artifacts/nightmare-wheel/audio_review.html (play, keep/remove -> decisions JSON)
 // The writer and the engine pick sounds only by id; a variation is chosen by a seeded random pick (audio.mjs).
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, relative } from 'node:path';
@@ -145,6 +145,59 @@ async function fetchAll(only) {
   }
 }
 
+// ---------------------------------------------------------------- top-up (round 4, owner 2026-12-05)
+// Ids left with < 2 variations after the owner's removals get 1-2 new picks (files <id>_n<k>.ogg, marked NEW on the
+// review page). Kenney ids take unused files from the same pack; the rest search Freesound again (alt query where the
+// first query's picks were all rejected), skipping every sound already tried and the authors of the removed picks.
+const KX = (pack, ...files) => files.map((f) => `kenney_${pack}/Audio/${f}.ogg`);
+export const TOPUP_KENNEY = {
+  reel_tick: KX('interface-sounds', 'tick_004'),
+  thud: KX('impact-sounds', 'impactSoft_heavy_001'),
+  slam: KX('impact-sounds', 'impactWood_heavy_001'),
+  metal_hit: KX('impact-sounds', 'impactMetal_heavy_001'),
+  steps_grass: KX('impact-sounds', 'footstep_grass_004'),
+};
+const ALT_QUERY = {
+  thunder: 'thunder rumble', sub_boom: 'sub bass boom', glitch: ['glitch', 'digital glitch', [0.2, 3]], music_dark: 'dark ambient',
+  bed_house_night: 'room tone', bed_lake_night: 'lake shore night', claws: ['claws', 'scratching wood', [0.3, 5]], bed_barn: 'horse stable ambience', bed_bathroom_hum: 'bathroom ambience', bed_hospital_hum: 'hospital corridor ambience',
+  bed_attic_creaks: 'house creaks ambience',
+};
+function itemsOf(id, src, n) {
+  const fsMeta = existsSync(join(SRC, id, 'meta.json')) ? JSON.parse(readFileSync(join(SRC, id, 'meta.json'), 'utf8')) : [];
+  const fsNew = existsSync(join(SRC, id, 'new.json')) ? JSON.parse(readFileSync(join(SRC, id, 'new.json'), 'utf8')) : [];
+  const ken = (f) => ({ path: join(KENNEY, f), source: 'Kenney', original: f, author: 'Kenney', page: 'https://kenney.nl/assets/' + f.split('/')[0].replace('kenney_', '') });
+  const fs = (m) => ({ path: join(SRC, id, m.file), source: 'Freesound', original: `${m.title} (#${m.id})`, author: m.user, page: m.page, fsId: m.id });
+  const old = src.kenney ? src.kenney.slice(0, n).map(ken) : fsMeta.map(fs);
+  const add = [...(TOPUP_KENNEY[id] ?? []).map(ken), ...fsNew.map(fs)];
+  return [...old.map((it, i) => ({ ...it, name: `${id}_${i + 1}` })), ...add.map((it, i) => ({ ...it, name: `${id}_n${i + 1}`, isNew: true }))];
+}
+async function topup() {
+  const decisions = JSON.parse(await readFile(join(AUDIO, 'decisions.json'), 'utf8'));
+  const tried = new Set();
+  for (const d of await readdir(SRC)) for (const f of ['meta.json', 'new.json']) if (existsSync(join(SRC, d, f))) for (const m of JSON.parse(await readFile(join(SRC, d, f), 'utf8'))) tried.add(m.id);
+  for (const [id, category, src, n, o = {}] of PLAN) {
+    if (existsSync(join(SRC, id, 'new.json'))) continue;
+    const items = itemsOf(id, src, n);
+    const kept = items.filter((it) => decisions[`${category}/${it.name}.ogg`] !== 'remove');
+    const need = 2 - kept.length;
+    if (need <= 0) continue;
+    const badAuthors = new Set(items.filter((it) => decisions[`${category}/${it.name}.ogg`] === 'remove').map((it) => it.author));
+    const alt = ALT_QUERY[id];
+    const [q, dur] = Array.isArray(alt) ? [alt[1], alt[2]] : [alt ?? src.fs ?? id.replace(/_/g, ' '), src.dur ?? [0.3, 6]];
+    const res = (await search(q, dur)).filter((r) => !tried.has(r.id));
+    const pick = [];
+    for (const r of res) { if (pick.length >= need) break; if (!badAuthors.has(r.user) && !pick.some((p) => p.user === r.user)) pick.push(r); }
+    for (const r of res) { if (pick.length >= need) break; if (!pick.includes(r)) pick.push(r); }
+    await mkdir(join(SRC, id), { recursive: true });
+    for (const [i, r] of pick.entries()) {
+      const buf = Buffer.from(await (await fetch(r.mp3, { headers: UA })).arrayBuffer());
+      r.file = `new_${i}.mp3`; await writeFile(join(SRC, id, r.file), buf); tried.add(r.id);
+    }
+    await writeFile(join(SRC, id, 'new.json'), JSON.stringify(pick, null, 1));
+    console.log(id, `kept ${kept.length}, +${pick.length}:`, pick.map((p) => `${p.title} (${p.user}, ${p.duration}s)`).join(' | '));
+  }
+}
+
 // ---------------------------------------------------------------- build
 function decode(file) {
   const r = spawnSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'f32le', '-ac', '1', '-ar', String(SR), '-'], { maxBuffer: 1 << 30, windowsHide: true });
@@ -215,19 +268,17 @@ async function build() {
   for (const [id, category, src, n, o = {}] of PLAN) {
     const dir = join(AUDIO, category);
     await mkdir(dir, { recursive: true });
-    const items = src.kenney
-      ? src.kenney.slice(0, n).map((f) => ({ path: join(KENNEY, f), source: 'Kenney', original: f, author: 'Kenney', page: 'https://kenney.nl/assets/' + f.split('/')[0].replace('kenney_', '') }))
-      : existsSync(join(SRC, id, 'meta.json')) ? JSON.parse(await readFile(join(SRC, id, 'meta.json'), 'utf8')).map((m) => ({ path: join(SRC, id, m.file), source: 'Freesound', original: `${m.title} (#${m.id})`, author: m.user, page: m.page })) : [];
+    const items = itemsOf(id, src, n);
     const variations = [];
-    for (const [i, it] of items.entries()) {
-      const file = `${category}/${id}_${i + 1}.ogg`;
+    for (const it of items) {
+      const file = `${category}/${it.name}.ogg`;
       if (decisions[file] === 'remove') continue;
       let x = decode(it.path);
       if (o.loop && x.length < (o.loop + 8) * SR) x = tile2(x); // short source: twice, crossfaded seam (beds stay >= 30 s)
       x = o.loop ? loopOf(trim(x, 600), Math.min(o.loop, Math.floor(x.length / SR) - 6)) : trim(x, o.max);
       const loudness = normalise(x, category);
       encode(x, join(AUDIO, file));
-      const v = { file, duration: Math.round((x.length / SR) * 100) / 100, loudness };
+      const v = { file, ...(it.isNew ? { new: true } : {}), duration: Math.round((x.length / SR) * 100) / 100, loudness };
       if (category === 'music') v.build = buildSection(x);
       variations.push(v);
       lic.push(`| ${file} | ${it.source} | ${it.original.replace(/\|/g, '/')} | ${it.author} | CC0 1.0 (${it.page}) |`);
@@ -249,14 +300,14 @@ async function review() {
   const lic = await readFile(join(AUDIO, 'LICENSES.md'), 'utf8');
   const src = (f) => (lic.split('\n').find((l) => l.startsWith(`| ${f} |`)) ?? '').split('|').slice(2, 5).map((s) => s.trim()).join(' · ');
   const names = existsSync(join(AUDIO, 'names')) ? (await readdir(join(AUDIO, 'names'))).filter((f) => f.endsWith('.wav')) : [];
-  const rows = Object.values(lib.sounds).flatMap((s) => s.variations.map((v) => `<tr data-f="${v.file}"><td><button onclick="p('${rel(v.file)}')">▶</button></td><td>${s.id}<small> #${v.file.match(/_(\d+)\.ogg$/)[1]}</small></td><td>${s.category}</td><td>${v.duration}s · ${v.loudness} dB${v.build ? ` · build ${v.build.start}-${v.build.end}s` : ''}</td><td><small>${src(v.file)}</small></td><td><button class=k onclick="d(this,'keep')">keep</button><button class=r onclick="d(this,'remove')">remove</button></td></tr>`));
-  const ab = names.length ? `<h2>Whisper names A/B</h2><table>${names.sort().map((f) => `<tr data-f="names/${f}"><td><button onclick="p('${rel('names/' + f)}')">▶</button></td><td>${f}</td><td colspan=3>${/eleven/.test(f) ? 'ElevenLabs whisper + chain' : 'free Kokoro + chain'}</td><td><button class=k onclick="d(this,'keep')">keep</button><button class=r onclick="d(this,'remove')">remove</button></td></tr>`).join('')}</table>` : '';
+  const rows = Object.values(lib.sounds).flatMap((s) => s.variations.map((v) => `<tr data-f="${v.file}"><td><button onclick="p('${rel(v.file)}')">▶</button></td><td>${s.id}<small> #${v.file.match(/_(n?\d+)\.ogg$/)[1]}</small>${v.new ? ' <b style="color:#fc4">NEW</b>' : ''}</td><td>${s.category}</td><td>${v.duration}s · ${v.loudness} dB${v.build ? ` · build ${v.build.start}-${v.build.end}s` : ''}</td><td><small>${src(v.file)}</small></td><td><button class=k onclick="d(this,'keep')">keep</button><button class=r onclick="d(this,'remove')">remove</button></td></tr>`));
+  const ab = names.length ? `<h2>Whispered names (ElevenLabs)</h2><table>${names.sort().map((f) => `<tr data-f="names/${f}"><td><button onclick="p('${rel('names/' + f)}')">▶</button></td><td>${f}</td><td colspan=3>${/_savior\.wav$/.test(f) ? 'savior' : 'nightmare'}</td><td><button class=k onclick="d(this,'keep')">keep</button><button class=r onclick="d(this,'remove')">remove</button></td></tr>`).join('')}</table>` : '';
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Nightmare Wheel sounds</title><style>body{font:14px system-ui;background:#111;color:#ddd;margin:24px}table{border-collapse:collapse;width:100%}td{padding:4px 8px;border-bottom:1px solid #222}button{background:#333;color:#fff;border:0;padding:4px 10px;border-radius:4px;cursor:pointer;margin-right:4px}tr.keep{background:#163a22}tr.remove{background:#3a1616;opacity:.6}small{color:#888}#save{position:fixed;top:16px;right:24px;background:#2a6;padding:10px 16px}</style></head><body>
 <h1>Nightmare Wheel sound library (${Object.keys(lib.sounds).length} ids)</h1><p>Play, then keep or remove. "Save decisions" downloads decisions.json: put it in assets/nightmare-wheel/audio/ and run <code>node audio-library.mjs build</code> (removed files are dropped).</p>
-<button id=save onclick="s()">Save decisions</button>${ab}<h2>Library</h2><table>${rows.join('')}</table>
+<button id=save onclick="s()">Save decisions</button><textarea id=out readonly style="display:none;width:100%;height:90px;background:#000;color:#9f9;margin:8px 0" placeholder="copy this"></textarea><p id=hint></p>${ab}<h2>Library</h2><table>${rows.join('')}</table>
 <script>const a=new Audio();function p(f){a.src=f;a.play()}const D=JSON.parse(localStorage.nwd||'{}');for(const[f,v]of Object.entries(D)){const r=document.querySelector('tr[data-f="'+f+'"]');if(r)r.className=v}
 function d(b,v){const r=b.closest('tr');r.className=v;D[r.dataset.f]=v;localStorage.nwd=JSON.stringify(D)}
-function s(){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));l.download='decisions.json';l.click()}</script></body></html>`;
+function s(){const t=document.getElementById('out');t.style.display='block';t.value='REMOVE: '+Object.keys(D).filter(k=>D[k]==='remove').join(' ');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));l.download='decisions.json';l.click()}</script></body></html>`;
   await writeFile(out, html);
   console.log(out);
 }
@@ -264,6 +315,7 @@ function s(){const l=document.createElement('a');l.href=URL.createObjectURL(new 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [cmd, ...rest] = process.argv.slice(2);
   if (cmd === 'fetch') await fetchAll(rest.length ? rest : null);
+  else if (cmd === 'topup') await topup();
   else if (cmd === 'build') await build();
   else if (cmd === 'review') await review();
   else console.log('usage: node audio-library.mjs fetch [ids] | build | review');

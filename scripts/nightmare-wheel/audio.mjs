@@ -134,10 +134,10 @@ export function wav(x) {
   return b;
 }
 /** the processing chain on a spoken (or ElevenLabs-whispered) name -> the stretched scary whisper */
-export async function whisperChain(x, role, { alreadyWhisper = false } = {}) {
+export async function whisperChain(x, role, { alreadyWhisper = false, tempo = 0.72 } = {}) {
   const dark = role !== 'savior';
   // stretch (vowels drag), then whisper (LPC), keep a trace of the voice for body
-  let v = ff(x, 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,atempo=0.72');
+  let v = ff(x, 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,atempo=' + tempo);
   const w = alreadyWhisper ? v : whisperise(v);
   let y = new Float32Array(w.length);
   for (let i = 0; i < w.length; i++) y[i] = w[i] + v[i] * (alreadyWhisper ? 0 : dark ? 0.12 : 0.06);

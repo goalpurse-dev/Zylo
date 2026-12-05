@@ -215,11 +215,11 @@ async function makeHookAudio(C, script) {
     C.T.hook.every.push(Math.round((len * 0.92 / words) * 1000) / 1000);
   });
   const nm = ROSTER.nightmares.find((c) => c.id === script.nightmare), sv = ROSTER.saviors.find((c) => c.id === script.savior);
-  // (owner 2026-12-05) only names already made (cached) are used; the rest wait for the A/B decision
+  // (owner 2026-12-05 round 4) every name is a cached ElevenLabs whisper: audio/names/<id>_<role>.wav (eleven-names.mjs)
   out.missingNames = [];
-  for (const [c, at] of [[nm, HOOK.top.start + HOOK.top.spin + NAME_AT], [sv, HOOK.bottom.start + HOOK.bottom.spin + NAME_AT]]) {
+  for (const [c, at, role] of [[nm, HOOK.top.start + HOOK.top.spin + NAME_AT, 'nightmare'], [sv, HOOK.bottom.start + HOOK.bottom.spin + NAME_AT, 'savior']]) {
     if (!c) continue;
-    const f = join(AUDIO, 'names', c.id + '_name.wav');
+    const f = join(AUDIO, 'names', `${c.id}_${role}.wav`);
     if (existsSync(f)) out.names.push({ file: f, at }); else out.missingNames.push(c.id);
   }
   return out;
