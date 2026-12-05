@@ -303,7 +303,7 @@ export function drawShot(ctx, W, H, rigs, room, shot, tau, state = {}) {
     const head4 = [head[0] - hr, head[1] - hr * 1.2, head[0] + hr, head[1] + hr];
     const body = [Math.min(head[0], feet[0]) - hw, head4[1], Math.max(head[0], feet[0]) + hw, Math.max(feet[1], head4[3])];
     if (body[2] < 0 || body[0] > W || body[3] < 0 || body[1] > H) continue;
-    frameBoxes.push({ id: e.ch.id, head: head4, body });
+    frameBoxes.push({ id: e.ch.id, head: head4, body, face: head, faceR: hr });
   }
   return { cam, evals };
 }

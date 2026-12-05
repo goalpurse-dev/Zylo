@@ -168,8 +168,9 @@ async function probeLifts(data) {
     const ov = await page.evaluate(() => window.planOverlays());
     ov.capY.forEach((y, i) => { data.T.caps[i].y = y; });
     ov.revealY.forEach((y, i) => { data.T.reveals[i].y = y; });
-    for (const { shot: si, dy, zoom } of ov.cams) { const c = data.T.shots[si].cam; for (const k of new Set([c.from, c.to].filter(Boolean))) { if (zoom) k.zoom *= zoom; k.cy += dy; } }
-    out.overlays = { moved: ov.moved, blocked: ov.blocked };
+    // the planner's final cameras (face pass, banner + caption moves)
+    ov.finalCams.forEach((c, si) => { if (!c) return; const sh = data.T.shots[si]; const same = sh.cam.to === sh.cam.from; Object.assign(sh.cam.from, c.from); if (c.to && !same) Object.assign(sh.cam.to, c.to); });
+    out.overlays = { moved: ov.moved, blocked: ov.blocked, faces: ov.faces };
   } finally { await close(); }
   return out;
 }
@@ -240,7 +241,7 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
     // after-render check (owner 2026-12-05): every catch is logged, nothing is silently ignored
     const sum = (k) => frameLogs.reduce((n, l) => n + (l[k] ?? 0), 0);
     const after = {
-      captionOverHeadFrames: sum('capHead'), bannerOverBodyFrames: sum('revealBody'), emptyFrames: sum('empty'),
+      captionOverHeadFrames: sum('capHead'), bannerOverBodyFrames: sum('revealBody'), faceHiddenFrames: sum('faceHidden'), faceHiddenAt: frameLogs.flatMap((l) => l.faceHiddenAt ?? []).slice(0, 20), nameDupesRemoved: C.nameDupes ?? [], emptyFrames: sum('empty'),
       emptyRunsOver1_5s: frameLogs.flatMap((l) => l.emptyRuns ?? []).filter((e) => e.to - e.from > 1.5).map((e) => [Math.round(e.from * 10) / 10, Math.round(e.to * 10) / 10]),
       blackFrames: frameLogs.flatMap((l) => l.black ?? []),
       brightInserts: (brightness ?? []).filter((b) => b.kind === 'insert' && b.y > INSERT_MAX + 2).map((b) => ({ shot: b.shot, y: b.y })),

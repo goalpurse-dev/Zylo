@@ -44,6 +44,7 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
   const speech = [];
   const caps = [];
   const reveals = [];
+  const nameDupes = [];
   const shots = [];
   const roomState = {};      // room -> { prop: state } carried between shots
   const where = {};          // char -> { room, x, lane, y, water, in }
@@ -377,6 +378,7 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
     if (sh.fx?.shards) { shot.particles = [...(shot.particles ?? room.particles ?? []), 'shards']; const g = room.props[sh.fx.shards]?.glass; shot.shardsFrom = g ? [g.x + g.w / 2, g.y + g.h / 2] : [from.cx, from.cy]; shot.shardsAt = sh.fx.shardsAt ?? 0.1; cue('glass_crack', t + shot.shardsAt, 0.8); }
 
     // ---------------- voice + captions
+    const capsFrom = caps.length;
     if (sh.say) {
       speech.push({ shot: si, start: t, length: v, speaker: sh.speaker });
       const words = String(sh.say).split(/\s+/).filter(Boolean);
@@ -392,7 +394,19 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
     }
     if (sh.reveal) {
       const side = sh.reveal === 'savior' ? 'savior' : 'nightmare';
-      reveals.push({ at: t + 0.15, dur: Math.min(2.2, dur - 0.1), side, name: names[side] });
+      const rv = { at: t + 0.15, dur: Math.min(2.2, dur - 0.1), side, name: names[side] };
+      reveals.push(rv);
+      // (owner 2026-12-05 round 4) never the same name twice on screen: while the banner shows the name, this shot's
+      // captions drop those words (the voice still says them)
+      const norm = (s) => String(s).toLowerCase().replace(/[^a-zäöå]/g, '');
+      const tokens = String(rv.name ?? '').split(/[\s-]+/).map(norm).filter((w) => w.length > 1);
+      for (let ci = capsFrom; ci < caps.length; ci++) {
+        const c = caps[ci];
+        if (c.end <= rv.at || c.start >= rv.at + rv.dur) continue;
+        const keep = c.words.filter((w) => !tokens.some((tk) => norm(w.text).startsWith(tk)));
+        if (keep.length !== c.words.length) { nameDupes.push({ at: Math.round(c.start * 100) / 100, removed: c.words.length - keep.length }); c.words = keep; }
+      }
+      for (let ci = caps.length - 1; ci >= capsFrom; ci--) if (!caps[ci].words.length) caps.splice(ci, 1);
       cue('sub_boom', t + 0.15, 0.7); cue('stinger', t + 0.15, 0.55);
     }
     if (sh.trans === 'flash_white' || sh.trans === 'flash_red') cue('impact', t, 0.35);
@@ -412,6 +426,6 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
   const duration = Math.round((t + endSeconds) * 100) / 100;
   return {
     T: { duration, hook: hook ? { nightmare: script.nightmare, savior: script.savior, question: script.hook_question } : null, shots, caps, reveals, title: script.title, question: script.question },
-    cues, speech, fallbacks, framing,
+    cues, speech, fallbacks, framing, nameDupes,
   };
 }

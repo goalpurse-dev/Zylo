@@ -8,6 +8,8 @@
 import { S, ellipse, rrect, blob, stroke, poly, clip, tail, shag } from './kit.mjs';
 import { quad, quadFace } from './quad.mjs';
 
+const FRONT_HEAD_X = 58; // front view: horse head offset to its side (px, rig units)
+
 export default function build() {
   const palette = { fur: '#3e3c4a', skin: '#3e3c4a', belly: '#4a4858', mane: '#1c1a22', hoof: '#151419', cloak: '#24443a', top: '#4a3d2e', bottom: '#2e2822', shoe: '#1a1612', clasp: '#c9b27a', glow: '#8dff9a', gold: '#c9a03e', head: '#c9c7b8', eye: '#8dff9a', iris: '#0a1a0a', mouth: '#120c10', lip: '#2a2830', hair: '#1c1a22', rim: '#b8ffc8' };
   const rig = quad({
@@ -29,7 +31,8 @@ export default function build() {
       const neck = side
         ? [S(blob([[-d.legR * 2.2, 10], [d.legR * 1.6, 12], [d.neckL * 0.45 + 18, -d.neckL + 8], [d.neckL * 0.45 - 16, -d.neckL - 6]], { tension: 0.5 }), 'fur'),
           S(shag([[-d.legR * 2.4, 4], [d.neckL * 0.45 - 20, -d.neckL - 4], [d.neckL * 0.45 - 30, -d.neckL + 14], [-d.legR * 2.6, 20]], { spike: 11, every: 11, seed: 44 }), 'mane')]
-        : [S(rrect(-d.legR * 2, -d.neckL, d.legR * 4, d.neckL + 10, d.legR * 2), 'fur')];
+        // (round 4) front: the neck leans out so the horse looks off to its side and its head never covers the rider
+        : [S(blob([[-d.legR * 2, 10], [d.legR * 2, 10], [FRONT_HEAD_X + d.legR * 1.6, -d.neckL + 6], [FRONT_HEAD_X - d.legR * 1.6, -d.neckL - 6]], { tension: 0.4 }), 'fur')];
       const hoofed = (fill) => [S(rrect(-d.legR * 1.1, -4, d.legR * 2.2, 16, 3), 'hoof'), S(shag([[-d.legR * 1.3, -14], [d.legR * 1.3, -14], [d.legR * 1.3, -2], [-d.legR * 1.3, -2]], { spike: 4, every: 6, seed: 45 }), fill)];
       return { head, neck, footR: hoofed('fur'), footL: hoofed(side ? 'fur.s' : 'fur'), handR: hoofed('fur'), handL: hoofed(side ? 'fur.s' : 'fur') };
     },
@@ -62,6 +65,7 @@ export default function build() {
     },
     chains: (view) => [tail(view, { fill: 'mane', n: 6, seg: 16, w1: 16, w2: 6, dir: 160, at: [-24, -24], amp: 16, freq: 0.8 })],
   });
+  rig.views.front.parts.head.pivot = [FRONT_HEAD_X, -rig.dims.neckL];
   const swaps = { ...quadFace(rig.dims, { eyeX: 10, eyeY: rig.dims.headY + 2, eyeW: 4.5, eyeH: 4, iris: 0.5, white: 'eye', glow: '#8dff9a', browFill: 'mane', mouthY: rig.dims.headY - 40, lid: 'fur.s', sideX: 6 }) };
   const ride = { riderArmR: 30, riderArmL: -50 };
   const stride = (a) => ({ armUR: a, armLR: -a * 0.7, armUL: a * 0.6, armLL: -a * 0.4, legUR: -a, legLR: a * 0.6, legUL: -a * 0.6, legLL: a * 0.4 });

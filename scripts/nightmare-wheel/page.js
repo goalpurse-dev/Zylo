@@ -17,7 +17,8 @@ function drawContent(shot, tau, W, H) {
   if (shot.kind === 'insert') drawInsert(ctx, shot.insert, tau, T);
   else if (shot.kind === 'end') {
     // (owner 2026-12-05) no black end: the last story frame held under the end card
-    const last = [...T.shots].reverse().find((s) => s.kind !== 'end');
+    // (round 4) never over an insert screen: the last calm story (scene) frame
+    const last = [...T.shots].reverse().find((s) => s.kind !== 'end' && s.kind !== 'insert' && !s.insertOver && !s.cctv);
     if (last) { drawContent(last, Math.max(0, last.end - last.start - 0.02), W, H); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     drawEnd(ctx, tau, T.title, T.question, { under: Boolean(last) });
     frameBoxes.length = 0;
@@ -83,10 +84,67 @@ function boxesAt(t) {
   return frameBoxes.map((b) => ({ ...b }));
 }
 const CAP_YS = [560, 400, 1480, 760], REVEAL_YS = [1330, 1520, 400];
+// every allowed caption height (preferred first; nothing above 330 or under 1500: platform UI)
+const CAP_ALL = [...CAP_YS, ...Array.from({ length: 20 }, (_, i) => 340 + i * 60).filter((y) => !CAP_YS.includes(y) && y <= 1500)];
+
+// ---- cameras (logical 720 x 1280 frame; content moves by -d px on screen when the camera moves +d / (zoom*SCALE))
+const camCopy = (shot) => ({ from: { ...shot.cam.from }, to: shot.cam.to && shot.cam.to !== shot.cam.from ? { ...shot.cam.to } : null });
+const camRestore = (shot, k) => { Object.assign(shot.cam.from, k.from); if (k.to && shot.cam.to !== shot.cam.from) Object.assign(shot.cam.to, k.to); };
+function camClamp(shot, c) {
+  const room = D.rooms[shot.room];
+  if (!room?.size) return;
+  const [RW, RH] = room.size, hw = 360 / c.zoom, hh = 640 / c.zoom;
+  if (c.zoom < 1) c.zoom = 1;
+  c.cx = Math.max(hw, Math.min(RW - hw, c.cx)); c.cy = Math.max(hh, Math.min(RH - hh, c.cy));
+}
+/** move the camera so the content slides by (dxPx, dyPx) canvas px, zooming by zf first */
+function camMove(shot, dxPx, dyPx, zf = 1, which = null) {
+  const cams = which ? [shot.cam[which]] : [...new Set([shot.cam.from, shot.cam.to].filter(Boolean))];
+  for (const c of cams) { c.zoom *= zf; c.cx -= dxPx / (c.zoom * SCALE); c.cy -= dyPx / (c.zoom * SCALE); camClamp(shot, c); }
+}
+
+// ---- faces (round 4): a character that fills the frame must show its face (eyes / mouth), never only fur or spikes
+const FACE_TIMES = [0.05, 0.3, 0.6, 0.95];
+/** the problem with the biggest character's face in these boxes, or null */
+function faceIssue(boxes, W = canvas.width, H = canvas.height) {
+  const b = boxes.reduce((m, x) => (!m || x.faceR > m.faceR ? x : m), null);
+  if (!b || !b.face) return null;
+  const big = b.faceR * 2 > 0.16 * H || b.body[3] - b.body[1] > 0.75 * H;
+  if (!big) return null;
+  const [fx, fy] = b.face;
+  if (fx < 0.06 * W || fx > 0.94 * W || fy < 0.05 * H || fy > 0.86 * H) return { b, why: 'face out of frame' };
+  if (b.faceR * 2 > 0.62 * H) return { b, why: 'face too close (only texture)' };
+  return null;
+}
+function facesOk(shot) {
+  const dur = shot.end - shot.start;
+  return FACE_TIMES.every((u) => !faceIssue(boxesAt(shot.start + dur * u)));
+}
+function facePass(out) {
+  const W = canvas.width, H = canvas.height;
+  D.T.shots.forEach((shot, si) => {
+    if (shot.kind === 'insert' || shot.kind === 'end' || !shot.cam?.from) return;
+    const dur = shot.end - shot.start;
+    let first = null;
+    for (let it = 0; it < 4; it++) {
+      let bad = null, u0 = 0;
+      for (const u of FACE_TIMES) { const f = faceIssue(boxesAt(shot.start + dur * u)); if (f) { bad = f; u0 = u; break; } }
+      if (!bad) { if (first) out.faces.push({ shot: si, at: Math.round(shot.start * 100) / 100, problem: first, fixed: true }); return; }
+      first ??= bad.why;
+      const which = shot.cam.to && shot.cam.to !== shot.cam.from ? (u0 < 0.5 ? 'from' : 'to') : null;
+      const zf = bad.b.faceR * 2 > 0.42 * H ? (0.4 * H) / (bad.b.faceR * 2) : 1;
+      camMove(shot, W / 2 - bad.b.face[0], 0.42 * H - bad.b.face[1], 1, which);
+      if (zf < 1) camMove(shot, 0, 0, zf, which);
+      out.cams.push({ shot: si, face: bad.why });
+    }
+    out.faces.push({ shot: si, at: Math.round(shot.start * 100) / 100, problem: first, fixed: facesOk(shot) });
+  });
+}
 /** (owner 2026-12-05) captions never over a head, the name banner never over a body: pick the free place per caption /
  *  reveal from boxes sampled across its time; returns the decisions + anything that could not be kept clear */
 window.planOverlays = () => {
-  const out = { moved: [], blocked: [], cams: [] };
+  const out = { moved: [], blocked: [], cams: [], faces: [] };
+  facePass(out);
   for (const rv of D.T.reveals ?? []) {
     const boxes = [0.1, 0.4, 0.7, 0.95].flatMap((k) => boxesAt(rv.at + rv.dur * k));
     const score = (y) => boxes.reduce((n, b) => n + xOverlap(REVEAL_BAND(y), b.body), 0);
@@ -121,22 +179,51 @@ window.planOverlays = () => {
       else out.moved.push({ what: 'camera', at: rv.at, shot: si, by: Math.round(need) });
     }
   }
-  for (const c of D.T.caps) {
-    const ts = [c.start + 0.02, (c.start + c.end) / 2, c.end - 0.05];
-    const boxes = ts.flatMap((t) => boxesAt(t));
+  // (round 4) captions: sampled every 0.1 s; more heights; if no height is free the camera slides (then zooms out)
+  // so the heads clear the caption; a last pass re-places every caption on the final cameras
+  const capScore = (c, y, boxes) => {
+    const band = captionBand(ctx, c, y);
     const reveals = (D.T.reveals ?? []).filter((rv) => rv.at < c.end && rv.at + rv.dur > c.start).map((rv) => REVEAL_BAND(rv.y ?? 1330));
-    const score = (y) => { const band = captionBand(ctx, c, y); return boxes.reduce((n, b) => n + xOverlap(band, b.head), 0) + reveals.reduce((n, r) => n + Math.max(0, Math.min(band[1], r[1]) - Math.max(band[0], r[0])) * 3, 0); };
-    const best = CAP_YS.map((y) => [y, score(y)]).sort((a, b) => a[1] - b[1])[0];
+    return boxes.reduce((n, b) => n + xOverlap(band, b.head), 0) + reveals.reduce((n, r) => n + Math.max(0, Math.min(band[1], r[1]) - Math.max(band[0], r[0])) * 3, 0);
+  };
+  const capBoxes = (c) => { const bx = []; for (let t = c.start + 0.02; t < c.end; t += 0.1) bx.push(...boxesAt(t)); bx.push(...boxesAt(c.end - 0.03)); return bx; };
+  const place = (c) => { const bx = capBoxes(c); return CAP_ALL.map((y, i) => [y, capScore(c, y, bx), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2])[0]; };
+  for (const c of D.T.caps) {
+    let best = place(c);
+    if (best[1] > 0) {
+      const si = D.T.shots.findIndex((s) => (c.start + c.end) / 2 >= s.start && (c.start + c.end) / 2 < s.end);
+      const shot = D.T.shots[si];
+      if (shot?.cam?.from && shot.kind !== 'insert') {
+        const keep = camCopy(shot);
+        let done = false;
+        for (const zf of [1, 0.85, 0.72]) {
+          for (const d of [90, -90, 180, -180, 270, -270]) {
+            camRestore(shot, keep); camMove(shot, 0, d, zf);
+            if (!facesOk(shot)) continue;
+            const b2 = place(c);
+            if (b2[1] === 0) { best = b2; done = true; out.cams.push({ shot: si, dyPx: d, zoom: zf }); out.moved.push({ what: 'camera for caption', at: Math.round(c.start * 100) / 100, shot: si, px: d, zoom: zf }); break; }
+          }
+          if (done) break;
+        }
+        if (!done) camRestore(shot, keep);
+      }
+    }
+    c.y = best[0];
+  }
+  // final placement on the final cameras
+  for (const c of D.T.caps) {
+    const best = place(c);
     c.y = best[0];
     if (c.y !== CAP_YS[0]) out.moved.push({ what: 'caption', at: Math.round(c.start * 100) / 100, y: c.y });
     if (best[1] > 0) out.blocked.push({ what: 'caption over a head', at: Math.round(c.start * 100) / 100, px: Math.round(best[1]) });
   }
   out.capY = D.T.caps.map((c) => c.y); out.revealY = (D.T.reveals ?? []).map((r) => r.y);
+  out.finalCams = D.T.shots.map((s) => (s.cam ? { from: s.cam.from, to: s.cam.to } : null));
   return out;
 };
 window.setOverlays = (caps, reveals) => { caps.forEach((y, i) => { if (D.T.caps[i]) D.T.caps[i].y = y; }); reveals.forEach((y, i) => { if (D.T.reveals[i]) D.T.reveals[i].y = y; }); return true; };
 /** after-render check, frame by frame: caption over a head, banner over a body, story frames with nobody, black frames */
-const frameLog = { capHead: 0, revealBody: 0, empty: 0, black: [], frames: 0, emptyRuns: [] };
+const frameLog = { capHead: 0, revealBody: 0, faceHidden: 0, faceHiddenAt: [], empty: 0, black: [], frames: 0, emptyRuns: [] };
 let emptyRun = null;
 window.frameLog = () => { if (emptyRun) { frameLog.emptyRuns.push(emptyRun); emptyRun = null; } return frameLog; };
 function checkFrame(t, shot) {
@@ -146,6 +233,7 @@ function checkFrame(t, shot) {
   if (c && shot.kind !== 'end') { const band = captionBand(ctx, c, c.y ?? 560); if (boxes.some((b) => xOverlap(band, b.head) > 0)) frameLog.capHead++; }
   const rv = (D.T.reveals ?? []).find((r) => t >= r.at && t < r.at + r.dur);
   if (rv) { const band = REVEAL_BAND(rv.y ?? 1330); if (boxes.some((b) => xOverlap(band, b.body) > 0)) frameLog.revealBody++; }
+  if (shot.kind !== 'insert' && shot.kind !== 'end' && faceIssue(boxes)) { frameLog.faceHidden++; if (frameLog.faceHiddenAt.length < 20) frameLog.faceHiddenAt.push(Math.round(t * 100) / 100); }
   const empty = shot.kind === 'scene' && !boxes.length && !shot.emptyOk;
   if (empty) { frameLog.empty++; if (!emptyRun) emptyRun = { from: t, to: t }; else emptyRun.to = t; }
   else if (emptyRun) { if (emptyRun.to - emptyRun.from > 1.5) frameLog.emptyRuns.push(emptyRun); emptyRun = null; }
