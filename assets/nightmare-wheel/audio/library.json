@@ -1,0 +1,1883 @@
+{
+ "version": 1,
+ "rate": 48000,
+ "sounds": {
+  "reel_tick": {
+   "id": "reel_tick",
+   "category": "hook",
+   "tags": [
+    "reel",
+    "tick"
+   ],
+   "intensity": 1,
+   "duration": 0.01,
+   "loudness": -14,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "hook/reel_tick_1.ogg",
+     "duration": 0.01,
+     "loudness": -14
+    },
+    {
+     "file": "hook/reel_tick_2.ogg",
+     "duration": 0.02,
+     "loudness": -14
+    },
+    {
+     "file": "hook/reel_tick_3.ogg",
+     "duration": 0.01,
+     "loudness": -14
+    }
+   ]
+  },
+  "spin_whoosh": {
+   "id": "spin_whoosh",
+   "category": "hook",
+   "tags": [
+    "spin",
+    "whoosh"
+   ],
+   "intensity": 2,
+   "duration": 0.83,
+   "loudness": -17,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "hook/spin_whoosh_1.ogg",
+     "duration": 0.71,
+     "loudness": -18.4
+    },
+    {
+     "file": "hook/spin_whoosh_2.ogg",
+     "duration": 0.73,
+     "loudness": -15.1
+    },
+    {
+     "file": "hook/spin_whoosh_3.ogg",
+     "duration": 1.04,
+     "loudness": -17.5
+    }
+   ]
+  },
+  "riser": {
+   "id": "riser",
+   "category": "hook",
+   "tags": [
+    "build",
+    "riser"
+   ],
+   "intensity": 2,
+   "duration": 6.94,
+   "loudness": -14,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "hook/riser_1.ogg",
+     "duration": 6.34,
+     "loudness": -14
+    },
+    {
+     "file": "hook/riser_2.ogg",
+     "duration": 7.54,
+     "loudness": -14
+    }
+   ]
+  },
+  "landing_boom": {
+   "id": "landing_boom",
+   "category": "hook",
+   "tags": [
+    "impact",
+    "boom",
+    "land"
+   ],
+   "intensity": 3,
+   "duration": 4.8,
+   "loudness": -15,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "hook/landing_boom_1.ogg",
+     "duration": 4.4,
+     "loudness": -14
+    },
+    {
+     "file": "hook/landing_boom_2.ogg",
+     "duration": 5,
+     "loudness": -17
+    },
+    {
+     "file": "hook/landing_boom_3.ogg",
+     "duration": 5,
+     "loudness": -14
+    }
+   ]
+  },
+  "reverse_whoosh": {
+   "id": "reverse_whoosh",
+   "category": "hook",
+   "tags": [
+    "reverse",
+    "whoosh"
+   ],
+   "intensity": 2,
+   "duration": 0.53,
+   "loudness": -16.3,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "hook/reverse_whoosh_1.ogg",
+     "duration": 0.46,
+     "loudness": -17
+    },
+    {
+     "file": "hook/reverse_whoosh_2.ogg",
+     "duration": 0.59,
+     "loudness": -15.6
+    }
+   ]
+  },
+  "card_shimmer": {
+   "id": "card_shimmer",
+   "category": "hook",
+   "tags": [
+    "shimmer",
+    "card"
+   ],
+   "intensity": 1,
+   "duration": 3,
+   "loudness": -14.9,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "hook/card_shimmer_1.ogg",
+     "duration": 3,
+     "loudness": -14.6
+    },
+    {
+     "file": "hook/card_shimmer_2.ogg",
+     "duration": 3,
+     "loudness": -15.2
+    }
+   ]
+  },
+  "vs_clash": {
+   "id": "vs_clash",
+   "category": "hook",
+   "tags": [
+    "clash",
+    "vs"
+   ],
+   "intensity": 3,
+   "duration": 0.83,
+   "loudness": -17.9,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "hook/vs_clash_1.ogg",
+     "duration": 0.35,
+     "loudness": -20.4
+    },
+    {
+     "file": "hook/vs_clash_2.ogg",
+     "duration": 1.3,
+     "loudness": -15.4
+    }
+   ]
+  },
+  "thud": {
+   "id": "thud",
+   "category": "impacts",
+   "tags": [
+    "thud",
+    "hit"
+   ],
+   "intensity": 2,
+   "duration": 0.5,
+   "loudness": -16.4,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "impacts/thud_1.ogg",
+     "duration": 0.51,
+     "loudness": -16.9
+    },
+    {
+     "file": "impacts/thud_2.ogg",
+     "duration": 0.57,
+     "loudness": -16.2
+    },
+    {
+     "file": "impacts/thud_3.ogg",
+     "duration": 0.43,
+     "loudness": -16
+    }
+   ]
+  },
+  "body_fall": {
+   "id": "body_fall",
+   "category": "impacts",
+   "tags": [
+    "fall",
+    "body"
+   ],
+   "intensity": 2,
+   "duration": 2.53,
+   "loudness": -18.4,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "impacts/body_fall_1.ogg",
+     "duration": 1.58,
+     "loudness": -17
+    },
+    {
+     "file": "impacts/body_fall_2.ogg",
+     "duration": 3.47,
+     "loudness": -19.9
+    }
+   ]
+  },
+  "slam": {
+   "id": "slam",
+   "category": "impacts",
+   "tags": [
+    "slam",
+    "wood"
+   ],
+   "intensity": 3,
+   "duration": 0.36,
+   "loudness": -19.3,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "impacts/slam_1.ogg",
+     "duration": 0.31,
+     "loudness": -19.8
+    },
+    {
+     "file": "impacts/slam_2.ogg",
+     "duration": 0.31,
+     "loudness": -20.1
+    },
+    {
+     "file": "impacts/slam_3.ogg",
+     "duration": 0.46,
+     "loudness": -18
+    }
+   ]
+  },
+  "glass_crack": {
+   "id": "glass_crack",
+   "category": "impacts",
+   "tags": [
+    "glass",
+    "crack"
+   ],
+   "intensity": 2,
+   "duration": 0.46,
+   "loudness": -19.5,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "impacts/glass_crack_1.ogg",
+     "duration": 0.61,
+     "loudness": -14.9
+    },
+    {
+     "file": "impacts/glass_crack_2.ogg",
+     "duration": 0.31,
+     "loudness": -24.1
+    }
+   ]
+  },
+  "glass_shatter": {
+   "id": "glass_shatter",
+   "category": "impacts",
+   "tags": [
+    "glass",
+    "shatter"
+   ],
+   "intensity": 3,
+   "duration": 1.24,
+   "loudness": -15.7,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "impacts/glass_shatter_1.ogg",
+     "duration": 0.7,
+     "loudness": -17.4
+    },
+    {
+     "file": "impacts/glass_shatter_2.ogg",
+     "duration": 1.78,
+     "loudness": -14
+    }
+   ]
+  },
+  "wood_break": {
+   "id": "wood_break",
+   "category": "impacts",
+   "tags": [
+    "wood",
+    "break"
+   ],
+   "intensity": 3,
+   "duration": 1.36,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "impacts/wood_break_1.ogg",
+     "duration": 2.06,
+     "loudness": -25.2
+    },
+    {
+     "file": "impacts/wood_break_2.ogg",
+     "duration": 0.65,
+     "loudness": -18.8
+    }
+   ]
+  },
+  "metal_hit": {
+   "id": "metal_hit",
+   "category": "impacts",
+   "tags": [
+    "metal",
+    "hit"
+   ],
+   "intensity": 2,
+   "duration": 0.18,
+   "loudness": -19.3,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "impacts/metal_hit_1.ogg",
+     "duration": 0.16,
+     "loudness": -19.2
+    },
+    {
+     "file": "impacts/metal_hit_2.ogg",
+     "duration": 0.2,
+     "loudness": -19.4
+    }
+   ]
+  },
+  "steps_wood": {
+   "id": "steps_wood",
+   "category": "movement",
+   "tags": [
+    "footsteps",
+    "wood"
+   ],
+   "intensity": 1,
+   "duration": 0.25,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/steps_wood_1.ogg",
+     "duration": 0.25,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_wood_2.ogg",
+     "duration": 0.25,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_wood_3.ogg",
+     "duration": 0.25,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_wood_4.ogg",
+     "duration": 0.25,
+     "loudness": -22
+    }
+   ]
+  },
+  "steps_tile": {
+   "id": "steps_tile",
+   "category": "movement",
+   "tags": [
+    "footsteps",
+    "tile",
+    "stone"
+   ],
+   "intensity": 1,
+   "duration": 0.11,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/steps_tile_1.ogg",
+     "duration": 0.1,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_tile_2.ogg",
+     "duration": 0.1,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_tile_3.ogg",
+     "duration": 0.11,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_tile_4.ogg",
+     "duration": 0.11,
+     "loudness": -22
+    }
+   ]
+  },
+  "steps_snow": {
+   "id": "steps_snow",
+   "category": "movement",
+   "tags": [
+    "footsteps",
+    "snow"
+   ],
+   "intensity": 1,
+   "duration": 0.19,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/steps_snow_1.ogg",
+     "duration": 0.18,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_snow_2.ogg",
+     "duration": 0.19,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_snow_3.ogg",
+     "duration": 0.19,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_snow_4.ogg",
+     "duration": 0.19,
+     "loudness": -22
+    }
+   ]
+  },
+  "steps_grass": {
+   "id": "steps_grass",
+   "category": "movement",
+   "tags": [
+    "footsteps",
+    "grass"
+   ],
+   "intensity": 1,
+   "duration": 0.16,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/steps_grass_1.ogg",
+     "duration": 0.16,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_grass_2.ogg",
+     "duration": 0.17,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_grass_3.ogg",
+     "duration": 0.16,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_grass_4.ogg",
+     "duration": 0.14,
+     "loudness": -22
+    }
+   ]
+  },
+  "steps_carpet": {
+   "id": "steps_carpet",
+   "category": "movement",
+   "tags": [
+    "footsteps",
+    "soft"
+   ],
+   "intensity": 1,
+   "duration": 0.14,
+   "loudness": -22.5,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/steps_carpet_1.ogg",
+     "duration": 0.15,
+     "loudness": -23.4
+    },
+    {
+     "file": "movement/steps_carpet_2.ogg",
+     "duration": 0.14,
+     "loudness": -22
+    },
+    {
+     "file": "movement/steps_carpet_3.ogg",
+     "duration": 0.14,
+     "loudness": -22
+    }
+   ]
+  },
+  "cloth": {
+   "id": "cloth",
+   "category": "movement",
+   "tags": [
+    "cloth",
+    "rustle"
+   ],
+   "intensity": 1,
+   "duration": 0.46,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/cloth_1.ogg",
+     "duration": 0.59,
+     "loudness": -22
+    },
+    {
+     "file": "movement/cloth_2.ogg",
+     "duration": 0.33,
+     "loudness": -22
+    },
+    {
+     "file": "movement/cloth_3.ogg",
+     "duration": 0.46,
+     "loudness": -22
+    }
+   ]
+  },
+  "chains": {
+   "id": "chains",
+   "category": "movement",
+   "tags": [
+    "chains",
+    "metal"
+   ],
+   "intensity": 2,
+   "duration": 3.23,
+   "loudness": -24.3,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/chains_1.ogg",
+     "duration": 3.55,
+     "loudness": -22
+    },
+    {
+     "file": "movement/chains_2.ogg",
+     "duration": 3.65,
+     "loudness": -28.9
+    },
+    {
+     "file": "movement/chains_3.ogg",
+     "duration": 2.5,
+     "loudness": -22
+    }
+   ]
+  },
+  "hooves": {
+   "id": "hooves",
+   "category": "movement",
+   "tags": [
+    "hooves",
+    "horse",
+    "gallop"
+   ],
+   "intensity": 2,
+   "duration": 2.74,
+   "loudness": -24.8,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/hooves_1.ogg",
+     "duration": 2.86,
+     "loudness": -26.4
+    },
+    {
+     "file": "movement/hooves_2.ogg",
+     "duration": 2.61,
+     "loudness": -23.2
+    }
+   ]
+  },
+  "horse_snort": {
+   "id": "horse_snort",
+   "category": "movement",
+   "tags": [
+    "horse",
+    "snort"
+   ],
+   "intensity": 2,
+   "duration": 1.19,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/horse_snort_1.ogg",
+     "duration": 0.5,
+     "loudness": -22
+    },
+    {
+     "file": "movement/horse_snort_2.ogg",
+     "duration": 1.88,
+     "loudness": -22
+    }
+   ]
+  },
+  "wings": {
+   "id": "wings",
+   "category": "movement",
+   "tags": [
+    "wings",
+    "flap"
+   ],
+   "intensity": 2,
+   "duration": 0.62,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/wings_1.ogg",
+     "duration": 0.6,
+     "loudness": -22
+    },
+    {
+     "file": "movement/wings_2.ogg",
+     "duration": 0.64,
+     "loudness": -22
+    }
+   ]
+  },
+  "claws": {
+   "id": "claws",
+   "category": "movement",
+   "tags": [
+    "claws",
+    "scratch",
+    "scurry"
+   ],
+   "intensity": 2,
+   "duration": 3.98,
+   "loudness": -22.9,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "movement/claws_1.ogg",
+     "duration": 3.98,
+     "loudness": -22.9
+    }
+   ]
+  },
+  "growl": {
+   "id": "growl",
+   "category": "creatures",
+   "tags": [
+    "growl"
+   ],
+   "intensity": 2,
+   "duration": 2.89,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "creatures/growl_1.ogg",
+     "duration": 2.66,
+     "loudness": -16
+    },
+    {
+     "file": "creatures/growl_2.ogg",
+     "duration": 1.9,
+     "loudness": -16
+    },
+    {
+     "file": "creatures/growl_3.ogg",
+     "duration": 4.11,
+     "loudness": -16
+    }
+   ]
+  },
+  "snarl": {
+   "id": "snarl",
+   "category": "creatures",
+   "tags": [
+    "snarl",
+    "animal"
+   ],
+   "intensity": 3,
+   "duration": 1.98,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "creatures/snarl_1.ogg",
+     "duration": 1.96,
+     "loudness": -16
+    },
+    {
+     "file": "creatures/snarl_2.ogg",
+     "duration": 2,
+     "loudness": -16
+    }
+   ]
+  },
+  "howl": {
+   "id": "howl",
+   "category": "creatures",
+   "tags": [
+    "howl",
+    "wolf"
+   ],
+   "intensity": 3,
+   "duration": 5.81,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "creatures/howl_1.ogg",
+     "duration": 7.16,
+     "loudness": -16
+    },
+    {
+     "file": "creatures/howl_2.ogg",
+     "duration": 4.46,
+     "loudness": -16
+    }
+   ]
+  },
+  "hiss": {
+   "id": "hiss",
+   "category": "creatures",
+   "tags": [
+    "hiss",
+    "snake"
+   ],
+   "intensity": 2,
+   "duration": 2.37,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "creatures/hiss_1.ogg",
+     "duration": 3.06,
+     "loudness": -16
+    },
+    {
+     "file": "creatures/hiss_2.ogg",
+     "duration": 1.67,
+     "loudness": -16
+    }
+   ]
+  },
+  "shriek": {
+   "id": "shriek",
+   "category": "creatures",
+   "tags": [
+    "shriek",
+    "scream"
+   ],
+   "intensity": 3,
+   "duration": 2.23,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "creatures/shriek_1.ogg",
+     "duration": 3.09,
+     "loudness": -16
+    },
+    {
+     "file": "creatures/shriek_2.ogg",
+     "duration": 1.36,
+     "loudness": -16
+    }
+   ]
+  },
+  "distant_scream": {
+   "id": "distant_scream",
+   "category": "creatures",
+   "tags": [
+    "scream",
+    "distant"
+   ],
+   "intensity": 2,
+   "duration": 1.61,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "creatures/distant_scream_1.ogg",
+     "duration": 1.95,
+     "loudness": -16
+    },
+    {
+     "file": "creatures/distant_scream_2.ogg",
+     "duration": 1.26,
+     "loudness": -16
+    }
+   ]
+  },
+  "breath": {
+   "id": "breath",
+   "category": "creatures",
+   "tags": [
+    "breath",
+    "close"
+   ],
+   "intensity": 2,
+   "duration": 5,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "creatures/breath_1.ogg",
+     "duration": 5,
+     "loudness": -16
+    },
+    {
+     "file": "creatures/breath_2.ogg",
+     "duration": 5,
+     "loudness": -16
+    }
+   ]
+  },
+  "whisper": {
+   "id": "whisper",
+   "category": "creatures",
+   "tags": [
+    "whisper",
+    "texture"
+   ],
+   "intensity": 1,
+   "duration": 6,
+   "loudness": -19.9,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "creatures/whisper_1.ogg",
+     "duration": 6,
+     "loudness": -16
+    },
+    {
+     "file": "creatures/whisper_2.ogg",
+     "duration": 6,
+     "loudness": -23.8
+    }
+   ]
+  },
+  "bell_jingle": {
+   "id": "bell_jingle",
+   "category": "creatures",
+   "tags": [
+    "bells",
+    "jingle"
+   ],
+   "intensity": 1,
+   "duration": 0.55,
+   "loudness": -16.1,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "creatures/bell_jingle_1.ogg",
+     "duration": 0.61,
+     "loudness": -16.2
+    },
+    {
+     "file": "creatures/bell_jingle_2.ogg",
+     "duration": 0.5,
+     "loudness": -16
+    }
+   ]
+  },
+  "cackle": {
+   "id": "cackle",
+   "category": "creatures",
+   "tags": [
+    "laugh",
+    "witch"
+   ],
+   "intensity": 2,
+   "duration": 2.98,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "creatures/cackle_1.ogg",
+     "duration": 3.84,
+     "loudness": -16
+    },
+    {
+     "file": "creatures/cackle_2.ogg",
+     "duration": 2.12,
+     "loudness": -16
+    }
+   ]
+  },
+  "door_creak": {
+   "id": "door_creak",
+   "category": "house",
+   "tags": [
+    "door",
+    "creak"
+   ],
+   "intensity": 1,
+   "duration": 1.97,
+   "loudness": -24.2,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/door_creak_1.ogg",
+     "duration": 3.55,
+     "loudness": -19
+    },
+    {
+     "file": "house/door_creak_2.ogg",
+     "duration": 1.29,
+     "loudness": -19
+    },
+    {
+     "file": "house/door_creak_3.ogg",
+     "duration": 1.07,
+     "loudness": -34.6
+    }
+   ]
+  },
+  "door_slam": {
+   "id": "door_slam",
+   "category": "house",
+   "tags": [
+    "door",
+    "slam"
+   ],
+   "intensity": 3,
+   "duration": 0.6,
+   "loudness": -19,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/door_slam_1.ogg",
+     "duration": 0.63,
+     "loudness": -19
+    },
+    {
+     "file": "house/door_slam_2.ogg",
+     "duration": 0.57,
+     "loudness": -19
+    },
+    {
+     "file": "house/door_slam_3.ogg",
+     "duration": 0.6,
+     "loudness": -19
+    }
+   ]
+  },
+  "knock": {
+   "id": "knock",
+   "category": "house",
+   "tags": [
+    "knock",
+    "door"
+   ],
+   "intensity": 2,
+   "duration": 1.36,
+   "loudness": -19,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/knock_1.ogg",
+     "duration": 1.65,
+     "loudness": -19
+    },
+    {
+     "file": "house/knock_2.ogg",
+     "duration": 1.06,
+     "loudness": -19
+    }
+   ]
+  },
+  "floor_creak": {
+   "id": "floor_creak",
+   "category": "house",
+   "tags": [
+    "creak",
+    "floor"
+   ],
+   "intensity": 1,
+   "duration": 1.16,
+   "loudness": -19,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/floor_creak_1.ogg",
+     "duration": 1.15,
+     "loudness": -19
+    },
+    {
+     "file": "house/floor_creak_2.ogg",
+     "duration": 0.78,
+     "loudness": -19
+    },
+    {
+     "file": "house/floor_creak_3.ogg",
+     "duration": 1.56,
+     "loudness": -19
+    }
+   ]
+  },
+  "light_buzz": {
+   "id": "light_buzz",
+   "category": "house",
+   "tags": [
+    "buzz",
+    "flicker",
+    "light"
+   ],
+   "intensity": 1,
+   "duration": 4.15,
+   "loudness": -19.2,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/light_buzz_1.ogg",
+     "duration": 3.3,
+     "loudness": -19
+    },
+    {
+     "file": "house/light_buzz_2.ogg",
+     "duration": 5,
+     "loudness": -19.4
+    }
+   ]
+  },
+  "light_switch": {
+   "id": "light_switch",
+   "category": "house",
+   "tags": [
+    "switch",
+    "click"
+   ],
+   "intensity": 1,
+   "duration": 0.14,
+   "loudness": -24.7,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/light_switch_1.ogg",
+     "duration": 0.15,
+     "loudness": -25.2
+    },
+    {
+     "file": "house/light_switch_2.ogg",
+     "duration": 0.13,
+     "loudness": -24.3
+    }
+   ]
+  },
+  "phone_ring": {
+   "id": "phone_ring",
+   "category": "house",
+   "tags": [
+    "phone",
+    "ring"
+   ],
+   "intensity": 2,
+   "duration": 3.24,
+   "loudness": -20.2,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/phone_ring_1.ogg",
+     "duration": 4.89,
+     "loudness": -21.5
+    },
+    {
+     "file": "house/phone_ring_2.ogg",
+     "duration": 1.58,
+     "loudness": -19
+    }
+   ]
+  },
+  "phone_buzz": {
+   "id": "phone_buzz",
+   "category": "house",
+   "tags": [
+    "phone",
+    "buzz",
+    "vibrate"
+   ],
+   "intensity": 1,
+   "duration": 2.83,
+   "loudness": -19,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/phone_buzz_1.ogg",
+     "duration": 3.04,
+     "loudness": -19
+    },
+    {
+     "file": "house/phone_buzz_2.ogg",
+     "duration": 2.61,
+     "loudness": -19
+    }
+   ]
+  },
+  "tv_static": {
+   "id": "tv_static",
+   "category": "house",
+   "tags": [
+    "static",
+    "tv",
+    "glitch"
+   ],
+   "intensity": 1,
+   "duration": 4,
+   "loudness": -19,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/tv_static_1.ogg",
+     "duration": 4,
+     "loudness": -19
+    },
+    {
+     "file": "house/tv_static_2.ogg",
+     "duration": 4,
+     "loudness": -19
+    }
+   ]
+  },
+  "clock_tick": {
+   "id": "clock_tick",
+   "category": "house",
+   "tags": [
+    "clock",
+    "tick"
+   ],
+   "intensity": 1,
+   "duration": 4,
+   "loudness": -25.5,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/clock_tick_1.ogg",
+     "duration": 4,
+     "loudness": -26.6
+    },
+    {
+     "file": "house/clock_tick_2.ogg",
+     "duration": 4,
+     "loudness": -24.3
+    }
+   ]
+  },
+  "music_box": {
+   "id": "music_box",
+   "category": "house",
+   "tags": [
+    "music box",
+    "toy"
+   ],
+   "intensity": 1,
+   "duration": 3.89,
+   "loudness": -24.2,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/music_box_1.ogg",
+     "duration": 4.33,
+     "loudness": -28.2
+    },
+    {
+     "file": "house/music_box_2.ogg",
+     "duration": 3.45,
+     "loudness": -20.2
+    }
+   ]
+  },
+  "doorbell": {
+   "id": "doorbell",
+   "category": "house",
+   "tags": [
+    "doorbell"
+   ],
+   "intensity": 2,
+   "duration": 1.7,
+   "loudness": -19,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "house/doorbell_1.ogg",
+     "duration": 0,
+     "loudness": -19
+    },
+    {
+     "file": "house/doorbell_2.ogg",
+     "duration": 3.4,
+     "loudness": -19
+    }
+   ]
+  },
+  "wind": {
+   "id": "wind",
+   "category": "nature",
+   "tags": [
+    "wind"
+   ],
+   "intensity": 1,
+   "duration": 7.13,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "nature/wind_1.ogg",
+     "duration": 6.26,
+     "loudness": -22
+    },
+    {
+     "file": "nature/wind_2.ogg",
+     "duration": 8,
+     "loudness": -22
+    }
+   ]
+  },
+  "rain": {
+   "id": "rain",
+   "category": "nature",
+   "tags": [
+    "rain"
+   ],
+   "intensity": 1,
+   "duration": 8,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "nature/rain_1.ogg",
+     "duration": 8,
+     "loudness": -22
+    },
+    {
+     "file": "nature/rain_2.ogg",
+     "duration": 8,
+     "loudness": -22
+    }
+   ]
+  },
+  "water_lap": {
+   "id": "water_lap",
+   "category": "nature",
+   "tags": [
+    "water",
+    "lake"
+   ],
+   "intensity": 1,
+   "duration": 6,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "nature/water_lap_1.ogg",
+     "duration": 6,
+     "loudness": -22
+    },
+    {
+     "file": "nature/water_lap_2.ogg",
+     "duration": 6,
+     "loudness": -22
+    }
+   ]
+  },
+  "splash": {
+   "id": "splash",
+   "category": "nature",
+   "tags": [
+    "splash",
+    "water"
+   ],
+   "intensity": 2,
+   "duration": 1.8,
+   "loudness": -23,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "nature/splash_1.ogg",
+     "duration": 0.78,
+     "loudness": -22
+    },
+    {
+     "file": "nature/splash_2.ogg",
+     "duration": 1.75,
+     "loudness": -25.1
+    },
+    {
+     "file": "nature/splash_3.ogg",
+     "duration": 2.87,
+     "loudness": -22
+    }
+   ]
+  },
+  "fire": {
+   "id": "fire",
+   "category": "nature",
+   "tags": [
+    "fire",
+    "crackle"
+   ],
+   "intensity": 1,
+   "duration": 5.57,
+   "loudness": -22.6,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "nature/fire_1.ogg",
+     "duration": 6,
+     "loudness": -22.6
+    },
+    {
+     "file": "nature/fire_2.ogg",
+     "duration": 5.13,
+     "loudness": -22.7
+    }
+   ]
+  },
+  "crickets": {
+   "id": "crickets",
+   "category": "nature",
+   "tags": [
+    "crickets",
+    "night"
+   ],
+   "intensity": 1,
+   "duration": 8,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "nature/crickets_1.ogg",
+     "duration": 8,
+     "loudness": -22
+    },
+    {
+     "file": "nature/crickets_2.ogg",
+     "duration": 8,
+     "loudness": -22
+    }
+   ]
+  },
+  "thunder": {
+   "id": "thunder",
+   "category": "nature",
+   "tags": [
+    "thunder",
+    "storm"
+   ],
+   "intensity": 3,
+   "duration": 7.78,
+   "loudness": -22,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "nature/thunder_1.ogg",
+     "duration": 7.55,
+     "loudness": -22
+    },
+    {
+     "file": "nature/thunder_2.ogg",
+     "duration": 8,
+     "loudness": -22
+    }
+   ]
+  },
+  "heartbeat": {
+   "id": "heartbeat",
+   "category": "tension",
+   "tags": [
+    "heartbeat"
+   ],
+   "intensity": 2,
+   "duration": 6,
+   "loudness": -21.8,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "tension/heartbeat_1.ogg",
+     "duration": 6,
+     "loudness": -16
+    },
+    {
+     "file": "tension/heartbeat_2.ogg",
+     "duration": 6,
+     "loudness": -27.7
+    }
+   ]
+  },
+  "drone_hit": {
+   "id": "drone_hit",
+   "category": "tension",
+   "tags": [
+    "hit",
+    "drone"
+   ],
+   "intensity": 3,
+   "duration": 2.81,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "tension/drone_hit_1.ogg",
+     "duration": 4.14,
+     "loudness": -16
+    },
+    {
+     "file": "tension/drone_hit_2.ogg",
+     "duration": 1.78,
+     "loudness": -16
+    },
+    {
+     "file": "tension/drone_hit_3.ogg",
+     "duration": 2.5,
+     "loudness": -16
+    }
+   ]
+  },
+  "sub_boom": {
+   "id": "sub_boom",
+   "category": "tension",
+   "tags": [
+    "sub",
+    "boom"
+   ],
+   "intensity": 3,
+   "duration": 3.73,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "tension/sub_boom_1.ogg",
+     "duration": 3.45,
+     "loudness": -16
+    },
+    {
+     "file": "tension/sub_boom_2.ogg",
+     "duration": 4,
+     "loudness": -16
+    }
+   ]
+  },
+  "stinger": {
+   "id": "stinger",
+   "category": "tension",
+   "tags": [
+    "stinger",
+    "jump scare"
+   ],
+   "intensity": 3,
+   "duration": 1.87,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "tension/stinger_1.ogg",
+     "duration": 1.59,
+     "loudness": -16
+    },
+    {
+     "file": "tension/stinger_2.ogg",
+     "duration": 2.02,
+     "loudness": -16
+    },
+    {
+     "file": "tension/stinger_3.ogg",
+     "duration": 1.99,
+     "loudness": -16
+    }
+   ]
+  },
+  "glitch": {
+   "id": "glitch",
+   "category": "tension",
+   "tags": [
+    "glitch",
+    "zap"
+   ],
+   "intensity": 2,
+   "duration": 0.02,
+   "loudness": -16,
+   "loop": false,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "tension/glitch_1.ogg",
+     "duration": 0.02,
+     "loudness": -16
+    },
+    {
+     "file": "tension/glitch_2.ogg",
+     "duration": 0.03,
+     "loudness": -16
+    },
+    {
+     "file": "tension/glitch_3.ogg",
+     "duration": 0.01,
+     "loudness": -16
+    }
+   ]
+  },
+  "bed_house_night": {
+   "id": "bed_house_night",
+   "category": "beds",
+   "tags": [
+    "bed",
+    "house"
+   ],
+   "intensity": 1,
+   "duration": 45,
+   "loudness": -30,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "beds/bed_house_night_1.ogg",
+     "duration": 45,
+     "loudness": -30
+    }
+   ]
+  },
+  "bed_bathroom_hum": {
+   "id": "bed_bathroom_hum",
+   "category": "beds",
+   "tags": [
+    "bed",
+    "bathroom",
+    "hum"
+   ],
+   "intensity": 1,
+   "duration": 40,
+   "loudness": -30,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "beds/bed_bathroom_hum_1.ogg",
+     "duration": 40,
+     "loudness": -30
+    }
+   ]
+  },
+  "bed_forest_night": {
+   "id": "bed_forest_night",
+   "category": "beds",
+   "tags": [
+    "bed",
+    "forest"
+   ],
+   "intensity": 1,
+   "duration": 45,
+   "loudness": -30,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "beds/bed_forest_night_1.ogg",
+     "duration": 45,
+     "loudness": -30
+    }
+   ]
+  },
+  "bed_lake_night": {
+   "id": "bed_lake_night",
+   "category": "beds",
+   "tags": [
+    "bed",
+    "lake",
+    "water"
+   ],
+   "intensity": 1,
+   "duration": 45,
+   "loudness": -30,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "beds/bed_lake_night_1.ogg",
+     "duration": 45,
+     "loudness": -30
+    }
+   ]
+  },
+  "bed_snow_wind": {
+   "id": "bed_snow_wind",
+   "category": "beds",
+   "tags": [
+    "bed",
+    "snow",
+    "wind"
+   ],
+   "intensity": 1,
+   "duration": 45,
+   "loudness": -30,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "beds/bed_snow_wind_1.ogg",
+     "duration": 45,
+     "loudness": -30
+    }
+   ]
+  },
+  "bed_hospital_hum": {
+   "id": "bed_hospital_hum",
+   "category": "beds",
+   "tags": [
+    "bed",
+    "hospital"
+   ],
+   "intensity": 1,
+   "duration": 40,
+   "loudness": -30,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "beds/bed_hospital_hum_1.ogg",
+     "duration": 40,
+     "loudness": -30
+    }
+   ]
+  },
+  "bed_attic_creaks": {
+   "id": "bed_attic_creaks",
+   "category": "beds",
+   "tags": [
+    "bed",
+    "attic",
+    "creak"
+   ],
+   "intensity": 1,
+   "duration": 40,
+   "loudness": -30,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "beds/bed_attic_creaks_1.ogg",
+     "duration": 40,
+     "loudness": -30
+    }
+   ]
+  },
+  "bed_barn": {
+   "id": "bed_barn",
+   "category": "beds",
+   "tags": [
+    "bed",
+    "barn"
+   ],
+   "intensity": 1,
+   "duration": 45,
+   "loudness": -30,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "beds/bed_barn_1.ogg",
+     "duration": 45,
+     "loudness": -30
+    }
+   ]
+  },
+  "bed_river": {
+   "id": "bed_river",
+   "category": "beds",
+   "tags": [
+    "bed",
+    "river",
+    "running water"
+   ],
+   "intensity": 1,
+   "duration": 45,
+   "loudness": -30,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "beds/bed_river_1.ogg",
+     "duration": 45,
+     "loudness": -30
+    }
+   ]
+  },
+  "music": {
+   "id": "music",
+   "category": "music",
+   "tags": [
+    "music",
+    "horror"
+   ],
+   "intensity": 1,
+   "duration": 90,
+   "loudness": -24,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "music/music_1.ogg",
+     "duration": 90,
+     "loudness": -24,
+     "build": {
+      "start": 68,
+      "end": 80,
+      "rise_db": 4.5
+     }
+    },
+    {
+     "file": "music/music_2.ogg",
+     "duration": 90,
+     "loudness": -24,
+     "build": {
+      "start": 59,
+      "end": 71,
+      "rise_db": 24.1
+     }
+    },
+    {
+     "file": "music/music_3.ogg",
+     "duration": 90,
+     "loudness": -24,
+     "build": {
+      "start": 4,
+      "end": 16,
+      "rise_db": 25.3
+     }
+    },
+    {
+     "file": "music/music_4.ogg",
+     "duration": 90,
+     "loudness": -24,
+     "build": {
+      "start": 59,
+      "end": 71,
+      "rise_db": 19.1
+     }
+    }
+   ]
+  },
+  "music_dark": {
+   "id": "music_dark",
+   "category": "music",
+   "tags": [
+    "music",
+    "drone"
+   ],
+   "intensity": 1,
+   "duration": 90,
+   "loudness": -24,
+   "loop": true,
+   "licence": "CC0-1.0",
+   "variations": [
+    {
+     "file": "music/music_dark_1.ogg",
+     "duration": 90,
+     "loudness": -24,
+     "build": {
+      "start": 28,
+      "end": 40,
+      "rise_db": 15.7
+     }
+    },
+    {
+     "file": "music/music_dark_2.ogg",
+     "duration": 90,
+     "loudness": -24,
+     "build": {
+      "start": 65,
+      "end": 77,
+      "rise_db": 6.3
+     }
+    },
+    {
+     "file": "music/music_dark_3.ogg",
+     "duration": 90,
+     "loudness": -24,
+     "build": {
+      "start": 12,
+      "end": 24,
+      "rise_db": 2.7
+     }
+    }
+   ]
+  }
+ }
+}

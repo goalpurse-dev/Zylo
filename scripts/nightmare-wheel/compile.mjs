@@ -2,6 +2,7 @@
 // + every sound cue. This is the improvisation layer's VALIDATOR: unknown actions / anchors / props / poses never fail a
 // video; they fall back to the nearest safe thing and are logged (fallbacks[]) so we can add what the AI wanted later.
 import { HOOK, reelTicks, ROSTER } from './hook.js';
+import { stepsFor } from './audio.mjs';
 import { checkLogic, planFraming, fixShots } from './checks.mjs';
 
 const STORY_TAIL = 0.3; // breath after each line
@@ -53,11 +54,15 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
 
   if (hook) {
     for (const spec of [HOOK.top, HOOK.bottom]) {
-      cue('whoosh', spec.start, 0.4);
-      for (const [at, speed] of reelTicks(spec.spin, 18)) cue('tick', spec.start + at, 0.22, { pitch: Math.max(0.7, Math.min(1.8, 1.9 - speed / 18)) });
-      cue('impact', spec.start + spec.spin, 0.55); cue('bass', spec.start + spec.spin, 0.6);
+      // (owner 2026-12-05) recorded sounds: whoosh, ticks that slow with the reel, a riser into the landing boom
+      const land = spec.start + spec.spin;
+      cue('spin_whoosh', spec.start, 0.55);
+      for (const [at, speed] of reelTicks(spec.spin, 18)) cue('reel_tick', spec.start + at, 0.32, { pitch: Math.max(0.75, Math.min(1.5, 0.7 + speed / 30)) });
+      cue('riser', land, 0.5, { endAt: true });
+      cue('reverse_whoosh', land, 0.55, { endAt: true });
+      cue('landing_boom', land, 0.75, { max: 2.2 }); cue('card_shimmer', land + 0.05, 0.45);
     }
-    cue('impact', HOOK.vs.start, 0.6); cue('bass', HOOK.vs.start, 0.7); cue('whoosh', HOOK.vs.start - 0.2, 0.35);
+    cue('vs_clash', HOOK.vs.start, 0.7); cue('landing_boom', HOOK.vs.start, 0.9, { max: 1.4 });
   }
 
   const resolveAction = (si, id, name) => {
@@ -191,7 +196,7 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
             seg.flip = dir < 0; seg.view = ch.base.view === 'front' || ch.base.view === 'back' ? (rig.views.side ? 'side' : ch.base.view) : ch.base.view;
             seg.end = start + time;
             if (rig.motion?.gait === 'teleport') cue('zap', t + start, 0.25);
-            else if (rig.motion?.gait !== 'float') for (let s = start + 0.2; s < seg.end; s += 0.42 / k) cue(roomId === 'bathroom' ? 'footsteps_tile' : 'footsteps_wood', t + s, 0.1);
+            else if (rig.motion?.gait !== 'float') for (let s = start + 0.2; s < seg.end; s += 0.42 / k) cue(stepsFor(roomId), t + s, 0.45);
             x = fx;
           };
           const toPt = d.to ? placeOf(anchor(d.to)) : d.target ? (targets[d.target] ?? placeOf(anchor(d.target))) : null;
@@ -386,7 +391,7 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
     if (sh.reveal) {
       const side = sh.reveal === 'savior' ? 'savior' : 'nightmare';
       reveals.push({ at: t + 0.15, dur: Math.min(2.2, dur - 0.1), side, name: names[side] });
-      cue('bass', t + 0.15, 0.75); cue('impact', t + 0.15, 0.45);
+      cue('sub_boom', t + 0.15, 0.7); cue('stinger', t + 0.15, 0.55);
     }
     if (sh.trans === 'flash_white' || sh.trans === 'flash_red') cue('impact', t, 0.35);
     if (sh.trans === 'glitch') cue('zap', t, 0.35);

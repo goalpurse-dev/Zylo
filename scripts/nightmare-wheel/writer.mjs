@@ -10,7 +10,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { matchupOf } from './matchups.js';
 export const ROOM_IDS = ['bedroom', 'bathroom', 'lakeside', 'living_room', 'kitchen', 'school_hallway', 'village_street', 'forest_cabin', 'stone_bridge', 'hospital_corridor', 'attic', 'barn'];
-import { SOUND_NAMES } from './sounds.mjs';
+import { library } from './audio.mjs';
+const SOUND_NAMES = Object.values(library().sounds).filter((s) => !['beds', 'music', 'hook'].includes(s.category)).map((s) => s.id);
 import { spoken } from './compile.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
