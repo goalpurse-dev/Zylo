@@ -13,7 +13,7 @@ const TYPES = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'a
 
 /** open a page with a canvas#frame of width x height and `module` (a file in this folder) loaded */
 export async function openPage({ width = 1080, height = 1920, module = 'page.js' } = {}) {
-  const browser = await chromium.launch({ ...(process.env.CHROME_CHANNEL === 'none' ? {} : { channel: process.env.CHROME_CHANNEL ?? 'chrome' }), headless: true });
+  const browser = await chromium.launch({ ...(process.env.CHROME_CHANNEL === 'none' ? {} : { channel: process.env.CHROME_CHANNEL ?? 'chrome' }), headless: true, ...(process.env.CHROME_ARGS ? { args: process.env.CHROME_ARGS.split(' ') } : {}) });
   const page = await browser.newPage({ viewport: { width, height } });
   page.on('pageerror', (e) => console.error('page error:', e.message));
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.error('page:', m.text()); });

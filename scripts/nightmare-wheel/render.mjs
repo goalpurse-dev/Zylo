@@ -177,6 +177,7 @@ async function probeLifts(data) {
     }
     // captions off heads, name banners off bodies
     const ov = await page.evaluate(() => window.planOverlays());
+    console.error("planner boxes", JSON.stringify(await page.evaluate(() => window.boxStats)));
     ov.capY.forEach((y, i) => { data.T.caps[i].y = y; });
     ov.revealY.forEach((y, i) => { data.T.reveals[i].y = y; });
     // the planner's final cameras (face pass, banner + caption moves)

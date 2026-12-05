@@ -294,6 +294,12 @@ export function drawShot(ctx, W, H, rigs, room, shot, tau, state = {}) {
   ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = room.tint ?? '#1a2744'; ctx.globalAlpha = 0.5; ctx.fillRect(0, 0, W, H); ctx.restore();
   // on-screen head + body boxes of every visible character (canvas px): captions + name banners keep off them,
   // and the after-render check counts frames where they don't (owner 2026-12-05)
+  boxesOf(evals, toScreen, z, W, H);
+  return { cam, evals };
+}
+
+/** the on-screen head + body boxes of every visible character into frameBoxes (canvas px) */
+function boxesOf(evals, toScreen, z, W, H) {
   frameBoxes.length = 0;
   for (const e of evals) {
     if (e.ch.reflection || (e.st.alpha ?? 1) < 0.25) continue;
@@ -305,7 +311,17 @@ export function drawShot(ctx, W, H, rigs, room, shot, tau, state = {}) {
     if (body[2] < 0 || body[0] > W || body[3] < 0 || body[1] > H) continue;
     frameBoxes.push({ id: e.ch.id, head: head4, body, face: head, faceR: hr });
   }
-  return { cam, evals };
+}
+
+/** (round 5, Fly) the same boxes WITHOUT painting a pixel (the overlay planner samples thousands of moments; on a
+ *  machine with no GPU painting each one took ~0.2 s) */
+export function shotBoxes(W, H, rigs, shot, tau) {
+  const cam = camAt(shot.cam, tau, shot.end - shot.start);
+  const z = cam.zoom * SCALE;
+  const evals = (shot.chars ?? []).filter((c) => rigs[c.id] && !c.hidden).map((c) => evalChar(rigs, c, tau));
+  evals.sort((a, b) => ((a.active?.in ?? a.ch.base.in) ? -1 : 0) - ((b.active?.in ?? b.ch.base.in) ? -1 : 0) || a.ch.base.y - b.ch.base.y);
+  const toScreen = ([x, y]) => { const dx = (x - cam.cx) * z, dy = (y - cam.cy) * z; const c = Math.cos((cam.rot ?? 0) * Math.PI / 180), s = Math.sin((cam.rot ?? 0) * Math.PI / 180); return [W / 2 + dx * c - dy * s, H / 2 + dx * s + dy * c]; };
+  boxesOf(evals, toScreen, z, W, H);
 }
 
 function lightHole(c, L, toScreen, z) {

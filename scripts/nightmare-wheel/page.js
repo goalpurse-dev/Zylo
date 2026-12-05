@@ -1,6 +1,6 @@
 // NIGHTMARE WHEEL: the frame page (headless Chrome). Node calls loadVideo(data) once, then captureFrame(t) per frame.
 // data: { rigs, rooms, T: { duration, hook:{ nightmare, savior, question } | null, offset, shots, caps, reveals, title, question } }
-import { drawShot, SCALE, frameBoxes } from './scene.js';
+import { drawShot, shotBoxes, SCALE, frameBoxes } from './scene.js';
 import { drawHook, drawInsert, drawCctv, drawCaptions, drawReveal, drawEnd, finish, captionBand, REVEAL_BAND } from './overlays.js';
 import { HOOK } from './hook.js';
 
@@ -78,12 +78,42 @@ window.setLifts = (lifts) => { lifts.forEach((v, i) => { if (D.T.shots[i]) D.T.s
 
 const xOverlap = (band, box) => Math.max(0, Math.min(band[1], box[3]) - Math.max(band[0], box[1]));
 /** boxes of shot content at time t (scene shots only) */
+// (round 5, Fly) every call draws the whole frame; Fly has no GPU (software canvas, one core), so the planner's
+// thousands of repeat samples took 15+ min there. Same moment + same camera + same lift = same boxes: remembered.
+const boxMemo = new Map();
+window.boxStats = { draws: 0, hits: 0 };
+/** the boxes drawContent would leave in frameBoxes, without painting (inserts and a speaking partial insert: none) */
+function measureBoxes(shot, tau) {
+  if (shot.kind === 'insert') return [];
+  if (shot.insertSpan && tau >= shot.insertSpan[0] && tau < shot.insertSpan[1] + 0.12) return [];
+  shotBoxes(canvas.width, canvas.height, D.rigs, shot, tau);
+  return frameBoxes.map((b) => ({ ...b }));
+}
+/** (check) painted vs measured boxes at n moments: the largest difference in px */
+window.boxCheck = (n = 60) => {
+  let worst = 0;
+  for (let k = 0; k < n; k++) {
+    const t = (D.T.duration ?? D.T.shots.at(-1).end) * (k + 0.5) / n;
+    const shot = D.T.shots.find((x) => t >= x.start && t < x.end);
+    if (!shot || shot.kind === 'end') continue;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
+    drawContent(shot, t - shot.start, canvas.width, canvas.height);
+    const a = frameBoxes.map((b) => ({ ...b })), b = measureBoxes(shot, t - shot.start);
+    if (a.length !== b.length) return { k, t, painted: a.length, measured: b.length };
+    a.forEach((x, i) => ['head', 'body'].forEach((key) => x[key].forEach((v, j) => { worst = Math.max(worst, Math.abs(v - b[i][key][j])); })));
+  }
+  return { worst };
+};
 function boxesAt(t) {
   const shot = D.T.shots.find((s) => t >= s.start && t < s.end);
   if (!shot || shot.kind === 'end') return [];
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none';
-  drawContent(shot, t - shot.start, canvas.width, canvas.height);
-  return frameBoxes.map((b) => ({ ...b }));
+  const key = `${t.toFixed(4)}|${JSON.stringify(shot.cam ?? null)}|${JSON.stringify(shot.lift ?? null)}`;
+  const hit = boxMemo.get(key);
+  if (hit) { window.boxStats.hits++; return hit.map((b) => ({ ...b })); }
+  window.boxStats.draws++;
+  const out = measureBoxes(shot, t - shot.start);
+  boxMemo.set(key, out);
+  return out.map((b) => ({ ...b }));
 }
 window.boxesAt = (t) => boxesAt(t); // (debug + tests)
 const CAP_YS = [560, 400, 1480, 760], REVEAL_YS = [1330, 1520, 400];
