@@ -35,7 +35,9 @@ export function spinPick(list, rand = Math.random, exclude = []) {
 }
 
 // timing (seconds from the start of the video)
-export const HOOK = { top: { start: 0.15, spin: 2.25 }, bottom: { start: 2.75, spin: 2.25 }, vs: { start: 5.35, dur: 1.85 } };
+// (owner 2026-12-05) the narrator says the hook lines and each landed name is whispered, so the VS waits for the
+// savior's whisper: top lands 2.4 s, line 2 from 3.3 s, bottom lands 5.0 s, VS hit 6.0 s, question, story at 8.2 s
+export const HOOK = { top: { start: 0.15, spin: 2.25 }, bottom: { start: 2.75, spin: 2.25 }, vs: { start: 6.0, dur: 2.2 } };
 HOOK.end = HOOK.vs.start + HOOK.vs.dur;
 
 const easeOut = (u) => 1 - Math.pow(1 - u, 3.2);
@@ -91,7 +93,10 @@ export function reelTicks(spin, travel) {
   return out;
 }
 
+// spoken by the narrator; the caption words follow the voice (every = line length / words, set by the render)
 export const HOOK_CAPTIONS = [
-  { at: HOOK.top.start + 0.1, words: ['ONE', 'WHEEL', 'PICKS', 'WHAT', '[HUNTS]', 'YOU.'], every: 0.22 },
-  { at: HOOK.bottom.start + 0.1, words: ['THE', 'OTHER', 'PICKS', 'WHAT', '{SAVES}', 'YOU.'], every: 0.22 },
+  { at: 0.25, words: ['ONE', 'WHEEL', 'PICKS', 'WHAT', '[HUNTS]', 'YOU.'], every: 0.26 },
+  { at: 3.3, words: ['THE', 'OTHER', 'PICKS', 'WHAT', '{SAVES}', 'YOU.'], every: 0.26 },
 ];
+export const HOOK_QUESTION_AT = 0.3; // into the VS screen
+export const NAME_AT = 0.08;         // whisper after a card lands

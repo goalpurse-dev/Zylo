@@ -3,7 +3,7 @@
 import { drawRig, drawRigLit, pointOn, hash, clamp, smooth } from './rig.js';
 import { sampleClip } from './actions.js';
 import { stateOf } from './puppet.js';
-import { HOOK, reelPos, reelCards, ROSTER, HOOK_CAPTIONS } from './hook.js';
+import { HOOK, reelPos, reelCards, ROSTER, HOOK_CAPTIONS, HOOK_QUESTION_AT } from './hook.js';
 
 export const RED = '#ff2b2b', BLUE = '#3d8bff';
 const W = 1080, H = 1920;
@@ -37,11 +37,11 @@ export function captionBand(ctx, c, y = 560) {
 }
 export const REVEAL_BAND = (y) => [y - 190, y + 70];
 
-export function drawCaptions(ctx, caps, t, { y: y0 = 560 } = {}) {
+export function drawCaptions(ctx, caps, t, { y: y0 = 560, px: px0 = 104 } = {}) {
   const c = caps.find((k) => t >= k.start && t < k.end);
   if (!c) return;
   const y = c.y ?? y0;
-  const px = 104;
+  const px = px0;
   ctx.font = font(px);
   const shown = c.words.filter((w) => t >= w.at);
   const widths = c.words.map((w) => ctx.measureText(w.text.toUpperCase()).width);
@@ -226,18 +226,19 @@ function portrait(rig, id, w, h) {
 /** a roster card: portrait from the character's own rig (or a monogram until the rig exists) */
 export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim = 0 } = {}) {
   const color = side === 'saviors' ? BLUE : RED;
+  const k = w / 280; // every inner size follows the card size
   ctx.save();
   ctx.translate(cx, cy);
   // rarity frame
-  const r = 26;
+  const r = 26 * k;
   if (card.rarity === 'legendary') {
     const g = ctx.createConicGradient(t * 3, 0, 0);
     ['#ff4d4d', '#ffcf4d', '#5dff8a', '#4dc8ff', '#b04dff', '#ff4d4d'].forEach((c, i) => g.addColorStop(i / 5, c));
     ctx.fillStyle = g;
-    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 12 + glow * 50;
-  } else if (card.rarity === 'rare') { ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 22 + glow * 50; }
-  else { ctx.fillStyle = RARITY.common; ctx.shadowColor = glow ? color : 'transparent'; ctx.shadowBlur = glow * 50; }
-  ctx.beginPath(); ctx.roundRect(-w / 2 - 7, -h / 2 - 7, w + 14, h + 14, r + 4); ctx.fill();
+    ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 12 + glow * 60;
+  } else if (card.rarity === 'rare') { ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 22 + glow * 60; }
+  else { ctx.fillStyle = RARITY.common; ctx.shadowColor = glow ? color : 'transparent'; ctx.shadowBlur = glow * 60; }
+  ctx.beginPath(); ctx.roundRect(-w / 2 - 7 * k, -h / 2 - 7 * k, w + 14 * k, h + 14 * k, r + 4 * k); ctx.fill();
   ctx.shadowBlur = 0;
   const bg = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
   bg.addColorStop(0, side === 'saviors' ? '#13264a' : '#4a1216'); bg.addColorStop(1, '#07080c');
@@ -252,85 +253,110 @@ export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim
   }
   ctx.restore();
   // name bar + power
-  ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(-w / 2, h / 2 - 78, w, 78);
-  shadowText(ctx, card.name.toUpperCase(), 0, h / 2 - 24, card.name.length > 11 ? 34 : 42, '#ffffff');
-  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(-w / 2 + 42, -h / 2 + 42, 30, 0, 7); ctx.fill();
-  shadowText(ctx, String(card.power), -w / 2 + 42, -h / 2 + 57, 40, '#ffffff');
-  if (dim) { ctx.fillStyle = `rgba(0,0,0,${0.6 * dim})`; ctx.beginPath(); ctx.roundRect(-w / 2 - 8, -h / 2 - 8, w + 16, h + 16, r + 4); ctx.fill(); }
+  ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(-w / 2, h / 2 - 78 * k, w, 78 * k);
+  shadowText(ctx, card.name.toUpperCase(), 0, h / 2 - 24 * k, (card.name.length > 11 ? 34 : 42) * k, '#ffffff');
+  ctx.fillStyle = color; ctx.beginPath(); ctx.arc(-w / 2 + 42 * k, -h / 2 + 42 * k, 30 * k, 0, 7); ctx.fill();
+  shadowText(ctx, String(card.power), -w / 2 + 42 * k, -h / 2 + 57 * k, 40 * k, '#ffffff');
+  if (dim) { ctx.fillStyle = `rgba(0,0,0,${0.62 * dim})`; ctx.beginPath(); ctx.roundRect(-w / 2 - 8 * k, -h / 2 - 8 * k, w + 16 * k, h + 16 * k, r + 4 * k); ctx.fill(); }
   ctx.restore();
 }
 
-/** the hook at video time t (0 .. HOOK.end): two reels, captions, then VS */
+// (owner 2026-12-05) hook layout: red glow over the top half, blue under the bottom half, dark between; NIGHTMARE header
+// over the top reel (small WHAT HUNTS YOU above it), SAVIOR header under the bottom reel (small WHAT SAVES YOU under it);
+// 1.5x cards with room between the reels, the captions between them; a selector frame + arrows; the landed card grows
+// and glows while its neighbours dim.
+export const HOOK_LAYOUT = { cw: 400, ch: 536, gap: 470, top: 588, bottom: 1350, capY: 985 };
 export function drawHook(ctx, t, pick, rigs) {
   if (t >= HOOK.vs.start) return drawVs(ctx, t - HOOK.vs.start, pick, rigs);
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#12070a'); bg.addColorStop(0.5, '#08080c'); bg.addColorStop(1, '#060b16');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  const { cw, ch, gap } = HOOK_LAYOUT;
+  ctx.fillStyle = '#060509'; ctx.fillRect(0, 0, W, H);
+  const glow = (y, rgb, a) => { const g = ctx.createRadialGradient(W / 2, y, 0, W / 2, y, 980); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.55, `rgba(${rgb},${a * 0.45})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  glow(260, '190,18,28', 0.62); glow(1680, '22,70,210', 0.6);
+  // keep the middle band dark
+  const mid = ctx.createLinearGradient(0, 860, 0, 1140); mid.addColorStop(0, 'rgba(6,5,9,0)'); mid.addColorStop(0.5, 'rgba(6,5,9,0.85)'); mid.addColorStop(1, 'rgba(6,5,9,0)');
+  ctx.fillStyle = mid; ctx.fillRect(0, 860, W, 280);
+  // headers
+  shadowText(ctx, 'WHAT HUNTS YOU', W / 2, 118, 38, '#f2c9c9', { glow: RED, blur: 14 });
+  shadowText(ctx, 'NIGHTMARE', W / 2, 252, 132, RED, { glow: RED, blur: 34 });
+  shadowText(ctx, 'SAVIOR', W / 2, 1806, 132, BLUE, { glow: BLUE, blur: 34 });
+  shadowText(ctx, 'WHAT SAVES YOU', W / 2, 1866, 38, '#c9dcf2', { glow: BLUE, blur: 14 });
   const reels = [
-    { side: 'nightmares', y: 830, spec: HOOK.top, pick: pick.nightmare, label: 'WHAT HUNTS YOU', color: RED, seed: 3 },
-    { side: 'saviors', y: 1265, spec: HOOK.bottom, pick: pick.savior, label: 'WHAT SAVES YOU', color: BLUE, seed: 5 },
+    { side: 'nightmares', y: HOOK_LAYOUT.top, spec: HOOK.top, pick: pick.nightmare, color: RED, seed: 3 },
+    { side: 'saviors', y: HOOK_LAYOUT.bottom, spec: HOOK.bottom, pick: pick.savior, color: BLUE, seed: 5 },
   ];
-  const cw = 280, ch = 375, gap = 318;
   for (const r of reels) {
     const travel = 18;
     const cards = reelCards(ROSTER[r.side], r.pick, travel, r.seed);
     const local = t - r.spec.start;
     const p = local < 0 ? 0 : reelPos(local, r.spec.spin, travel);
     const landed = local >= r.spec.spin;
+    const since = local - r.spec.spin;
+    const grow = landed ? smooth(clamp(since / 0.22, 0, 1)) : 0;
     const speed = local > 0 && !landed ? (reelPos(local + 0.02, r.spec.spin, travel) - p) / 0.02 : 0;
     // track
-    ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(0, r.y - ch / 2 - 30, W, ch + 60);
-    shadowText(ctx, r.label, 60, r.y - ch / 2 - 50, 40, r.color, { align: 'left', glow: r.color, blur: 18 });
-    for (let i = Math.max(0, Math.floor(p) - 3); i < Math.min(cards.length, Math.floor(p) + 4); i++) {
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(0, r.y - ch / 2 - 26, W, ch + 52);
+    const order = [];
+    for (let i = Math.max(0, Math.floor(p) - 2); i < Math.min(cards.length, Math.floor(p) + 3); i++) order.push(i);
+    // the pick draws last (on top when it grows)
+    order.sort((a, b) => (a === travel) - (b === travel));
+    for (const i of order) {
       const x = W / 2 + (i - p) * gap;
       if (x < -cw || x > W + cw) continue;
       const isPick = i === travel && landed;
-      const pulse = isPick ? 0.6 + 0.4 * Math.sin((local - r.spec.spin) * 12) : 0;
+      const s = isPick ? 1 + 0.12 * grow + 0.015 * Math.sin(since * 10) : landed ? 1 - 0.08 * grow : 1;
       ctx.save();
-      if (speed > 4) { ctx.filter = `blur(${Math.min(14, speed * 0.5)}px)`; }
-      const s = isPick ? 1.06 + 0.03 * Math.sin((local - r.spec.spin) * 12) : 1;
+      if (speed > 4) ctx.filter = `blur(${Math.min(16, speed * 0.5)}px)`;
       ctx.translate(x, r.y); ctx.scale(s, s); ctx.translate(-x, -r.y);
-      drawCard(ctx, cards[i], x, r.y, cw, ch, r.side, t, rigs, { glow: pulse, dim: landed && !isPick ? 1 : 0 });
+      drawCard(ctx, cards[i], x, r.y, cw, ch, r.side, t, rigs, { glow: isPick ? 0.7 + 0.3 * Math.sin(since * 9) : 0, dim: landed && !isPick ? grow : 0 });
       ctx.restore();
     }
-    // the selector frame + arrow
-    ctx.save(); ctx.strokeStyle = r.color; ctx.lineWidth = 8; ctx.shadowColor = r.color; ctx.shadowBlur = 20;
-    ctx.beginPath(); ctx.roundRect(W / 2 - cw / 2 - 22, r.y - ch / 2 - 22, cw + 44, ch + 44, 34); ctx.stroke();
-    ctx.fillStyle = r.color; ctx.beginPath(); ctx.moveTo(W / 2 - 26, r.y - ch / 2 - 46); ctx.lineTo(W / 2 + 26, r.y - ch / 2 - 46); ctx.lineTo(W / 2, r.y - ch / 2 - 14); ctx.closePath(); ctx.fill();
+    // the selector: a frame + two arrows pointing in
+    ctx.save(); ctx.strokeStyle = r.color; ctx.lineWidth = 9; ctx.shadowColor = r.color; ctx.shadowBlur = 26;
+    const fw = cw + 40 + (landed ? 50 * grow : 0), fh = ch + 40 + (landed ? 66 * grow : 0);
+    ctx.beginPath(); ctx.roundRect(W / 2 - fw / 2, r.y - fh / 2, fw, fh, 40); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    for (const sx of [-1, 1]) {
+      const ax = W / 2 + sx * (fw / 2 + 14);
+      ctx.beginPath(); ctx.moveTo(ax + sx * 44, r.y - 34); ctx.lineTo(ax + sx * 44, r.y + 34); ctx.lineTo(ax, r.y); ctx.closePath(); ctx.fill();
+    }
     ctx.restore();
     // land flash
-    if (landed && local - r.spec.spin < 0.25) { ctx.save(); ctx.globalAlpha = 1 - (local - r.spec.spin) / 0.25; ctx.fillStyle = r.color; ctx.globalCompositeOperation = 'lighter'; ctx.fillRect(0, r.y - ch / 2 - 30, W, ch + 60); ctx.restore(); }
+    if (landed && since < 0.25) { ctx.save(); ctx.globalAlpha = (1 - since / 0.25) * 0.7; ctx.fillStyle = r.color; ctx.globalCompositeOperation = 'lighter'; ctx.fillRect(0, r.y - ch / 2 - 26, W, ch + 52); ctx.restore(); }
   }
-  // the two captions, word by word (upper third, above the reels)
-  const cap = [...HOOK_CAPTIONS].reverse().find((c) => t >= c.at);
-  if (cap) drawCaptions(ctx, [{ start: cap.at, end: 99, words: cap.words.map((w, i) => ({ ...wordColor(w), at: cap.at + i * cap.every })) }], t, { y: 470 });
+  // the narrator's lines, word by word with the voice, between the reels
+  const ci = HOOK_CAPTIONS.map((c, i) => i).reverse().find((i) => t >= HOOK_CAPTIONS[i].at);
+  if (ci != null) {
+    const cap = HOOK_CAPTIONS[ci], every = pick.every?.[ci] ?? cap.every;
+    drawCaptions(ctx, [{ start: cap.at, end: 99, words: cap.words.map((w, i) => ({ ...wordColor(w), at: cap.at + i * every })) }], t, { y: HOOK_LAYOUT.capY, px: 64 });
+  }
 }
 
-/** VS: diagonal split, both full body, VS badge with sparks, names, the hook question */
+/** VS: diagonal split, both characters big (filling the frame), VS badge with sparks, names, the hook question */
 export function drawVs(ctx, u, pick, rigs) {
   const k = smooth(clamp(u / 0.25, 0, 1));
   ctx.save();
   ctx.fillStyle = '#4a0b10'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * 0.62 + 120 * (1 - k), 0); ctx.lineTo(W * 0.38 - 120 * (1 - k), H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#0b2050'; ctx.beginPath(); ctx.moveTo(W * 0.62 + 120 * (1 - k), 0); ctx.lineTo(W, 0); ctx.lineTo(W, H); ctx.lineTo(W * 0.38 - 120 * (1 - k), H); ctx.closePath(); ctx.fill();
-  const g1 = ctx.createRadialGradient(270, 1000, 0, 270, 1000, 700); g1.addColorStop(0, 'rgba(255,40,40,0.35)'); g1.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
-  const g2 = ctx.createRadialGradient(810, 1100, 0, 810, 1100, 700); g2.addColorStop(0, 'rgba(60,140,255,0.35)'); g2.addColorStop(1, 'rgba(60,140,255,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
+  const g1 = ctx.createRadialGradient(270, 900, 0, 270, 900, 800); g1.addColorStop(0, 'rgba(255,40,40,0.38)'); g1.addColorStop(1, 'rgba(255,40,40,0)'); ctx.fillStyle = g1; ctx.fillRect(0, 0, W, H);
+  const g2 = ctx.createRadialGradient(810, 1200, 0, 810, 1200, 800); g2.addColorStop(0, 'rgba(60,140,255,0.38)'); g2.addColorStop(1, 'rgba(60,140,255,0)'); ctx.fillStyle = g2; ctx.fillRect(0, 0, W, H);
   ctx.restore();
-  const who = [[pick.nightmare, 290 - 300 * (1 - k), 1290, false, RED, 'nightmares'], [pick.savior, 790 + 300 * (1 - k), 1360, true, BLUE, 'saviors']];
+  const who = [[pick.nightmare, 300 - 340 * (1 - k), 1500, false, RED], [pick.savior, 780 + 340 * (1 - k), 1600, true, BLUE]];
   for (const [id, x, feet, flip, color] of who) {
     const rig = rigs[id];
     if (!rig) continue;
-    const s = 2.0 / Math.max(0.9, rig.scale?.height ?? 1) * (rig.scale?.draw ? 1 / rig.scale.draw * 0.75 : 1);
+    // ~1000 px tall whatever the character's own size
+    const s = 3.0 / Math.max(0.9, rig.scale?.height ?? 1) * (rig.scale?.draw ? 1 / rig.scale.draw * 0.75 : 1);
     const clip = rig.actions[rig.card?.pose] ?? rig.actions.idle;
     const f = sampleClip(clip, Math.min(u + clip.dur * 0.6, clip.dur), {}, { smoothness: 1 });
-    const st = stateOf(rig, { x, y: feet, scale: s, flip, view: 'front' }, { ...f, root: [0, 0], rot: 0 }, u + 1);
-    st.view = 'front';
-    ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 40;
+    const st = stateOf(rig, { x, y: feet, scale: s, flip, view: rig.quad ? 'side' : 'front' }, { ...f, root: [0, 0], rot: 0 }, u + 1);
+    st.view = rig.quad ? 'side' : 'front';
+    ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 46;
     drawRigLit(ctx, rig, st);
     ctx.restore();
   }
   const name = (id, side) => ROSTER[side].find((c) => c.id === id)?.name ?? id;
-  shadowText(ctx, name(pick.nightmare, 'nightmares').toUpperCase(), 290, 1385, 70, RED, { glow: RED, blur: 24 });
-  shadowText(ctx, name(pick.savior, 'saviors').toUpperCase(), 790, 1455, 70, BLUE, { glow: BLUE, blur: 24 });
+  shadowText(ctx, name(pick.nightmare, 'nightmares').toUpperCase(), 300, 1640, 78, RED, { glow: RED, blur: 26 });
+  shadowText(ctx, name(pick.savior, 'saviors').toUpperCase(), 780, 1740, 78, BLUE, { glow: BLUE, blur: 26 });
   // VS badge + sparks
   const s = 1.8 - 0.8 * smooth(clamp((u - 0.1) / 0.2, 0, 1));
   ctx.save(); ctx.translate(W / 2, 1000); ctx.scale(s, s); ctx.rotate(-0.08);
@@ -341,7 +367,8 @@ export function drawVs(ctx, u, pick, rigs) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 26; i++) { const a = hash(i, 1) * Math.PI * 2; const r = 120 + ((u * 900 * (0.5 + hash(i, 2))) % 520); ctx.fillStyle = `rgba(255,${180 + hash(i, 3) * 60 | 0},80,${1 - r / 640})`; ctx.beginPath(); ctx.arc(W / 2 + Math.cos(a) * r, 1000 + Math.sin(a) * r, 4 + hash(i, 4) * 4, 0, 7); ctx.fill(); }
   ctx.restore();
-  if (pick.question && u > 0.35) drawCaptions(ctx, [{ start: 0, end: 99, words: pick.question.split(' ').map((w, i) => ({ ...wordColor(w), at: 0.35 + i * 0.12 })) }], u, { y: 470 });
+  // the question, spoken by the narrator (words follow the voice)
+  if (pick.question && u > HOOK_QUESTION_AT) { const every = pick.every?.[HOOK_CAPTIONS.length] ?? 0.14; drawCaptions(ctx, [{ start: 0, end: 99, words: pick.question.split(' ').map((w, i) => ({ ...wordColor(w), at: HOOK_QUESTION_AT + i * every })) }], u, { y: 300, px: 92 }); }
 }
 
 /** end card: title + the question */
