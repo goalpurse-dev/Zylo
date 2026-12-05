@@ -83,6 +83,7 @@ function boxesAt(t) {
   drawContent(shot, t - shot.start, canvas.width, canvas.height);
   return frameBoxes.map((b) => ({ ...b }));
 }
+window.boxesAt = (t) => boxesAt(t); // (debug + tests)
 const CAP_YS = [560, 400, 1480, 760], REVEAL_YS = [1330, 1520, 400];
 // every allowed caption height (preferred first; nothing above 330 or under 1500: platform UI)
 const CAP_ALL = [...CAP_YS, ...Array.from({ length: 20 }, (_, i) => 340 + i * 60).filter((y) => !CAP_YS.includes(y) && y <= 1500)];
@@ -104,7 +105,8 @@ function camMove(shot, dxPx, dyPx, zf = 1, which = null) {
 }
 
 // ---- faces (round 4): a character that fills the frame must show its face (eyes / mouth), never only fur or spikes
-const FACE_TIMES = [0.05, 0.3, 0.6, 0.95];
+// sampled every frame (1/30 s), the same moments the after-render check looks at
+const frameTimes = (a, b) => { const out = []; for (let t = Math.ceil(a * 30) / 30; t < b - 1e-6; t += 1 / 30) out.push(t); return out.length ? out : [a]; };
 /** the problem with the biggest character's face in these boxes, or null */
 function faceIssue(boxes, W = canvas.width, H = canvas.height) {
   const b = boxes.reduce((m, x) => (!m || x.faceR > m.faceR ? x : m), null);
@@ -118,7 +120,7 @@ function faceIssue(boxes, W = canvas.width, H = canvas.height) {
 }
 function facesOk(shot) {
   const dur = shot.end - shot.start;
-  return FACE_TIMES.every((u) => !faceIssue(boxesAt(shot.start + dur * u)));
+  return frameTimes(shot.start, shot.end).every((t) => !faceIssue(boxesAt(t)));
 }
 function facePass(out) {
   const W = canvas.width, H = canvas.height;
@@ -126,16 +128,26 @@ function facePass(out) {
     if (shot.kind === 'insert' || shot.kind === 'end' || !shot.cam?.from) return;
     const dur = shot.end - shot.start;
     let first = null;
-    for (let it = 0; it < 4; it++) {
-      let bad = null, u0 = 0;
-      for (const u of FACE_TIMES) { const f = faceIssue(boxesAt(shot.start + dur * u)); if (f) { bad = f; u0 = u; break; } }
+    for (let it = 0; it < 5; it++) {
+      // the face's whole path over the shot (it moves with the action): every frame's biggest-character face
+      const pts = [];
+      let bad = null;
+      for (const t of frameTimes(shot.start, shot.end)) {
+        const bx = boxesAt(t);
+        const f = faceIssue(bx);
+        if (f && !bad) bad = f;
+        const big = bx.reduce((m, x) => (!m || x.faceR > m.faceR ? x : m), null);
+        if (big?.face) pts.push([big.face[0], big.face[1], big.faceR]);
+      }
       if (!bad) { if (first) out.faces.push({ shot: si, at: Math.round(shot.start * 100) / 100, problem: first, fixed: true }); return; }
       first ??= bad.why;
-      const which = shot.cam.to && shot.cam.to !== shot.cam.from ? (u0 < 0.5 ? 'from' : 'to') : null;
-      const zf = bad.b.faceR * 2 > 0.42 * H ? (0.4 * H) / (bad.b.faceR * 2) : 1;
-      camMove(shot, W / 2 - bad.b.face[0], 0.42 * H - bad.b.face[1], 1, which);
-      if (zf < 1) camMove(shot, 0, 0, zf, which);
-      out.cams.push({ shot: si, face: bad.why });
+      const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]), R = Math.max(...pts.map((q) => q[2]));
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      // centre the path, then zoom out until it fits (face centres inside 12-88% wide, 10-78% high; face <= 45% high)
+      camMove(shot, W / 2 - (x0 + x1) / 2, 0.44 * H - (y0 + y1) / 2);
+      const zf = Math.min(1, (0.76 * W) / Math.max(1, x1 - x0), (0.68 * H) / Math.max(1, y1 - y0), (0.45 * H) / (2 * R)) * (it ? 0.92 : 1);
+      if (zf < 1) camMove(shot, 0, 0, zf);
+      out.cams.push({ shot: si, face: bad.why, zoom: Math.round(zf * 100) / 100 });
     }
     out.faces.push({ shot: si, at: Math.round(shot.start * 100) / 100, problem: first, fixed: facesOk(shot) });
   });
@@ -186,7 +198,7 @@ window.planOverlays = () => {
     const reveals = (D.T.reveals ?? []).filter((rv) => rv.at < c.end && rv.at + rv.dur > c.start).map((rv) => REVEAL_BAND(rv.y ?? 1330));
     return boxes.reduce((n, b) => n + xOverlap(band, b.head), 0) + reveals.reduce((n, r) => n + Math.max(0, Math.min(band[1], r[1]) - Math.max(band[0], r[0])) * 3, 0);
   };
-  const capBoxes = (c) => { const bx = []; for (let t = c.start + 0.02; t < c.end; t += 0.1) bx.push(...boxesAt(t)); bx.push(...boxesAt(c.end - 0.03)); return bx; };
+  const capBoxes = (c) => frameTimes(c.start, c.end).flatMap((t) => boxesAt(t));
   const place = (c) => { const bx = capBoxes(c); return CAP_ALL.map((y, i) => [y, capScore(c, y, bx), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2])[0]; };
   for (const c of D.T.caps) {
     let best = place(c);

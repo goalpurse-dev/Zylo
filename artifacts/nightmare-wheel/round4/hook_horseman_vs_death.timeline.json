@@ -1,0 +1,100 @@
+{
+ "stats": {
+  "duration": 8.2,
+  "frames": 246,
+  "workers": 4,
+  "voiceSeconds": 1.276,
+  "frameSeconds": 34.886,
+  "totalSeconds": 40.52
+ },
+ "after": {
+  "captionOverHeadFrames": 0,
+  "bannerOverBodyFrames": 0,
+  "faceHiddenFrames": 0,
+  "faceHiddenAt": [],
+  "nameDupesRemoved": [],
+  "emptyFrames": 0,
+  "emptyRunsOver1_5s": [],
+  "blackFrames": [],
+  "brightInserts": [],
+  "dutchOver4": [],
+  "overlays": null,
+  "audio": {
+   "lufs": -14.3,
+   "truePeak": -2,
+   "ok": true,
+   "dropped": [
+    {
+     "at": 5.05,
+     "id": "card_shimmer"
+    }
+   ],
+   "missing": [],
+   "music": {
+    "file": "music/music_4.ogg",
+    "from": 65,
+    "twist": null,
+    "ending": null
+   },
+   "beds": [],
+   "passes": 2,
+   "check": {
+    "voiceLevel": -20.4,
+    "voiceVsSfx_avg_db": 23.9,
+    "voiceVsSfx_median_db": 22.1,
+    "voiceVsMusic_avg_db": 22.5,
+    "voiceVsMusic_median_db": 21.8,
+    "musicUnder15_pct": 1,
+    "issues": []
+   },
+   "masterGainDb": 7.8,
+   "masterLufs": -14.3,
+   "missingNameWhispers": []
+  }
+ },
+ "brightness": [
+  {
+   "shot": "hook",
+   "start": 0,
+   "end": 8.2,
+   "y": 57
+  },
+  {
+   "shot": 0,
+   "kind": "end",
+   "start": 8.2,
+   "end": 8.2,
+   "y": null,
+   "lifted": 0
+  }
+ ],
+ "framing": {
+  "notes": [],
+  "closeShare": 1
+ },
+ "lifts": [],
+ "fallbacks": [],
+ "T": {
+  "duration": 8.2,
+  "hook": {
+   "nightmare": "dullahan",
+   "savior": "death",
+   "question": "DO YOU MAKE IT TO [MORNING]?",
+   "every": [
+    0.242,
+    0.237,
+    0.2
+   ]
+  },
+  "shots": [
+   {
+    "kind": "end",
+    "start": 8.2,
+    "end": 8.209999999999999
+   }
+  ],
+  "caps": [],
+  "reveals": []
+ },
+ "cues": 49
+}
