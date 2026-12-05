@@ -16,7 +16,7 @@ import { HOOK } from './hook.js';
 
 const HOP = Math.round(RATE * 0.01);          // 10 ms
 const WIN = Math.round(RATE * 0.4);            // 400 ms (momentary loudness)
-export const RULES = { sfxTalk: 13, musicTalk: 17, sfxMin: 12.5, musicMin: 11, sfxGap: 4, musicGap: 6, check: 10 };
+export const RULES = { sfxTalk: 13, musicTalk: 13.5, sfxMin: 12.5, musicMin: 11, sfxGap: 4, musicGap: 6, check: 10 };
 const BIG = new Set(['landing_boom', 'vs_clash', 'stinger', 'drone_hit', 'sub_boom', 'thunder']);
 
 export function decode(file, filter = 'anull') {
@@ -177,7 +177,7 @@ export function mixSoundtrack(script, rooms, C, files, duration, hookAudio = nul
   let { V, L: Lv } = voiceLevel(voice);
   if (!isFinite(V) || V < -60) V = -20;
   // whispered names: 1 dB over the voice level (the loudest thing at that moment)
-  for (const w of hookAudio?.names ?? []) { const x = decode(w.file); add(voice, x, w.at, 10 ** ((V + 1 - maxMomentary(x)) / 20)); }
+  for (const w of hookAudio?.names ?? []) { const x = decode(w.file); add(voice, x, w.at, 10 ** ((V + 2 - maxMomentary(x)) / 20)); }
   ({ L: Lv } = voiceLevel(voice));
   const speak = speakingMask(Lv, V);
   const hops = Lv.length;
@@ -220,8 +220,8 @@ export function mixSoundtrack(script, rooms, C, files, duration, hookAudio = nul
   }
   // ducking under speech: music -9.5 dB, beds -9 dB (+ the ceiling V-17), 250 ms ramps, starting 200 ms before the voice
   const duckM = new Float32Array(hops), duckB = new Float32Array(hops);
-  for (let k = 0; k < hops; k++) { let s = 0; for (let j = k; j <= Math.min(hops - 1, k + 20); j++) if (speak[j]) { s = 1; break; } duckM[k] = s ? -9.5 : 0; duckB[k] = s ? -9 : 0; }
-  applyDb(music, slew(duckM, 0.25, 9.5)); applyDb(beds, slew(duckB, 0.25, 9));
+  for (let k = 0; k < hops; k++) { let s = 0; for (let j = k; j <= Math.min(hops - 1, k + 20); j++) if (speak[j]) { s = 1; break; } duckM[k] = s ? -4.5 : 0; duckB[k] = s ? -9 : 0; }
+  applyDb(music, slew(duckM, 0.25, 4.5)); applyDb(beds, slew(duckB, 0.25, 9));
   for (let i = 0; i < n; i++) music[i] += beds[i];
 
   // ---- SFX: max 3 at once (priority), each at its target under V

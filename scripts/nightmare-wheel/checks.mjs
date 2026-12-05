@@ -165,6 +165,35 @@ const sameInsert = (a, b) => a && b && JSON.stringify(a) === JSON.stringify(b);
 
 /** dutch tilt only on panic beats; no empty story shots over 1.5 s; no identical insert screen twice in a row.
  *  Shots are repaired in place (indices never change: the voice is indexed by shot) and every repair is logged. */
+// (owner 2026-12-05 round 5) an insert screen only plays over words that are about it: the clock on a time, the phone
+// on a phone / text / screen line... A line that is only partly about it keeps the insert for those sentences
+// (insertSpan, share of the line's characters) and the rest plays over the room; a line with nothing about it loses
+// the insert.
+const INSERT_WORDS = {
+  clock: /\d{1,2}:\d{2}|o'clock|midnight|minute|\bhours?\b|\btime\b|clock|\bam\b|\bpm\b/i,
+  lock: /phone|\btext|message|screen|\bcall|buzz|\bring|lights? up|notification|unknown|\bwords?\b|\bsays\b/i,
+  texts: /phone|\btext|message|screen|typing|buzz|unknown|\bwords?\b|\bsays\b|\bsent\b/i,
+  chat: /phone|\btext|message|\bchat|screen|typing|unknown|\bwords?\b|\bsays\b|\bsent\b/i,
+  phone_call: /phone|\bcall|\bring|\bvoice|answer|\bline\b|hello|unknown/i,
+  note: /\bnote|letter|paper|written|\bwrit|\breads?\b|\bsays\b|\bwords?\b|scrawl/i,
+  book: /\bbook|\bpages?\b|story|legend|\btale|\breads?\b|\bsays\b|written/i,
+  tv_static: /\btv\b|television|static|screen|channel|broadcast/i,
+};
+export function insertSpan(say, kind) {
+  const re = INSERT_WORDS[kind];
+  const text = String(say ?? '');
+  if (!re || !text.trim()) return null;
+  const parts = text.match(/[^.!?…]+[.!?…]*\s*/g) ?? [text];
+  let pos = 0;
+  const hits = parts.map((p) => { const a = pos; pos += p.length; return { a, b: pos, hit: re.test(p) }; });
+  if (hits.every((h) => h.hit)) return [0, 1];
+  if (!hits.some((h) => h.hit)) return [0, 0];
+  // the first run of sentences about the insert
+  const i0 = hits.findIndex((h) => h.hit);
+  let i1 = i0; while (i1 + 1 < hits.length && hits[i1 + 1].hit) i1++;
+  return [hits[i0].a / text.length, hits[i1].b / text.length];
+}
+
 export function fixShots(script, rigs, voice, log) {
   let lastRoom = script.room, lastYou = 'spot_B';
   script.shots.forEach((sh, si) => {
@@ -177,6 +206,17 @@ export function fixShots(script, rigs, voice, log) {
         sh.cast = [{ id: 'you', at, face: 'camera', view: 'front', do: [{ a: 'look_at', t: 0.2 }] }];
         sh.cam = { ...(sh.cam ?? {}), preset: 'medium', on: 'you' };
         log(si, 'empty', `empty shot ${d.toFixed(1)} s`, `you at ${at}`);
+      }
+    }
+    if (sh.insert && !sh.insertOver && sh.say) {
+      const span = insertSpan(sh.say.replace(/[[\]{}]/g, ''),sh.insert.kind);
+      if (span && span[1] - span[0] < 1) {
+        const room = sh.room ?? lastRoom;
+        const at = lastYou;
+        const ins = sh.insert;
+        Object.assign(sh, { room, cam: { preset: 'medium', on: 'you' }, cast: [{ id: 'you', at, face: 'camera', view: 'front', do: [{ a: 'look_at', t: 0.2 }] }] });
+        if (span[1] > span[0]) { sh.insertOver = true; sh.insertSpan = span; sh.insert = ins; log(si, 'insert', `${ins.kind} over the whole line`, 'insert only on the words about it, the rest over the room'); }
+        else { delete sh.insert; log(si, 'insert', `${ins.kind} on a line not about it`, 'the room instead'); }
       }
     }
     const prev = script.shots[si - 1];

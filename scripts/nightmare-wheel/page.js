@@ -27,7 +27,9 @@ function drawContent(shot, tau, W, H) {
   else {
     drawShot(ctx, W, H, rigs, rooms[shot.room], shot, tau);
     if (shot.cctv) drawCctv(ctx, shot.cctv.label, shot.cctv.clock, tau);
-    if (shot.insertOver) { ctx.save(); ctx.globalAlpha = 0.92; drawInsert(ctx, shot.insertOver, tau, T); ctx.restore(); }
+    if (shot.insertOver && !shot.insertSpan) { ctx.save(); ctx.globalAlpha = 0.92; drawInsert(ctx, shot.insertOver, tau, T); ctx.restore(); }
+    // (round 5) a partial insert covers the frame only while its words are spoken (no faces / boxes under it)
+    if (shot.insertSpan && tau >= shot.insertSpan[0] && tau < shot.insertSpan[1] + 0.12) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); drawInsert(ctx, shot.insertOver, tau, T); ctx.restore(); frameBoxes.length = 0; }
   }
   applyLift(shot.lift, W, H);
 }
@@ -246,7 +248,9 @@ function checkFrame(t, shot) {
   const rv = (D.T.reveals ?? []).find((r) => t >= r.at && t < r.at + r.dur);
   if (rv) { const band = REVEAL_BAND(rv.y ?? 1330); if (boxes.some((b) => xOverlap(band, b.body) > 0)) frameLog.revealBody++; }
   if (shot.kind !== 'insert' && shot.kind !== 'end' && faceIssue(boxes)) { frameLog.faceHidden++; if (frameLog.faceHiddenAt.length < 20) frameLog.faceHiddenAt.push(Math.round(t * 100) / 100); }
-  const empty = shot.kind === 'scene' && !boxes.length && !shot.emptyOk;
+  const tau = t - shot.start;
+  const underInsert = shot.insertSpan && tau >= shot.insertSpan[0] && tau < shot.insertSpan[1] + 0.12;
+  const empty = shot.kind === 'scene' && !boxes.length && !shot.emptyOk && !underInsert;
   if (empty) { frameLog.empty++; if (!emptyRun) emptyRun = { from: t, to: t }; else emptyRun.to = t; }
   else if (emptyRun) { if (emptyRun.to - emptyRun.from > 1.5) frameLog.emptyRuns.push(emptyRun); emptyRun = null; }
   if (t > D.T.duration - 0.6 || t < 0.05) { const y = lumaOfCanvas(); if (y < 14) frameLog.black.push({ t: Math.round(t * 100) / 100, y: Math.round(y) }); }

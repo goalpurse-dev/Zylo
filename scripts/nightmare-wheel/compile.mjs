@@ -120,6 +120,8 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
     let dur = Math.max(v + STORY_TAIL, sh.min ?? 1.3);
     const shot = { kind: sh.insert && !sh.insertOver ? 'insert' : 'scene', room: roomId, start: t, end: 0, props: { ...props }, propEvents, chars: [], throws: [], trans: sh.trans, dark: sh.fx?.dark, lights: sh.lights };
     if (sh.insert) { if (sh.insertOver) shot.insertOver = sh.insert; else shot.insert = sh.insert; }
+    // a partial insert: full screen only while its words are spoken (same timing as the captions: chars x voice x 0.96)
+    if (sh.insertSpan) shot.insertSpan = sh.insertSpan.map((u) => u * (voice[si] ?? 0) * 0.96);
     if (sh.fx?.cctv) shot.cctv = sh.fx.cctv === true ? { label: 'CAM 02', clock: null } : sh.fx.cctv;
     if (sh.fx?.particles) shot.particles = [...(room.particles ?? []), ...sh.fx.particles];
     if (sh.fx?.fog_text) { shot.fogText = sh.fx.fog_text; shot.fogAt = 0.2; }
@@ -421,6 +423,11 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
     for (const [, name, state] of propEvents) props[name] = state;
     t += dur;
   });
+  // (round 5) the end card waits for the last caption to finish (the last story shot holds), never two text layers
+  const lastCap = caps.reduce((m, c) => Math.max(m, c.end), 0);
+  const lastShot = shots.at(-1);
+  if (lastShot && lastCap + 0.1 > t) { lastShot.end = lastCap + 0.1; t = lastShot.end; }
+  for (const c of caps) c.end = Math.min(c.end, t);
   shots.push({ kind: 'end', start: t, end: t + endSeconds });
   cue('boom', t, 0.4);
   const duration = Math.round((t + endSeconds) * 100) / 100;

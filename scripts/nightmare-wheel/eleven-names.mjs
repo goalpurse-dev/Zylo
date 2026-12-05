@@ -28,14 +28,22 @@ const SAY = {
   cerberus: 'Serrr... berus...', kitsune: 'Kit-soo... neh...', gargoyle: 'Garrr... goyle...', death: 'Deaaath...',
 };
 
+// (owner 2026-12-05 round 5) these 11 were "way too quiet and slow": new takes with tight spelling, no stretch
+// (tempo 1.0) and the pitch step keeps the tempo (before, the 0.8 pitch-down also slowed them to 0.8x)
+const V2 = {
+  rougarou: 'Werewolf.', dullahan: 'Headless Horseman.', naekki: 'Nack-ee.', jersey_devil: 'Jersey Devil.', el_cuco: 'El Coo-co.',
+  strigoi: 'Vampire.', chupacabra: 'Chupacabra.', mummy: 'Mummy.', la_llorona: 'La Yorona.', kuchisake_onna: 'Kuchisake-onna.',
+  death: 'Death.',
+};
 export const nameFile = (id, role) => join(AUDIO, 'names', `${id}_${role}.wav`);
 
 const jobs = [];
 for (const [list, role] of [['nightmares', 'nightmare'], ['saviors', 'savior']]) {
   for (const c of ROSTER[list]) {
     const dual = ROSTER.nightmares.some((x) => x.id === c.id) && ROSTER.saviors.some((x) => x.id === c.id);
-    const raw = join(tmpdir(), `nw-eleven-${c.id}${dual ? '-' + role : ''}.mp3`);
-    jobs.push({ id: c.id, role, text: `[whispers] ${SAY[c.id] ?? c.name + '...'}`, raw, out: nameFile(c.id, role) });
+    const v2 = V2[c.id];
+    const raw = join(tmpdir(), `nw-eleven-${c.id}${dual ? '-' + role : ''}${v2 ? '-v2' : ''}.mp3`);
+    jobs.push({ id: c.id, role, text: `[whispers] ${v2 ?? SAY[c.id] ?? c.name + '...'}`, raw, out: nameFile(c.id, role), fast: Boolean(v2) });
   }
 }
 const toBuy = jobs.filter((j) => !existsSync(j.raw));
@@ -58,7 +66,7 @@ for (const j of jobs) {
     await writeFile(j.raw, Buffer.from(await r.arrayBuffer()));
   }
   if (existsSync(j.out) && !process.argv.includes('--rechain')) continue;
-  await writeFile(j.out, wav(await whisperChain(decode(j.raw), j.role, { alreadyWhisper: true, tempo: NAME_TEMPO })));
+  await writeFile(j.out, wav(await whisperChain(decode(j.raw), j.role, j.fast ? { alreadyWhisper: true, tempo: 1, keepTempo: true } : { alreadyWhisper: true, tempo: NAME_TEMPO })));
   console.log(j.out);
 }
 console.log(`ElevenLabs spend this run: $${spent.toFixed(4)}`);

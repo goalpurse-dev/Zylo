@@ -223,6 +223,21 @@ function portrait(rig, id, w, h) {
   return cv;
 }
 
+/** a VS name inside [x0, x1]: centred there, shrinks to fit, 2 lines when it would get smaller than 54 px */
+function fitName(ctx, text, x0, x1, y, px, color) {
+  const width = (s, p) => { ctx.save(); ctx.font = font(p); const m = ctx.measureText(s).width; ctx.restore(); return m; };
+  const maxW = x1 - x0, cx = (x0 + x1) / 2;
+  let p = px;
+  while (p > 54 && width(text, p) > maxW) p -= 2;
+  if (width(text, p) <= maxW) { shadowText(ctx, text, cx, y, p, color, { glow: color, blur: 26 }); return; }
+  const sp = text.indexOf(' ', Math.floor(text.length / 2) - 3);
+  const cut = sp > 0 ? sp : text.lastIndexOf(' ');
+  const lines = cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : [text];
+  p = px;
+  while (p > 30 && lines.some((l) => width(l, p) > maxW)) p -= 2;
+  lines.forEach((l, i) => shadowText(ctx, l, cx, y + (i - (lines.length - 1)) * p * 1.0, p, color, { glow: color, blur: 26 }));
+}
+
 /** a card name that always fits the card: shrinks to fit one line; under minPx it splits into 2 lines (space/hyphen) */
 function drawCardName(ctx, text, cy, maxW, px, minPx) {
   const width = (s, p) => { ctx.save(); ctx.font = font(p); const m = ctx.measureText(s).width; ctx.restore(); return m; };
@@ -372,8 +387,10 @@ export function drawVs(ctx, u, pick, rigs) {
     ctx.restore();
   }
   const name = (id, side) => ROSTER[side].find((c) => c.id === id)?.name ?? id;
-  shadowText(ctx, name(pick.nightmare, 'nightmares').toUpperCase(), 300, 1640, 78, RED, { glow: RED, blur: 26 });
-  shadowText(ctx, name(pick.savior, 'saviors').toUpperCase(), 780, 1740, 78, BLUE, { glow: BLUE, blur: 26 });
+  // (round 5) names never cut off at the screen edge: each sits in its own half (36 px margin), shrinks to fit,
+  // under 54 px it goes to 2 lines
+  fitName(ctx, name(pick.nightmare, 'nightmares').toUpperCase(), 36, W / 2 + 60, 1640, 78, RED);
+  fitName(ctx, name(pick.savior, 'saviors').toUpperCase(), W / 2 - 60, W - 36, 1740, 78, BLUE);
   // VS badge + sparks
   const s = 1.8 - 0.8 * smooth(clamp((u - 0.1) / 0.2, 0, 1));
   ctx.save(); ctx.translate(W / 2, 1000); ctx.scale(s, s); ctx.rotate(-0.08);

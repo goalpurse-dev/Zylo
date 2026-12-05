@@ -134,7 +134,7 @@ export function wav(x) {
   return b;
 }
 /** the processing chain on a spoken (or ElevenLabs-whispered) name -> the stretched scary whisper */
-export async function whisperChain(x, role, { alreadyWhisper = false, tempo = 0.72 } = {}) {
+export async function whisperChain(x, role, { alreadyWhisper = false, tempo = 0.72, keepTempo = false } = {}) {
   const dark = role !== 'savior';
   // stretch (vowels drag), then whisper (LPC), keep a trace of the voice for body
   let v = ff(x, 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,atempo=' + tempo);
@@ -154,7 +154,7 @@ export async function whisperChain(x, role, { alreadyWhisper = false, tempo = 0.
   z.set(breath, 0); for (let i = 0; i < y.length; i++) z[pre + i] += y[i];
   // pitch: nightmares down (deep, close), saviors a touch up (cold, airy)
   const pitch = dark ? 0.8 : 1.08;
-  z = ff(z, `asetrate=${Math.round(RATE * pitch)},aresample=${RATE},${dark ? 'lowpass=f=3200,bass=g=5:f=140' : 'highpass=f=260,treble=g=3:f=6000'}`);
+  z = ff(z, `asetrate=${Math.round(RATE * pitch)},aresample=${RATE},${keepTempo ? `atempo=${(1 / pitch).toFixed(4)},` : ''}${dark ? 'lowpass=f=3200,bass=g=5:f=140' : 'highpass=f=260,treble=g=3:f=6000'}`);
   // reverb: dark long tail / bright tail + echo shimmer
   z = await convolve(z, impulse(dark ? 1.7 : 1.3, dark), dark ? 0.22 : 0.24);
   if (!dark) {
