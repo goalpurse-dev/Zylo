@@ -41,16 +41,17 @@ export async function choose({ nightmare = 'spin', savior = 'spin', rand = Math.
   return { nightmare: n, savior: s, spun: { nightmare: nightmare === 'spin', savior: savior === 'spin' } };
 }
 
-async function stillsStep() {
+/** step 1 (also the Fly worker): spin/pick, write, stills. o: { nightmare, savior, room, length, situation, job, narrator } */
+export async function makeStills(o = {}) {
   const t0 = Date.now();
-  const length = Number(arg('length', '60'));
+  const length = Number(o.length ?? 60);
   if (![60, 90, 120].includes(length)) throw new Error('length is 60, 90 or 120');
-  const pick = await choose({ nightmare: arg('nightmare', 'spin'), savior: arg('savior', 'spin') });
-  const roomArg = arg('room', 'auto');
+  const pick = await choose({ nightmare: o.nightmare ?? 'spin', savior: o.savior ?? 'spin' });
+  const roomArg = o.room ?? 'auto';
   if (roomArg !== 'auto' && !ROOM_IDS.includes(roomArg)) throw new Error(`room is auto or one of ${ROOM_IDS.join(', ')}`);
   const room = roomArg === 'auto' ? matchupOf(pick.nightmare, pick.savior)?.room ?? null : roomArg;
-  const situation = arg('situation');
-  const job = resolve(arg('job', join(root, 'artifacts/nightmare-wheel/jobs', `${pick.nightmare}__${pick.savior}_${length}_${Date.now().toString(36)}`)));
+  const situation = o.situation ?? null;
+  const job = resolve(o.job ?? join(root, 'artifacts/nightmare-wheel/jobs', `${pick.nightmare}__${pick.savior}_${length}_${Date.now().toString(36)}`));
   await mkdir(job, { recursive: true });
   // the writer sees the suggested room only (or every room when none is suggested)
   const { rigs, rooms } = await loadAssets({ nightmare: pick.nightmare, savior: pick.savior, shots: (room ? [room] : ROOM_IDS).map((r) => ({ room: r })), hook: false });
@@ -65,16 +66,17 @@ async function stillsStep() {
   await writeFile(join(job, 'script.json'), JSON.stringify(w.script, null, 1));
   await writeFile(join(job, 'job.json'), JSON.stringify(out, null, 1));
   console.log(JSON.stringify({ job, nightmare: pick.nightmare, savior: pick.savior, room: out.room, scenes: out.stills.length, writeUsd: w.costUsd, problems: w.problems, seconds: out.seconds }));
+  return { job, meta: out, script: w.script };
 }
 
-async function finalStep() {
-  const job = resolve(arg('job'));
+/** step 2 (also the Fly worker): fixes (1 writer call, only with fixes) + the final render. o: { job, fixes, workers } */
+export async function makeFinal(o = {}) {
+  const job = resolve(o.job);
   const meta = JSON.parse(await readFile(join(job, 'job.json'), 'utf8'));
   let script = JSON.parse(await readFile(join(job, 'script.json'), 'utf8'));
-  const fixFile = arg('fixes');
   const t0 = Date.now();
-  if (fixFile && existsSync(fixFile)) {
-    const fixes = JSON.parse(await readFile(fixFile, 'utf8'));
+  const fixes = o.fixes ?? null;
+  if (fixes) {
     if (Object.keys(fixes).length) {
       const { rigs, rooms } = await loadAssets({ nightmare: meta.nightmare, savior: meta.savior, shots: ROOM_IDS.map((r) => ({ room: r })), hook: false });
       const w = await writeVideo({ nightmare: meta.nightmare, savior: meta.savior, length: meta.length, room: script.room ?? null, situation: meta.situation, rigs, rooms, purpose: 'nightmare-wheel fixes', previous: script, fixes });
@@ -84,7 +86,7 @@ async function finalStep() {
       await writeFile(join(job, 'script.json'), JSON.stringify(script, null, 1));
     }
   }
-  const r = await renderVideo(script, join(job, 'video.mp4'), { workers: Number(arg('workers', '6')) });
+  const r = await renderVideo(script, join(job, 'video.mp4'), { workers: Number(o.workers ?? 6) });
   meta.video = 'video.mp4';
   meta.duration = r.stats.duration;
   meta.renderSeconds = r.stats.totalSeconds;
@@ -94,11 +96,12 @@ async function finalStep() {
   meta.fallbacks = r.fallbacks;
   await writeFile(join(job, 'job.json'), JSON.stringify(meta, null, 1));
   console.log(JSON.stringify({ video: join(job, 'video.mp4'), duration: meta.duration, totalUsd: meta.totalUsd, seconds: meta.seconds, fallbacks: r.fallbacks.length }));
+  return { job, meta, video: join(job, 'video.mp4') };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const step = process.argv[2];
-  if (step === 'stills') await stillsStep();
-  else if (step === 'final') await finalStep();
+  if (step === 'stills') await makeStills({ nightmare: arg('nightmare'), savior: arg('savior'), room: arg('room'), length: arg('length'), situation: arg('situation'), job: arg('job') });
+  else if (step === 'final') { const f = arg('fixes'); await makeFinal({ job: arg('job'), workers: arg('workers'), fixes: f && existsSync(f) ? JSON.parse(await readFile(f, 'utf8')) : null }); }
   else console.log('usage: make.mjs stills|final ... (see the top of this file)');
 }

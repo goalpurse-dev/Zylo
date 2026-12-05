@@ -335,7 +335,7 @@ export const styleById = (id) => STYLES.find((s) => s.id === id) ?? null;
 // (owner 2026-12-04) NIGHTMARE WHEEL: owner-only, kept OUT of STYLES so no one else's Maestro prompt or Create page
 // ever lists it. The site adds it for an account maestro-api's access answer allows (NIGHTMARE_WHEEL_ACCESS, owner by
 // default); Maestro gets NIGHTMARE_WHEEL_BRIEF only for that account. Videos are made by
-// scripts/nightmare-wheel/make.mjs (stills review, then the final); there is no server run path yet.
+// the Fly worker zyvo-nightmare-wheel (round 5: Maestro card -> nightmare-wheel-api -> worker; stills review, then the final).
 export const NIGHTMARE_WHEEL = Object.freeze({
   id: "nightmare-wheel", name: "Nightmare Wheel", category: "stories", studios: [],
   poster: "/styles/posters/nightmare-wheel.webp", preview: null, examples: [],
@@ -359,9 +359,10 @@ export const NIGHTMARE_WHEEL_BRIEF = [
   "2. The room (optional, else auto): bedroom, bathroom, lakeside, living_room, kitchen, school_hallway, village_street, forest_cabin, stone_bridge, hospital_corridor, attic, barn.",
   "3. Length: 60, 90 or 120 seconds.",
   "4. Optional: their own situation (where they are, what they were doing).",
-  "Then answer with a short summary and this exact line in a code block, ids in lowercase with underscores (rougarou = Werewolf, strigoi = Vampire, dullahan = Headless Horseman, naekki = Näkki):",
-  "node scripts/nightmare-wheel/make.mjs stills --nightmare <id|spin> --savior <id|spin> --room <id|auto> --length <60|90|120> --situation \"<text or leave out>\"",
-  "Say: it writes the story and shows one still per scene; write a fix per scene if you want, then run the final step. Never make_plan for this template; no credits are charged (owner test).",
+  "5. Optional: the narrator voice: kokoro (free, default), chad (ElevenLabs, deep horror narrator) or margot (ElevenLabs, quiet storyteller).",
+  "Then answer with a short summary and, on its own line (NOT in a code block), exactly this, ids in lowercase with underscores (rougarou = Werewolf, strigoi = Vampire, dullahan = Headless Horseman, naekki = Näkki):",
+  "NIGHTMARE_WHEEL_JOB {\"nightmare\":\"<id|spin>\",\"savior\":\"<id|spin>\",\"room\":\"<id|auto>\",\"length\":<60|90|120>,\"situation\":<\"text\" or null>,\"narrator\":\"<kokoro|chad|margot>\"}",
+  "The page turns that line into a card: Start writes the story and shows one still per scene (on the render server); the user can write a fix per scene, then press Make the final video. Never make_plan for this template; no credits are charged (owner test).",
 ].join("\n");
 export const studioById = (id) => STUDIOS.find((s) => s.id === id) ?? null;
 /** one version of a style (null when the style has none or the id isn't one of them) */

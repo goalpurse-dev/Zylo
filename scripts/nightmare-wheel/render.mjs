@@ -45,6 +45,17 @@ export async function loadAssets(script) {
 }
 
 /** voice every line (free Kokoro), returns { paths, lengths } per shot index */
+// (round 5) the narrator: Kokoro by default, or ElevenLabs ({ engine: 'eleven', voice }) for narrator lines
+let narratorSpec = null;
+export const setNarrator = (spec) => { narratorSpec = spec?.engine === 'eleven' ? spec : null; };
+async function narrate(lines, cast) {
+  if (!narratorSpec) return freeVoicePaths(lines, {}, cast);
+  const { elevenVoicePaths } = await import('./eleven-voice.mjs');
+  const mine = lines.filter((l) => !l.speaker), rest = lines.filter((l) => l.speaker);
+  const a = await elevenVoicePaths(mine, narratorSpec), b = rest.length ? await freeVoicePaths(rest, {}, cast) : new Map();
+  return new Map([...a, ...b]);
+}
+
 export async function voiceScript(script, rigs) {
   const lines = [];
   const cast = { narrator: NARRATOR };
@@ -54,7 +65,7 @@ export async function voiceScript(script, rigs) {
     if (who) cast[who] = rigs[who].voice;
     lines.push({ i, speaker: who ?? undefined, length: 99, chunks: [[0, spoken(sh.say)]] });
   });
-  const paths = await freeVoicePaths(lines, {}, cast);
+  const paths = await narrate(lines, cast);
   const voice = [], files = [];
   for (const l of lines) { files[l.i] = paths.get(l); voice[l.i] = probe(files[l.i]); }
   return { voice, files };
@@ -88,7 +99,7 @@ async function makeHookAudio(C, script) {
   const q = spoken(script.hook_question ?? '').toLowerCase().replace(/^./, (c) => c.toUpperCase());
   const texts = [...HOOK_CAPTIONS.map((c) => say(c.words)), q].filter(Boolean);
   const lines = texts.map((text) => ({ length: 99, chunks: [[0, text]] }));
-  const paths = await freeVoicePaths(lines, {}, { narrator: NARRATOR });
+  const paths = await narrate(lines, { narrator: NARRATOR });
   const out = { lines: [], names: [] };
   C.T.hook.every = [];
   lines.forEach((l, i) => {
@@ -294,6 +305,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const file = args.find((a) => a.endsWith('.json'));
   const out = resolve(args.find((a) => a.endsWith('.mp4')) ?? join(root, 'artifacts/nightmare-wheel', `${(file ?? 'hook').split(/[\\/]/).pop().replace('.json', '')}.mp4`));
   const hookOnly = args.includes('--hook-only');
+  const ni = args.indexOf('--narrator');
+  if (ni > 0) setNarrator({ engine: 'eleven', voice: args[ni + 1] });
   const wi = args.indexOf('--workers');
   const fi = args.indexOf('--frames');
   const script = file ? JSON.parse(await readFile(resolve(file), 'utf8')) : { nightmare: args[args.indexOf('--pick') + 1] ?? 'bloody_mary', savior: args[args.indexOf('--pick') + 2] ?? 'medusa', hook_question: 'DO YOU MAKE IT TO [MORNING]?', shots: [] };

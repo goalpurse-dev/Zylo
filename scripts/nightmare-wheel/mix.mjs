@@ -16,7 +16,7 @@ import { HOOK } from './hook.js';
 
 const HOP = Math.round(RATE * 0.01);          // 10 ms
 const WIN = Math.round(RATE * 0.4);            // 400 ms (momentary loudness)
-export const RULES = { sfxTalk: 13, musicTalk: 13.5, sfxMin: 12.5, musicMin: 11, sfxGap: 4, musicGap: 6, check: 10 };
+export const RULES = { sfxTalk: 13, musicTalk: 12, sfxMin: 12.5, musicMin: 11, sfxGap: 4, musicGap: 6, check: 10 };
 const BIG = new Set(['landing_boom', 'vs_clash', 'stinger', 'drone_hit', 'sub_boom', 'thunder']);
 
 export function decode(file, filter = 'anull') {
@@ -218,10 +218,10 @@ export function mixSoundtrack(script, rooms, C, files, duration, hookAudio = nul
     add(beds, looped(b.x, len, sh.start % (b.x.length / RATE)), sh.start, g, len, 0.15);
     if (!report.beds.includes(b.id)) report.beds.push(b.id);
   }
-  // ducking under speech: music -9.5 dB, beds -9 dB (+ the ceiling V-17), 250 ms ramps, starting 200 ms before the voice
+  // ducking under speech: music -2 dB, beds -9 dB (+ the ceiling V-12; round 5: music ~17 dB under the voice), 250 ms ramps, starting 200 ms before the voice
   const duckM = new Float32Array(hops), duckB = new Float32Array(hops);
-  for (let k = 0; k < hops; k++) { let s = 0; for (let j = k; j <= Math.min(hops - 1, k + 20); j++) if (speak[j]) { s = 1; break; } duckM[k] = s ? -4.5 : 0; duckB[k] = s ? -9 : 0; }
-  applyDb(music, slew(duckM, 0.25, 4.5)); applyDb(beds, slew(duckB, 0.25, 9));
+  for (let k = 0; k < hops; k++) { let s = 0; for (let j = k; j <= Math.min(hops - 1, k + 20); j++) if (speak[j]) { s = 1; break; } duckM[k] = s ? -2 : 0; duckB[k] = s ? -9 : 0; }
+  applyDb(music, slew(duckM, 0.25, 2)); applyDb(beds, slew(duckB, 0.25, 9));
   for (let i = 0; i < n; i++) music[i] += beds[i];
 
   // ---- SFX: max 3 at once (priority), each at its target under V

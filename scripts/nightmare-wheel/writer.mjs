@@ -121,6 +121,8 @@ function parse(text) { const a = text.indexOf('{'), b = text.lastIndexOf('}'); i
 async function client() {
   const req = createRequire(join(root, 'scripts/horror-template/package.json'));
   const Anthropic = (await import(pathToFileURL(req.resolve('@anthropic-ai/sdk')).href)).default;
+  // (round 5) on the Fly worker the key comes from the environment; on the laptop from .env.local
+  if (process.env.ANTHROPIC_API_KEY) return new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
   const env = Object.fromEntries(readFileSync(join(root, '.env.local'), 'utf8').split(/\r?\n/).filter((l) => /^[A-Z_]+=/.test(l)).map((l) => { const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).replace(/^['"]|['"]$/g, '')]; }));
   return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
 }

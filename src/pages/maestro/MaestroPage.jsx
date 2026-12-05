@@ -25,6 +25,8 @@ import LimitNotice from "../../components/maestro/LimitNotice";
 import { suggestTemplates } from "../../components/maestro/suggest";
 import ScaryNextCard from "../../components/scary/ScaryNextCard";
 import ScaryStartCard from "../../components/scary/ScaryStartCard";
+import NightmareWheelCard from "../../components/maestro/NightmareWheelCard";
+import { nightmareWheelParams, withoutJobLine } from "../../lib/nightmareWheel";
 import { refreshMaestroChats } from "../../components/maestro/useMaestroChats";
 
 const STARTS = [
@@ -52,7 +54,10 @@ function TemplateTag({ id, onRemove }) {
 /** one Maestro answer; the newest one appears word by word */
 function Answer({ m, reveal, onAsk, onShown }) {
   const [shown, setShown] = useState(reveal ? 0 : Infinity);
-  const words = useMemo(() => String(m.text ?? "").split(/(\s+)/), [m.text]);
+  // (owner 2026-12-05) an owner-only Nightmare Wheel job line becomes a card (the line itself is not shown)
+  const nwParams = useMemo(() => nightmareWheelParams(m.text), [m.text]);
+  const text = useMemo(() => (nwParams ? withoutJobLine(m.text) : String(m.text ?? "")), [m.text, nwParams]);
+  const words = useMemo(() => text.split(/(\s+)/), [text]);
   useEffect(() => {
     if (!reveal) return undefined;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -67,7 +72,8 @@ function Answer({ m, reveal, onAsk, onShown }) {
     <div className="flex items-start gap-3" data-role="assistant">
       <img src={MAESTRO_AVATAR} alt="Maestro" width="32" height="32" className="mt-0.5 h-8 w-8 shrink-0 rounded-full border border-violet-400/40 object-cover shadow-[0_0_18px_rgba(139,92,246,.25)]" />
       <div className="min-w-0 flex-1 pt-1 text-[15.5px] leading-relaxed text-white/90">
-        <Markdown text={done ? m.text : words.slice(0, shown).join("")} />
+        <Markdown text={done ? text : words.slice(0, shown).join("")} />
+        {done && nwParams && <NightmareWheelCard params={nwParams} cardKey={String(m.id)} />}
         {done && (m.cards ?? []).map((c, i) => c.type === "plan" ? <PlanCard key={i} card={c} onAsk={onAsk} />
           : c.type === "generate" ? <GenerateCard key={i} card={c} onAsk={onAsk} />
           : c.type === "quick" ? <QuickCard key={i} card={c} cardKey={`${m.id}-${i}`} />

@@ -1,0 +1,32 @@
+# NIGHTMARE WHEEL WORKER on Fly (owner 2026-12-05 round 5): owner-only jobs from Maestro's /nightmare-wheel.
+# ONE machine, stopped ($0 CPU) until nightmare-wheel-api calls /wake; Fly's proxy starts it, it drains the queue and
+# exits after 90 idle seconds; the restart policy leaves it stopped. No always-on machine (min_machines_running = 0).
+# Deploy: node scripts/nightmare-wheel/worker/stage.mjs, then from the stage folder: flyctl deploy --ha=false --remote-only
+app = "zyvo-nightmare-wheel"
+primary_region = "fra"
+kill_signal = "SIGTERM"
+kill_timeout = 30
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  IDLE_SEC = "90"
+  RENDER_WORKERS = "3"
+  MACHINE_USD_PER_SEC = "0.0000248"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_start_machines = true
+  auto_stop_machines = "off"
+  min_machines_running = 0
+
+[[restart]]
+  policy = "on-failure"
+  retries = 2
+
+[[vm]]
+  cpu_kind = "performance"
+  cpus = 2
+  memory = "4gb"
