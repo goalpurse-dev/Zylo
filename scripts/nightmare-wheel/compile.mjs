@@ -2,7 +2,7 @@
 // + every sound cue. This is the improvisation layer's VALIDATOR: unknown actions / anchors / props / poses never fail a
 // video; they fall back to the nearest safe thing and are logged (fallbacks[]) so we can add what the AI wanted later.
 import { HOOK, reelTicks, ROSTER } from './hook.js';
-import { checkLogic, planFraming } from './checks.mjs';
+import { checkLogic, planFraming, fixShots } from './checks.mjs';
 
 const STORY_TAIL = 0.3; // breath after each line
 const ACTION_ALIASES = {
@@ -36,6 +36,7 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
   // logic checks (repaired + logged) and the framing rules work on a copy of the script
   const script = structuredClone(script0);
   checkLogic(script, rigs, rooms, log);
+  fixShots(script, rigs, voice, log);
   const framing = planFraming(script, rigs, voice, hook ? HOOK.end : 0);
   const cues = [];
   const cue = (name, at, gain = 0.3, extra = {}) => cues.push({ name, at: Math.max(0, at), gain, ...extra });
@@ -319,10 +320,19 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
       const on = spec.on;
       let px, py, h = 384, g = null;
       const tg = on && targets[on];
-      if (tg) { px = tg.x; py = tg.y; h = 320 * tg.s * (tg.rig.scale?.draw ?? 1); if (tg.in) g = room.props[tg.in].glass; }
+      let headUp = null; // feet -> head centre (world px), from the rig's own dims when it is a biped
+      if (tg) {
+        px = tg.x; py = tg.y; h = 320 * tg.s * (tg.rig.scale?.draw ?? 1); if (tg.in) g = room.props[tg.in].glass;
+        const dm = tg.rig.dims;
+        if (dm?.hip && dm?.torso) {
+          headUp = (dm.hip + dm.torso + (dm.neck ?? 0) + (dm.headY ?? 30)) * tg.s * (tg.rig.scale?.draw ?? 1);
+          // (owner 2026-12-05) small characters (Tonttu): frame face + shoulders, never just the hat
+          h = Math.max(headUp / 0.85, 240 * tg.s);
+        }
+      }
       else { const an = anchor(on ?? 'spot_B'); g = an.prop && room.props[an.prop]?.glass; px = an.x; py = an.y ?? laneOf(an).y; }
       // a face at screen y `at` (logical 1280-high frame; captions sit at ~310-440, the TikTok UI below ~1088)
-      const face = (k, at) => { const zoom = k * 320 / h; return { zoom, cx: px, cy: py - h * 0.85 - (at - 640) / zoom }; };
+      const face = (k, at) => { const zoom = k * 320 / h; return { zoom, cx: px, cy: py - (headUp ?? h * 0.85) - (at - 640) / zoom }; };
       let P;
       const falls = tg && tg.ch.segs.some((sg) => ['trip_fall', 'fall', 'lie', 'crawl', 'hide_under_covers', 'defeat'].includes(sg.clip));
       if (falls && !g && ['medium', 'close', 'xclose'].includes(preset)) {
@@ -354,7 +364,8 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
     else if (cs.move === 'pull') { to = from; from = clampCam({ ...from, zoom: from.zoom * 1.3 }); }
     else if ((cs.move === 'pan' || cs.move === 'whip') && cs.to) to = clampCam(camOf({ ...cs, on: cs.to }));
     else if (cs.move === 'follow' && shot.chars[0]?.segs.find((s) => s.path)) { const sg = shot.chars[0].segs.find((s) => s.path); to = clampCam({ ...from, cx: sg.path.to[0] }); }
-    if (cs.dutch) { from.rot = 7; if (to) to.rot = 9; }
+    // (owner 2026-12-05) max ±4° and only on panic beats (checks.fixShots drops the rest)
+    if (cs.dutch) { const sgn = si % 2 ? -1 : 1; from.rot = 3 * sgn; if (to) to.rot = 4 * sgn; }
     shot.cam = { from, to: to ?? from, ease: cs.move === 'whip' ? 'whip' : 'smooth', shake: sh.fx?.shake ?? (cs.shake ? 3 : 0), sway: cs.preset === 'pov' || cs.sway };
     if (sh.fx?.shards) { shot.particles = [...(shot.particles ?? room.particles ?? []), 'shards']; const g = room.props[sh.fx.shards]?.glass; shot.shardsFrom = g ? [g.x + g.w / 2, g.y + g.h / 2] : [from.cx, from.cy]; shot.shardsAt = sh.fx.shardsAt ?? 0.1; cue('glass_crack', t + shot.shardsAt, 0.8); }
 

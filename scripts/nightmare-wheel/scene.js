@@ -8,6 +8,7 @@ import { HELD } from './held.js';
 
 const path = new Map();
 const P2D = (d) => { let p = path.get(d); if (!p) { p = new Path2D(d); path.set(d, p); } return p; };
+export const frameBoxes = [];
 export const SCALE = 1.5; // logical 720 x 1280 -> canvas 1080 x 1920
 
 let layer, lctx, dark, dctx;
@@ -291,6 +292,19 @@ export function drawShot(ctx, W, H, rigs, room, shot, tau, state = {}) {
   ctx.restore();
   // room tint + vignette
   ctx.save(); ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = room.tint ?? '#1a2744'; ctx.globalAlpha = 0.5; ctx.fillRect(0, 0, W, H); ctx.restore();
+  // on-screen head + body boxes of every visible character (canvas px): captions + name banners keep off them,
+  // and the after-render check counts frames where they don't (owner 2026-12-05)
+  frameBoxes.length = 0;
+  for (const e of evals) {
+    if (e.ch.reflection || (e.st.alpha ?? 1) < 0.25) continue;
+    const k = (e.st.scale ?? 1) * (e.rig.scale?.draw ?? 1) * z;
+    const head = toScreen(pointOn(e.rig, e.st, 'head', [0, -(e.rig.dims?.headY ?? 30)])), feet = toScreen([e.st.x, e.st.y]);
+    const hr = Math.max(24, (e.rig.dims?.headR ?? 30) * k * 1.35), hw = Math.max(hr, Math.abs(feet[1] - head[1]) * 0.32);
+    const head4 = [head[0] - hr, head[1] - hr * 1.2, head[0] + hr, head[1] + hr];
+    const body = [Math.min(head[0], feet[0]) - hw, head4[1], Math.max(head[0], feet[0]) + hw, Math.max(feet[1], head4[3])];
+    if (body[2] < 0 || body[0] > W || body[3] < 0 || body[1] > H) continue;
+    frameBoxes.push({ id: e.ch.id, head: head4, body });
+  }
   return { cam, evals };
 }
 

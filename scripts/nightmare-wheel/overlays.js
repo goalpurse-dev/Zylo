@@ -27,9 +27,20 @@ export function wordColor(w) {
 
 // ---------------------------------------------------------------- captions (upper third, 1-4 words, word-by-word pop)
 /** caps: [{ start, end, words:[{ text, color, at }] }] chunks */
-export function drawCaptions(ctx, caps, t, { y = 560 } = {}) {
+/** the caption band [top, bottom] in canvas px for chunk c drawn at y (same wrap as drawCaptions) */
+export function captionBand(ctx, c, y = 560) {
+  const px = 104; ctx.save(); ctx.font = font(px);
+  let lines = 1, lw = 0; for (const w of c.words) { const ww = ctx.measureText(w.text.toUpperCase()).width; if (lw + ww > 900 && lw > 0) { lines++; lw = 0; } lw += ww + px * 0.42; }
+  ctx.restore();
+  const top = y - (lines - 1) * px * 0.55;
+  return [top - px * 0.8, top + (lines - 1) * px * 1.08 + px * 0.35];
+}
+export const REVEAL_BAND = (y) => [y - 190, y + 70];
+
+export function drawCaptions(ctx, caps, t, { y: y0 = 560 } = {}) {
   const c = caps.find((k) => t >= k.start && t < k.end);
   if (!c) return;
+  const y = c.y ?? y0;
   const px = 104;
   ctx.font = font(px);
   const shown = c.words.filter((w) => t >= w.at);
@@ -69,7 +80,7 @@ export function drawReveal(ctx, rv, t) {
   const out = clamp((rv.dur - u) / 0.25, 0, 1);
   ctx.save();
   ctx.globalAlpha = out;
-  const y = 1330;
+  const y = rv.y ?? 1330;
   ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(0, y - 190, W, 260);
   shadowText(ctx, rv.side === 'savior' ? 'WHAT SAVES YOU' : 'WHAT HUNTS YOU', W / 2, y - 120, 40, '#d9d4cc');
   ctx.translate(W / 2, y + 30);
@@ -334,8 +345,9 @@ export function drawVs(ctx, u, pick, rigs) {
 }
 
 /** end card: title + the question */
-export function drawEnd(ctx, u, title, question) {
-  ctx.fillStyle = '#050507'; ctx.fillRect(0, 0, W, H);
+export function drawEnd(ctx, u, title, question, { under = false } = {}) {
+  if (under) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(4,4,8,${0.35 + 0.2 * clamp(u / 0.6, 0, 1)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+  else { ctx.fillStyle = '#16141c'; ctx.fillRect(0, 0, W, H); }
   shadowText(ctx, 'NIGHTMARE WHEEL', W / 2, 760, 60, '#9aa0aa');
   shadowText(ctx, (title ?? '').toUpperCase(), W / 2, 900, 88, '#ffffff');
   if (question) drawCaptions(ctx, [{ start: 0, end: 99, words: question.split(' ').map((w, i) => ({ ...wordColor(w), at: 0.2 + i * 0.12 })) }], u);

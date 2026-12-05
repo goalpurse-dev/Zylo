@@ -55,7 +55,7 @@ ANSWER WITH ONE JSON OBJECT, nothing else:
  "shots": [ {
    "beat": 1-6, "say": "narration line", "min": seconds (optional, hold a short line longer),
    "insert": an INSERT SCREEN instead of the room (optional),
-   "room": room id (scene shots), "cam": { "preset": "wide"|"medium"|"close"|"xclose"|"low"|"ots"|"pov"|"mirror_close", "on": anchor or character id, "move": "push"|"pull"|"pan"|"whip"|"follow" (optional), "to": anchor (for pan/whip), "dutch": true (panic) },
+   "room": room id (scene shots), "cam": { "preset": "wide"|"medium"|"close"|"xclose"|"low"|"ots"|"pov"|"mirror_close", "on": anchor or character id, "move": "push"|"pull"|"pan"|"whip"|"follow" (optional), "to": anchor (for pan/whip), "dutch": true (ONLY on a panic beat: scream, chase, attack; a small tilt) },
    "props": { prop: state } (state at the shot start), "events": [{ "t": seconds into the shot, "prop", "state" }], "lights": { light id: "on"|"off"|"flicker" },
    "cast": [ { "id": character id, "at": anchor, "in": a glass prop (only for reflection-dwellers), "face": "left"|"right"|"camera"|"away", "view": "front"|"side"|"back"|"q3" (q3 = "you" only), "dx": offset px,
      "do": [ step, step ... ] } ],
@@ -78,6 +78,7 @@ RULES
 - A reflection-dweller (tag "reflection") is ALWAYS cast with "in": a glass prop; it never stands in the room. Glitch it between glasses by changing "in".
 - A water-dweller stands at a water anchor (only head + shoulders show).
 - Shots are 1.5-4 s: one line each. Cut often. Use close-ups on faces for fear, wide shots for space, push-ins on reveals.
+- Every scene shot over 1.5 s has someone in it (an empty room shot only on purpose, max 1.5 s). Never the same insert screen twice in a row.
 - Vary it: do not reuse the obvious room/time/situation/sting if the user gives a situation; the user's situation always wins.`;
 
 function charBrief(rig) {

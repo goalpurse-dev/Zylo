@@ -156,3 +156,40 @@ export function planFraming(script, rigs, voice, startAt = 0) {
   }
   return { notes, closeShare: scene.length ? closeCount() / scene.length : 1 };
 }
+
+// ---------------------------------------------------------------- shot rules (owner 2026-12-05 polish pass)
+const PANIC = new Set(['react_scared', 'scream', 'run', 'flee', 'trip_fall', 'fall', 'attack', 'claw_swipe', 'grab', 'pounce', 'drag', 'throw', 'hurt', 'stunned', 'crawl', 'chase', 'stalk']);
+const isPanic = (sh) => Boolean(sh.cam?.shake || sh.fx?.shake || sh.panic || /!/.test(sh.say ?? '') ||
+  (sh.cast ?? []).some((c) => (c.do ?? []).some((d) => PANIC.has(d.a) || PANIC.has(d.b) || d.swaps?.mouth === 'scream')));
+const sameInsert = (a, b) => a && b && JSON.stringify(a) === JSON.stringify(b);
+
+/** dutch tilt only on panic beats; no empty story shots over 1.5 s; no identical insert screen twice in a row.
+ *  Shots are repaired in place (indices never change: the voice is indexed by shot) and every repair is logged. */
+export function fixShots(script, rigs, voice, log) {
+  let lastRoom = script.room, lastYou = 'spot_B';
+  script.shots.forEach((sh, si) => {
+    const scene = !sh.insert || sh.insertOver;
+    if (scene && sh.cam?.dutch && !isPanic(sh)) { delete sh.cam.dutch; log(si, 'dutch', 'tilted camera on a calm beat', 'level camera'); }
+    if (scene && !(sh.cast ?? []).length) {
+      const d = Math.max((voice[si] ?? 0) + 0.3, sh.min ?? 1.3);
+      if (d > 1.5) {
+        const at = sh.cam?.on && !rigs[sh.cam.on] ? sh.cam.on : lastYou;
+        sh.cast = [{ id: 'you', at, face: 'camera', view: 'front', do: [{ a: 'look_at', t: 0.2 }] }];
+        sh.cam = { ...(sh.cam ?? {}), preset: 'medium', on: 'you' };
+        log(si, 'empty', `empty shot ${d.toFixed(1)} s`, `you at ${at}`);
+      }
+    }
+    const prev = script.shots[si - 1];
+    if (sh.insert && !sh.insertOver && prev?.insert && !prev.insertOver && sameInsert(sh.insert, prev.insert)) {
+      const room = sh.room ?? lastRoom;
+      delete sh.insert;
+      Object.assign(sh, { room, cam: { preset: 'close', on: 'you', move: 'push' }, cast: [{ id: 'you', at: lastYou, face: 'camera', view: 'front', do: [{ a: 'react_scared', t: 0.2 }] }] });
+      log(si, 'insert', 'the same insert screen twice in a row', 'your reaction close-up');
+    }
+    if (scene || !sh.insert) {
+      lastRoom = sh.room ?? lastRoom;
+      const you = (sh.cast ?? []).find((c) => c.id === 'you');
+      if (you?.at) lastYou = you.at;
+    }
+  });
+}

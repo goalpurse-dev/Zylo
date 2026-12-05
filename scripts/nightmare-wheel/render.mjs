@@ -99,7 +99,7 @@ function mix(script, rooms, C, files, duration) {
   return pcm;
 }
 
-async function renderRange(data, [a, b], file) {
+async function renderRange(data, [a, b], file, logs = null) {
   const { page, close } = await openPage({ module: 'page.js' });
   try {
     await page.evaluate((d) => window.loadVideo(d), data);
@@ -113,12 +113,13 @@ async function renderRange(data, [a, b], file) {
       if (!enc.stdin.write(jpeg)) await once(enc.stdin, 'drain');
     }
     enc.stdin.end();
+    logs?.push(await page.evaluate(() => window.frameLog()));
     const [code] = await done;
     if (code !== 0) throw new Error(`ffmpeg ${code}`);
   } finally { await close(); }
 }
 
-const LIFT_BELOW = 45, LIFT_TO = 54;
+const LIFT_BELOW = 45, LIFT_TO = 54, INSERT_MAX = 80; // (owner 2026-12-05) bright inserts capped at Y≈80
 /** the lift for a picture of average luma y: gain first (keeps contrast), a little screen only if still short */
 async function liftFor(y, probe) {
   if (y >= LIFT_BELOW) return [0, y];
@@ -144,10 +145,21 @@ async function probeLifts(data) {
       // short blackout beats on purpose (<= 1 s, marked blackout) stay dark
       if (shot.blackout && shot.end - shot.start <= 1) { out.push({ shot: i, y: null, lift: 0 }); continue; }
       const y = await page.evaluate((k) => window.probeShot(k, 0), i);
+      if (shot.kind === 'insert' && y > INSERT_MAX) {
+        const lift = { d: Math.round((1 - (INSERT_MAX - 2) / y) * 100) / 100 };
+        const after = await page.evaluate(([k, x]) => window.probeShot(k, x), [i, lift]);
+        out.push({ shot: i, kind: shot.kind, y: Math.round(y), lift, after: Math.round(after) }); shot.lift = lift; continue;
+      }
       const [lift, after] = await liftFor(y, (l) => page.evaluate(([k, x]) => window.probeShot(k, x), [i, l]));
       out.push({ shot: i, kind: shot.kind, y: Math.round(y), lift, after: Math.round(after) });
       shot.lift = lift;
     }
+    // captions off heads, name banners off bodies
+    const ov = await page.evaluate(() => window.planOverlays());
+    ov.capY.forEach((y, i) => { data.T.caps[i].y = y; });
+    ov.revealY.forEach((y, i) => { data.T.reveals[i].y = y; });
+    for (const { shot: si, dy } of ov.cams) { const c = data.T.shots[si].cam; for (const k of new Set([c.from, c.to].filter(Boolean))) k.cy += dy; }
+    out.overlays = { moved: ov.moved, blocked: ov.blocked };
   } finally { await close(); }
   return out;
 }
@@ -191,7 +203,8 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
     const step = Math.ceil((range[1] - range[0]) / n);
     for (let i = 0; i < n; i++) parts.push([range[0] + i * step, Math.min(range[1], range[0] + (i + 1) * step)]);
     const files2 = parts.map((_, i) => join(scratch, `part${i}.mp4`));
-    await Promise.all(parts.map((p, i) => renderRange(data, p, files2[i])));
+    const frameLogs = [];
+    await Promise.all(parts.map((p, i) => renderRange(data, p, files2[i], frameLogs)));
     const tFrames = Date.now();
     await writeFile(join(scratch, 'list.txt'), files2.map((f) => `file '${f.replace(/\\/g, '/')}'`).join('\n'));
     const args = ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(scratch, 'list.txt')];
@@ -203,9 +216,19 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
     const r = spawnSync('ffmpeg', args, { windowsHide: true });
     if (r.status !== 0) throw new Error(r.stderr.toString());
     const brightness = frames ? null : await measureShots(output, C.T, lifts);
+    // after-render check (owner 2026-12-05): every catch is logged, nothing is silently ignored
+    const sum = (k) => frameLogs.reduce((n, l) => n + (l[k] ?? 0), 0);
+    const after = {
+      captionOverHeadFrames: sum('capHead'), bannerOverBodyFrames: sum('revealBody'), emptyFrames: sum('empty'),
+      emptyRunsOver1_5s: frameLogs.flatMap((l) => l.emptyRuns ?? []).filter((e) => e.to - e.from > 1.5).map((e) => [Math.round(e.from * 10) / 10, Math.round(e.to * 10) / 10]),
+      blackFrames: frameLogs.flatMap((l) => l.black ?? []),
+      brightInserts: (brightness ?? []).filter((b) => b.kind === 'insert' && b.y > INSERT_MAX + 2).map((b) => ({ shot: b.shot, y: b.y })),
+      dutchOver4: C.T.shots.filter((s) => Math.abs(s.cam?.from?.rot ?? 0) > 4 || Math.abs(s.cam?.to?.rot ?? 0) > 4).map((s) => s.start),
+      overlays: lifts.overlays ?? null,
+    };
     const stats = { duration, frames: range[1] - range[0], workers: n, voiceSeconds: (tVoice - t0) / 1000, frameSeconds: (tFrames - tVoice) / 1000, totalSeconds: (Date.now() - t0) / 1000 };
-    await writeFile(output.replace(/\.mp4$/, '.timeline.json'), JSON.stringify({ stats, brightness, framing: C.framing, lifts: lifts.filter((l) => l.lift), hookLift: lifts.hook, fallbacks: C.fallbacks, T: C.T, cues: C.cues.length }, null, 1));
-    return { output, stats, brightness, lifts, framing: C.framing, fallbacks: C.fallbacks, T: C.T };
+    await writeFile(output.replace(/\.mp4$/, '.timeline.json'), JSON.stringify({ stats, after, brightness, framing: C.framing, lifts: lifts.filter((l) => l.lift), hookLift: lifts.hook, fallbacks: C.fallbacks, T: C.T, cues: C.cues.length }, null, 1));
+    return { output, stats, after, brightness, lifts, framing: C.framing, fallbacks: C.fallbacks, T: C.T };
   } finally { await rm(scratch, { recursive: true, force: true }); }
 }
 
@@ -253,6 +276,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const script = file ? JSON.parse(await readFile(resolve(file), 'utf8')) : { nightmare: args[args.indexOf('--pick') + 1] ?? 'bloody_mary', savior: args[args.indexOf('--pick') + 2] ?? 'medusa', hook_question: 'DO YOU MAKE IT TO [MORNING]?', shots: [] };
   const res = await renderVideo(script.script ?? script, out, { hookOnly: hookOnly || !file, workers: wi > 0 ? Number(args[wi + 1]) : 4, frames: fi > 0 ? args[fi + 1].split(':').map(Number) : null });
   console.log(JSON.stringify(res.stats));
+  console.log('after-render check:', JSON.stringify(res.after));
   if (res.brightness) console.log('brightness per shot:', res.brightness.map((b) => `${b.shot}:${b.y}${b.lifted ? '^' : ''}`).join(' '));
   console.log('framing:', Math.round(res.framing.closeShare * 100) + '% medium or closer;', res.framing.notes.length, 'changes');
   if (res.fallbacks.length) console.log(`${res.fallbacks.length} fallbacks:`, JSON.stringify(res.fallbacks.slice(0, 30)));
