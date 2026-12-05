@@ -1,0 +1,87 @@
+{
+ "stats": {
+  "duration": 8.2,
+  "frames": 246,
+  "workers": 4,
+  "voiceSeconds": 1.063,
+  "frameSeconds": 19.713,
+  "totalSeconds": 23.724
+ },
+ "after": {
+  "captionOverHeadFrames": 0,
+  "bannerOverBodyFrames": 0,
+  "emptyFrames": 0,
+  "emptyRunsOver1_5s": [],
+  "blackFrames": [],
+  "brightInserts": [],
+  "dutchOver4": [],
+  "overlays": null,
+  "audio": {
+   "lufs": -15.2,
+   "truePeak": -2.4,
+   "ok": true,
+   "dropped": [
+    {
+     "at": 5.05,
+     "id": "card_shimmer"
+    }
+   ],
+   "louderThanVoice": [],
+   "missing": [],
+   "music": {
+    "file": "music/music_2.ogg",
+    "from": 65,
+    "twist": null,
+    "ending": null
+   },
+   "beds": [],
+   "clippedSamplesBeforeMaster": 70,
+   "missingNameWhispers": []
+  }
+ },
+ "brightness": [
+  {
+   "shot": "hook",
+   "start": 0,
+   "end": 8.2,
+   "y": 62
+  },
+  {
+   "shot": 0,
+   "kind": "end",
+   "start": 8.2,
+   "end": 8.2,
+   "y": null,
+   "lifted": 0
+  }
+ ],
+ "framing": {
+  "notes": [],
+  "closeShare": 1
+ },
+ "lifts": [],
+ "fallbacks": [],
+ "T": {
+  "duration": 8.2,
+  "hook": {
+   "nightmare": "krampus",
+   "savior": "gargoyle",
+   "question": "DO YOU MAKE IT TO [MORNING]?",
+   "every": [
+    0.242,
+    0.237,
+    0.2
+   ]
+  },
+  "shots": [
+   {
+    "kind": "end",
+    "start": 8.2,
+    "end": 8.209999999999999
+   }
+  ],
+  "caps": [],
+  "reveals": []
+ },
+ "cues": 49
+}

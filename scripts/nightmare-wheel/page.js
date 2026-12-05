@@ -104,7 +104,19 @@ window.planOverlays = () => {
         out.cams.push({ shot: si, dy });
         for (const c of new Set([shot.cam.from, shot.cam.to].filter(Boolean))) c.cy += dy;
       }
-      const left = [0.1, 0.4, 0.7, 0.95].flatMap((k) => boxesAt(rv.at + rv.dur * k)).reduce((n, b) => n + xOverlap(band, b.body), 0);
+      const overlapNow = () => [0.1, 0.4, 0.7, 0.95].flatMap((k) => boxesAt(rv.at + rv.dur * k)).reduce((n, b) => n + xOverlap(band, b.body), 0);
+      let left = overlapNow();
+      // still covered (the body fills the frame): zoom out a step at a time (max 2) and slide again
+      for (let step = 0; left > 0 && step < 2 && shot?.cam?.from; step++) {
+        const z = 0.78;
+        for (const c of new Set([shot.cam.from, shot.cam.to].filter(Boolean))) c.zoom *= z;
+        const bx = [0.1, 0.4, 0.7, 0.95].flatMap((k) => boxesAt(rv.at + rv.dur * k));
+        const need2 = Math.max(0, ...bx.map((b) => xOverlap(band, b.body))) + 24;
+        const dy = (top ? -1 : 1) * need2 / ((shot.cam.from.zoom ?? 1) * SCALE);
+        for (const c of new Set([shot.cam.from, shot.cam.to].filter(Boolean))) c.cy += dy;
+        out.cams.push({ shot: si, dy, zoom: z });
+        left = overlapNow();
+      }
       if (left > 0) out.blocked.push({ what: 'reveal over a body', at: rv.at, px: Math.round(left) });
       else out.moved.push({ what: 'camera', at: rv.at, shot: si, by: Math.round(need) });
     }

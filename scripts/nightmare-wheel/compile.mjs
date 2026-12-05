@@ -329,7 +329,9 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
       if (tg) {
         px = tg.x; py = tg.y; h = 320 * tg.s * (tg.rig.scale?.draw ?? 1); if (tg.in) g = room.props[tg.in].glass;
         const dm = tg.rig.dims;
-        if (dm?.hip && dm?.torso) {
+        // water-dwellers show only head + shoulders: the head sits just above the surface
+        if (dm?.hip && dm?.torso && tg.ch?.base?.water) { headUp = ((dm.headY ?? 30) + (dm.neck ?? 0) + dm.torso * 0.3) * tg.s * (tg.rig.scale?.draw ?? 1); h = Math.max(headUp / 0.85, 240 * tg.s); }
+        else if (dm?.hip && dm?.torso) {
           headUp = (dm.hip + dm.torso + (dm.neck ?? 0) + (dm.headY ?? 30)) * tg.s * (tg.rig.scale?.draw ?? 1);
           // (owner 2026-12-05) small characters (Tonttu): frame face + shoulders, never just the hat
           h = Math.max(headUp / 0.85, 240 * tg.s);

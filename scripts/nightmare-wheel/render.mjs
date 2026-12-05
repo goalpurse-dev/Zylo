@@ -11,7 +11,8 @@ import { openPage, canvasPng } from './browser.mjs';
 import { applyDressing } from './rooms/dressing.mjs';
 import { buildCharacter, buildRoom } from './build.mjs';
 import { compile, spoken } from './compile.mjs';
-import { RATE, sound, looped, resolveId, bedFor, nameWhisper, library } from './audio.mjs';
+import { RATE, sound, looped, resolveId, bedFor, library, AUDIO } from './audio.mjs';
+import { existsSync, renameSync } from 'node:fs';
 import { freeVoicePaths } from '../horror-template/free-voice.mjs';
 import { HOOK, ROSTER, HOOK_CAPTIONS, HOOK_QUESTION_AT, NAME_AT } from './hook.js';
 
@@ -154,10 +155,11 @@ function mix(script, rooms, C, files, duration, hookAudio = null) {
     report.dropped.push({ at: Math.round(loser.c.at * 100) / 100, id: loser.id });
   }
   for (const p of placed.filter((q) => q.keep)) {
-    add(out, p.x, p.start, p.c.gain, p.len, p.c.max ? 0.06 : 0.012);
-    // louder than the narration? (the sound's loudest 400 ms vs the median voice level)
-    const lvl = 10 ** (p.s.loudness / 20) * p.c.gain;
-    if (lvl > vRef * 1.0 && p.c.at >= storyStart) report.louderThanVoice.push({ at: Math.round(p.c.at * 100) / 100, id: p.id, over_db: Math.round(20 * Math.log10(lvl / vRef) * 10) / 10 });
+    // louder than the narration? (the sound's loudest 400 ms vs the median voice level) -> logged and pulled to 1 dB under it
+    let gain = p.c.gain;
+    const lvl = 10 ** (p.s.loudness / 20) * gain;
+    if (lvl > vRef && p.c.at >= storyStart) { gain *= (vRef * 0.89) / lvl; report.louderThanVoice.push({ at: Math.round(p.c.at * 100) / 100, id: p.id, over_db: Math.round(20 * Math.log10(lvl / vRef) * 10) / 10, fixed: 'lowered to -1 dB under the voice' }); }
+    add(out, p.x, p.start, gain, p.len, p.c.max ? 0.06 : 0.012);
   }
   // ---- the mix: narration on top, music -10 dB and beds -6 dB under it
   for (let i = 0; i < n; i++) out[i] += voiceBus[i] + music[i] * (1 - 0.68 * talk[i]) + beds[i] * (1 - 0.5 * talk[i]);
@@ -174,6 +176,17 @@ function mix(script, rooms, C, files, duration, hookAudio = null) {
 }
 const hashSeed = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 
+/** the after-render audio check, with a backstop: a true peak over -1 dB (AAC overshoot) turns the audio track down by
+ *  the overshoot and re-encodes only the audio (logged as tpFix) */
+function trueFix(file) {
+  const a = audioCheck(file);
+  if (!(a.truePeak > -1)) return a;
+  const db = -(a.truePeak + 1.3), tmp = file.replace(/\.mp4$/, '.tpfix.mp4');
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', file, '-c:v', 'copy', '-af', `volume=${db.toFixed(2)}dB`, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', tmp], { windowsHide: true });
+  if (r.status !== 0) return { ...a, tpFix: 'failed' };
+  renameSync(tmp, file);
+  return { ...audioCheck(file), tpFix: { before: a.truePeak, lufsBefore: a.lufs, gainDb: Math.round(db * 10) / 10 } };
+}
 /** the after-render audio check: integrated loudness + true peak of the finished file */
 function audioCheck(file) {
   const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', file, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 << 20 });
@@ -202,16 +215,21 @@ async function makeHookAudio(C, script) {
     C.T.hook.every.push(Math.round((len * 0.92 / words) * 1000) / 1000);
   });
   const nm = ROSTER.nightmares.find((c) => c.id === script.nightmare), sv = ROSTER.saviors.find((c) => c.id === script.savior);
-  if (nm) out.names.push({ file: await nameWhisper(nm.id, nm.name, 'nightmare'), at: HOOK.top.start + HOOK.top.spin + NAME_AT });
-  if (sv) out.names.push({ file: await nameWhisper(sv.id, sv.name, 'savior'), at: HOOK.bottom.start + HOOK.bottom.spin + NAME_AT });
+  // (owner 2026-12-05) only names already made (cached) are used; the rest wait for the A/B decision
+  out.missingNames = [];
+  for (const [c, at] of [[nm, HOOK.top.start + HOOK.top.spin + NAME_AT], [sv, HOOK.bottom.start + HOOK.bottom.spin + NAME_AT]]) {
+    if (!c) continue;
+    const f = join(AUDIO, 'names', c.id + '_name.wav');
+    if (existsSync(f)) out.names.push({ file: f, at }); else out.missingNames.push(c.id);
+  }
   return out;
 }
 
 /** master to -14 LUFS / true peak -1 dB (two-pass loudnorm on the mix) -> the -af string */
 function masterFilter(pcmFile) {
-  const r = spawnSync('ffmpeg', ['-hide_banner', '-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', pcmFile, '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 << 20 });
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', pcmFile, '-af', 'loudnorm=I=-13.6:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'], { encoding: 'utf8', windowsHide: true, maxBuffer: 64 << 20 });
   const e = r.stderr ?? '', j0 = e.lastIndexOf('{'), j = JSON.parse(e.slice(j0, e.indexOf('}', j0) + 1));
-  return `loudnorm=I=-14:TP=-1.5:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true,alimiter=limit=0.84:attack=2:release=60:level=false`;
+  return `loudnorm=I=-13.6:TP=-1.5:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true,aresample=192000,alimiter=limit=0.75:attack=1:release=60:level=false,aresample=48000`;
 }
 
 
@@ -274,7 +292,7 @@ async function probeLifts(data) {
     const ov = await page.evaluate(() => window.planOverlays());
     ov.capY.forEach((y, i) => { data.T.caps[i].y = y; });
     ov.revealY.forEach((y, i) => { data.T.reveals[i].y = y; });
-    for (const { shot: si, dy } of ov.cams) { const c = data.T.shots[si].cam; for (const k of new Set([c.from, c.to].filter(Boolean))) k.cy += dy; }
+    for (const { shot: si, dy, zoom } of ov.cams) { const c = data.T.shots[si].cam; for (const k of new Set([c.from, c.to].filter(Boolean))) { if (zoom) k.zoom *= zoom; k.cy += dy; } }
     out.overlays = { moved: ov.moved, blocked: ov.blocked };
   } finally { await close(); }
   return out;
@@ -330,7 +348,7 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
       const mixed = mix(script, rooms, C, files, duration, hookAudio);
       audioReport = mixed.report;
       await writeFile(join(scratch, 'mix.pcm'), mixed.pcm);
-      args.push('-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', join(scratch, 'mix.pcm'), '-c:v', 'copy', '-af', masterFilter(join(scratch, 'mix.pcm')), '-ar', '48000', '-c:a', 'aac', '-b:a', '160k', '-shortest');
+      args.push('-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', join(scratch, 'mix.pcm'), '-c:v', 'copy', '-af', masterFilter(join(scratch, 'mix.pcm')), '-ar', '48000', '-c:a', 'aac', '-b:a', '192k', '-shortest');
     } else args.push('-c:v', 'copy');
     args.push('-movflags', '+faststart', output);
     const r = spawnSync('ffmpeg', args, { windowsHide: true });
@@ -345,7 +363,7 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
       brightInserts: (brightness ?? []).filter((b) => b.kind === 'insert' && b.y > INSERT_MAX + 2).map((b) => ({ shot: b.shot, y: b.y })),
       dutchOver4: C.T.shots.filter((s) => Math.abs(s.cam?.from?.rot ?? 0) > 4 || Math.abs(s.cam?.to?.rot ?? 0) > 4).map((s) => s.start),
       overlays: lifts.overlays ?? null,
-      audio: frames ? null : { ...audioCheck(output), ...audioReport },
+      audio: frames ? null : { ...trueFix(output), ...audioReport, missingNameWhispers: hookAudio?.missingNames ?? [] },
     };
     const stats = { duration, frames: range[1] - range[0], workers: n, voiceSeconds: (tVoice - t0) / 1000, frameSeconds: (tFrames - tVoice) / 1000, totalSeconds: (Date.now() - t0) / 1000 };
     await writeFile(output.replace(/\.mp4$/, '.timeline.json'), JSON.stringify({ stats, after, brightness, framing: C.framing, lifts: lifts.filter((l) => l.lift), hookLift: lifts.hook, fallbacks: C.fallbacks, T: C.T, cues: C.cues.length }, null, 1));
