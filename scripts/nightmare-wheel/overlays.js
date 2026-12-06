@@ -299,7 +299,8 @@ export const HOOK_LAYOUT = { cw: 400, ch: 536, gap: 480, top: 588, bottom: 1350,
 /** (round 6) the cards a reel shows at hook time t: one card per slot, x centre, scale, whole = fully on screen */
 function reelSlots(r, t) {
   const { cw, gap } = HOOK_LAYOUT, travel = 18;
-  const cards = reelCards(ROSTER[r.side], r.pick, travel, r.seed);
+  // (round 10) characters switched off (NW_HIDDEN, carried on the script) never pass by in the reel
+  const cards = reelCards(ROSTER[r.side].filter((c) => c.id === r.pick || !(r.hidden ?? []).includes(c.id)), r.pick, travel, r.seed);
   const local = t - r.spec.start;
   const p = local < 0 ? 0 : reelPos(local, r.spec.spin, travel);
   const landed = local >= r.spec.spin;
@@ -320,8 +321,8 @@ function reelSlots(r, t) {
   return { slots, landed, since, grow, speed };
 }
 const hookReels = (pick) => [
-  { side: 'nightmares', y: HOOK_LAYOUT.top, spec: HOOK.top, pick: pick.nightmare, seed: 3 },
-  { side: 'saviors', y: HOOK_LAYOUT.bottom, spec: HOOK.bottom, pick: pick.savior, seed: 5 },
+  { side: 'nightmares', y: HOOK_LAYOUT.top, spec: HOOK.top, pick: pick.nightmare, seed: 3, hidden: pick.hidden },
+  { side: 'saviors', y: HOOK_LAYOUT.bottom, spec: HOOK.bottom, pick: pick.savior, seed: 5, hidden: pick.hidden },
 ];
 /** (round 6, after-render check) every hook frame: each slot holds one card, no two cards overlap, no name is cut by
  *  the screen edge. Returns the problems (empty = clean). */
@@ -354,8 +355,8 @@ export function drawHook(ctx, t, pick, rigs) {
   shadowText(ctx, 'SAVIOR', W / 2, 1806, 132, BLUE, { glow: BLUE, blur: 34 });
   shadowText(ctx, 'WHAT SAVES YOU', W / 2, 1866, 38, '#c9dcf2', { glow: BLUE, blur: 14 });
   const reels = [
-    { side: 'nightmares', y: HOOK_LAYOUT.top, spec: HOOK.top, pick: pick.nightmare, color: RED, seed: 3 },
-    { side: 'saviors', y: HOOK_LAYOUT.bottom, spec: HOOK.bottom, pick: pick.savior, color: BLUE, seed: 5 },
+    { side: 'nightmares', y: HOOK_LAYOUT.top, spec: HOOK.top, pick: pick.nightmare, color: RED, seed: 3, hidden: pick.hidden },
+    { side: 'saviors', y: HOOK_LAYOUT.bottom, spec: HOOK.bottom, pick: pick.savior, color: BLUE, seed: 5, hidden: pick.hidden },
   ];
   for (const r of reels) {
     const travel = 18;

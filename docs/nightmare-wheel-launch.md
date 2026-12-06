@@ -49,6 +49,20 @@ round-8 low-balance test and removed right after).
   saves you." + Spin now) replaces In This Town's ONLY when the switch is all (maestro-api access answer
   nightmareWheelOpen; deployed). Tested on localhost with the flag forced on and off.
 
+## Switched-off characters (round 10, 2026-12-06)
+
+`NW_HIDDEN` in supabase/functions/_shared/director/styles.js is the ONE setting (today: `["dullahan"]`, the Headless
+Horseman). A listed id is never spun (template page + Fly worker), not in the template page's picker, not offered by
+Maestro (its brief lists him as "not available right now"), refused by nightmare-wheel-api (400 NOT_AVAILABLE, before
+any charge) and never passes by in the video's reels (the API sends the list with each job). All his files stay.
+To bring him back: empty the list, deploy maestro-api + nightmare-wheel-api, push the same file to main.
+
+### Later fix (owner, not done yet): Headless Horseman mounted
+
+When mounted, the Horseman must be shown from the side or 3/4, NEVER straight from the front: the front view blends
+horse and rider into one shape. (Also seen in the live test job 9fc037fa: the horse in front of the Gargoyle ~46 s and
+riding out of frame ~53.5 s; faceCovered / faceHidden counted them.) Fix this before taking him off NW_HIDDEN.
+
 ## Opening it to everyone (the owner runs this)
 
 1. `npx supabase secrets set NIGHTMARE_WHEEL_ACCESS=all --project-ref ilpiwoxubnevmxxikyvx --yes`

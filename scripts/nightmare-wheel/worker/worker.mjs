@@ -47,7 +47,7 @@ async function stillsStep(job) {
     lastPct = pct;
     try { await update(job.id, { progress: pct }); } catch { /* progress is cosmetic */ }
   };
-  const r = await makeStills({ nightmare: p.nightmare, savior: p.savior, room: p.room, length: p.length, situation: p.situation, job: dir, onProgress });
+  const r = await makeStills({ nightmare: p.nightmare, savior: p.savior, room: p.room, length: p.length, situation: p.situation, hidden: p.hidden ?? [], job: dir, onProgress });
   await update(job.id, { progress: 80 });
   const base = `${job.user_id}/${job.id}`;
   const stills = [];

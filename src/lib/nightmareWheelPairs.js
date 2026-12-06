@@ -4,15 +4,18 @@
 // hand-made matchups (scripts/nightmare-wheel/matchups.js: the best pairs, highlighted). The spin picks like the
 // video's reels: famous legends come up more often (weights 5 / 3 / 2 for fame 3 / 2 / 1), and never a pair that
 // can't work.
-import CAST from "../data/nightmareWheelCast.json" with { type: "json" };
+import ALL from "../data/nightmareWheelCast.json" with { type: "json" };
+import { NW_HIDDEN } from "../data/styles.js";
 
-export { CAST };
+// (round 10) the cast the page shows and spins: without the characters switched off in NW_HIDDEN (styles.js, the one
+// setting); names of old jobs still come from the full list
+export const CAST = { ...ALL, nightmares: ALL.nightmares.filter((c) => !NW_HIDDEN.includes(c.id)), saviors: ALL.saviors.filter((c) => !NW_HIDDEN.includes(c.id)) };
 const TAG_WORDS = { reflection: "reflections", mirror: "mirrors", sight_gaze: "a gaze", iron_steel: "iron and steel", running_water: "running water", written_word: "written words", far_from_water: "being far from water", candy_distraction: "candy", give_back: "giving things back", threshold: "a guarded doorway" };
 const word = (t) => TAG_WORDS[t] ?? t.replace(/_/g, " ");
 const list = (a) => (a.length <= 1 ? a.join("") : `${a.slice(0, -1).join(", ")} or ${a.at(-1)}`);
 
-export const nightmareById = (id) => CAST.nightmares.find((c) => c.id === id) ?? null;
-export const saviorById = (id) => CAST.saviors.find((c) => c.id === id) ?? null;
+export const nightmareById = (id) => ALL.nightmares.find((c) => c.id === id) ?? null;
+export const saviorById = (id) => ALL.saviors.find((c) => c.id === id) ?? null;
 export const roomById = (id) => CAST.rooms.find((r) => r.id === id) ?? null;
 
 /** { ok, good, reason } for a nightmare + savior (ids) */

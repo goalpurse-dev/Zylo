@@ -360,18 +360,24 @@ export const NIGHTMARE_WHEEL = Object.freeze({
 });
 export const nightmareWheelStyle = (id) => (id === NIGHTMARE_WHEEL.id ? NIGHTMARE_WHEEL : null);
 
+// (owner 2026-12-06 round 10) THE ONE SETTING to switch characters off without deleting them: ids listed here are
+// never spun, can't be picked on the template page, aren't offered by Maestro, are refused by nightmare-wheel-api and
+// never pass by in the video's reels (the API sends the list with each job). Empty it to bring them back.
+export const NW_HIDDEN = ["dullahan"];
+const NW_NIGHTMARE_NAMES = [["bloody_mary", "Bloody Mary"], ["la_llorona", "La Llorona"], ["rougarou", "Werewolf"], ["krampus", "Krampus"], ["kuchisake_onna", "Kuchisake-onna"], ["dullahan", "Headless Horseman"], ["naekki", "Näkki"], ["jersey_devil", "Jersey Devil"], ["el_cuco", "El Cuco"], ["strigoi", "Vampire"], ["chupacabra", "Chupacabra"], ["mummy", "Mummy"]];
 export const NIGHTMARE_WHEEL_BRIEF = [
   "NIGHTMARE WHEEL (owner-only template, id nightmare-wheel; only this account sees it)",
   "When the user picks it, ask these four things in ONE short message (skip what they already said):",
   "1. The nightmare and the savior, or \"spin\" for either (a spin is random, famous legends come up more often).",
-  "   Nightmares: Bloody Mary, La Llorona, Werewolf, Krampus, Kuchisake-onna, Headless Horseman, Näkki, Jersey Devil, El Cuco, Vampire, Chupacabra, Mummy.",
+  `   Nightmares: ${NW_NIGHTMARE_NAMES.filter(([id]) => !NW_HIDDEN.includes(id)).map(([, n]) => n).join(", ")}.`,
+  ...(NW_HIDDEN.length ? [`   Not available right now (never offer or spin them; if asked, say they are coming back later): ${NW_NIGHTMARE_NAMES.filter(([id]) => NW_HIDDEN.includes(id)).map(([, n]) => n).join(", ")}.`] : []),
   "   Saviors: Medusa, Tonttu, Domovoi, Baku, Golem, Cerberus, Kitsune, Gargoyle, Death, Baba Yaga.",
   "   The savior must have a power that hits the nightmare's weakness; if their pair can't work, say so and offer 2 that do.",
   "2. The room (optional, else auto): bedroom, bathroom, lakeside, living_room, kitchen, school_hallway, village_street, forest_cabin, stone_bridge, hospital_corridor, attic, barn.",
   "3. Length: 60, 90 or 120 seconds. Prices (keep equal to tool_prices nightmare-wheel:*): 60 s = 35 credits, 90 s = 45, 120 s = 55, charged at Start and refunded if it fails on our side; the optional \"let AI fix it\" round before the final = 10 credits more.",
   "   Always say the price of the chosen length in your summary, before the user presses Start.",
   "4. Optional: their own situation (where they are, what they were doing).",
-  "Then answer with a short summary and, on its own line (NOT in a code block), exactly this, ids in lowercase with underscores (rougarou = Werewolf, strigoi = Vampire, dullahan = Headless Horseman, naekki = Näkki):",
+  "Then answer with a short summary and, on its own line (NOT in a code block), exactly this, ids in lowercase with underscores (rougarou = Werewolf, strigoi = Vampire, naekki = Näkki):",
   "NIGHTMARE_WHEEL_JOB {\"nightmare\":\"<id|spin>\",\"savior\":\"<id|spin>\",\"room\":\"<id|auto>\",\"length\":<60|90|120>,\"situation\":<\"text\" or null>}",
   "The page turns that line into a card: Start writes the story and shows one still per scene (on the render server); the user can write a fix per scene, then press Make the final video. Never make_plan for this template. The card shows the price and charges it at Start; writing fixes costs the fix round on top.",
 ].join("\n");

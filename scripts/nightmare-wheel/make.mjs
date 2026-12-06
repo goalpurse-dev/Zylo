@@ -26,17 +26,20 @@ export function compatibleSaviors(nightmareLore, saviorLores) {
 }
 
 /** pick or spin: { nightmare, savior, spun: { nightmare: bool, savior: bool } } */
-export async function choose({ nightmare = 'spin', savior = 'spin', rand = Math.random }) {
+export async function choose({ nightmare = 'spin', savior = 'spin', rand = Math.random, hidden = [] }) {
   const lore = {};
   for (const c of [...ROSTER.nightmares, ...ROSTER.saviors]) lore[c.id] = (await import(`./characters/${c.id}.mjs`)).default().lore;
-  const n = nightmare === 'spin' ? spinPick(ROSTER.nightmares, rand) : nightmare;
+  // (round 10) characters switched off (NW_HIDDEN in styles.js, sent with the job) are never spun or picked
+  if (hidden.includes(nightmare) || hidden.includes(savior)) throw new Error(`${hidden.includes(nightmare) ? nightmare : savior} is not available right now`);
+  const n = nightmare === 'spin' ? spinPick(ROSTER.nightmares.filter((c) => !hidden.includes(c.id)), rand) : nightmare;
   if (!lore[n]) throw new Error(`unknown nightmare ${n}`);
   const ok = compatibleSaviors(lore[n], Object.fromEntries(ROSTER.saviors.map((s) => [s.id, lore[s.id]])));
   let s = savior;
   if (savior === 'spin') {
     // a known good pair first (60% when one exists), else any savior whose power hits the weakness
     const pairs = Object.keys(MATCHUPS).filter((k) => k.startsWith(`${n}/`)).map((k) => k.split('/')[1]);
-    s = pairs.length && rand() < 0.6 ? pairs[Math.floor(rand() * pairs.length)] : spinPick(ROSTER.saviors.filter((x) => ok.includes(x.id)), rand);
+    const live = pairs.filter((x) => !hidden.includes(x));
+    s = live.length && rand() < 0.6 ? live[Math.floor(rand() * live.length)] : spinPick(ROSTER.saviors.filter((x) => ok.includes(x.id) && !hidden.includes(x.id)), rand);
   } else if (!ok.includes(s)) throw new Error(`${s} has no power that hits ${n}'s weakness; pick one of: ${ok.join(', ')}`);
   return { nightmare: n, savior: s, spun: { nightmare: nightmare === 'spin', savior: savior === 'spin' } };
 }
@@ -46,7 +49,8 @@ export async function makeStills(o = {}) {
   const t0 = Date.now();
   const length = Number(o.length ?? 60);
   if (![60, 90, 120].includes(length)) throw new Error('length is 60, 90 or 120');
-  const pick = await choose({ nightmare: o.nightmare ?? 'spin', savior: o.savior ?? 'spin' });
+  const hidden = Array.isArray(o.hidden) ? o.hidden : [];
+  const pick = await choose({ nightmare: o.nightmare ?? 'spin', savior: o.savior ?? 'spin', hidden });
   const roomArg = o.room ?? 'auto';
   if (roomArg !== 'auto' && !ROOM_IDS.includes(roomArg)) throw new Error(`room is auto or one of ${ROOM_IDS.join(', ')}`);
   const room = roomArg === 'auto' ? matchupOf(pick.nightmare, pick.savior)?.room ?? null : roomArg;
@@ -65,6 +69,7 @@ export async function makeStills(o = {}) {
     costs: [{ step: 'write', usd: w.costUsd, calls: w.calls }], problems: w.problems, fallback: w.fallback, fallbacks: st.fallbacks,
     seconds: { write: (tWrite - t0) / 1000, stills: (Date.now() - tWrite) / 1000 },
   };
+  if (hidden.length) w.script.hidden = hidden; // (round 10) the reel leaves them out too
   await writeFile(join(job, 'script.json'), JSON.stringify(w.script, null, 1));
   await writeFile(join(job, 'job.json'), JSON.stringify(out, null, 1));
   console.log(JSON.stringify({ job, nightmare: pick.nightmare, savior: pick.savior, room: out.room, scenes: out.stills.length, writeUsd: w.costUsd, problems: w.problems, seconds: out.seconds }));
@@ -84,7 +89,7 @@ export async function makeFinal(o = {}) {
       const w = await writeVideo({ nightmare: meta.nightmare, savior: meta.savior, length: meta.length, room: script.room ?? null, situation: meta.situation, rigs, rooms, purpose: 'nightmare-wheel fixes', previous: script, fixes });
       meta.costs.push({ step: 'fixes', usd: w.costUsd, calls: w.calls });
       meta.fixProblems = w.problems;
-      if (!w.problems.length) script = w.script; // a fix round that still has problems keeps the script the customer approved
+      if (!w.problems.length) script = { ...w.script, hidden: script.hidden }; // a fix round that still has problems keeps the script the customer approved
       await writeFile(join(job, 'script.json'), JSON.stringify(script, null, 1));
     }
   }

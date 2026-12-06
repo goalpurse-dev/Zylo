@@ -432,7 +432,7 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
   cue('boom', t, 0.4);
   const duration = Math.round((t + endSeconds) * 100) / 100;
   return {
-    T: { duration, hook: hook ? { nightmare: script.nightmare, savior: script.savior, question: script.hook_question } : null, shots, caps, reveals, title: script.title, question: script.question },
+    T: { duration, hook: hook ? { nightmare: script.nightmare, savior: script.savior, question: script.hook_question, hidden: script.hidden ?? [] } : null, shots, caps, reveals, title: script.title, question: script.question },
     cues, speech, fallbacks, framing, nameDupes,
   };
 }
