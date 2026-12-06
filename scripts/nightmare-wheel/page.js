@@ -148,7 +148,7 @@ function faceIssue(boxes, W = canvas.width, H = canvas.height) {
   if (!b || !b.face) return null;
   const big = b.faceR * 2 > 0.16 * H || b.body[3] - b.body[1] > 0.75 * H;
   // (round 8) only scenery in the picture (sky + a roof): nobody's face inside the frame -> the camera goes to them
-  if (!big) return boxes.some(faceInside) ? null : { b, why: 'nobody in the picture (only scenery)' };
+  if (!big) return boxes.some((x) => faceInside(x)) ? null : { b, why: 'nobody in the picture (only scenery)' };
   const [fx, fy] = b.face;
   if (fx < 0.06 * W || fx > 0.94 * W || fy < 0.05 * H || fy > 0.86 * H) return { b, why: 'face out of frame' };
   if (b.faceR * 2 > 0.62 * H) return { b, why: 'face too close (only texture)' };

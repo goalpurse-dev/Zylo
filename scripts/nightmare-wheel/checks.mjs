@@ -161,6 +161,7 @@ export function planFraming(script, rigs, voice, startAt = 0) {
 const PANIC = new Set(['react_scared', 'scream', 'run', 'flee', 'trip_fall', 'fall', 'attack', 'claw_swipe', 'grab', 'pounce', 'drag', 'throw', 'hurt', 'stunned', 'crawl', 'chase', 'stalk']);
 const isPanic = (sh) => Boolean(sh.cam?.shake || sh.fx?.shake || sh.panic || /!/.test(sh.say ?? '') ||
   (sh.cast ?? []).some((c) => (c.do ?? []).some((d) => PANIC.has(d.a) || PANIC.has(d.b) || d.swaps?.mouth === 'scream')));
+const DOWN = new Set(['lie', 'trip_fall', 'fall', 'hide_under_covers', 'defeat']);
 const sameInsert = (a, b) => a && b && JSON.stringify(a) === JSON.stringify(b);
 
 /** dutch tilt only on panic beats; no empty story shots over 1.5 s; no identical insert screen twice in a row.
@@ -210,6 +211,18 @@ export function fixShots(script, rigs, voice, log) {
       const c = cast0.find((x) => x.id === sh.cam.on);
       if (c && (c.view === 'back' || c.face === 'away')) { log(si, 'close-up', `${c.id} with its back to the camera`, `${c.id} turned to the camera`); c.view = 'q3'; c.face = 'camera'; }
       for (const d of c?.do ?? []) if (d.view === 'back') { delete d.view; }
+    }
+    // (round 8) down is down: after lie / a fall, a later pose (cover_eyes, scream...) would stand the body back up in
+    // mid-line ("You're on the floor" with you standing); it is dropped until get_up. Moves (b: flee...) stay.
+    for (const c of cast0) {
+      let down = false;
+      c.do = (c.do ?? []).filter((d) => {
+        const n = d.a ?? d.b;
+        if (DOWN.has(n)) { down = true; return true; }
+        if (n === 'get_up' || d.b) { down = false; return true; }
+        if (down && d.a) { log(si, 'down', `${c.id} ${d.a} after going down (stands back up)`, `${c.id} stays down`); return false; }
+        return true;
+      });
     }
     if (scene && sh.cam?.dutch && !isPanic(sh)) { delete sh.cam.dutch; log(si, 'dutch', 'tilted camera on a calm beat', 'level camera'); }
     if (scene && !(sh.cast ?? []).length) {
