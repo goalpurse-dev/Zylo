@@ -215,11 +215,29 @@ function coverPass(out) {
     for (let it = 0; it < 4; it++) {
       let hit = null;
       for (const t of times) { hit = covers(boxesAt(t)); if (hit) break; }
-      if (!hit) { if (it) out.covers.push({ shot: si, fixed: true }); return; }
+      if (!hit) {
+        // (round 9) the one that stepped aside stays in the picture: the camera slides toward its face and zooms out
+        // a step (max 2) while that face is out of frame mid-shot, as long as no face gets covered again
+        for (const id of moved.keys()) {
+          for (let k = 0; k < 2; k++) {
+            const tm = times[Math.floor(times.length / 2)], b = boxesAt(tm).find((x) => x.id === id);
+            if (!b?.face || faceInside(b)) break;
+            const keep = camCopy(shot);
+            camMove(shot, (canvas.width / 2 - b.face[0]) * 0.5, 0, 0.85);
+            if (times.some((t) => covers(boxesAt(t)))) { camRestore(shot, keep); break; }
+            out.covers.push({ shot: si, reframe: id, zoom: 0.85 });
+          }
+        }
+        if (it) out.covers.push({ shot: si, fixed: true });
+        return;
+      }
       const ch = (shot.chars ?? []).find((c) => c.id === hit.front.id);
       if (!ch || it === 3) { camMove(shot, 0, 0, 0.85); boxMemo.clear(); out.covers.push({ shot: si, front: hit.front.id, back: hit.back.id, zoom: 0.85, fixed: !times.some((t) => covers(boxesAt(t))) }); return; }
       // canvas px the front's core must slide so the face (plus its radius) is clear, then into world units
-      const fx = hit.back.face[0], mid = (hit.core[0] + hit.core[2]) / 2, dir = mid < fx ? -1 : 1;
+      // it steps aside on its OWN side (the two keep their left/right order, so it still faces the one it acts on)
+      const bc = (shot.chars ?? []).find((c) => c.id === hit.back.id);
+      const fx = hit.back.face[0], mid = (hit.core[0] + hit.core[2]) / 2;
+      const dir = ch && bc && ch.base.x !== bc.base.x ? (ch.base.x > bc.base.x ? 1 : -1) : mid < fx ? -1 : 1;
       const need = (dir < 0 ? hit.core[2] - fx : fx - hit.core[0]) + hit.back.faceR + 20;
       let dx = dir * need / ((shot.cam.from.zoom ?? 1) * SCALE);
       // stuck between two (the kid between Death and the wolf): sliding the front one back would cover the other face,
