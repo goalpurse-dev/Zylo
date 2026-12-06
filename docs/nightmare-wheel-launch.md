@@ -1,50 +1,62 @@
-# Nightmare Wheel: opening it to all customers (updated 2026-12-06 round 7; NOT open yet)
+# Nightmare Wheel: opening it to all customers (updated 2026-12-06 round 8; NOT open yet)
 
-Status today: owner-only, charging live for the owner. Code on laptop-transfer (round 7 = cb420e43f and later). Fly app `zyvo-nightmare-wheel`
-(1 machine, performance-4x, starts per job, stops after 90 idle seconds). Table `nw_jobs` + bucket `nightmare-wheel`
-exist (owner ran the SQL 2026-12-05).
+Status today: owner-only. Charging live for the owner (35/45/55, fix round 10). Code on laptop-transfer (round 8 =
+5be785b96 ... e97f26a70), not on main. Fly app `zyvo-nightmare-wheel` (1 machine, performance-4x, starts per job,
+stops after 90 idle seconds). Table `nw_jobs` + bucket `nightmare-wheel` exist (owner ran both migrations).
 
 ## The switch (one setting, reversible)
 
-`NIGHTMARE_WHEEL_ACCESS` (Supabase function secret). It gates all three places at once: nightmare-wheel-api (everyone
-else gets 404), Maestro's brief (maestro-api), and the Create page card (the site asks maestro-api's `access` answer).
+`NIGHTMARE_WHEEL_ACCESS` (Supabase function secret; not set = owner). It gates EVERYTHING at once:
+nightmare-wheel-api (everyone else gets 404), Maestro's brief + /nightmare-wheel tag (maestro-api), and on the site
+(src/lib/nightmareWheelAccess.js, the server's answer): the Short Form template card, the template page
+/create/nightmare-wheel (others are sent to Short Form), the Home section, the What's new item and the bell popup card,
+Home's trending templates.
 
 - Open:  `npx supabase secrets set NIGHTMARE_WHEEL_ACCESS=all --project-ref ilpiwoxubnevmxxikyvx --yes`
 - Close: `npx supabase secrets set NIGHTMARE_WHEEL_ACCESS=owner --project-ref ilpiwoxubnevmxxikyvx --yes`
 - Off for everyone (owner too): `NIGHTMARE_WHEEL_ACCESS=off`
 
-Note: maestro-api only reports Nightmare Wheel to accounts that also pass `STUDIO_V2_ACCESS` (the new Maestro).
-If Studio v2 is still owner-only on launch day, open that too or the card stays hidden.
+The browser keeps the answer up to 10 minutes, so an open tab follows a flip within 10 minutes (a reload after that,
+or a new sign-in, at once). Studio v2 is open to everyone, so nothing else has to be opened.
+Optional test list: `NIGHTMARE_WHEEL_TESTERS` (emails that get it in owner mode; normally NOT set; was set for the
+round-8 low-balance test and removed right after).
 
-## Done (round 7, 2026-12-06)
+## Done (round 8, 2026-12-06)
 
-- **Charging LIVE (owner-only):** migration 20261206120000 run by the owner; prices in tool_prices
-  (nightmare-wheel:60 = 35, :90 = 45, :120 = 55, :fix = 20). Charged at Start (nw_start), the fix round at Make final
-  only when fixes are written (nw_final), everything refunded once when a job ends failed (trigger nw_jobs_refund_on_fail,
-  logged in credits_refunded / refunded_at). Short balance -> 402 "... costs N credits and you have M." + Buy credits (/billing).
-  Tested on the owner account: -35 at Start, -20 for the fix round, forced failure -35 then +35 back automatically.
-- **Worker with round 6 fixes deployed** (flyctl from ~/.fly/bin; the old pinned copy is blocked by Smart App Control).
-  Backup route without the laptop: .github/workflows/nightmare-wheel-worker.yml (runs on a push to nw-worker-deploy only;
-  needs repo secret FLY_API_TOKEN = a Fly deploy token for zyvo-nightmare-wheel). Not used, nothing pushed.
-- **Functions deployed** from a clean git export: nightmare-wheel-api (charging, Kokoro-only, Fly money guard $10/month)
-  and maestro-api (brief states the price before Start, no narrator question).
-- Fly times (perf-4x): step 1 (story + 15 stills) 91 s; final render of a 60 s video 204-245 s.
+- Fix-round glitches fixed in the engine for EVERY render (first render and fix round use the same compile + checks):
+  turned-over bodies land on their floor line (puppet.js), a later pose no longer stands a fallen body back up
+  (checks.mjs "down"), a close-up turns its subject to the camera, an appearance / a raised place (roof) is shot on the
+  character, not on the place. New after-render counters: backCloseFrames, lyingInAirFrames, scenery-only frames count
+  as empty / face-hidden; the worker writes them on the job row (cost.checks).
+- Fix round = 10 credits (tool_prices nightmare-wheel:fix, set 2026-12-06; Maestro brief says 10).
+- Short Form template card + template page + Home section + What's new, all behind the switch (tested: owner sees all,
+  a normal account sees none, direct link sends it to Short Form).
+- Low-balance test (test account with 20 credits, access given by NIGHTMARE_WHEEL_TESTERS then removed): price shown,
+  "not enough credits" + Buy credits, Start refused with 402, balance and jobs unchanged.
+- 3 showcase videos (60 s, Kokoro, Fly) in public/styles/nightmare-wheel/examples (540x960, ~3 MB each).
 
 ## Still to do BEFORE the switch
 
-1. **Merge to main** (owner's go): the Nightmare Wheel files only, i.e.
-   `scripts/nightmare-wheel/**`, `assets/nightmare-wheel/**` (sounds + rigs), `src/components/maestro/NightmareWheelCard.jsx`,
-   `src/lib/nightmareWheel.js`, the Nightmare Wheel lines in `src/pages/maestro/MaestroPage.jsx`, `src/lib/studioV2.js`,
-   `src/components/create/useCatalog.js`, `supabase/functions/nightmare-wheel-api/`, the Nightmare Wheel parts of
-   `supabase/functions/_shared/director/styles.js`, `_shared/maestro/brain.js`, `maestro-api/index.ts`, both migrations
-   (20261205160000, 20261206120000; already run on live), `public/styles/posters/nightmare-wheel.webp`,
-   `.github/workflows/nightmare-wheel-worker.yml` and `vite.config.js` (optional). The site (Vercel) must be on main
-   before the switch, or customers see no card and no price.
-2. **Studio v2 for everyone:** maestro-api only offers Nightmare Wheel to accounts that pass `STUDIO_V2_ACCESS` too.
-3. **Owner decides** the fix-round price. Live now: 20. Measured fix call on a 60 s video: $0.04 -> 3x = $0.12 = 6 credits; a 120 s fix is maybe ~$0.08 -> 12 credits. Recommendation: 10 (one SQL line: update tool_prices set flat_credits = 10 where tool_key = 'nightmare-wheel:fix'; keep the brief text in styles.js equal).
-4. **Not tested on a real customer account:** the "not enough credits" message (checked in code only; the owner
-   account has a big balance). One check with a test account with < 35 credits before the switch is worth it.
-5. Migrations: none left to run.
+1. **Main merge** (owner's go). NOT a branch merge: laptop-transfer is 370+ commits ahead of main with unrelated work
+   (affiliate, rewards, billing/continue, Home and toprow changes). Bring only the Nightmare Wheel parts onto main's
+   own versions of the shared files:
+   - whole files (Nightmare Wheel only): src/pages/create/NightmareWheelPage.jsx, src/components/maestro/NightmareWheelCard.jsx,
+     src/components/nightmare-wheel/NightmareWheelHomeSection.jsx, src/lib/nightmareWheel.js, nightmareWheelAccess.js,
+     nightmareWheelPairs.js, nightmareWheelApi.js, src/data/nightmareWheelCast.json (git add -f), public/styles/nightmare-wheel/**
+     (6 MB), public/styles/posters/nightmare-wheel.webp, supabase/functions/nightmare-wheel-api/, both migrations
+     (20261205160000, 20261206120000: already run on live), docs.
+   - only the Nightmare Wheel lines of: src/App.jsx (1 lazy import + 1 route), src/lib/studioV2.js (nightmareWheel in the
+     remembered answer + nightmareWheelAllowed), src/components/create/useCatalog.js, StylePreviewModal.jsx, StyleCard.jsx,
+     src/pages/create/StudioPage.jsx, src/pages/maestro/MaestroPage.jsx (card + tag), src/components/workspace/toprow.jsx,
+     src/pages/workspace/HomeV2.jsx, supabase/functions/_shared/director/styles.js, _shared/maestro/brain.js,
+     maestro-api/index.ts.
+   - not needed on main for the site: scripts/nightmare-wheel/**, assets/nightmare-wheel/** (the Fly worker is deployed
+     from the laptop), artifacts/, .github/workflows/nightmare-wheel-worker.yml (would be harmless: push to
+     nw-worker-deploy or by hand only), vite.config.js.
+   - Functions on live are already the laptop-transfer versions (deployed from clean exports), so main only catches up.
+2. Then flip the switch.
+3. Known small things: the werewolf fix-round video has a 1 s moment where the wolf stands in front of the kid's face at
+   the start of the fall shot (no check for one character covering another's face yet).
 
 ## Fly settings (so a rush can't break the $40/month)
 
