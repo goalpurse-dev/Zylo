@@ -331,6 +331,50 @@ export const STYLES = Object.freeze([
 /** the card shape follows the template: 16:9 for wide (Long Form) templates, 9:16 for everything else */
 export const isWide = (style) => style?.formats?.[0] === "16:9";
 export const styleById = (id) => STYLES.find((s) => s.id === id) ?? null;
+
+// (owner 2026-12-04) NIGHTMARE WHEEL: owner-only, kept OUT of STYLES so no one else's Maestro prompt or Create page
+// ever lists it. The site adds it for an account maestro-api's access answer allows (NIGHTMARE_WHEEL_ACCESS, owner by
+// default); Maestro gets NIGHTMARE_WHEEL_BRIEF only for that account. Videos are made by
+// the Fly worker zyvo-nightmare-wheel (round 5: Maestro card -> nightmare-wheel-api -> worker; stills review, then the final).
+// (round 8) the 3 showcase videos (60 s, Kokoro, rendered on Fly)
+export const NW_EXAMPLES = [
+  // (owner 2026-12-06 round 9) Bloody Mary vs Medusa first: the cover everywhere (card, template page, Home)
+  { id: "bloody-mary-vs-medusa", label: "Bloody Mary vs Medusa" },
+  { id: "werewolf-vs-death", label: "Werewolf vs Death" },
+  { id: "krampus-vs-gargoyle", label: "Krampus vs Gargoyle" },
+];
+export const NIGHTMARE_WHEEL = Object.freeze({
+  // (owner 2026-12-06 round 8) a Short Form template with its own page (pick, spin, room, length, your situation); shown
+  // only on NIGHTMARE_WHEEL_ACCESS's yes (src/lib/nightmareWheelAccess.js); the examples are our own Fly renders
+  id: "nightmare-wheel", name: "Nightmare Wheel", category: "stories", studios: ["short-form"],
+  poster: "/styles/nightmare-wheel/examples/bloody-mary-vs-medusa.webp", preview: "/styles/nightmare-wheel/examples/bloody-mary-vs-medusa.mp4",
+  examples: NW_EXAMPLES.map((x) => ({ src: `/styles/nightmare-wheel/examples/${x.id}.mp4`, poster: `/styles/nightmare-wheel/examples/${x.id}.webp`, label: x.label })),
+  page: "/create/nightmare-wheel", priceLabel: "from 35 credits", pitch: "Spin two wheels: one picks the legend that hunts you, one picks the legend that saves you. A 60 to 120 s cartoon horror story.",
+  direction: "Two card wheels spin: one picks the monster that hunts you, one picks the legend that saves you. A cartoon horror story where the savior's power hits the monster's one weakness.",
+  hook: "One wheel picks what hunts you. The other picks what saves you.",
+  ideas: ["Spin both wheels", "Werewolf vs Baba Yaga in a forest cabin", "Bloody Mary vs Medusa, it happens at my sleepover"],
+  examplePrompt: "Spin both wheels",
+  sceneRules: [], voice: null, inputKind: "script", formats: ["9:16"], lengths: [60, 90, 120], defaultLength: 60,
+  included: { voice: true, captions: true, music: false }, gate: "nightmare-wheel", planningOnly: true, maestroOnly: true,
+  tier: "paid", worksInClaude: false, sort: 1.6, badge: "NEW",
+});
+export const nightmareWheelStyle = (id) => (id === NIGHTMARE_WHEEL.id ? NIGHTMARE_WHEEL : null);
+
+export const NIGHTMARE_WHEEL_BRIEF = [
+  "NIGHTMARE WHEEL (owner-only template, id nightmare-wheel; only this account sees it)",
+  "When the user picks it, ask these four things in ONE short message (skip what they already said):",
+  "1. The nightmare and the savior, or \"spin\" for either (a spin is random, famous legends come up more often).",
+  "   Nightmares: Bloody Mary, La Llorona, Werewolf, Krampus, Kuchisake-onna, Headless Horseman, Näkki, Jersey Devil, El Cuco, Vampire, Chupacabra, Mummy.",
+  "   Saviors: Medusa, Tonttu, Domovoi, Baku, Golem, Cerberus, Kitsune, Gargoyle, Death, Baba Yaga.",
+  "   The savior must have a power that hits the nightmare's weakness; if their pair can't work, say so and offer 2 that do.",
+  "2. The room (optional, else auto): bedroom, bathroom, lakeside, living_room, kitchen, school_hallway, village_street, forest_cabin, stone_bridge, hospital_corridor, attic, barn.",
+  "3. Length: 60, 90 or 120 seconds. Prices (keep equal to tool_prices nightmare-wheel:*): 60 s = 35 credits, 90 s = 45, 120 s = 55, charged at Start and refunded if it fails on our side; the optional \"let AI fix it\" round before the final = 10 credits more.",
+  "   Always say the price of the chosen length in your summary, before the user presses Start.",
+  "4. Optional: their own situation (where they are, what they were doing).",
+  "Then answer with a short summary and, on its own line (NOT in a code block), exactly this, ids in lowercase with underscores (rougarou = Werewolf, strigoi = Vampire, dullahan = Headless Horseman, naekki = Näkki):",
+  "NIGHTMARE_WHEEL_JOB {\"nightmare\":\"<id|spin>\",\"savior\":\"<id|spin>\",\"room\":\"<id|auto>\",\"length\":<60|90|120>,\"situation\":<\"text\" or null>}",
+  "The page turns that line into a card: Start writes the story and shows one still per scene (on the render server); the user can write a fix per scene, then press Make the final video. Never make_plan for this template. The card shows the price and charges it at Start; writing fixes costs the fix round on top.",
+].join("\n");
 export const studioById = (id) => STUDIOS.find((s) => s.id === id) ?? null;
 /** one version of a style (null when the style has none or the id isn't one of them) */
 export const variantOf = (style, id) => (style?.variants ?? []).find((v) => v.id === id) ?? null;

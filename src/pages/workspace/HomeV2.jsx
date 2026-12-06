@@ -20,6 +20,7 @@ import { useFeatureFlag } from "../../lib/featureFlags";
 import FirstVideoHomeCard from "../../components/onboarding/FirstVideoHomeCard.jsx";
 import SpamNote from "../../components/onboarding/SpamNote.jsx";
 import ScaryHomeSection from "../../components/scary/ScaryHomeSection.jsx";
+import NightmareWheelHomeSection from "../../components/nightmare-wheel/NightmareWheelHomeSection.jsx";
 
 function HomeV2() {
   const [longFormCreations, setLongFormCreations] = useState([]);
@@ -76,6 +77,9 @@ function HomeV2() {
 
       {/* Scary Stories (owner 2026-12-03): its videos, "Up to 5 episodes", the way in; only for accounts with access */}
       <ScaryHomeSection />
+
+      {/* Nightmare Wheel (owner 2026-12-06): the same section style; only on NIGHTMARE_WHEEL_ACCESS's yes */}
+      <NightmareWheelHomeSection />
 
       {/* In This Town's own section, the newest template first (shown with In This Town only) */}
       {townVisible && <FeaturedTemplate template={TOWN_TEMPLATE} testId="featured-in-this-town" />}

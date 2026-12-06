@@ -144,6 +144,7 @@ export default function StyleCard({ style, onOpen }) {
           <p className="text-[15px] font-bold leading-tight text-white">{style.name}</p>
           {style.episodeOptions && <p className="mt-0.5 text-[11px] font-semibold text-lime-200">{style.episodesLabel ?? `${style.episodeOptions[0]}–${style.episodeOptions.at(-1)} episodes`}</p>}
           <p className="mt-0.5 line-clamp-1 text-[11.5px] text-white/70">{style.hook.replace(/___/g, "…")}</p>
+          {style.priceLabel && <p className="mt-0.5 text-[11px] font-semibold text-lime-200" data-testid="style-card-price">{style.priceLabel}</p>}
         </div>
       </div>
     </button>

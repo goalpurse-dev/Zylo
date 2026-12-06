@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import { Check, Volume2, VolumeX, X } from "lucide-react";
 import { creditsFor, isWide, videosOf } from "../../data/styles";
 import { LoopVideo, ViewsTag } from "./StyleCard";
@@ -108,10 +109,12 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
                 <li key={k} className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${on ? "bg-lime-300/[0.08] text-lime-200" : "bg-white/[0.03] text-white/35 line-through"}`}>{on && <Check className="h-3.5 w-3.5" />}{k}</li>
               ))}
             </ul>}
-            {style.planningOnly ? <p className="mt-4 text-[14px] text-white/70"><b className="text-white">Up to 5 episodes.</b> Pick a story, a twist and 2 to 5 episodes: each ends on a cliffhanger, the last on the twist. Every video gets a fresh script. Video rendering is coming later.</p> :
+            {style.priceLabel ? <p className="mt-4 text-[14px] text-white/70" data-testid="template-price">{style.pitch} <span className="font-semibold text-white">Price: {style.priceLabel}</span> (60 s = 35, 90 s = 45, 120 s = 55).</p> : style.planningOnly ? <p className="mt-4 text-[14px] text-white/70"><b className="text-white">Up to 5 episodes.</b> Pick a story, a twist and 2 to 5 episodes: each ends on a cliffhanger, the last on the twist. Every video gets a fresh script, about 45 seconds an episode.</p> :
               <p className="mt-4 text-[14px] text-white/70">Price: <span className="font-semibold text-white">{lo === hi ? `about ${lo}` : `about ${lo}–${hi}`} credits</span>{style.tier === "paid" ? " · paid plans" : " · free plan too"}</p>}
             {style.worksInClaude && <p className="mt-1 text-[13px] text-white/50">Can also be made with your own Claude for fewer credits.</p>}
-            <button type="button" onClick={() => onUse(style, variant)} className="mt-auto w-full rounded-xl bg-lime-300 px-4 py-3.5 text-[16px] font-black text-[#11150D] hover:bg-lime-200 active:scale-[.99] sm:mt-6" data-testid="use-template">
+            {/* (round 8) a template with its own page (Nightmare Wheel): the page first, Maestro second */}
+            {style.page && <Link to={style.page} onClick={onClose} className="mt-auto block w-full rounded-xl bg-lime-300 px-4 py-3.5 text-center text-[16px] font-black text-[#11150D] hover:bg-lime-200 active:scale-[.99] sm:mt-6" data-testid="open-template-page">Pick your nightmare</Link>}
+            <button type="button" onClick={() => onUse(style, variant)} className={style.page ? "mt-2 w-full rounded-xl border border-white/15 px-4 py-3 text-[14px] font-bold text-white hover:border-white/35" : "mt-auto w-full rounded-xl bg-lime-300 px-4 py-3.5 text-[16px] font-black text-[#11150D] hover:bg-lime-200 active:scale-[.99] sm:mt-6"} data-testid="use-template">
               Use this template
             </button>
             {style.engine?.path && !(v2.on && isTownStyle(style)) && <a href={style.engine.path} className="mt-2 text-center text-[12px] text-white/45 underline-offset-2 hover:text-white/70 hover:underline">Open the classic {style.name} page</a>}

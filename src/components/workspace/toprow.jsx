@@ -3,6 +3,7 @@ import { optUrl } from "../../lib/optImage";
 const Credit = optUrl("/icons/credits.png", 96);
 
 import { useAuth } from "../../context/AuthContext";
+import { NIGHTMARE_WHEEL_PATH, useNightmareWheelAccess } from "../../lib/nightmareWheelAccess";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
 import { supabase } from "../../lib/supabaseClient";
 import AuthModal from "../AuthModal.jsx";
@@ -26,6 +27,12 @@ import {
 
 // (owner 2026-12-03) newest first: Scary Stories, In This Town, Cutaway Explainer on top of the older entries
 const SCARY_TEMPLATE_PATH = "/create/short-form?template=the-witness";
+// (owner 2026-12-06 round 8) on top only for accounts NIGHTMARE_WHEEL_ACCESS lets in
+const NW_ANNOUNCEMENT = {
+  title: "🎡 Nightmare Wheel is Live",
+  date: "2026.12.06",
+  desc: "Spin two wheels: one legend hunts you, one saves you. A 60 to 120 second cartoon horror story, from 35 credits.",
+};
 const ANNOUNCEMENTS = [
   {
     title: "👻 Scary Stories is Live",
@@ -71,6 +78,7 @@ const ANNOUNCEMENTS = [
 
 export default function TopRow({ onMenuClick, title }) {
   const { user, loading } = useAuth();
+  const nwAccess = useNightmareWheelAccess();
   const credits = useProfileCredits();
   const navigate = useNavigate();
 
@@ -370,6 +378,15 @@ export default function TopRow({ onMenuClick, title }) {
         <div className="px-4 pt-4 pb-2">
           <p className="text-white/40 text-[11px] font-bold tracking-widest uppercase mb-3">Live Now</p>
 
+          {nwAccess.allowed && (
+            <PromoCard
+              emoji="🎡"
+              title="New: Nightmare Wheel"
+              description="Spin a nightmare and a savior, get a cartoon horror story."
+              onClick={() => { setGiftOpen(false); navigate(NIGHTMARE_WHEEL_PATH); }}
+            />
+          )}
+
           <PromoCard
             emoji="👻"
             title="New: Scary Stories"
@@ -396,7 +413,7 @@ export default function TopRow({ onMenuClick, title }) {
         <div className="px-4 pb-4 pt-1">
           <p className="text-white/40 text-[11px] font-bold tracking-widest uppercase mb-3">What's New</p>
           <div className="flex flex-col divide-y divide-white/5">
-            {ANNOUNCEMENTS.map((item) => (
+            {(nwAccess.allowed ? [NW_ANNOUNCEMENT, ...ANNOUNCEMENTS] : ANNOUNCEMENTS).map((item) => (
               <div key={item.title} className="py-3 first:pt-0 last:pb-0">
                 <div className="flex items-start justify-between gap-2 mb-1">
                   <span className="text-white/90 text-[13px] font-semibold leading-tight">{item.title}</span>
