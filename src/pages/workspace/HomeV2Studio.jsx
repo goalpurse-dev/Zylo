@@ -14,6 +14,7 @@ import { useFeatureFlag } from "../../lib/featureFlags";
 import FirstVideoHomeCard from "../../components/onboarding/FirstVideoHomeCard.jsx";
 import SpamNote from "../../components/onboarding/SpamNote.jsx";
 import ScaryHomeSection from "../../components/scary/ScaryHomeSection.jsx";
+import NightmareWheelHomeSection from "../../components/nightmare-wheel/NightmareWheelHomeSection.jsx";
 
 // THE OWNER'S COPY of Home (Studio v2, owner-only 2026-11-27): the signed-in Home only. HomeV2.jsx renders it only
 // for an account src/lib/studioV2.js says yes to; everyone else, and every signed-out visitor, gets today's Home.
@@ -62,6 +63,9 @@ function SignedInHome() {
 
         {/* Scary Stories (owner 2026-12-03): its own section, built like In This Town's; only for viewers scary-api lets see it */}
         <ScaryHomeSection />
+
+        {/* Nightmare Wheel (owner 2026-12-06): the same section style; only on NIGHTMARE_WHEEL_ACCESS's yes */}
+        <NightmareWheelHomeSection />
 
         {/* In This Town's own section */}
         {townVisible && <FeaturedTemplate template={TOWN_TEMPLATE} testId="featured-in-this-town" />}
