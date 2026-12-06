@@ -359,9 +359,8 @@ export const NIGHTMARE_WHEEL_BRIEF = [
   "2. The room (optional, else auto): bedroom, bathroom, lakeside, living_room, kitchen, school_hallway, village_street, forest_cabin, stone_bridge, hospital_corridor, attic, barn.",
   "3. Length: 60, 90 or 120 seconds.",
   "4. Optional: their own situation (where they are, what they were doing).",
-  "5. Optional: the narrator voice: kokoro (free, default), chad (ElevenLabs, deep horror narrator) or margot (ElevenLabs, quiet storyteller).",
   "Then answer with a short summary and, on its own line (NOT in a code block), exactly this, ids in lowercase with underscores (rougarou = Werewolf, strigoi = Vampire, dullahan = Headless Horseman, naekki = Näkki):",
-  "NIGHTMARE_WHEEL_JOB {\"nightmare\":\"<id|spin>\",\"savior\":\"<id|spin>\",\"room\":\"<id|auto>\",\"length\":<60|90|120>,\"situation\":<\"text\" or null>,\"narrator\":\"<kokoro|chad|margot>\"}",
+  "NIGHTMARE_WHEEL_JOB {\"nightmare\":\"<id|spin>\",\"savior\":\"<id|spin>\",\"room\":\"<id|auto>\",\"length\":<60|90|120>,\"situation\":<\"text\" or null>}",
   "The page turns that line into a card: Start writes the story and shows one still per scene (on the render server); the user can write a fix per scene, then press Make the final video. Never make_plan for this template; no credits are charged (owner test).",
 ].join("\n");
 export const studioById = (id) => STUDIOS.find((s) => s.id === id) ?? null;

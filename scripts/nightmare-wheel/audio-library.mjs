@@ -110,7 +110,7 @@ export const PLAN = [
 
 // ---------------------------------------------------------------- fetch (Freesound CC0)
 const UA = { 'User-Agent': 'Mozilla/5.0 (sound library builder)' };
-async function search(q, [a, b]) {
+export async function search(q, [a, b]) {
   const f = `license:"Creative Commons 0" duration:[${a} TO ${b}]`;
   const url = `https://freesound.org/search/?q=${encodeURIComponent(q)}&f=${encodeURIComponent(f)}&s=${encodeURIComponent('Downloads descending')}`;
   let html = '';

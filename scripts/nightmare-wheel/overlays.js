@@ -252,7 +252,7 @@ function drawCardName(ctx, text, cy, maxW, px, minPx) {
 }
 
 /** a roster card: portrait from the character's own rig (or a monogram until the rig exists) */
-export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim = 0 } = {}) {
+export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim = 0, name = true } = {}) {
   const color = side === 'saviors' ? BLUE : RED;
   const k = w / 280; // every inner size follows the card size
   ctx.save();
@@ -282,7 +282,7 @@ export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim
   ctx.restore();
   // name bar + power
   ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(-w / 2, h / 2 - 78 * k, w, 78 * k);
-  drawCardName(ctx, card.name.toUpperCase(), h / 2 - 39 * k, w - 28 * k, 42 * k, 26 * k);
+  if (name) drawCardName(ctx, card.name.toUpperCase(), h / 2 - 39 * k, w - 28 * k, 42 * k, 26 * k);
   ctx.fillStyle = color; ctx.beginPath(); ctx.arc(-w / 2 + 42 * k, -h / 2 + 42 * k, 30 * k, 0, 7); ctx.fill();
   shadowText(ctx, String(card.power), -w / 2 + 42 * k, -h / 2 + 57 * k, 40 * k, '#ffffff');
   if (dim) { ctx.fillStyle = `rgba(0,0,0,${0.62 * dim})`; ctx.beginPath(); ctx.roundRect(-w / 2 - 8 * k, -h / 2 - 8 * k, w + 16 * k, h + 16 * k, r + 4 * k); ctx.fill(); }
@@ -296,6 +296,49 @@ export function drawCard(ctx, card, cx, cy, w, h, side, t, rigs, { glow = 0, dim
 // (round 4) gap = card spacing: card + frame is 420 px wide, spacing 480 leaves 60 px (5.5% of the width) between
 // neighbours; motion blur max 5 px so the gap stays >= 4% at full speed and names never double
 export const HOOK_LAYOUT = { cw: 400, ch: 536, gap: 480, top: 588, bottom: 1350, capY: 985 };
+/** (round 6) the cards a reel shows at hook time t: one card per slot, x centre, scale, whole = fully on screen */
+function reelSlots(r, t) {
+  const { cw, gap } = HOOK_LAYOUT, travel = 18;
+  const cards = reelCards(ROSTER[r.side], r.pick, travel, r.seed);
+  const local = t - r.spec.start;
+  const p = local < 0 ? 0 : reelPos(local, r.spec.spin, travel);
+  const landed = local >= r.spec.spin;
+  const since = local - r.spec.spin;
+  const grow = landed ? smooth(clamp(since / 0.22, 0, 1)) : 0;
+  const speed = local > 0 && !landed ? (reelPos(local + 0.02, r.spec.spin, travel) - p) / 0.02 : 0;
+  const slots = [];
+  for (let i = Math.max(0, Math.floor(p) - 2); i < Math.min(cards.length, Math.floor(p) + 3); i++) {
+    const x = W / 2 + (i - p) * gap;
+    if (x < -cw || x > W + cw) continue;
+    const isPick = i === travel && landed;
+    const s = isPick ? 1 + 0.12 * grow + 0.015 * Math.sin(since * 10) : landed ? 1 - 0.08 * grow : 1;
+    const half = (cw * s) / 2;
+    slots.push({ i, x, s, card: cards[i], left: x - half, right: x + half, whole: x - half >= 0 && x + half <= W });
+  }
+  // the pick draws last (on top when it grows)
+  slots.sort((a, b) => (a.i === travel) - (b.i === travel));
+  return { slots, landed, since, grow, speed };
+}
+const hookReels = (pick) => [
+  { side: 'nightmares', y: HOOK_LAYOUT.top, spec: HOOK.top, pick: pick.nightmare, seed: 3 },
+  { side: 'saviors', y: HOOK_LAYOUT.bottom, spec: HOOK.bottom, pick: pick.savior, seed: 5 },
+];
+/** (round 6, after-render check) every hook frame: each slot holds one card, no two cards overlap, no name is cut by
+ *  the screen edge. Returns the problems (empty = clean). */
+export function hookIssues(pick, fps = 30) {
+  const out = [];
+  for (let f = 0; f / fps < HOOK.vs.start; f++) {
+    const t = f / fps;
+    for (const r of hookReels(pick)) {
+      const { slots } = reelSlots(r, t);
+      const byI = [...slots].sort((a, b) => a.i - b.i);
+      if (new Set(byI.map((s) => s.i)).size !== byI.length) out.push({ t, side: r.side, problem: 'two cards in one slot' });
+      for (let k = 1; k < byI.length; k++) if (byI[k].left < byI[k - 1].right - 0.5) out.push({ t, side: r.side, problem: 'cards overlap', a: byI[k - 1].card.id, b: byI[k].card.id, px: Math.round(byI[k - 1].right - byI[k].left) });
+    }
+  }
+  return out;
+}
+
 export function drawHook(ctx, t, pick, rigs) {
   if (t >= HOOK.vs.start) return drawVs(ctx, t - HOOK.vs.start, pick, rigs);
   const { cw, ch, gap } = HOOK_LAYOUT;
@@ -316,28 +359,17 @@ export function drawHook(ctx, t, pick, rigs) {
   ];
   for (const r of reels) {
     const travel = 18;
-    const cards = reelCards(ROSTER[r.side], r.pick, travel, r.seed);
-    const local = t - r.spec.start;
-    const p = local < 0 ? 0 : reelPos(local, r.spec.spin, travel);
-    const landed = local >= r.spec.spin;
-    const since = local - r.spec.spin;
-    const grow = landed ? smooth(clamp(since / 0.22, 0, 1)) : 0;
-    const speed = local > 0 && !landed ? (reelPos(local + 0.02, r.spec.spin, travel) - p) / 0.02 : 0;
+    const { slots, landed, since, grow, speed } = reelSlots(r, t);
     // track
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(0, r.y - ch / 2 - 26, W, ch + 52);
-    const order = [];
-    for (let i = Math.max(0, Math.floor(p) - 2); i < Math.min(cards.length, Math.floor(p) + 3); i++) order.push(i);
-    // the pick draws last (on top when it grows)
-    order.sort((a, b) => (a === travel) - (b === travel));
-    for (const i of order) {
-      const x = W / 2 + (i - p) * gap;
-      if (x < -cw || x > W + cw) continue;
+    for (const sl of slots) {
+      const { i, x, s, card } = sl;
       const isPick = i === travel && landed;
-      const s = isPick ? 1 + 0.12 * grow + 0.015 * Math.sin(since * 10) : landed ? 1 - 0.08 * grow : 1;
       ctx.save();
       if (speed > 6) ctx.filter = `blur(${Math.min(5, speed * 0.15)}px)`;
       ctx.translate(x, r.y); ctx.scale(s, s); ctx.translate(-x, -r.y);
-      drawCard(ctx, cards[i], x, r.y, cw, ch, r.side, t, rigs, { glow: isPick ? 0.7 + 0.3 * Math.sin(since * 9) : 0, dim: landed && !isPick ? grow : 0 });
+      // (round 6) a card cut by the screen edge shows no name: two half names side by side read as one ("KUCHISAKE-ODY MARY")
+      drawCard(ctx, card, x, r.y, cw, ch, r.side, t, rigs, { glow: isPick ? 0.7 + 0.3 * Math.sin(since * 9) : 0, dim: landed && !isPick ? grow : 0, name: sl.whole });
       ctx.restore();
     }
     // the selector: a frame + two arrows pointing in
@@ -406,12 +438,25 @@ export function drawVs(ctx, u, pick, rigs) {
 }
 
 /** end card: title + the question */
+/** (round 6) the end card in two beats, never two text layers at once: the question alone (fades out by qGone), then
+ *  the title. Opacity of each layer at u seconds into the end card (the after-render check uses the same numbers). */
+export const END_TIMING = { qOut: 1.3, qGone: 1.5, titleIn: 1.6, titleFull: 1.85 };
+export function endLayers(u, question) {
+  if (!question) return { question: 0, title: clamp(u / 0.25, 0, 1) };
+  const { qOut, qGone, titleIn, titleFull } = END_TIMING;
+  return { question: u < qOut ? 1 : clamp((qGone - u) / (qGone - qOut), 0, 1), title: clamp((u - titleIn) / (titleFull - titleIn), 0, 1) };
+}
 export function drawEnd(ctx, u, title, question, { under = false } = {}) {
   if (under) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(4,4,8,${0.35 + 0.2 * clamp(u / 0.6, 0, 1)})`; ctx.fillRect(0, 0, W, H); ctx.restore(); }
   else { ctx.fillStyle = '#16141c'; ctx.fillRect(0, 0, W, H); }
-  shadowText(ctx, 'NIGHTMARE WHEEL', W / 2, 760, 60, '#9aa0aa');
-  shadowText(ctx, (title ?? '').toUpperCase(), W / 2, 900, 88, '#ffffff');
-  if (question) drawCaptions(ctx, [{ start: 0, end: 99, words: question.split(' ').map((w, i) => ({ ...wordColor(w), at: 0.2 + i * 0.12 })) }], u);
+  const L = endLayers(u, question);
+  if (L.question > 0) { ctx.save(); ctx.globalAlpha = L.question; drawCaptions(ctx, [{ start: 0, end: 99, words: question.split(' ').map((w, i) => ({ ...wordColor(w), at: 0.2 + i * 0.12 })) }], u); ctx.restore(); }
+  if (L.title > 0) {
+    ctx.save(); ctx.globalAlpha = L.title;
+    shadowText(ctx, 'NIGHTMARE WHEEL', W / 2, 760, 60, '#9aa0aa');
+    shadowText(ctx, (title ?? '').toUpperCase(), W / 2, 900, 88, '#ffffff');
+    ctx.restore();
+  }
 }
 
 // ---------------------------------------------------------------- finishing

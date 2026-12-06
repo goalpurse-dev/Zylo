@@ -34,11 +34,24 @@ export default defineConfig({
         "**/.tmp.driveupload/**",
         "**/.tmp.drivedownload/**",
         "**/.tmp.**",
+        // (2026-12-06) big output folders (research 16 GB, reference 8 GB, artifacts 1.8 GB): never watched,
+        // otherwise the first localhost load takes minutes
+        "**/artifacts/**",
+        "**/research/**",
+        "**/reference/**",
+        "**/art-backup/**",
+        "**/art-review/**",
+        "**/content/**",
+        "**/render-worker/**",
+        "**/scripts/**",
+        "**/supabase/.temp/**",
       ],
     },
   },
 
   optimizeDeps: {
+    // (2026-12-06) only the app's own entry is scanned for dependencies (not every .html under artifacts/research)
+    entries: ["index.html"],
     // @ffmpeg/ffmpeg spins up a Web Worker internally — Vite's dev-time
     // dependency pre-bundling rewrites that worker import in a way that
     // 404s at runtime, which leaves ffmpeg.load() hanging forever waiting

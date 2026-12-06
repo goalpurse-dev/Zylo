@@ -31,7 +31,7 @@ export function colourOf(raw) {
 
 export const spoken = (say) => String(say ?? '').replace(/[[\]{}]/g, '').replace(/\s+/g, ' ').trim();
 
-export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeconds = 2.2 }) {
+export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeconds = 3.0 }) {
   const fallbacks = [];
   const log = (shot, what, wanted, used) => fallbacks.push({ shot, what, wanted, used });
   // logic checks (repaired + logged) and the framing rules work on a copy of the script

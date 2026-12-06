@@ -16,6 +16,7 @@ import { mixSoundtrack, master, wav16 } from './mix.mjs';
 import { existsSync, renameSync } from 'node:fs';
 import { freeVoicePaths } from '../horror-template/free-voice.mjs';
 import { HOOK, ROSTER, HOOK_CAPTIONS, HOOK_QUESTION_AT, NAME_AT } from './hook.js';
+import { hookIssues } from './overlays.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -211,6 +212,8 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
   if (!hookOnly) ({ voice, files } = await voiceScript(script, rigs));
   const tVoice = Date.now();
   const C = hookOnly ? compile({ ...script, shots: [] }, { rigs, rooms, voice: [], endSeconds: 0.01 }) : compile(script, { rigs, rooms, voice });
+  // (round 6) the hook must have one card per slot and no two cards overlapping, or the render stops here
+  if (C.T.hook) { const bad = hookIssues({ nightmare: script.nightmare, savior: script.savior }); if (bad.length) throw new Error('HOOK_CARDS_OVERLAP: ' + JSON.stringify(bad.slice(0, 3))); }
   if (hookOnly) { C.T.shots = [{ kind: 'end', start: HOOK.end, end: HOOK.end + 0.01 }]; C.T.duration = HOOK.end; }
   const hookAudio = frames ? null : await makeHookAudio(C, script);
   const duration = C.T.duration;
@@ -253,7 +256,7 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
     // after-render check (owner 2026-12-05): every catch is logged, nothing is silently ignored
     const sum = (k) => frameLogs.reduce((n, l) => n + (l[k] ?? 0), 0);
     const after = {
-      captionOverHeadFrames: sum('capHead'), bannerOverBodyFrames: sum('revealBody'), faceHiddenFrames: sum('faceHidden'), faceHiddenAt: frameLogs.flatMap((l) => l.faceHiddenAt ?? []).slice(0, 20), nameDupesRemoved: C.nameDupes ?? [], emptyFrames: sum('empty'),
+      captionOverHeadFrames: sum('capHead'), bannerOverBodyFrames: sum('revealBody'), endCardTextOverlapFrames: sum('endOverlap'), hookCardIssues: 0, faceHiddenFrames: sum('faceHidden'), faceHiddenAt: frameLogs.flatMap((l) => l.faceHiddenAt ?? []).slice(0, 20), nameDupesRemoved: C.nameDupes ?? [], emptyFrames: sum('empty'),
       emptyRunsOver1_5s: frameLogs.flatMap((l) => l.emptyRuns ?? []).filter((e) => e.to - e.from > 1.5).map((e) => [Math.round(e.from * 10) / 10, Math.round(e.to * 10) / 10]),
       blackFrames: frameLogs.flatMap((l) => l.black ?? []),
       brightInserts: (brightness ?? []).filter((b) => b.kind === 'insert' && b.y > INSERT_MAX + 2).map((b) => ({ shot: b.shot, y: b.y })),
@@ -272,7 +275,7 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
  * contact sheet. The customer reads these and may write a fix per scene before the final render. Free (voice is the
  * local Kokoro and is cached for the final render).
  */
-export async function renderStills(script, outDir) {
+export async function renderStills(script, outDir, { onProgress = null } = {}) {
   const { rigs, rooms } = await loadAssets(script);
   const { voice } = await voiceScript(script, rigs);
   const C = compile(script, { rigs, rooms, voice });
@@ -290,6 +293,7 @@ export async function renderStills(script, outDir) {
       const f = join(outDir, `shot_${String(i).padStart(2, '0')}.png`);
       await writeFile(f, await canvasPng(page));
       files.push({ shot: i, file: f, say: script.shots?.[i]?.say ?? null });
+      await onProgress?.('still', i + 1, C.T.shots.length);
     }
   } finally { await close(); }
   const sheet = join(outDir, 'stills_sheet.png');

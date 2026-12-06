@@ -1697,7 +1697,7 @@
    ],
    "intensity": 1,
    "duration": 40,
-   "loudness": -30,
+   "loudness": -33.7,
    "loop": true,
    "licence": "CC0-1.0",
    "variations": [
@@ -1706,6 +1706,12 @@
      "new": true,
      "duration": 40,
      "loudness": -30
+    },
+    {
+     "file": "beds/bed_attic_creaks_n2.ogg",
+     "new": true,
+     "duration": 40,
+     "loudness": -37.4
     }
    ]
   },
@@ -1718,7 +1724,7 @@
    ],
    "intensity": 1,
    "duration": 45,
-   "loudness": -34,
+   "loudness": -32,
    "loop": true,
    "licence": "CC0-1.0",
    "variations": [
@@ -1727,6 +1733,12 @@
      "new": true,
      "duration": 45,
      "loudness": -34
+    },
+    {
+     "file": "beds/bed_barn_n2.ogg",
+     "new": true,
+     "duration": 45,
+     "loudness": -30
     }
    ]
   },

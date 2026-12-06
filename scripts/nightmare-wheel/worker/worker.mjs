@@ -31,14 +31,23 @@ const upload = async (path, file, type) => {
   if (error) throw new Error(`UPLOAD ${path}: ${error.message}`);
   return path;
 };
-const narratorOf = (p) => (p?.narrator && p.narrator !== 'kokoro' ? { engine: 'eleven', voice: p.narrator } : null);
+// (round 6, owner) Kokoro is the only story narrator for Nightmare Wheel jobs (free); whispered names stay cached ElevenLabs
+const narratorOf = () => null;
 
 async function stillsStep(job) {
   const dir = join(tmpdir(), 'nw', job.id);
   await rm(dir, { recursive: true, force: true });
   setNarrator(null); // stills time the scenes with the free voice; the chosen narrator is used for the final only
   const p = job.params ?? {};
-  const r = await makeStills({ nightmare: p.nightmare, savior: p.savior, room: p.room, length: p.length, situation: p.situation, job: dir });
+  // (round 6) real progress on the Maestro card: writing 10%, story written 25%, then each still up to 80%
+  let lastPct = 5;
+  const onProgress = async (stage, k, n) => {
+    const pct = stage === 'writing' ? 10 : stage === 'written' ? 25 : Math.round(25 + 55 * (k / Math.max(1, n)));
+    if (pct <= lastPct) return;
+    lastPct = pct;
+    try { await update(job.id, { progress: pct }); } catch { /* progress is cosmetic */ }
+  };
+  const r = await makeStills({ nightmare: p.nightmare, savior: p.savior, room: p.room, length: p.length, situation: p.situation, job: dir, onProgress });
   await update(job.id, { progress: 80 });
   const base = `${job.user_id}/${job.id}`;
   const stills = [];

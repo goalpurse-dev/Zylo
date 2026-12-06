@@ -1,7 +1,7 @@
 // NIGHTMARE WHEEL API (owner 2026-12-05 round 5): Maestro's /nightmare-wheel jobs on Fly. OWNER-ONLY: only accounts
 // NIGHTMARE_WHEEL_ACCESS lets in (owner = the Blocky owner list + STUDIO_V2_TESTERS, the default | all | off); everyone
 // else gets a 404 before anything is read or written. Nothing is charged (costs are logged on the job).
-// Actions: start { nightmare, savior, room, length, situation, narrator } -> job (step 1: script + stills)
+// Actions: start { nightmare, savior, room, length, situation } (narrator always Kokoro) -> job (step 1: script + stills)
 //          status { id } -> the job + signed links (stills, sheet, video)
 //          final { id, fixes } -> step 2 (fixes + final render)
 //          list -> the last 20 jobs
@@ -19,7 +19,6 @@ const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
 const WORKER_URL = Deno.env.get("NW_WORKER_URL") ?? "https://zyvo-nightmare-wheel.fly.dev";
 const BUCKET = "nightmare-wheel";
 const LENGTHS = [60, 90, 120];
-const NARRATORS = ["kokoro", "chad", "margot"];
 const clean = (s: unknown, n: number) => String(s ?? "").replace(/[<>]/g, "").trim().slice(0, n);
 
 async function wake() {
@@ -54,7 +53,7 @@ Deno.serve(async (req) => {
       const length = LENGTHS.includes(Number(body.length)) ? Number(body.length) : 60;
       const params = {
         nightmare: clean(body.nightmare || "spin", 40), savior: clean(body.savior || "spin", 40), room: clean(body.room || "auto", 40),
-        length, situation: clean(body.situation, 400) || null, narrator: NARRATORS.includes(body.narrator) ? body.narrator : "kokoro",
+        length, situation: clean(body.situation, 400) || null, narrator: "kokoro", // (round 6, owner) the only story narrator
       };
       // one running job per account at a time
       const { count } = await admin.from("nw_jobs").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", ["queued_stills", "writing", "queued_final", "rendering"]);

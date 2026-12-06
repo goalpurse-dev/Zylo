@@ -55,9 +55,11 @@ export async function makeStills(o = {}) {
   await mkdir(job, { recursive: true });
   // the writer sees the suggested room only (or every room when none is suggested)
   const { rigs, rooms } = await loadAssets({ nightmare: pick.nightmare, savior: pick.savior, shots: (room ? [room] : ROOM_IDS).map((r) => ({ room: r })), hook: false });
+  await o.onProgress?.('writing', 0, 1);
   const w = await writeVideo({ ...pick, length, room, situation, rigs, rooms, purpose: 'nightmare-wheel job' });
   const tWrite = Date.now();
-  const st = await renderStills(w.script, join(job, 'stills'));
+  await o.onProgress?.('written', 1, 1);
+  const st = await renderStills(w.script, join(job, 'stills'), { onProgress: o.onProgress });
   const out = {
     ...pick, length, room: room ?? 'writer chose', situation, script: 'script.json', stills: st.stills.map((s) => ({ scene: s.shot, file: `stills/${s.file.split(/[\\/]/).pop()}`, say: s.say })), sheet: 'stills/stills_sheet.png',
     costs: [{ step: 'write', usd: w.costUsd, calls: w.calls }], problems: w.problems, fallback: w.fallback, fallbacks: st.fallbacks,

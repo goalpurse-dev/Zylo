@@ -52,7 +52,7 @@ export default function NightmareWheelCard({ params, cardKey }) {
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="text-[12px] font-bold uppercase tracking-wider text-red-300">Nightmare Wheel · owner test</div>
-          <div className="font-semibold text-white">{p.nightmare ?? "spin"} vs {p.savior ?? "spin"} · {params?.length ?? 60} s{params?.narrator && params.narrator !== "kokoro" ? ` · ${params.narrator} voice` : ""}</div>
+          <div className="font-semibold text-white">{p.nightmare ?? "spin"} vs {p.savior ?? "spin"} · {params?.length ?? 60} s</div>
         </div>
         {!jobId && <button disabled={sending} onClick={start} className="rounded-xl bg-red-500 px-4 py-2 font-bold text-white disabled:opacity-50">{sending ? "Starting…" : "Start (step 1)"}</button>}
       </div>

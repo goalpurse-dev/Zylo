@@ -137,7 +137,9 @@ Processing: silence trimmed, short fades, 48 kHz mono Ogg Vorbis, loudness norma
 | beds/bed_hospital_hum_n1.ogg | Freesound | HOSPITAL - LONG CORRIDOR - ATMO / AMB (01) (#618354) | tferrino | CC0 1.0 (https://freesound.org/people/tferrino/sounds/618354/) |
 | beds/bed_hospital_hum_n2.ogg | Freesound | Fluorescent lamps in hospital 01.wav (#383486) | Daphne_in_Wonderland | CC0 1.0 (https://freesound.org/people/Daphne_in_Wonderland/sounds/383486/) |
 | beds/bed_attic_creaks_n1.ogg | Freesound | Wind in the countryside, Leaves and creaking wood. (#796198) | fran_marenco | CC0 1.0 (https://freesound.org/people/fran_marenco/sounds/796198/) |
+| beds/bed_attic_creaks_n2.ogg | Freesound | Creaking Floor (#395108) | dudehg | CC0 1.0 (https://freesound.org/people/dudehg/sounds/395108/) |
 | beds/bed_barn_n1.ogg | Freesound | Stable_chickens_horses.wav (#510915) | Lydmakeren | CC0 1.0 (https://freesound.org/people/Lydmakeren/sounds/510915/) |
+| beds/bed_barn_n2.ogg | Freesound | In the Barn at night.wav (#680635) | ID_23 | CC0 1.0 (https://freesound.org/people/ID_23/sounds/680635/) |
 | beds/bed_river_1.ogg | Freesound | flood stream 3 - black river - 01.16.26 (#842299) | eccoci | CC0 1.0 (https://freesound.org/people/eccoci/sounds/842299/) |
 | beds/bed_river_n1.ogg | Freesound | flood stream 2 - black river - 01.16.26 (#842298) | eccoci | CC0 1.0 (https://freesound.org/people/eccoci/sounds/842298/) |
 | music/music_1.ogg | Freesound | Action Music Thriller Atmo Dark Horror Beat Noise - EQ Mastered.wav (#596499) | szegvari | CC0 1.0 (https://freesound.org/people/szegvari/sounds/596499/) |

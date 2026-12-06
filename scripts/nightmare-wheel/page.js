@@ -1,7 +1,7 @@
 // NIGHTMARE WHEEL: the frame page (headless Chrome). Node calls loadVideo(data) once, then captureFrame(t) per frame.
 // data: { rigs, rooms, T: { duration, hook:{ nightmare, savior, question } | null, offset, shots, caps, reveals, title, question } }
 import { drawShot, shotBoxes, SCALE, frameBoxes } from './scene.js';
-import { drawHook, drawInsert, drawCctv, drawCaptions, drawReveal, drawEnd, finish, captionBand, REVEAL_BAND } from './overlays.js';
+import { drawHook, drawInsert, drawCctv, drawCaptions, drawReveal, drawEnd, endLayers, finish, captionBand, REVEAL_BAND } from './overlays.js';
 import { HOOK } from './hook.js';
 
 const canvas = document.getElementById('frame');
@@ -267,7 +267,7 @@ window.planOverlays = () => {
 };
 window.setOverlays = (caps, reveals) => { caps.forEach((y, i) => { if (D.T.caps[i]) D.T.caps[i].y = y; }); reveals.forEach((y, i) => { if (D.T.reveals[i]) D.T.reveals[i].y = y; }); return true; };
 /** after-render check, frame by frame: caption over a head, banner over a body, story frames with nobody, black frames */
-const frameLog = { capHead: 0, revealBody: 0, faceHidden: 0, faceHiddenAt: [], empty: 0, black: [], frames: 0, emptyRuns: [] };
+const frameLog = { capHead: 0, revealBody: 0, endOverlap: 0, faceHidden: 0, faceHiddenAt: [], empty: 0, black: [], frames: 0, emptyRuns: [] };
 let emptyRun = null;
 window.frameLog = () => { if (emptyRun) { frameLog.emptyRuns.push(emptyRun); emptyRun = null; } return frameLog; };
 function checkFrame(t, shot) {
@@ -275,6 +275,8 @@ function checkFrame(t, shot) {
   const boxes = frameBoxes.map((b) => b);
   const c = D.T.caps.find((k) => t >= k.start && t < k.end);
   if (c && shot.kind !== 'end') { const band = captionBand(ctx, c, c.y ?? 560); if (boxes.some((b) => xOverlap(band, b.head) > 0)) frameLog.capHead++; }
+  // (round 6) end card: the title never shares a frame with the question or a story caption
+  if (shot.kind === 'end') { const L = endLayers(t - shot.start, D.T.question); if (L.title > 0 && (L.question > 0 || c)) frameLog.endOverlap++; }
   const rv = (D.T.reveals ?? []).find((r) => t >= r.at && t < r.at + r.dur);
   if (rv) { const band = REVEAL_BAND(rv.y ?? 1330); if (boxes.some((b) => xOverlap(band, b.body) > 0)) frameLog.revealBody++; }
   if (shot.kind !== 'insert' && shot.kind !== 'end' && faceIssue(boxes)) { frameLog.faceHidden++; if (frameLog.faceHiddenAt.length < 20) frameLog.faceHiddenAt.push(Math.round(t * 100) / 100); }
