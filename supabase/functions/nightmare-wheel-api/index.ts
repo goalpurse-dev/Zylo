@@ -58,6 +58,14 @@ Deno.serve(async (req) => {
       // one running job per account at a time
       const { count } = await admin.from("nw_jobs").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", ["queued_stills", "writing", "queued_final", "rendering"]);
       if ((count ?? 0) > 0) return err(req, "ONE_AT_A_TIME", 409);
+      // (round 6) Fly money guard: this month's machine dollars (logged on every job) stay under NW_FLY_MONTHLY_USD
+      // (default $10 of the $40/month Fly budget); over it, new jobs wait until next month (owner jobs always run)
+      const cap = Number(Deno.env.get("NW_FLY_MONTHLY_USD") ?? "10");
+      const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+      const { data: spent } = await admin.from("nw_jobs").select("cost").gte("created_at", monthStart).limit(5000);
+      const flyUsd = (spent ?? []).reduce((a: number, r: { cost?: Record<string, number> }) => a + Number(r.cost?.stillsServer ?? 0) + Number(r.cost?.finalServer ?? 0), 0);
+      const isOwner = OWNERS.includes(String(u.user.email ?? "").toLowerCase());
+      if (flyUsd >= cap && !isOwner) return err(req, "BUSY_TRY_LATER", 503);
       const { data, error } = await admin.from("nw_jobs").insert({ user_id: userId, params }).select("*").single();
       if (error) throw new Error(error.message);
       return ok(req, { job: await view(data), wake: await wake() });
