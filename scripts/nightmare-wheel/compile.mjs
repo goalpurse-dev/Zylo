@@ -37,7 +37,7 @@ export function compile(script0, { rigs, rooms, voice = [], hook = true, endSeco
   // logic checks (repaired + logged) and the framing rules work on a copy of the script
   const script = structuredClone(script0);
   checkLogic(script, rigs, rooms, log);
-  fixShots(script, rigs, voice, log);
+  fixShots(script, rigs, voice, log, rooms);
   const framing = planFraming(script, rigs, voice, hook ? HOOK.end : 0);
   const cues = [];
   const cue = (name, at, gain = 0.3, extra = {}) => cues.push({ name, at: Math.max(0, at), gain, ...extra });

@@ -195,7 +195,7 @@ export function insertSpan(say, kind) {
   return [hits[i0].a / text.length, hits[i1].b / text.length];
 }
 
-export function fixShots(script, rigs, voice, log) {
+export function fixShots(script, rigs, voice, log, rooms = {}) {
   let lastRoom = script.room, lastYou = 'spot_B';
   script.shots.forEach((sh, si) => {
     const scene = !sh.insert || sh.insertOver;
@@ -203,7 +203,10 @@ export function fixShots(script, rigs, voice, log) {
     // Death (the roof alone showed only sky). Other shots on a place keep it; the planner's face pass covers the rest.
     const cast0 = sh.cast ?? [];
     if (scene && cast0.length && sh.cam?.on && !cast0.some((c) => c.id === sh.cam.on)) {
-      const at = cast0.find((c) => c.at === sh.cam.on && (c.do ?? []).some((d) => ['reveal', 'appear'].includes(d.a ?? d.b)));
+      // (round 8b) or a raised place (an anchor with its own height: the roof): the body stands on the floor lane, so a
+      // camera on the place shows only sky + roof (Krampus "on the roof" = horns at the bottom edge)
+      const raised = rooms[sh.room ?? lastRoom]?.anchors?.[sh.cam.on]?.y != null;
+      const at = cast0.find((c) => c.at === sh.cam.on && (raised || (c.do ?? []).some((d) => ['reveal', 'appear'].includes(d.a ?? d.b))));
       if (at) { log(si, 'camera', `on the place ${sh.cam.on}`, `on ${at.id} (standing there)`); sh.cam = { ...sh.cam, on: at.id }; }
     }
     // (round 8) a close-up shows a face: the one in close-up turns to the camera (never only fur / a back)
