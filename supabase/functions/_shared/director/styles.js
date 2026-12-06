@@ -338,15 +338,16 @@ export const styleById = (id) => STYLES.find((s) => s.id === id) ?? null;
 // the Fly worker zyvo-nightmare-wheel (round 5: Maestro card -> nightmare-wheel-api -> worker; stills review, then the final).
 // (round 8) the 3 showcase videos (60 s, Kokoro, rendered on Fly)
 export const NW_EXAMPLES = [
-  { id: "werewolf-vs-death", label: "Werewolf vs Death" },
+  // (owner 2026-12-06 round 9) Bloody Mary vs Medusa first: the cover everywhere (card, template page, Home)
   { id: "bloody-mary-vs-medusa", label: "Bloody Mary vs Medusa" },
+  { id: "werewolf-vs-death", label: "Werewolf vs Death" },
   { id: "krampus-vs-gargoyle", label: "Krampus vs Gargoyle" },
 ];
 export const NIGHTMARE_WHEEL = Object.freeze({
   // (owner 2026-12-06 round 8) a Short Form template with its own page (pick, spin, room, length, your situation); shown
   // only on NIGHTMARE_WHEEL_ACCESS's yes (src/lib/nightmareWheelAccess.js); the examples are our own Fly renders
   id: "nightmare-wheel", name: "Nightmare Wheel", category: "stories", studios: ["short-form"],
-  poster: "/styles/nightmare-wheel/examples/werewolf-vs-death.webp", preview: "/styles/nightmare-wheel/examples/werewolf-vs-death.mp4",
+  poster: "/styles/nightmare-wheel/examples/bloody-mary-vs-medusa.webp", preview: "/styles/nightmare-wheel/examples/bloody-mary-vs-medusa.mp4",
   examples: NW_EXAMPLES.map((x) => ({ src: `/styles/nightmare-wheel/examples/${x.id}.mp4`, poster: `/styles/nightmare-wheel/examples/${x.id}.webp`, label: x.label })),
   page: "/create/nightmare-wheel", priceLabel: "from 35 credits", pitch: "Spin two wheels: one picks the legend that hunts you, one picks the legend that saves you. A 60 to 120 s cartoon horror story.",
   direction: "Two card wheels spin: one picks the monster that hunts you, one picks the legend that saves you. A cartoon horror story where the savior's power hits the monster's one weakness.",

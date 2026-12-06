@@ -120,7 +120,8 @@ Deno.serve(async (req) => {
   // the owner-only switch, before anything is read, written or sent to a model
   const allowed = studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS, testers: TESTERS });
   // (owner 2026-12-04) Nightmare Wheel: owner-only by default (NIGHTMARE_WHEEL_ACCESS, the same modes as STUDIO_V2_ACCESS)
-  if (body?.action === "access") return ok(req, { studioV2: allowed, nightmareWheel: allowed && studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u, owners: OWNERS, testers: NW_TESTERS }) });
+  // (round 9) nightmareWheelOpen: the switch is "all" (the top NEW banner switches to Nightmare Wheel only then)
+  if (body?.action === "access") return ok(req, { studioV2: allowed, nightmareWheel: allowed && studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u, owners: OWNERS, testers: NW_TESTERS }), nightmareWheelOpen: allowed && (Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner") === "all" });
   if (!allowed) return new Response(JSON.stringify(STUDIO_V2_CLOSED), { status: 404, headers: { ...cors(req), "content-type": "application/json" } });
   try {
     return ok(req, await maestro.handle(u.id, body));

@@ -77,7 +77,7 @@ async function finalStep(job) {
 }
 
 // (round 8) the after-render check on the job row (frames counted per problem; 0 everywhere = clean)
-const checksOf = (a) => (a ? { captionOverHead: a.captionOverHeadFrames, bannerOverBody: a.bannerOverBodyFrames, endCardOverlap: a.endCardTextOverlapFrames, faceHidden: a.faceHiddenFrames, backClose: a.backCloseFrames, lyingInAir: a.lyingInAirFrames, emptyRunsOver1_5s: a.emptyRunsOver1_5s, black: (a.blackFrames ?? []).length } : null);
+const checksOf = (a) => (a ? { captionOverHead: a.captionOverHeadFrames, bannerOverBody: a.bannerOverBodyFrames, endCardOverlap: a.endCardTextOverlapFrames, faceHidden: a.faceHiddenFrames, backClose: a.backCloseFrames, lyingInAir: a.lyingInAirFrames, faceCovered: a.faceCoveredFrames, emptyRunsOver1_5s: a.emptyRunsOver1_5s, black: (a.blackFrames ?? []).length } : null);
 
 async function processJob(job) {
   const t0 = Date.now();

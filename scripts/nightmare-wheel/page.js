@@ -143,6 +143,20 @@ const frameTimes = (a, b) => { const out = []; for (let t = Math.ceil(a * 30) / 
 const faceInside = (x, W = canvas.width, H = canvas.height) => x.face && x.face[0] > 0.03 * W && x.face[0] < 0.97 * W && x.face[1] > 0.04 * H && x.face[1] < 0.92 * H;
 /** (round 8) a character filling the frame with its back to the camera (only fur, no face) */
 const backClose = (boxes, H = canvas.height) => boxes.some((b) => b.view === 'back' && (b.faceR * 2 > 0.16 * H || b.body[3] - b.body[1] > 0.75 * H));
+/** (round 9, owner) a character drawn in FRONT whose body covers another character's face (the werewolf standing
+ *  in front of the kid). Boxes come in draw order (later = in front); the front one's core is its body box without
+ *  the outer quarter on each side (arms reaching out are fine). Returns { front, back } or null. */
+function covers(boxes, W = canvas.width, H = canvas.height) {
+  for (let j = 1; j < boxes.length; j++) {
+    const f = boxes[j], fw = f.body[2] - f.body[0], core = [f.body[0] + fw * 0.25, f.body[1], f.body[2] - fw * 0.25, f.body[3]];
+    for (let i = 0; i < j; i++) {
+      const b = boxes[i];
+      if (!b.face || b.id === f.id || !faceInside(b, W, H)) continue;
+      if (b.face[0] > core[0] && b.face[0] < core[2] && b.face[1] > core[1] && b.face[1] < core[3]) return { front: f, back: b, core };
+    }
+  }
+  return null;
+}
 function faceIssue(boxes, W = canvas.width, H = canvas.height) {
   const b = boxes.reduce((m, x) => (!m || x.faceR > m.faceR ? x : m), null);
   if (!b || !b.face) return null;
@@ -190,8 +204,39 @@ function facePass(out) {
 }
 /** (owner 2026-12-05) captions never over a head, the name banner never over a body: pick the free place per caption /
  *  reveal from boxes sampled across its time; returns the decisions + anything that could not be kept clear */
+/** (round 9) nobody's face behind another character: the one in front steps aside for the whole shot (its start
+ *  place and every path move by the same amount, away from the covered face); still covered after 3 tries = the
+ *  camera zooms out a step. Runs before the face pass (which then frames the new places). */
+function coverPass(out) {
+  D.T.shots.forEach((shot, si) => {
+    if (shot.kind !== 'scene' || !shot.cam?.from) return;
+    const times = frameTimes(shot.start, shot.end).filter((_, k) => k % 3 === 0);
+    const moved = new Map(); // id -> direction it already slid
+    for (let it = 0; it < 4; it++) {
+      let hit = null;
+      for (const t of times) { hit = covers(boxesAt(t)); if (hit) break; }
+      if (!hit) { if (it) out.covers.push({ shot: si, fixed: true }); return; }
+      const ch = (shot.chars ?? []).find((c) => c.id === hit.front.id);
+      if (!ch || it === 3) { camMove(shot, 0, 0, 0.85); boxMemo.clear(); out.covers.push({ shot: si, front: hit.front.id, back: hit.back.id, zoom: 0.85, fixed: !times.some((t) => covers(boxesAt(t))) }); return; }
+      // canvas px the front's core must slide so the face (plus its radius) is clear, then into world units
+      const fx = hit.back.face[0], mid = (hit.core[0] + hit.core[2]) / 2, dir = mid < fx ? -1 : 1;
+      const need = (dir < 0 ? hit.core[2] - fx : fx - hit.core[0]) + hit.back.faceR + 20;
+      let dx = dir * need / ((shot.cam.from.zoom ?? 1) * SCALE);
+      // stuck between two (the kid between Death and the wolf): sliding the front one back would cover the other face,
+      // so the covered one steps away from it instead
+      let mover = ch, who = hit.front.id;
+      if (moved.get(ch.id) === -dir) { const b = (shot.chars ?? []).find((c) => c.id === hit.back.id); if (b) { mover = b; who = hit.back.id; dx = -dx; } }
+      moved.set(mover.id, Math.sign(dx));
+      mover.base.x += dx;
+      for (const sg of mover.segs ?? []) if (sg.path) { sg.path = { ...sg.path, from: [sg.path.from[0] + dx, sg.path.from[1]], to: [sg.path.to[0] + dx, sg.path.to[1]] }; }
+      boxMemo.clear();
+      out.covers.push({ shot: si, front: who, back: who === hit.front.id ? hit.back.id : hit.front.id, dx: Math.round(dx) });
+    }
+  });
+}
 window.planOverlays = () => {
-  const out = { moved: [], blocked: [], cams: [], faces: [] };
+  const out = { moved: [], blocked: [], cams: [], faces: [], covers: [] };
+  coverPass(out);
   facePass(out);
   for (const rv of D.T.reveals ?? []) {
     const boxes = [0.1, 0.4, 0.7, 0.95].flatMap((k) => boxesAt(rv.at + rv.dur * k));
@@ -271,7 +316,7 @@ window.planOverlays = () => {
 };
 window.setOverlays = (caps, reveals) => { caps.forEach((y, i) => { if (D.T.caps[i]) D.T.caps[i].y = y; }); reveals.forEach((y, i) => { if (D.T.reveals[i]) D.T.reveals[i].y = y; }); return true; };
 /** after-render check, frame by frame: caption over a head, banner over a body, story frames with nobody, black frames */
-const frameLog = { capHead: 0, revealBody: 0, endOverlap: 0, faceHidden: 0, faceHiddenAt: [], empty: 0, black: [], frames: 0, emptyRuns: [], backClose: 0, backCloseAt: [], air: 0, airAt: [] };
+const frameLog = { capHead: 0, revealBody: 0, endOverlap: 0, faceHidden: 0, faceHiddenAt: [], empty: 0, black: [], frames: 0, emptyRuns: [], backClose: 0, backCloseAt: [], air: 0, airAt: [], covered: 0, coveredAt: [] };
 let emptyRun = null;
 window.frameLog = () => { if (emptyRun) { frameLog.emptyRuns.push(emptyRun); emptyRun = null; } return frameLog; };
 function checkFrame(t, shot) {
@@ -290,6 +335,8 @@ function checkFrame(t, shot) {
   // (round 8) a back filling the frame (no face) / a turned-over body off its floor line (mid-air)
   if (shot.kind === 'scene' && !underInsert && backClose(boxes)) { frameLog.backClose++; if (frameLog.backCloseAt.length < 20) frameLog.backCloseAt.push(Math.round(t * 100) / 100); }
   if (shot.kind === 'scene' && !underInsert && boxes.some((b) => b.air > 12)) { frameLog.air++; if (frameLog.airAt.length < 20) frameLog.airAt.push(Math.round(t * 100) / 100); }
+  // (round 9) a face hidden behind another character drawn in front of it
+  if (shot.kind === 'scene' && !underInsert && covers(boxes)) { frameLog.covered++; if (frameLog.coveredAt.length < 20) frameLog.coveredAt.push(Math.round(t * 100) / 100); }
   if (empty) { frameLog.empty++; if (!emptyRun) emptyRun = { from: t, to: t }; else emptyRun.to = t; }
   else if (emptyRun) { if (emptyRun.to - emptyRun.from > 1.5) frameLog.emptyRuns.push(emptyRun); emptyRun = null; }
   if (t > D.T.duration - 0.6 || t < 0.05) { const y = lumaOfCanvas(); if (y < 14) frameLog.black.push({ t: Math.round(t * 100) / 100, y: Math.round(y) }); }

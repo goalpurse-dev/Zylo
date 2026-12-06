@@ -30,10 +30,13 @@ export function stateOf(rig, base, f, t, extra = {}) {
   };
   // (round 8, owner) a body turned over (lie, trip_fall, hide...) lands on its floor line, never rotated in mid-air:
   // its lowest joint sits as high above base.y as the lowest joint of the standing pose does. Eased in from 15° to 45°.
+  // (round 9, owner) it lands on its BODY (pelvis, torso, head with their drawn thickness), not on a hand or foot
+  // sticking down: resting on a limb left the kid lying flat at the werewolf's waist height.
   const tilt = Math.abs(st.rot);
   if (tilt > 15 && !(rig.scale?.ground > 0) && !base.noFloor) {
     const w = clamp((tilt - 15) / 30, 0, 1);
-    const landed = base.y - lowestJoint(rig, st) - standGap(rig, st);
+    const core = bodyLow(rig, st);
+    const landed = core != null ? base.y - core : base.y - lowestJoint(rig, st) - standGap(rig, st);
     st.y += (landed - st.y) * w;
   }
   // IK onto the character's own parts ("hands over the eyes"): [part, local point]
@@ -69,9 +72,26 @@ function standGap(rig, st) {
   if (!gapMemo.has(key)) gapMemo.set(key, -lowestJoint(rig, { view: st.view, pose: {}, rot: 0, scale: 1, breathe: 0, t: 0 }) / (rig.scale?.draw ?? 1));
   return gapMemo.get(key) * (st.scale ?? 1) * (rig.scale?.draw ?? 1);
 }
-/** (round 8 check) world px between a turned-over body's lowest joint and its floor line (0 = lying on the floor) */
+/** (round 9) world px below st.y of the BODY's lowest edge: pelvis, torso (3 points along it) and head centre, each
+ *  with its drawn half-thickness. null for rigs without these sizes (the Dullahan's horse): those use lowestJoint. */
+export function bodyLow(rig, st) {
+  const d = rig.dims;
+  if (!d?.torso || !d?.shoulder || !d?.headR) return null;
+  const mats = solve(rig, { ...st, ik: undefined });
+  if (!mats.pelvis || !mats.torso || !mats.head) return null;
+  const k = (st.scale ?? 1) * (rig.scale?.draw ?? 1), fl = st.flip ? -1 : 1;
+  const r = ((st.rot ?? 0) * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  const pts = [[mats.pelvis, [0, 0], (d.hipW ?? d.shoulder / 2) * 1.6], [mats.torso, [0, 0], d.shoulder * 0.85], [mats.torso, [0, -d.torso * 0.5], d.shoulder * 0.85], [mats.torso, [0, -d.torso], d.shoulder * 0.8], [mats.head, [0, -(d.headY ?? d.headR)], d.headR]];
+  let lo = -Infinity;
+  for (const [m, p, rad] of pts) { const [x, y] = apply(m, p); lo = Math.max(lo, (x * k * fl) * s + (y * k) * c + rad * k); }
+  return lo;
+}
+
+/** (round 8 check, round 9 on the body) world px between a turned-over body's lowest edge and its floor line
+ *  (0 = lying on the floor; positive = floating above it) */
 export function floorGap(rig, st, floorY) {
-  return floorY - (st.y + lowestJoint(rig, st) + standGap(rig, st));
+  const core = bodyLow(rig, st);
+  return floorY - (st.y + (core ?? lowestJoint(rig, st) + standGap(rig, st)));
 }
 
 /** draw a character's action frame on a canvas: returns the state (for lights, beams) */

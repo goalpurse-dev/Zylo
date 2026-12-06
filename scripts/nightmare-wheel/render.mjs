@@ -183,7 +183,15 @@ async function probeLifts(data) {
     ov.revealY.forEach((y, i) => { data.T.reveals[i].y = y; });
     // the planner's final cameras (face pass, banner + caption moves)
     ov.finalCams.forEach((c, si) => { if (!c) return; const sh = data.T.shots[si]; const same = sh.cam.to === sh.cam.from; Object.assign(sh.cam.from, c.from); if (c.to && !same) Object.assign(sh.cam.to, c.to); });
-    out.overlays = { moved: ov.moved, blocked: ov.blocked, faces: ov.faces };
+    // (round 9) a character stepped aside so it no longer covers a face: the same move on the render pages' data
+    for (const m of ov.covers ?? []) {
+      if (!m.dx) continue;
+      const ch = (data.T.shots[m.shot]?.chars ?? []).find((c) => c.id === m.front);
+      if (!ch) continue;
+      ch.base.x += m.dx;
+      for (const sg of ch.segs ?? []) if (sg.path) sg.path = { ...sg.path, from: [sg.path.from[0] + m.dx, sg.path.from[1]], to: [sg.path.to[0] + m.dx, sg.path.to[1]] };
+    }
+    out.overlays = { moved: ov.moved, blocked: ov.blocked, faces: ov.faces, covers: ov.covers };
   } finally { await close(); }
   return out;
 }
@@ -256,7 +264,7 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
     // after-render check (owner 2026-12-05): every catch is logged, nothing is silently ignored
     const sum = (k) => frameLogs.reduce((n, l) => n + (l[k] ?? 0), 0);
     const after = {
-      captionOverHeadFrames: sum('capHead'), bannerOverBodyFrames: sum('revealBody'), endCardTextOverlapFrames: sum('endOverlap'), hookCardIssues: 0, faceHiddenFrames: sum('faceHidden'), faceHiddenAt: frameLogs.flatMap((l) => l.faceHiddenAt ?? []).slice(0, 20), nameDupesRemoved: C.nameDupes ?? [], emptyFrames: sum('empty'), backCloseFrames: sum('backClose'), backCloseAt: frameLogs.flatMap((l) => l.backCloseAt ?? []).slice(0, 20), lyingInAirFrames: sum('air'), lyingInAirAt: frameLogs.flatMap((l) => l.airAt ?? []).slice(0, 20),
+      captionOverHeadFrames: sum('capHead'), bannerOverBodyFrames: sum('revealBody'), endCardTextOverlapFrames: sum('endOverlap'), hookCardIssues: 0, faceHiddenFrames: sum('faceHidden'), faceHiddenAt: frameLogs.flatMap((l) => l.faceHiddenAt ?? []).slice(0, 20), nameDupesRemoved: C.nameDupes ?? [], emptyFrames: sum('empty'), backCloseFrames: sum('backClose'), backCloseAt: frameLogs.flatMap((l) => l.backCloseAt ?? []).slice(0, 20), lyingInAirFrames: sum('air'), lyingInAirAt: frameLogs.flatMap((l) => l.airAt ?? []).slice(0, 20), faceCoveredFrames: sum('covered'), faceCoveredAt: frameLogs.flatMap((l) => l.coveredAt ?? []).slice(0, 20),
       emptyRunsOver1_5s: frameLogs.flatMap((l) => l.emptyRuns ?? []).filter((e) => e.to - e.from > 1.5).map((e) => [Math.round(e.from * 10) / 10, Math.round(e.to * 10) / 10]),
       blackFrames: frameLogs.flatMap((l) => l.black ?? []),
       brightInserts: (brightness ?? []).filter((b) => b.kind === 'insert' && b.y > INSERT_MAX + 2).map((b) => ({ shot: b.shot, y: b.y })),

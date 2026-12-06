@@ -6,20 +6,20 @@
 // open tab within 10 minutes (a reload after that, or a new sign-in, sees it at once).
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { askStudioV2, nightmareWheelAllowed, rememberedStudioV2 } from "./studioV2";
+import { askStudioV2, nightmareWheelAllowed, nightmareWheelOpen, rememberedStudioV2 } from "./studioV2";
 
 export const NIGHTMARE_WHEEL_PATH = "/create/nightmare-wheel";
 
-/** { allowed, ready } for the signed-in account */
+/** { allowed, open, ready } for the signed-in account (open: the switch is "all", for the top banner) */
 export function useNightmareWheelAccess() {
   const { user, loading } = useAuth() ?? {};
   const id = user?.id ?? null;
-  const [state, setState] = useState(() => ({ allowed: nightmareWheelAllowed(id), ready: id ? rememberedStudioV2(id) != null : !loading }));
+  const [state, setState] = useState(() => ({ allowed: nightmareWheelAllowed(id), open: nightmareWheelOpen(id), ready: id ? rememberedStudioV2(id) != null : !loading }));
   useEffect(() => {
-    if (!id) { setState({ allowed: false, ready: !loading }); return undefined; }
-    if (rememberedStudioV2(id) != null) { setState({ allowed: nightmareWheelAllowed(id), ready: true }); return undefined; }
+    if (!id) { setState({ allowed: false, open: false, ready: !loading }); return undefined; }
+    if (rememberedStudioV2(id) != null) { setState({ allowed: nightmareWheelAllowed(id), open: nightmareWheelOpen(id), ready: true }); return undefined; }
     let live = true;
-    askStudioV2(id).then(() => { if (live) setState({ allowed: nightmareWheelAllowed(id), ready: true }); });
+    askStudioV2(id).then(() => { if (live) setState({ allowed: nightmareWheelAllowed(id), open: nightmareWheelOpen(id), ready: true }); });
     return () => { live = false; };
   }, [id, loading]);
   return state;
