@@ -8,9 +8,9 @@ import { supabase } from "../../lib/supabaseClient";
 const call = async (action, body = {}) => {
   const { data, error } = await supabase.functions.invoke("nightmare-wheel-api", { body: { action, ...body } });
   if (error) {
-    let msg = error.message;
-    try { msg = (await error.context?.json?.())?.error ?? msg; } catch { /* keep */ }
-    throw new Error(msg);
+    let msg = error.message, extra = {};
+    try { extra = (await error.context?.json?.()) ?? {}; msg = extra.error ?? msg; } catch { /* keep */ }
+    throw Object.assign(new Error(msg), { buy: extra.code === "INSUFFICIENT_CREDITS" ? (extra.buy_url ?? "/billing") : null });
   }
   return data;
 };
@@ -24,10 +24,15 @@ export default function NightmareWheelCard({ params, cardKey }) {
   const [fixes, setFixes] = useState({});
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
+  const [buy, setBuy] = useState(null);
+  // (round 7) the price before Start: tool_prices via the API (60/90/120 s + the fix round) and the balance
+  const [price, setPrice] = useState(null);
+  useEffect(() => { call("price").then(setPrice).catch(() => setPrice(null)); }, [job?.status]);
+  const fail = (e) => { setError(e.message); setBuy(e.buy ?? null); };
 
   const refresh = useCallback(async () => {
     if (!jobId) return;
-    try { const r = await call("status", { id: jobId }); setJob(r.job); } catch (e) { setError(e.message); }
+    try { const r = await call("status", { id: jobId }); setJob(r.job); } catch (e) { fail(e); }
   }, [jobId]);
   useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => {
@@ -37,16 +42,19 @@ export default function NightmareWheelCard({ params, cardKey }) {
   }, [job, refresh]);
 
   const start = async () => {
-    setSending(true); setError(null);
+    setSending(true); setError(null); setBuy(null);
     try { const r = await call("start", params); setJobId(r.job.id); setJob(r.job); try { localStorage.setItem(KEY, r.job.id); } catch { /* no storage */ } }
-    catch (e) { setError(e.message); } finally { setSending(false); }
+    catch (e) { fail(e); } finally { setSending(false); }
   };
   const final = async () => {
-    setSending(true); setError(null);
-    try { const r = await call("final", { id: jobId, fixes }); setJob(r.job); } catch (e) { setError(e.message); } finally { setSending(false); }
+    setSending(true); setError(null); setBuy(null);
+    try { const r = await call("final", { id: jobId, fixes }); setJob(r.job); } catch (e) { fail(e); } finally { setSending(false); }
   };
 
   const p = job?.pick ?? params ?? {};
+  const len = Number(params?.length ?? 60);
+  const cost = price?.prices?.[len] ?? null;
+  const anyFix = Object.values(fixes).some((v) => String(v ?? "").trim());
   return (
     <div className="mt-3 rounded-2xl border border-red-400/25 bg-gradient-to-b from-red-950/30 to-blue-950/30 p-4 text-[14px]" data-testid="nw-card">
       <div className="flex items-center justify-between gap-3">
@@ -54,8 +62,9 @@ export default function NightmareWheelCard({ params, cardKey }) {
           <div className="text-[12px] font-bold uppercase tracking-wider text-red-300">Nightmare Wheel · owner test</div>
           <div className="font-semibold text-white">{p.nightmare ?? "spin"} vs {p.savior ?? "spin"} · {params?.length ?? 60} s</div>
         </div>
-        {!jobId && <button disabled={sending} onClick={start} className="rounded-xl bg-red-500 px-4 py-2 font-bold text-white disabled:opacity-50">{sending ? "Starting…" : "Start (step 1)"}</button>}
+        {!jobId && <button disabled={sending} onClick={start} className="rounded-xl bg-red-500 px-4 py-2 font-bold text-white disabled:opacity-50">{sending ? "Starting…" : `Start (step 1)${cost ? ` · ${cost} credits` : ""}`}</button>}
       </div>
+      {!jobId && price && <div className="mt-1 text-[12.5px] text-white/60">{cost} credits for the {len} s video (charged at Start, refunded if it fails on our side) · the optional "let AI fix it" round is {price.prices.fix} more · you have {price.balance}</div>}
       {job && <div className="mt-2 text-white/80">{LABEL[job.status] ?? job.status}{busy(job.status) ? ` · ${job.progress ?? 0}%` : ""}</div>}
       {job?.status === "failed" && <div className="mt-1 text-red-300">{job.error}</div>}
       {job?.status === "review" && (
@@ -70,7 +79,7 @@ export default function NightmareWheelCard({ params, cardKey }) {
               </div>
             ))}
           </div>
-          <button disabled={sending} onClick={final} className="rounded-xl bg-blue-500 px-4 py-2 font-bold text-white disabled:opacity-50">{sending ? "Sending…" : "Make the final video (step 2)"}</button>
+          <button disabled={sending} onClick={final} className="rounded-xl bg-blue-500 px-4 py-2 font-bold text-white disabled:opacity-50">{sending ? "Sending…" : anyFix ? `Fix it + make the final (${price?.prices?.fix ?? "?"} credits)` : "Make the final video (step 2, no extra cost)"}</button>
         </div>
       )}
       {job?.status === "done" && job.video_url && (
@@ -79,7 +88,8 @@ export default function NightmareWheelCard({ params, cardKey }) {
           <div className="mt-1 text-[12px] text-white/60">{Math.round(job.duration_sec ?? 0)} s · cost ${Number(job.cost?.total ?? 0).toFixed(3)} · <a href={job.video_url} download className="underline">download</a></div>
         </div>
       )}
-      {error && <div className="mt-2 text-red-300">{error}</div>}
+      {error && <div className="mt-2 text-red-300">{error} {buy && <a href={buy} className="font-bold underline">Buy credits</a>}</div>}
+      {job?.status === "failed" && job.refunded_at && <div className="mt-1 text-[12.5px] text-lime-300">{job.credits_refunded} credits refunded.</div>}
     </div>
   );
 }

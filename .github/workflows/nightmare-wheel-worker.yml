@@ -1,0 +1,39 @@
+# Deploys the Nightmare Wheel render worker (Fly app zyvo-nightmare-wheel). OWNER 2026-12-06 (round 7):
+# flyctl is blocked on the laptop (Windows Smart App Control), so the image is built and deployed from here.
+# Runs ONLY on a push to the branch nw-worker-deploy (never main), or by hand. Needs the repo secret FLY_API_TOKEN
+# (a Fly deploy token for zyvo-nightmare-wheel only).
+name: Nightmare Wheel worker deploy
+
+on:
+  push:
+    branches: [nw-worker-deploy]
+  workflow_dispatch:
+
+concurrency:
+  group: nightmare-wheel-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Kokoro voice models (official kokoro-onnx release; same files as on the laptop)
+        run: |
+          mkdir -p /tmp/kokoro
+          curl -fsSL -o /tmp/kokoro/kokoro-v1.0.onnx https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+          curl -fsSL -o /tmp/kokoro/voices-v1.0.bin https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+          test "$(stat -c %s /tmp/kokoro/kokoro-v1.0.onnx)" = "325532387"
+          test "$(stat -c %s /tmp/kokoro/voices-v1.0.bin)" = "28214398"
+      - name: Stage the build context
+        run: ZYVO_KOKORO_DIR=/tmp/kokoro node scripts/nightmare-wheel/worker/stage.mjs /tmp/nw-stage
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Deploy
+        working-directory: /tmp/nw-stage
+        run: flyctl deploy --ha=false --remote-only -a zyvo-nightmare-wheel
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

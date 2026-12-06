@@ -345,7 +345,7 @@ export const NIGHTMARE_WHEEL = Object.freeze({
   examplePrompt: "Spin both wheels",
   sceneRules: [], voice: null, inputKind: "script", formats: ["9:16"], lengths: [60, 90, 120], defaultLength: 60,
   included: { voice: true, captions: true, music: false }, gate: "nightmare-wheel", planningOnly: true, maestroOnly: true,
-  tier: "free", worksInClaude: false, sort: 1.6, badge: "OWNER",
+  tier: "paid", worksInClaude: false, sort: 1.6, badge: "OWNER",
 });
 export const nightmareWheelStyle = (id) => (id === NIGHTMARE_WHEEL.id ? NIGHTMARE_WHEEL : null);
 
@@ -357,11 +357,12 @@ export const NIGHTMARE_WHEEL_BRIEF = [
   "   Saviors: Medusa, Tonttu, Domovoi, Baku, Golem, Cerberus, Kitsune, Gargoyle, Death, Baba Yaga.",
   "   The savior must have a power that hits the nightmare's weakness; if their pair can't work, say so and offer 2 that do.",
   "2. The room (optional, else auto): bedroom, bathroom, lakeside, living_room, kitchen, school_hallway, village_street, forest_cabin, stone_bridge, hospital_corridor, attic, barn.",
-  "3. Length: 60, 90 or 120 seconds.",
+  "3. Length: 60, 90 or 120 seconds. Prices (keep equal to tool_prices nightmare-wheel:*): 60 s = 35 credits, 90 s = 45, 120 s = 55, charged at Start and refunded if it fails on our side; the optional \"let AI fix it\" round before the final = 20 credits more.",
+  "   Always say the price of the chosen length in your summary, before the user presses Start.",
   "4. Optional: their own situation (where they are, what they were doing).",
   "Then answer with a short summary and, on its own line (NOT in a code block), exactly this, ids in lowercase with underscores (rougarou = Werewolf, strigoi = Vampire, dullahan = Headless Horseman, naekki = Näkki):",
   "NIGHTMARE_WHEEL_JOB {\"nightmare\":\"<id|spin>\",\"savior\":\"<id|spin>\",\"room\":\"<id|auto>\",\"length\":<60|90|120>,\"situation\":<\"text\" or null>}",
-  "The page turns that line into a card: Start writes the story and shows one still per scene (on the render server); the user can write a fix per scene, then press Make the final video. Never make_plan for this template; no credits are charged (owner test).",
+  "The page turns that line into a card: Start writes the story and shows one still per scene (on the render server); the user can write a fix per scene, then press Make the final video. Never make_plan for this template. The card shows the price and charges it at Start; writing fixes costs the fix round on top.",
 ].join("\n");
 export const studioById = (id) => STUDIOS.find((s) => s.id === id) ?? null;
 /** one version of a style (null when the style has none or the id isn't one of them) */
