@@ -1,7 +1,7 @@
-# Nightmare Wheel: opening it to all customers (updated 2026-12-06 round 8; NOT open yet)
+# Nightmare Wheel: opening it to all customers (updated 2026-12-06 round 9; ON MAIN + LIVE, hidden; NOT open yet)
 
-Status today: owner-only. Charging live for the owner (35/45/55, fix round 10). Code on laptop-transfer (round 8 =
-5be785b96 ... e97f26a70), not on main. Fly app `zyvo-nightmare-wheel` (1 machine, performance-4x, starts per job,
+Status today: owner-only. Charging live for the owner (35/45/55, fix round 10). Site code ON MAIN since 2026-12-06 round 9 (6885c3e57,
+b0387f612, ecf808be2: only the Nightmare Wheel lines, not a branch merge), live on tryzyvo.com behind the switch. Fly app `zyvo-nightmare-wheel` (1 machine, performance-4x, starts per job,
 stops after 90 idle seconds). Table `nw_jobs` + bucket `nightmare-wheel` exist (owner ran both migrations).
 
 ## The switch (one setting, reversible)
@@ -35,28 +35,40 @@ round-8 low-balance test and removed right after).
   "not enough credits" + Buy credits, Start refused with 402, balance and jobs unchanged.
 - 3 showcase videos (60 s, Kokoro, Fly) in public/styles/nightmare-wheel/examples (540x960, ~3 MB each).
 
-## Still to do BEFORE the switch
+## Done (round 9, 2026-12-06)
 
-1. **Main merge** (owner's go). NOT a branch merge: laptop-transfer is 370+ commits ahead of main with unrelated work
-   (affiliate, rewards, billing/continue, Home and toprow changes). Bring only the Nightmare Wheel parts onto main's
-   own versions of the shared files:
-   - whole files (Nightmare Wheel only): src/pages/create/NightmareWheelPage.jsx, src/components/maestro/NightmareWheelCard.jsx,
-     src/components/nightmare-wheel/NightmareWheelHomeSection.jsx, src/lib/nightmareWheel.js, nightmareWheelAccess.js,
-     nightmareWheelPairs.js, nightmareWheelApi.js, src/data/nightmareWheelCast.json (git add -f), public/styles/nightmare-wheel/**
-     (6 MB), public/styles/posters/nightmare-wheel.webp, supabase/functions/nightmare-wheel-api/, both migrations
-     (20261205160000, 20261206120000: already run on live), docs.
-   - only the Nightmare Wheel lines of: src/App.jsx (1 lazy import + 1 route), src/lib/studioV2.js (nightmareWheel in the
-     remembered answer + nightmareWheelAllowed), src/components/create/useCatalog.js, StylePreviewModal.jsx, StyleCard.jsx,
-     src/pages/create/StudioPage.jsx, src/pages/maestro/MaestroPage.jsx (card + tag), src/components/workspace/toprow.jsx,
-     src/pages/workspace/HomeV2.jsx, supabase/functions/_shared/director/styles.js, _shared/maestro/brain.js,
-     maestro-api/index.ts.
-   - not needed on main for the site: scripts/nightmare-wheel/**, assets/nightmare-wheel/** (the Fly worker is deployed
-     from the laptop), artifacts/, .github/workflows/nightmare-wheel-worker.yml (would be harmless: push to
-     nw-worker-deploy or by hand only), vite.config.js.
-   - Functions on live are already the laptop-transfer versions (deployed from clean exports), so main only catches up.
-2. Then flip the switch.
-3. Known small things: the werewolf fix-round video has a 1 s moment where the wolf stands in front of the kid's face at
-   the start of the fall shot (no check for one character covering another's face yet).
+- Lying bodies rest on the BODY (pelvis, torso, head with their thickness), not on a hand or foot sticking down
+  (puppet.js bodyLow); the after-render check measures the same body edge per frame (lyingInAirFrames).
+- Face-covered check (faceCoveredFrames, on the job row as checks.faceCovered) + the planner moves the one in front
+  aside on its own side for the whole shot (or the covered one when it is stuck between two), the camera follows if it
+  left the frame. The moves reach the render pages (render.mjs).
+- Examples: Bloody Mary vs Medusa first and the cover everywhere; Werewolf + Krampus re-rendered with the fixes.
+- Main: 3 commits on top of d7bbd10b7. NOTE main still has the *Studio copies (HomeV2Studio.jsx, toprowStudio.jsx:
+  the new UI uses THOSE on main), so the Home section + What's new lines are in both copies there.
+- Top NEW bar: Nightmare Wheel's own bar ("NEW: Nightmare Wheel. One wheel picks what hunts you, the other picks what
+  saves you." + Spin now) replaces In This Town's ONLY when the switch is all (maestro-api access answer
+  nightmareWheelOpen; deployed). Tested on localhost with the flag forced on and off.
+
+## Switched-off characters (round 10, 2026-12-06)
+
+`NW_HIDDEN` in supabase/functions/_shared/director/styles.js is the ONE setting (today: `["dullahan"]`, the Headless
+Horseman). A listed id is never spun (template page + Fly worker), not in the template page's picker, not offered by
+Maestro (its brief lists him as "not available right now"), refused by nightmare-wheel-api (400 NOT_AVAILABLE, before
+any charge) and never passes by in the video's reels (the API sends the list with each job). All his files stay.
+To bring him back: empty the list, deploy maestro-api + nightmare-wheel-api, push the same file to main.
+
+### Later fix (owner, not done yet): Headless Horseman mounted
+
+When mounted, the Horseman must be shown from the side or 3/4, NEVER straight from the front: the front view blends
+horse and rider into one shape. (Also seen in the live test job 9fc037fa: the horse in front of the Gargoyle ~46 s and
+riding out of frame ~53.5 s; faceCovered / faceHidden counted them.) Fix this before taking him off NW_HIDDEN.
+
+## Opening it to everyone (the owner runs this)
+
+1. `npx supabase secrets set NIGHTMARE_WHEEL_ACCESS=all --project-ref ilpiwoxubnevmxxikyvx --yes`
+2. Nothing else: no deploy, no push. Signed-in accounts see it within 10 minutes (a reload after that, at once): card,
+   page, Home section, What's new, the NEW bar, Maestro's /nightmare-wheel.
+3. To hide it again: the same command with `owner`.
 
 ## Fly settings (so a rush can't break the $40/month)
 

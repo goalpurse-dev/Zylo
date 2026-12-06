@@ -14,6 +14,7 @@ import { cors, ok, err } from "../shared/cors.ts";
 import { requireUser } from "../shared/auth.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
+import { NW_HIDDEN } from "../_shared/director/styles.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
@@ -73,7 +74,10 @@ Deno.serve(async (req) => {
       const params = {
         nightmare: clean(body.nightmare || "spin", 40), savior: clean(body.savior || "spin", 40), room: clean(body.room || "auto", 40),
         length, situation: clean(body.situation, 400) || null, narrator: "kokoro", // (round 6, owner) the only story narrator
+        hidden: NW_HIDDEN, // (round 10) switched-off characters: never spun, never in the reels
       };
+      // (round 10) a switched-off character picked by hand (or by an old Maestro answer): refused before any charge
+      if (NW_HIDDEN.includes(params.nightmare) || NW_HIDDEN.includes(params.savior)) return err(req, "NOT_AVAILABLE", 400);
       // one running job per account at a time (checked again inside nw_start)
       const { count } = await admin.from("nw_jobs").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", ["queued_stills", "writing", "queued_final", "rendering"]);
       if ((count ?? 0) > 0) return err(req, "ONE_AT_A_TIME", 409);
