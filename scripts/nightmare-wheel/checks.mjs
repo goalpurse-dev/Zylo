@@ -206,7 +206,7 @@ export function fixShots(script, rigs, voice, log, rooms = {}) {
       // (round 8b) or a raised place (an anchor with its own height: the roof): the body stands on the floor lane, so a
       // camera on the place shows only sky + roof (Krampus "on the roof" = horns at the bottom edge)
       const raised = rooms[sh.room ?? lastRoom]?.anchors?.[sh.cam.on]?.y != null;
-      const at = cast0.find((c) => c.at === sh.cam.on && (raised || (c.do ?? []).some((d) => ['reveal', 'appear'].includes(d.a ?? d.b))));
+      const at = cast0.find((c) => c.at === sh.cam.on && ((raised && !c.in) || (c.do ?? []).some((d) => ['reveal', 'appear'].includes(d.a ?? d.b))));
       if (at) { log(si, 'camera', `on the place ${sh.cam.on}`, `on ${at.id} (standing there)`); sh.cam = { ...sh.cam, on: at.id }; }
     }
     // (round 8) a close-up shows a face: the one in close-up turns to the camera (never only fur / a back)
