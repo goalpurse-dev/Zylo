@@ -44,6 +44,7 @@ export default defineConfig({
         "**/content/**",
         "**/render-worker/**",
         "**/scripts/**",
+        "**/assets/nightmare-wheel/**", // (round 8) rebuilt by the Nightmare Wheel scripts: a crash while Vite scanned it
         "**/supabase/.temp/**",
       ],
     },

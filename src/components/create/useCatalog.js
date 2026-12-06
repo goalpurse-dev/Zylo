@@ -1,8 +1,7 @@
 import { useMemo } from "react";
 import { useShortFormTools } from "../workspace/CreateMenu";
 import { STUDIOS, STYLES, NIGHTMARE_WHEEL, stylesInStudio, visibleStyles } from "../../data/styles";
-import { useAuth } from "../../context/AuthContext";
-import { nightmareWheelAllowed } from "../../lib/studioV2";
+import { useNightmareWheelAccess } from "../../lib/nightmareWheelAccess";
 import { trackLaunch } from "../launch/launch";
 
 /**
@@ -12,13 +11,14 @@ import { trackLaunch } from "../launch/launch";
  */
 export function useVisibleStyles(studioId = null) {
   const tools = useShortFormTools();
-  const auth = useAuth();
-  // (owner 2026-12-04) the owner-only Nightmare Wheel: only in the all-templates list (Maestro's tags), only on the server's yes
-  const wheel = !studioId && nightmareWheelAllowed(auth?.user?.id);
+  // (owner 2026-12-06 round 8) Nightmare Wheel: in the all-templates list (Maestro's tags, Home's trending) and in the
+  // Short Form studio, only on the server's yes (NIGHTMARE_WHEEL_ACCESS, the one switch)
+  const nw = useNightmareWheelAccess();
+  const wheel = nw.allowed && (!studioId || NIGHTMARE_WHEEL.studios.includes(studioId));
   return useMemo(() => {
     const gates = new Set(tools.map((t) => t.id));
     const list = visibleStyles(studioId ? stylesInStudio(studioId) : [...STYLES].sort((a, b) => a.sort - b.sort), gates);
-    return wheel ? [...list, NIGHTMARE_WHEEL] : list;
+    return wheel ? [...list, NIGHTMARE_WHEEL].sort((a, b) => a.sort - b.sort) : list;
   }, [tools, studioId, wheel]);
 }
 

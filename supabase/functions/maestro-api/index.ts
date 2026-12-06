@@ -22,6 +22,8 @@ import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2ForGuests, studioV2Testers } from "../_shared/studioV2/access.js";
 // (2026-11-29) testers see Studio v2 as normal accounts (the owner's fresh test account): STUDIO_V2_TESTERS
 const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
+// (round 8) a test account with Nightmare Wheel only (owner mode), e.g. the low-balance test; normally empty
+const NW_TESTERS = [...TESTERS, ...studioV2Testers(Deno.env.get("NIGHTMARE_WHEEL_TESTERS"))];
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
@@ -59,7 +61,7 @@ async function user(userId: string) {
   let scaryFree = false;
   if (scary) { const { data } = await admin.rpc("scary_free_status", { p_user: userId }); scaryFree = data === "OK"; }
   // (owner 2026-12-04) Nightmare Wheel: owner-only by default (NIGHTMARE_WHEEL_ACCESS); Maestro gets its brief only then
-  const nightmareWheel = studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u?.user, owners: OWNERS, testers: TESTERS });
+  const nightmareWheel = studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u?.user, owners: OWNERS, testers: NW_TESTERS });
   return {
     scary, scaryFree, nightmareWheel,
     plan, paid: canWrite(plan), owner: OWNERS.includes(String(u?.user?.email ?? "").toLowerCase()),
@@ -118,7 +120,7 @@ Deno.serve(async (req) => {
   // the owner-only switch, before anything is read, written or sent to a model
   const allowed = studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS, testers: TESTERS });
   // (owner 2026-12-04) Nightmare Wheel: owner-only by default (NIGHTMARE_WHEEL_ACCESS, the same modes as STUDIO_V2_ACCESS)
-  if (body?.action === "access") return ok(req, { studioV2: allowed, nightmareWheel: allowed && studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u, owners: OWNERS, testers: TESTERS }) });
+  if (body?.action === "access") return ok(req, { studioV2: allowed, nightmareWheel: allowed && studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u, owners: OWNERS, testers: NW_TESTERS }) });
   if (!allowed) return new Response(JSON.stringify(STUDIO_V2_CLOSED), { status: 404, headers: { ...cors(req), "content-type": "application/json" } });
   try {
     return ok(req, await maestro.handle(u.id, body));

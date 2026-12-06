@@ -112,7 +112,8 @@ export default function MaestroPage() {
   const [scaryStart, setScaryStart] = useState(() => Boolean(location.state?.scaryStart));
   // a guest's idea from Home waits through sign-up; once signed in it is in the box, so it can go
   useEffect(() => { if (user) clearPendingPrompt("maestro"); }, [user]);
-  const [tag, setTag] = useState(null);
+  // (round 8) the template card's "Use this template" (Nightmare Wheel) arrives with its tag in the prompt bar
+  const [tag, setTag] = useState(() => location.state?.templateId ?? null);
   const [sending, setSending] = useState(null); // the message being sent (shown as yours)
   const [error, setError] = useState(null);
   const [limitUp, setLimitUp] = useState(undefined);   // today's limit: the friendly notice (+ Upgrade unless there's nothing higher)

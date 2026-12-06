@@ -92,6 +92,7 @@ const DirectorPage = lazy(() => import("./pages/create/DirectorPage"));
 const QuickGenerate = lazy(() => import("./pages/create/QuickGenerate"));
 const MaestroPage = lazy(() => import("./pages/maestro/MaestroPage"));
 const ScaryRunPage = lazy(() => import("./pages/create/ScaryRunPage"));
+const NightmareWheelPage = lazy(() => import("./pages/create/NightmareWheelPage"));
 const McpTemplates = lazy(() => import("./pages/studio/McpTemplates"));
 const McpTemplateGuide = lazy(() => import("./pages/studio/McpTemplateGuide"));
 const ConnectAuthorize = lazy(() => import("./pages/studio/ConnectAuthorize"));
@@ -859,6 +860,7 @@ return (
   <Route path="/ai-studio" element={<StudioV2Only><Navigate replace to="/generate" /></StudioV2Only>} />
   <Route path="/create/director/:draftId" element={<StudioV2Only><DirectorPage /></StudioV2Only>} />
   <Route path="/create/scary/:runId" element={<StudioV2Only><ScaryRunPage /></StudioV2Only>} />
+  <Route path="/create/nightmare-wheel" element={<StudioV2Only><RequireAuth><NightmareWheelPage /></RequireAuth></StudioV2Only>} />
   <Route path="/create/:studioId" element={<StudioV2Only><StudioPage /></StudioV2Only>} />
   <Route path={MCP_PATH} element={<McpLayout />}>
     <Route index element={<Navigate replace to={MCP_CONNECT_PATH} />} />

@@ -17,7 +17,7 @@ import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js"
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
-const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
+const TESTERS = [...studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS")), ...studioV2Testers(Deno.env.get("NIGHTMARE_WHEEL_TESTERS"))]; // (round 8) + a Nightmare-Wheel-only test account, normally empty
 const WORKER_URL = Deno.env.get("NW_WORKER_URL") ?? "https://zyvo-nightmare-wheel.fly.dev";
 const BUCKET = "nightmare-wheel";
 const LENGTHS = [60, 90, 120];

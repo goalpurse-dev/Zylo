@@ -1,0 +1,564 @@
+{
+ "nightmares": [
+  {
+   "id": "bloody_mary",
+   "name": "Bloody Mary",
+   "rarity": "legendary",
+   "power": 66,
+   "fame": 3,
+   "weak": [
+    "reflection",
+    "mirror",
+    "light",
+    "sight_gaze"
+   ],
+   "powers": [],
+   "rule": "Say her name three times in the dark, in front of a mirror, and she comes.",
+   "weakness": "no reflections: covered or broken mirrors, lights on",
+   "card": "/styles/nightmare-wheel/cards/bloody_mary.webp"
+  },
+  {
+   "id": "la_llorona",
+   "name": "La Llorona",
+   "rarity": "rare",
+   "power": 61,
+   "fame": 2,
+   "weak": [
+    "dawn",
+    "light",
+    "far_from_water"
+   ],
+   "powers": [],
+   "rule": "Her crying sounds far away when she is close, and close when she is far. She drags people to the water.",
+   "weakness": "She loses her power far from water; dawn.",
+   "card": "/styles/nightmare-wheel/cards/la_llorona.webp"
+  },
+  {
+   "id": "rougarou",
+   "name": "Werewolf",
+   "rarity": "rare",
+   "power": 63,
+   "fame": 3,
+   "weak": [
+    "counting",
+    "dawn",
+    "light"
+   ],
+   "powers": [],
+   "rule": "It hunts by scent at night.",
+   "weakness": "It is compelled to count: spill seeds or coins and it must count every one until dawn.",
+   "card": "/styles/nightmare-wheel/cards/rougarou.webp"
+  },
+  {
+   "id": "krampus",
+   "name": "Krampus",
+   "rarity": "legendary",
+   "power": 68,
+   "fame": 2,
+   "weak": [
+    "threshold",
+    "sound",
+    "music",
+    "home"
+   ],
+   "powers": [],
+   "rule": "In December it comes for naughty kids and carries them off in its basket.",
+   "weakness": "It stops at a threshold the house guards; loud bells or music distract it.",
+   "card": "/styles/nightmare-wheel/cards/krampus.webp"
+  },
+  {
+   "id": "kuchisake_onna",
+   "name": "Kuchisake-onna",
+   "rarity": "legendary",
+   "power": 65,
+   "fame": 1,
+   "weak": [
+    "question",
+    "candy_distraction",
+    "illusion"
+   ],
+   "powers": [],
+   "rule": "She asks \"Am I pretty?\" and both yes and no are wrong.",
+   "weakness": "An unexpected answer (\"you're average\") confuses her; thrown candy makes her stop to pick it up.",
+   "card": "/styles/nightmare-wheel/cards/kuchisake_onna.webp"
+  },
+  {
+   "id": "dullahan",
+   "name": "Headless Horseman",
+   "rarity": "rare",
+   "power": 64,
+   "fame": 3,
+   "weak": [
+    "running_water",
+    "gold"
+   ],
+   "powers": [],
+   "rule": "Where he stops riding, he calls a name, and that person is taken.",
+   "weakness": "He cannot cross running water and he fears gold.",
+   "card": "/styles/nightmare-wheel/cards/dullahan.webp"
+  },
+  {
+   "id": "naekki",
+   "name": "Näkki",
+   "rarity": "rare",
+   "power": 58,
+   "fame": 1,
+   "weak": [
+    "iron_steel",
+    "dawn",
+    "light"
+   ],
+   "powers": [],
+   "rule": "After sundown it drowns anyone who comes near the water.",
+   "weakness": "steel or iron thrown into the water binds it",
+   "card": "/styles/nightmare-wheel/cards/naekki.webp"
+  },
+  {
+   "id": "jersey_devil",
+   "name": "Jersey Devil",
+   "rarity": "common",
+   "power": 55,
+   "fame": 1,
+   "weak": [
+    "fire",
+    "dawn",
+    "light"
+   ],
+   "powers": [],
+   "rule": "It shrieks once before it strikes.",
+   "weakness": "Fire and daylight.",
+   "card": "/styles/nightmare-wheel/cards/jersey_devil.webp"
+  },
+  {
+   "id": "el_cuco",
+   "name": "El Cuco",
+   "rarity": "common",
+   "power": 52,
+   "fame": 1,
+   "weak": [
+    "sleep",
+    "music",
+    "light",
+    "dreams"
+   ],
+   "powers": [],
+   "rule": "It takes kids who are not asleep.",
+   "weakness": "It must leave if you are truly asleep; lullabies.",
+   "card": "/styles/nightmare-wheel/cards/el_cuco.webp"
+  },
+  {
+   "id": "strigoi",
+   "name": "Vampire",
+   "rarity": "rare",
+   "power": 60,
+   "fame": 3,
+   "weak": [
+    "invitation",
+    "threshold",
+    "counting",
+    "dawn",
+    "light"
+   ],
+   "powers": [],
+   "rule": "It cannot come in unless it is invited, so it tricks you into inviting it.",
+   "weakness": "An invitation can be taken back; garlic; it must count spilled seeds; sunlight.",
+   "card": "/styles/nightmare-wheel/cards/strigoi.webp"
+  },
+  {
+   "id": "chupacabra",
+   "name": "Chupacabra",
+   "rarity": "common",
+   "power": 54,
+   "fame": 2,
+   "weak": [
+    "light",
+    "dawn",
+    "sound",
+    "fire"
+   ],
+   "powers": [],
+   "rule": "It hunts at night, drawn by the sound and smell of animals.",
+   "weakness": "Bright light, dawn and loud noise drive it off.",
+   "card": "/styles/nightmare-wheel/cards/chupacabra.webp"
+  },
+  {
+   "id": "mummy",
+   "name": "Mummy",
+   "rarity": "rare",
+   "power": 62,
+   "fame": 3,
+   "weak": [
+    "curse",
+    "fire",
+    "written_word",
+    "give_back"
+   ],
+   "powers": [],
+   "rule": "It wakes when something is taken from its tomb, and follows whoever took it, anywhere.",
+   "weakness": "Give back what was taken; fire.",
+   "card": "/styles/nightmare-wheel/cards/mummy.webp"
+  }
+ ],
+ "saviors": [
+  {
+   "id": "medusa",
+   "name": "Medusa",
+   "rarity": "legendary",
+   "power": 69,
+   "fame": 3,
+   "weak": [],
+   "powers": [
+    "sight_gaze",
+    "stone",
+    "reflection",
+    "mirror"
+   ],
+   "rule": "Anything that meets her eyes turns to stone.",
+   "weakness": "her own reflection (a mirror sends the gaze back)",
+   "card": "/styles/nightmare-wheel/cards/medusa.webp"
+  },
+  {
+   "id": "tonttu",
+   "name": "Tonttu",
+   "rarity": "rare",
+   "power": 48,
+   "fame": 1,
+   "weak": [],
+   "powers": [
+    "home",
+    "iron_steel",
+    "illusion",
+    "strength"
+   ],
+   "rule": "He guards the house, the sauna and the yard, and tricks anyone who means harm there.",
+   "weakness": "none on his own land",
+   "card": "/styles/nightmare-wheel/cards/tonttu.webp"
+  },
+  {
+   "id": "domovoi",
+   "name": "Domovoi",
+   "rarity": "common",
+   "power": 45,
+   "fame": 1,
+   "weak": [],
+   "powers": [
+    "home",
+    "threshold",
+    "fire",
+    "invitation"
+   ],
+   "rule": "Inside the home every door, floor and flame obeys him.",
+   "weakness": "Outside the home he has no power.",
+   "card": "/styles/nightmare-wheel/cards/domovoi.webp"
+  },
+  {
+   "id": "baku",
+   "name": "Baku",
+   "rarity": "rare",
+   "power": 54,
+   "fame": 1,
+   "weak": [],
+   "powers": [
+    "sleep",
+    "dreams",
+    "name"
+   ],
+   "rule": "It eats nightmares and evil spirits.",
+   "weakness": "It only comes if you call its name near sleep.",
+   "card": "/styles/nightmare-wheel/cards/baku.webp"
+  },
+  {
+   "id": "golem",
+   "name": "Golem",
+   "rarity": "rare",
+   "power": 67,
+   "fame": 2,
+   "weak": [],
+   "powers": [
+    "strength",
+    "written_word",
+    "stone",
+    "threshold"
+   ],
+   "rule": "It follows a written order exactly.",
+   "weakness": "It takes orders literally; wipe one mark and it crumbles.",
+   "card": "/styles/nightmare-wheel/cards/golem.webp"
+  },
+  {
+   "id": "cerberus",
+   "name": "Cerberus",
+   "rarity": "legendary",
+   "power": 70,
+   "fame": 3,
+   "weak": [],
+   "powers": [
+    "threshold",
+    "strength",
+    "guard",
+    "scent"
+   ],
+   "rule": "It guards the gate: nothing dead or undead gets past.",
+   "weakness": "Music lulls it to sleep.",
+   "card": "/styles/nightmare-wheel/cards/cerberus.webp"
+  },
+  {
+   "id": "kitsune",
+   "name": "Kitsune",
+   "rarity": "legendary",
+   "power": 62,
+   "fame": 2,
+   "weak": [],
+   "powers": [
+    "illusion",
+    "fire",
+    "question",
+    "light"
+   ],
+   "rule": "It fools anything that hunts: the hunter chases copies of you.",
+   "weakness": "Its reflection shows its true form.",
+   "card": "/styles/nightmare-wheel/cards/kitsune.webp"
+  },
+  {
+   "id": "gargoyle",
+   "name": "Gargoyle",
+   "rarity": "common",
+   "power": 57,
+   "fame": 2,
+   "weak": [],
+   "powers": [
+    "stone",
+    "running_water",
+    "flight",
+    "threshold"
+   ],
+   "rule": "It guards its building and pours running water from its mouth.",
+   "weakness": "Turns back to stone at dawn.",
+   "card": "/styles/nightmare-wheel/cards/gargoyle.webp"
+  },
+  {
+   "id": "death",
+   "name": "Death",
+   "rarity": "legendary",
+   "power": 70,
+   "fame": 3,
+   "weak": [],
+   "powers": [
+    "time",
+    "name",
+    "dawn",
+    "counting"
+   ],
+   "rule": "Everything is on its list.",
+   "weakness": "It only takes those whose time is up: \"it's not your time\".",
+   "card": "/styles/nightmare-wheel/cards/death.webp"
+  },
+  {
+   "id": "baba_yaga",
+   "name": "Baba Yaga",
+   "rarity": "rare",
+   "power": 59,
+   "fame": 2,
+   "weak": [],
+   "powers": [
+    "riddle",
+    "forest",
+    "flight",
+    "counting",
+    "seeds"
+   ],
+   "rule": "She helps the polite; rude people get eaten.",
+   "weakness": "Rudeness turns her against you.",
+   "card": "/styles/nightmare-wheel/cards/baba_yaga.webp"
+  }
+ ],
+ "rooms": [
+  {
+   "id": "bedroom",
+   "name": "Bedroom (gaming setup)",
+   "thumb": "/styles/nightmare-wheel/rooms/bedroom.webp"
+  },
+  {
+   "id": "bathroom",
+   "name": "Bathroom (big mirror)",
+   "thumb": "/styles/nightmare-wheel/rooms/bathroom.webp"
+  },
+  {
+   "id": "lakeside",
+   "name": "Finnish lakeside: dock + sauna at night",
+   "thumb": "/styles/nightmare-wheel/rooms/lakeside.webp"
+  },
+  {
+   "id": "living_room",
+   "name": "Living room (old TV + sofa)",
+   "thumb": "/styles/nightmare-wheel/rooms/living_room.webp"
+  },
+  {
+   "id": "kitchen",
+   "name": "Kitchen at night",
+   "thumb": "/styles/nightmare-wheel/rooms/kitchen.webp"
+  },
+  {
+   "id": "school_hallway",
+   "name": "School hallway + bathroom",
+   "thumb": "/styles/nightmare-wheel/rooms/school_hallway.webp"
+  },
+  {
+   "id": "village_street",
+   "name": "Snowy village street in December",
+   "thumb": "/styles/nightmare-wheel/rooms/village_street.webp"
+  },
+  {
+   "id": "forest_cabin",
+   "name": "Forest cabin at the pine barrens edge",
+   "thumb": "/styles/nightmare-wheel/rooms/forest_cabin.webp"
+  },
+  {
+   "id": "stone_bridge",
+   "name": "Old stone bridge over a river",
+   "thumb": "/styles/nightmare-wheel/rooms/stone_bridge.webp"
+  },
+  {
+   "id": "hospital_corridor",
+   "name": "Hospital corridor at night",
+   "thumb": "/styles/nightmare-wheel/rooms/hospital_corridor.webp"
+  },
+  {
+   "id": "attic",
+   "name": "Attic",
+   "thumb": "/styles/nightmare-wheel/rooms/attic.webp"
+  },
+  {
+   "id": "barn",
+   "name": "Farmhouse barn",
+   "thumb": "/styles/nightmare-wheel/rooms/barn.webp"
+  }
+ ],
+ "matchups": {
+  "bloody_mary/medusa": {
+   "room": "bathroom",
+   "weakness": "reflection",
+   "power": "sight_gaze",
+   "idea": "Mary only exists in reflections; Medusa looks at the mirror (not at Mary) and Mary meets the stone gaze inside her own glass."
+  },
+  "naekki/tonttu": {
+   "room": "lakeside",
+   "weakness": "iron_steel",
+   "power": "iron_steel",
+   "idea": "Tonttu knows where the old steel axe by the sauna is; he throws it into the lake and the steel binds Näkki under the water."
+  },
+  "rougarou/baba_yaga": {
+   "room": "forest_cabin",
+   "weakness": "counting",
+   "power": "riddle",
+   "idea": "Baba Yaga spills a sack of seeds; the Rougarou must count every one until dawn."
+  },
+  "dullahan/gargoyle": {
+   "room": "stone_bridge",
+   "weakness": "running_water",
+   "power": "running_water",
+   "idea": "The Gargoyle pours a stream of running water across the road; the Dullahan cannot cross it."
+  },
+  "strigoi/domovoi": {
+   "room": "living_room",
+   "weakness": "invitation",
+   "power": "threshold",
+   "idea": "You invited it in; the Domovoi makes the house revoke the invitation and every door throws it out."
+  },
+  "el_cuco/baku": {
+   "room": "bedroom",
+   "weakness": "sleep",
+   "power": "dreams",
+   "idea": "You fall truly asleep; Baku eats El Cuco inside the dream."
+  },
+  "kuchisake_onna/kitsune": {
+   "room": "school_hallway",
+   "weakness": "question",
+   "power": "illusion",
+   "idea": "Kitsune makes copies of you; each answers \"you are average\" and she freezes, confused."
+  },
+  "bloody_mary/tonttu": {
+   "room": "bedroom",
+   "weakness": "mirror",
+   "power": "home",
+   "idea": "In his own house Tonttu turns every mirror to the wall; Mary has no glass left to step into."
+  },
+  "naekki/medusa": {
+   "room": "lakeside",
+   "weakness": "light",
+   "power": "sight_gaze",
+   "idea": "Medusa looks into the still lake; the surface turns to stone with Näkki locked under it."
+  },
+  "krampus/tonttu": {
+   "room": "village_street",
+   "weakness": "home",
+   "power": "home",
+   "idea": "Krampus may only take a child outside; Tonttu pulls you over the threshold of the house he keeps and every door locks behind you."
+  },
+  "krampus/cerberus": {
+   "room": "village_street",
+   "weakness": "threshold",
+   "power": "guard",
+   "idea": "Cerberus lies down across the doorway; Krampus cannot cross a guarded threshold."
+  },
+  "la_llorona/death": {
+   "room": "stone_bridge",
+   "weakness": "dawn",
+   "power": "dawn",
+   "idea": "Death flips his hourglass and it is suddenly dawn; La Llorona fades back into the river mist."
+  },
+  "jersey_devil/domovoi": {
+   "room": "forest_cabin",
+   "weakness": "fire",
+   "power": "fire",
+   "idea": "Inside his cabin the Domovoi makes the stove roar; the Jersey Devil flees the firelight."
+  },
+  "jersey_devil/kitsune": {
+   "room": "forest_cabin",
+   "weakness": "fire",
+   "power": "fire",
+   "idea": "Kitsune lights foxfire all along the pine edge; the Jersey Devil cannot land anywhere."
+  },
+  "chupacabra/death": {
+   "room": "barn",
+   "weakness": "dawn",
+   "power": "dawn",
+   "idea": "Death turns his hourglass; the barn fills with sunrise and the Chupacabra bolts."
+  },
+  "chupacabra/domovoi": {
+   "room": "kitchen",
+   "weakness": "fire",
+   "power": "fire",
+   "idea": "The Domovoi flares the stove; the Chupacabra freezes in the light and darts out."
+  },
+  "mummy/golem": {
+   "room": "attic",
+   "weakness": "written_word",
+   "power": "written_word",
+   "idea": "The Golem reads the curse written on the old lid backwards; the Mummy crumbles to sand."
+  },
+  "mummy/domovoi": {
+   "room": "kitchen",
+   "weakness": "fire",
+   "power": "fire",
+   "idea": "Old dry bandages and a roaring stove: the Domovoi wins in his own kitchen."
+  },
+  "strigoi/cerberus": {
+   "room": "hospital_corridor",
+   "weakness": "threshold",
+   "power": "threshold",
+   "idea": "Cerberus guards the ward door; the Vampire was never invited past it."
+  },
+  "el_cuco/kitsune": {
+   "room": "bedroom",
+   "weakness": "light",
+   "power": "light",
+   "idea": "Kitsune fills the room under the bed with foxfire; El Cuco has nowhere dark to hide."
+  },
+  "rougarou/death": {
+   "room": "forest_cabin",
+   "weakness": "counting",
+   "power": "counting",
+   "idea": "Death spills his hourglass sand; the Werewolf has to count every grain until dawn."
+  }
+ }
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ChevronLeft, Search } from "lucide-react";
-import { CATEGORIES, CREATE_PATH, isWide, studioById } from "../../data/styles";
+import { CATEGORIES, CREATE_PATH, MAESTRO_PATH, isWide, studioById } from "../../data/styles";
 import StyleCard from "../../components/create/StyleCard";
 import StudioTutorials from "../../components/create/StudioTutorials";
 import { LongFormSection } from "../../components/home-v2/HomeV2Sections.jsx";
@@ -22,6 +22,7 @@ export default function StudioPage() {
   const [preview, setPreview] = useState(null);
   const [picker, setPicker] = useState(false);
   const bar = useRef(null);
+  const navigate = useNavigate();
   // ?template=<id> opens that template's popup (Home's "Make one like this")
   const [params] = useSearchParams();
   const wanted = params.get("template");
@@ -37,7 +38,8 @@ export default function StudioPage() {
   if (!studio) return <Navigate replace to={CREATE_PATH} />;
 
   const open = (s) => { setPreview(s); trackCreate("style_previewed", { style: s.id, studio: studio.id }); };
-  const use = (s, variantId = null) => { setPreview(null); bar.current?.useStyle(s.id, variantId); };
+  // (round 8) a Maestro-only template (Nightmare Wheel): "Use this template" opens Maestro with /<id> in its prompt bar
+  const use = (s, variantId = null) => { setPreview(null); if (s.maestroOnly) { navigate(MAESTRO_PATH, { state: { templateId: s.id } }); return; } bar.current?.useStyle(s.id, variantId); };
 
   return (
     <div className="relative isolate min-h-full overflow-x-clip">
@@ -76,7 +78,7 @@ export default function StudioPage() {
       </div>
       <PromptBar key={studio.id} ref={bar} studioId={studio.id} onPickTemplate={() => setPicker(true)} />
       {preview && <StylePreviewModal style={preview} onClose={() => setPreview(null)} onUse={use} />}
-      {picker && <TemplatePicker studioId={studio.id} onClose={() => setPicker(false)} onPick={(s) => { setPicker(false); bar.current?.useStyle(s.id); }} />}
+      {picker && <TemplatePicker studioId={studio.id} onClose={() => setPicker(false)} onPick={(s) => { setPicker(false); use(s); }} />}
     </div>
   );
 }

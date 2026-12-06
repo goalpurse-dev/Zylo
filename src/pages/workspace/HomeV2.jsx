@@ -21,6 +21,7 @@ import { useAuth } from "../../context/AuthContext";
 import FirstVideoHomeCard from "../../components/onboarding/FirstVideoHomeCard.jsx";
 import SpamNote from "../../components/onboarding/SpamNote.jsx";
 import ScaryHomeSection from "../../components/scary/ScaryHomeSection.jsx";
+import NightmareWheelHomeSection from "../../components/nightmare-wheel/NightmareWheelHomeSection.jsx";
 
 // a saved Supabase session on this device (read before the login check answers, so a signed-in person never waits)
 const hasSavedSession = () => { try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)); } catch { return false; } };
@@ -74,6 +75,9 @@ function SignedInHome() {
 
         {/* Scary Stories (owner 2026-12-03): its videos, "Up to 5 episodes", the way in; only for accounts with access */}
         <ScaryHomeSection />
+
+        {/* Nightmare Wheel (owner 2026-12-06): the same section style; only on NIGHTMARE_WHEEL_ACCESS's yes */}
+        <NightmareWheelHomeSection />
 
         {/* In This Town's own section */}
         {townVisible && <FeaturedTemplate template={TOWN_TEMPLATE} testId="featured-in-this-town" />}
