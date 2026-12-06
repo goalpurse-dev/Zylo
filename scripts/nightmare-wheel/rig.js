@@ -272,7 +272,9 @@ export function pointOn(rig, st, part, local = [0, 0]) {
   const m = mats[part] ?? I;
   const [x, y] = apply(m, local);
   const s = (st.scale ?? 1) * (rig.scale?.draw ?? 1);
-  return [st.x + x * s * (st.flip ? -1 : 1), st.y + y * s];
+  // (round 8) the body's own rotation (lie, falls) like drawRig: translate, rotate, then scale + flip
+  const X = x * s * (st.flip ? -1 : 1), Y = y * s, r = ((st.rot ?? 0) * Math.PI) / 180;
+  return [st.x + X * Math.cos(r) - Y * Math.sin(r), st.y + X * Math.sin(r) + Y * Math.cos(r)];
 }
 
 // ---------------------------------------------------------------- edge light (owner 2026-12-05)

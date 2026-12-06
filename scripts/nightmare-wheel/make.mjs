@@ -96,6 +96,7 @@ export async function makeFinal(o = {}) {
   meta.totalUsd = Number(meta.costs.reduce((a, c) => a + c.usd, 0).toFixed(4));
   meta.brightness = r.brightness;
   meta.fallbacks = r.fallbacks;
+  meta.after = r.after; // (round 8) the after-render check, also for a fix round's new shots
   await writeFile(join(job, 'job.json'), JSON.stringify(meta, null, 1));
   console.log(JSON.stringify({ video: join(job, 'video.mp4'), duration: meta.duration, totalUsd: meta.totalUsd, seconds: meta.seconds, fallbacks: r.fallbacks.length }));
   return { job, meta, video: join(job, 'video.mp4') };

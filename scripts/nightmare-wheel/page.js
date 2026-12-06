@@ -140,11 +140,15 @@ function camMove(shot, dxPx, dyPx, zf = 1, which = null) {
 // sampled every frame (1/30 s), the same moments the after-render check looks at
 const frameTimes = (a, b) => { const out = []; for (let t = Math.ceil(a * 30) / 30; t < b - 1e-6; t += 1 / 30) out.push(t); return out.length ? out : [a]; };
 /** the problem with the biggest character's face in these boxes, or null */
+const faceInside = (x, W = canvas.width, H = canvas.height) => x.face && x.face[0] > 0.03 * W && x.face[0] < 0.97 * W && x.face[1] > 0.04 * H && x.face[1] < 0.92 * H;
+/** (round 8) a character filling the frame with its back to the camera (only fur, no face) */
+const backClose = (boxes, H = canvas.height) => boxes.some((b) => b.view === 'back' && (b.faceR * 2 > 0.16 * H || b.body[3] - b.body[1] > 0.75 * H));
 function faceIssue(boxes, W = canvas.width, H = canvas.height) {
   const b = boxes.reduce((m, x) => (!m || x.faceR > m.faceR ? x : m), null);
   if (!b || !b.face) return null;
   const big = b.faceR * 2 > 0.16 * H || b.body[3] - b.body[1] > 0.75 * H;
-  if (!big) return null;
+  // (round 8) only scenery in the picture (sky + a roof): nobody's face inside the frame -> the camera goes to them
+  if (!big) return boxes.some(faceInside) ? null : { b, why: 'nobody in the picture (only scenery)' };
   const [fx, fy] = b.face;
   if (fx < 0.06 * W || fx > 0.94 * W || fy < 0.05 * H || fy > 0.86 * H) return { b, why: 'face out of frame' };
   if (b.faceR * 2 > 0.62 * H) return { b, why: 'face too close (only texture)' };
@@ -267,7 +271,7 @@ window.planOverlays = () => {
 };
 window.setOverlays = (caps, reveals) => { caps.forEach((y, i) => { if (D.T.caps[i]) D.T.caps[i].y = y; }); reveals.forEach((y, i) => { if (D.T.reveals[i]) D.T.reveals[i].y = y; }); return true; };
 /** after-render check, frame by frame: caption over a head, banner over a body, story frames with nobody, black frames */
-const frameLog = { capHead: 0, revealBody: 0, endOverlap: 0, faceHidden: 0, faceHiddenAt: [], empty: 0, black: [], frames: 0, emptyRuns: [] };
+const frameLog = { capHead: 0, revealBody: 0, endOverlap: 0, faceHidden: 0, faceHiddenAt: [], empty: 0, black: [], frames: 0, emptyRuns: [], backClose: 0, backCloseAt: [], air: 0, airAt: [] };
 let emptyRun = null;
 window.frameLog = () => { if (emptyRun) { frameLog.emptyRuns.push(emptyRun); emptyRun = null; } return frameLog; };
 function checkFrame(t, shot) {
@@ -282,7 +286,10 @@ function checkFrame(t, shot) {
   if (shot.kind !== 'insert' && shot.kind !== 'end' && faceIssue(boxes)) { frameLog.faceHidden++; if (frameLog.faceHiddenAt.length < 20) frameLog.faceHiddenAt.push(Math.round(t * 100) / 100); }
   const tau = t - shot.start;
   const underInsert = shot.insertSpan && tau >= shot.insertSpan[0] && tau < shot.insertSpan[1] + 0.12;
-  const empty = shot.kind === 'scene' && !boxes.length && !shot.emptyOk && !underInsert;
+  const empty = shot.kind === 'scene' && (!boxes.length || !boxes.some((b) => faceInside(b))) && !shot.emptyOk && !underInsert;
+  // (round 8) a back filling the frame (no face) / a turned-over body off its floor line (mid-air)
+  if (shot.kind === 'scene' && !underInsert && backClose(boxes)) { frameLog.backClose++; if (frameLog.backCloseAt.length < 20) frameLog.backCloseAt.push(Math.round(t * 100) / 100); }
+  if (shot.kind === 'scene' && !underInsert && boxes.some((b) => b.air > 12)) { frameLog.air++; if (frameLog.airAt.length < 20) frameLog.airAt.push(Math.round(t * 100) / 100); }
   if (empty) { frameLog.empty++; if (!emptyRun) emptyRun = { from: t, to: t }; else emptyRun.to = t; }
   else if (emptyRun) { if (emptyRun.to - emptyRun.from > 1.5) frameLog.emptyRuns.push(emptyRun); emptyRun = null; }
   if (t > D.T.duration - 0.6 || t < 0.05) { const y = lumaOfCanvas(); if (y < 14) frameLog.black.push({ t: Math.round(t * 100) / 100, y: Math.round(y) }); }

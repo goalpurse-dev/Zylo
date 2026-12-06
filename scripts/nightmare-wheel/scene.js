@@ -3,7 +3,7 @@
 //   lights:{ id: 'on'|'off'|'flicker' }, dark (extra darkness 0..1), chars:[{ id, base, segs, stone, tint, hidden }], fx:[...] }
 import { drawRig, drawRigLit, edgeLight, pointOn, hash, clamp, smooth, mix } from './rig.js';
 import { sampleClip, blendFrames, ticAt } from './actions.js';
-import { stateOf, floorShadow } from './puppet.js';
+import { stateOf, floorShadow, floorGap } from './puppet.js';
 import { HELD } from './held.js';
 
 const path = new Map();
@@ -309,7 +309,9 @@ function boxesOf(evals, toScreen, z, W, H) {
     const head4 = [head[0] - hr, head[1] - hr * 1.2, head[0] + hr, head[1] + hr];
     const body = [Math.min(head[0], feet[0]) - hw, head4[1], Math.max(head[0], feet[0]) + hw, Math.max(feet[1], head4[3])];
     if (body[2] < 0 || body[0] > W || body[3] < 0 || body[1] > H) continue;
-    frameBoxes.push({ id: e.ch.id, head: head4, body, face: head, faceR: hr });
+    // (round 8) view: a back turned to the camera shows no face; air: a turned-over body off its floor (screen px)
+    const lying = Math.abs(e.st.rot ?? 0) >= 45 && !(e.rig.scale?.ground > 0) && !e.ch.base.water && !(e.active?.in ?? e.ch.base.in);
+    frameBoxes.push({ id: e.ch.id, head: head4, body, face: head, faceR: hr, view: e.st.view, air: lying ? Math.abs(floorGap(e.rig, e.st, e.pos[1])) * z : 0 });
   }
 }
 

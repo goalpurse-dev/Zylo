@@ -256,7 +256,7 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
     // after-render check (owner 2026-12-05): every catch is logged, nothing is silently ignored
     const sum = (k) => frameLogs.reduce((n, l) => n + (l[k] ?? 0), 0);
     const after = {
-      captionOverHeadFrames: sum('capHead'), bannerOverBodyFrames: sum('revealBody'), endCardTextOverlapFrames: sum('endOverlap'), hookCardIssues: 0, faceHiddenFrames: sum('faceHidden'), faceHiddenAt: frameLogs.flatMap((l) => l.faceHiddenAt ?? []).slice(0, 20), nameDupesRemoved: C.nameDupes ?? [], emptyFrames: sum('empty'),
+      captionOverHeadFrames: sum('capHead'), bannerOverBodyFrames: sum('revealBody'), endCardTextOverlapFrames: sum('endOverlap'), hookCardIssues: 0, faceHiddenFrames: sum('faceHidden'), faceHiddenAt: frameLogs.flatMap((l) => l.faceHiddenAt ?? []).slice(0, 20), nameDupesRemoved: C.nameDupes ?? [], emptyFrames: sum('empty'), backCloseFrames: sum('backClose'), backCloseAt: frameLogs.flatMap((l) => l.backCloseAt ?? []).slice(0, 20), lyingInAirFrames: sum('air'), lyingInAirAt: frameLogs.flatMap((l) => l.airAt ?? []).slice(0, 20),
       emptyRunsOver1_5s: frameLogs.flatMap((l) => l.emptyRuns ?? []).filter((e) => e.to - e.from > 1.5).map((e) => [Math.round(e.from * 10) / 10, Math.round(e.to * 10) / 10]),
       blackFrames: frameLogs.flatMap((l) => l.black ?? []),
       brightInserts: (brightness ?? []).filter((b) => b.kind === 'insert' && b.y > INSERT_MAX + 2).map((b) => ({ shot: b.shot, y: b.y })),

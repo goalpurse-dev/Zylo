@@ -198,6 +198,19 @@ export function fixShots(script, rigs, voice, log) {
   let lastRoom = script.room, lastYou = 'spot_B';
   script.shots.forEach((sh, si) => {
     const scene = !sh.insert || sh.insertOver;
+    // (round 8) an appearance is shot on the one appearing, not on the place: "on the roof" where Death appears = on
+    // Death (the roof alone showed only sky). Other shots on a place keep it; the planner's face pass covers the rest.
+    const cast0 = sh.cast ?? [];
+    if (scene && cast0.length && sh.cam?.on && !cast0.some((c) => c.id === sh.cam.on)) {
+      const at = cast0.find((c) => c.at === sh.cam.on && (c.do ?? []).some((d) => ['reveal', 'appear'].includes(d.a ?? d.b)));
+      if (at) { log(si, 'camera', `on the place ${sh.cam.on}`, `on ${at.id} (standing there)`); sh.cam = { ...sh.cam, on: at.id }; }
+    }
+    // (round 8) a close-up shows a face: the one in close-up turns to the camera (never only fur / a back)
+    if (scene && (RANK[sh.cam?.preset] ?? 0) >= 2 && sh.cam?.on) {
+      const c = cast0.find((x) => x.id === sh.cam.on);
+      if (c && (c.view === 'back' || c.face === 'away')) { log(si, 'close-up', `${c.id} with its back to the camera`, `${c.id} turned to the camera`); c.view = 'q3'; c.face = 'camera'; }
+      for (const d of c?.do ?? []) if (d.view === 'back') { delete d.view; }
+    }
     if (scene && sh.cam?.dutch && !isPanic(sh)) { delete sh.cam.dutch; log(si, 'dutch', 'tilted camera on a calm beat', 'level camera'); }
     if (scene && !(sh.cast ?? []).length) {
       const d = Math.max((voice[si] ?? 0) + 0.3, sh.min ?? 1.3);

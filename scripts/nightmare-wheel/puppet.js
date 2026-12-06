@@ -28,6 +28,14 @@ export function stateOf(rig, base, f, t, extra = {}) {
     stone: Math.max(f.fx.stone ?? 0, base.stone ?? 0), tint: base.tint, glowBlur: base.glowBlur, vel: base.vel ?? [0, 0],
     breathe: base.breathe ?? 1, blink: base.blink, hide: base.hide, fx: f.fx,
   };
+  // (round 8, owner) a body turned over (lie, trip_fall, hide...) lands on its floor line, never rotated in mid-air:
+  // its lowest joint sits as high above base.y as the lowest joint of the standing pose does. Eased in from 15° to 45°.
+  const tilt = Math.abs(st.rot);
+  if (tilt > 15 && !(rig.scale?.ground > 0) && !base.noFloor) {
+    const w = clamp((tilt - 15) / 30, 0, 1);
+    const landed = base.y - lowestJoint(rig, st) - standGap(rig, st);
+    st.y += (landed - st.y) * w;
+  }
   // IK onto the character's own parts ("hands over the eyes"): [part, local point]
   const ik = {};
   if (f.ik) {
@@ -43,6 +51,27 @@ export function stateOf(rig, base, f, t, extra = {}) {
   for (const [upper, w] of Object.entries(extra.ik ?? {})) ik[upper] = [((w[0] - st.x) / (s * (rig.scale?.draw ?? 1))) * (flip ? -1 : 1), (w[1] - st.y) / (s * (rig.scale?.draw ?? 1))];
   if (Object.keys(ik).length) st.ik = ik;
   return st;
+}
+
+/** world px below st.y of a state's lowest joint (rotation, flip and scale applied like drawRig) */
+export function lowestJoint(rig, st) {
+  const mats = solve(rig, { ...st, ik: undefined });
+  const k = (st.scale ?? 1) * (rig.scale?.draw ?? 1), fl = st.flip ? -1 : 1;
+  const r = ((st.rot ?? 0) * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+  let lo = -Infinity;
+  for (const m of Object.values(mats)) { const [x, y] = apply(m, [0, 0]); const X = x * k * fl, Y = y * k; lo = Math.max(lo, X * s + Y * c); }
+  return lo;
+}
+// how far the lowest joint of the standing pose sits above the feet line (per rig, view; in world px at this scale)
+const gapMemo = new Map();
+function standGap(rig, st) {
+  const key = `${rig.id}|${st.view}`;
+  if (!gapMemo.has(key)) gapMemo.set(key, -lowestJoint(rig, { view: st.view, pose: {}, rot: 0, scale: 1, breathe: 0, t: 0 }) / (rig.scale?.draw ?? 1));
+  return gapMemo.get(key) * (st.scale ?? 1) * (rig.scale?.draw ?? 1);
+}
+/** (round 8 check) world px between a turned-over body's lowest joint and its floor line (0 = lying on the floor) */
+export function floorGap(rig, st, floorY) {
+  return floorY - (st.y + lowestJoint(rig, st) + standGap(rig, st));
 }
 
 /** draw a character's action frame on a canvas: returns the state (for lights, beams) */

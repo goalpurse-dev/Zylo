@@ -73,8 +73,11 @@ async function finalStep(job) {
   const video = await upload(`${job.user_id}/${job.id}/video.mp4`, r.video, 'video/mp4');
   for (const f of await readdir(dir)) if (/_stems$/.test(f)) await rm(join(dir, f), { recursive: true, force: true });
   const fixesUsd = r.meta.costs.filter((c) => c.step === 'fixes').reduce((a, c) => a + c.usd, 0);
-  return { status: 'done', progress: 100, video_path: video, duration_sec: r.meta.duration, script: JSON.parse(await readFile(join(dir, 'script.json'), 'utf8')), cost: { ...(job.cost ?? {}), fixes: fixesUsd, renderSeconds: r.meta.renderSeconds } };
+  return { status: 'done', progress: 100, video_path: video, duration_sec: r.meta.duration, script: JSON.parse(await readFile(join(dir, 'script.json'), 'utf8')), cost: { ...(job.cost ?? {}), fixes: fixesUsd, renderSeconds: r.meta.renderSeconds, checks: checksOf(r.meta.after), fixProblems: r.meta.fixProblems ?? null } };
 }
+
+// (round 8) the after-render check on the job row (frames counted per problem; 0 everywhere = clean)
+const checksOf = (a) => (a ? { captionOverHead: a.captionOverHeadFrames, bannerOverBody: a.bannerOverBodyFrames, endCardOverlap: a.endCardTextOverlapFrames, faceHidden: a.faceHiddenFrames, backClose: a.backCloseFrames, lyingInAir: a.lyingInAirFrames, emptyRunsOver1_5s: a.emptyRunsOver1_5s, black: (a.blackFrames ?? []).length } : null);
 
 async function processJob(job) {
   const t0 = Date.now();
