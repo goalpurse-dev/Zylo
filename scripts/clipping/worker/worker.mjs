@@ -4,6 +4,9 @@
 //   analyze : the upload -> facecam box + preview frame (+ best moments: whisper base + one Claude Haiku call)
 //   render  : one 1080x1920 video -> clipping/<user>/<job>/video.mp4
 //   doctext : the text of a PDF / Word / text file
+//   find    : v2 AI clip finder -> clipping/<user>/<job>/<clip>/{clip.mp4, thumb.jpg, source.mp4} + clips.zip, then
+//             pings clipping-api (worker_done) for the "your clips are ready" email
+//   export  : v2 editor export of one clip (its edit spec) -> clipping/<user>/<job>/video.mp4
 // Uploads and gameplay are downloaded to /tmp (gameplay is cached for the machine's life). With nothing queued for
 // IDLE_SEC it exits: the machine stops and costs nothing but its disk. Uploads older than KEEP_UPLOAD_DAYS are removed.
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, WORKER_TOKEN, MACHINE_USD_PER_SEC, IDLE_SEC.
@@ -13,8 +16,12 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir, hostname } from "node:os";
 import { join, extname } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import { analyzeUpload, renderJob } from "../job.mjs";
+import { analyzeUpload, renderJob, pickGameplay } from "../job.mjs";
 import { py } from "../render.mjs";
+import { findClips, zipClips } from "../finder.mjs";
+import { renderSpec } from "../spec.mjs";
+import { parseLink, linkInfo } from "../sources.mjs";
+import { gameplayById } from "../../../supabase/functions/_shared/clipping/gameplay.js";
 
 const IDLE_SEC = Number(process.env.IDLE_SEC ?? 90);
 const USD_PER_SEC = Number(process.env.MACHINE_USD_PER_SEC ?? 0.0000496);
@@ -53,8 +60,30 @@ async function processJob(job) {
   log(job.id, job.kind, JSON.stringify({ ...p, story: p.story ? "(text)" : undefined }));
   let patch = {}, haikuUsd = 0;
   try {
-    const source = p.path ? await download(BUCKET, p.path, join(dir, `source${extname(p.path)}`)) : null;
-    if (job.kind === "analyze") {
+    if (job.kind === "analyze" && p.url) {
+      // a link: only its length and title (yt-dlp / ffprobe metadata, nothing downloaded)
+      const i = await linkInfo(parseLink(p.url));
+      if (!i?.duration) throw new Error("LINK_UNREADABLE");
+      patch = { result: { duration: i.duration, title: i.title, width: i.width, height: i.height, provider: p.provider } };
+    } else if (job.kind === "find") {
+      haikuUsd = await runFind(job, dir, work);
+    } else if (job.kind === "export") {
+      const clipSource = await download(BUCKET, p.source, join(dir, "clip-source.mp4"));
+      const out = join(dir, "video.mp4");
+      const steps = { track: 15, matte: 30, layout: 45, hook: 55, translate: 60, encode: 80 };
+      const r = await renderSpec({
+        spec: p.spec, sourceFile: clipSource, work, out,
+        // the user's own uploads only (logo, b-roll, intro, outro): clipping-api checked the prefix too
+        resolveMedia: async (path) => (String(path).startsWith(`${job.user_id}/uploads/`) ? download(BUCKET, path, join(dir, "media", path.replace(/[^\w.-]+/g, "_"))) : null),
+        gameplay: async (g, len) => { const pick = pickGameplay(g?.id ?? "random", len, { resolveFile: (x) => join(GP_CACHE, `${x.id}${extname(x.file).toLowerCase()}`) }); if (pick) await gameplayFile(gameplayById(pick.id)); return pick; },
+        onStep: (s) => update(job.id, { step: s, progress: steps[s] ?? 50 }),
+      });
+      const video = await upload(`${job.user_id}/${job.id}/video.mp4`, out, "video/mp4");
+      patch = { video_path: video, result: { seconds: r.seconds, steps: r.steps, layouts: r.layouts } };
+    }
+    const source = !["find", "export"].includes(job.kind) && p.path ? await download(BUCKET, p.path, join(dir, `source${extname(p.path)}`)) : null;
+    if (job.kind === "find" || job.kind === "export" || (job.kind === "analyze" && p.url)) { /* done above */ }
+    else if (job.kind === "analyze") {
       const r = await analyzeUpload({ source, work, options: { length: p.length }, findMomentsToo: p.findMoments, anthropicKey: process.env.ANTHROPIC_API_KEY, hint: p.hint });
       haikuUsd = r.cost?.haiku ?? 0;
       const preview = r.preview ? await upload(`${job.user_id}/${job.id}/preview.jpg`, r.preview, "image/jpeg") : null;
@@ -78,6 +107,7 @@ async function processJob(job) {
     const seconds = Math.round((Date.now() - t0) / 1000);
     const machineUsd = +(seconds * USD_PER_SEC).toFixed(4);
     await update(job.id, { ...patch, status: "done", progress: 100, cost: { machineSeconds: seconds, machineUsd, haikuUsd, total: +(machineUsd + haikuUsd).toFixed(4) } });
+    if (job.kind === "find") await notify(job.id);
     log(job.id, `${job.kind} done in ${seconds} s ($${machineUsd} machine, $${haikuUsd} Haiku)`);
   } catch (e) {
     log(job.id, "FAILED", e?.stack ?? e);
@@ -86,6 +116,44 @@ async function processJob(job) {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+/** v2: the AI clip finder for one job; clips are uploaded and written to the row as they come (the page shows them) */
+async function runFind(job, dir, work) {
+  const p = job.params ?? {};
+  const source = p.source?.url ? { link: parseLink(p.source.url) } : { file: await download(BUCKET, p.source.path, join(dir, `source${extname(p.source.path)}`)) };
+  const result = { clips: [], ready: 0, total: null, title: p.source?.title ?? p.source?.name ?? "" };
+  const r = await findClips({
+    source, range: p.range, prompt: p.prompt, lengthPick: p.length, captionsLang: p.captionsLang, watermark: job.watermark === true, work,
+    anthropicKey: process.env.ANTHROPIC_API_KEY,
+    onProgress: (pct, stage) => update(job.id, { progress: pct, step: stage }),
+    upload: async (c) => {
+      const base = `${job.user_id}/${job.id}/${c.id}`;
+      const files = {
+        video: await upload(`${base}/clip.mp4`, c.files.video, "video/mp4"),
+        thumb: await upload(`${base}/thumb.jpg`, c.files.thumb, "image/jpeg"),
+        source: await upload(`${base}/source.mp4`, c.files.source, "video/mp4"),
+      };
+      return { ...c, files };
+    },
+    onClip: async (c, n) => { result.clips.push(c); result.ready = n.ready; result.total = n.total; await update(job.id, { result }); },
+  });
+  // the zip of all clips: made from the local files (still on disk), then uploaded
+  await update(job.id, { step: "zip", progress: 99 });
+  const local = r.clips.map((c) => ({ ...c, files: { video: join(work, c.id, "clip.mp4") } }));
+  const zip = await upload(`${job.user_id}/${job.id}/clips.zip`, await zipClips(local, join(dir, "clips.zip")), "application/zip");
+  const { clips, ...rest } = r;
+  await update(job.id, { result: { ...rest, waveform: undefined, clips, ready: clips.length, total: clips.length, zip, title: r.title || result.title } });
+  return r.usd ?? 0;
+}
+
+/** tells clipping-api a search is done (it sends the "your clips are ready" email through the email gate) */
+async function notify(id) {
+  const url = process.env.CLIP_API_URL ?? `${process.env.SUPABASE_URL}/functions/v1/clipping-api`;
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json", "x-clip-worker": process.env.WORKER_TOKEN ?? "", authorization: `Bearer ${process.env.SUPABASE_ANON_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY}` }, body: JSON.stringify({ action: "worker_done", id }) });
+    log(id, "notify", r.status, (await r.text()).slice(0, 120));
+  } catch (e) { log(id, "notify failed", e?.message ?? e); }
 }
 
 /** uploads older than KEEP_UPLOAD_DAYS: the file and its row go (videos made from them stay) */

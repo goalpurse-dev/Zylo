@@ -8,6 +8,13 @@
 //   render { template, options, uploadId?, analyzeId?, box?, start?, seconds?, story? } -> job (charged at start)
 //   doctext { uploadId }       -> { text }  (a PDF / Word / text file read on the worker; waits up to ~50 s)
 //   status { id } | list       -> job(s) with signed links (preview, video); internal cost never leaves the server
+// v2 (owner 2026-12-07):
+//   analyze { url }            -> job: a Twitch / Kick / Drive / Dropbox link's length + title (the worker reads it; no YouTube)
+//   find { analyzeId, range?, prompt?, length?, captionsLang? } -> job: the AI clip finder (5 credits per started 30 min;
+//                                 the first search of a never-paid account is free on up to 30 min, CLIP_FREE_FINDS_PER_DAY cap)
+//   finds                      -> the account's searches (folders of ranked clips, signed links)
+//   export { findId, clipId, spec } -> job: one clip rendered from the editor's spec (priced by its length)
+//   worker_done { id }         -> (the worker, with CLIP_WORKER_TOKEN) emails the user that their clips are ready
 // A job that fails is refunded by the clip_jobs trigger. The worker (Fly app zyvo-clipping) is woken with
 // CLIP_WORKER_TOKEN at CLIP_WORKER_URL. Money guard: this month's logged machine dollars stay under
 // CLIP_FLY_MONTHLY_USD (default $10; owner jobs always run). Deploy with verify_jwt on.
@@ -17,8 +24,10 @@ import { cors, ok, err } from "../shared/cors.ts";
 import { requireUser } from "../shared/auth.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
-import { CLIP_DOC_TYPES, CLIP_LENGTHS, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../_shared/clipping/config.js";
-import { renderParams } from "../_shared/clipping/requests.js";
+import { CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../_shared/clipping/config.js";
+import { renderParams, findParams, exportParams, linkKind } from "../_shared/clipping/requests.js";
+import { claimEmail, sendClaimedEmail } from "../_shared/userEmail.ts";
+import { APP_URL } from "../_shared/emailRules.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
@@ -57,12 +66,59 @@ async function sign(path: string | null | undefined) {
 async function view(job: any) {
   if (!job) return null;
   const { cost: _cost, worker: _w, ...rest } = job; // internal cost stays on the server
+  if (job.kind === "find" && job.result?.clips?.length) {
+    const paths = job.result.clips.flatMap((c: any) => [c.files?.video, c.files?.thumb, c.files?.source]).filter(Boolean);
+    const { data } = await admin.storage.from(BUCKET).createSignedUrls(paths, 60 * 60 * 6);
+    const url = new Map((data ?? []).map((d: any) => [d.path, d.signedUrl]));
+    const clips = job.result.clips.map(({ files, ...c }: any) => ({ ...c, video_url: url.get(files?.video) ?? null, thumb_url: url.get(files?.thumb) ?? null, source_url: url.get(files?.source) ?? null }));
+    return { ...rest, result: { ...job.result, clips }, zip_url: await sign(job.result.zip) };
+  }
   return { ...rest, preview_url: await sign(job.preview_path), video_url: await sign(job.video_path) };
+}
+
+const FREE_CAP = () => Math.max(0, Number(Deno.env.get("CLIP_FREE_FINDS_PER_DAY") ?? CLIP_FIND.freePerDayDefault));
+
+/** the "your clips are ready" email (account email: through the shared gate, once per job) */
+async function notifyDone(id: string) {
+  if (!UUID.test(id)) return { sent: false, reason: "bad_id" };
+  const { data: job } = await admin.from("clip_jobs").select("id, user_id, kind, status, result, notified_at, params").eq("id", id).maybeSingle();
+  if (!job || job.kind !== "find" || job.status !== "done" || job.notified_at) return { sent: false, reason: "not_ready" };
+  const { data: au } = await admin.auth.admin.getUserById(job.user_id);
+  const to = au?.user?.email;
+  if (!to) return { sent: false, reason: "no_email" };
+  const claim = await claimEmail(admin, to, `clip_ready:${job.id}`, "account");
+  if (!claim.ok) return { sent: false, reason: claim.reason };
+  const n = job.result?.clips?.length ?? 0;
+  const best = job.result?.clips?.[0];
+  const link = `${APP_URL}/create/clipping/finds/${job.id}`;
+  const esc = (t: string) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+  const sent = await sendClaimedEmail(admin, {
+    claimId: claim.id, to, userId: job.user_id, from: "Zyvo <clips@notify.tryzyvo.com>",
+    subject: `Your ${n} clip${n === 1 ? " is" : "s are"} ready`, why: "You asked Zyvo to find the best clips in your video.",
+    render: (footer: any) => ({
+      html: `<div style="font-family:Inter,Arial,sans-serif;background:#000;color:#fff;padding:32px"><div style="max-width:520px;margin:0 auto;background:#141414;border-radius:20px;padding:28px">
+<p style="margin:0 0 6px;color:#BEF25E;font-weight:700;font-size:13px;letter-spacing:.08em">CLIPPING STUDIO</p>
+<h1 style="margin:0 0 12px;font-size:24px">Your ${n} clip${n === 1 ? " is" : "s are"} ready</h1>
+${best ? `<p style="margin:0 0 18px;color:#cfcfcf">Top pick: <b style="color:#fff">${esc(best.title)}</b> (score ${best.score}/100)</p>` : ""}
+<a href="${link}" style="display:inline-block;background:#fff;color:#000;text-decoration:none;font-weight:800;padding:12px 22px;border-radius:999px">See your clips</a>
+</div>${footer.html}</div>`,
+      text: `Your ${n} clips are ready${best ? `. Top pick: ${best.title} (${best.score}/100)` : ""}.\nSee them: ${link}\n\n${footer.text}`,
+    }),
+    tags: [{ name: "kind", value: "clip_ready" }],
+  });
+  if (sent) await admin.from("clip_jobs").update({ notified_at: new Date().toISOString() }).eq("id", job.id);
+  return { sent };
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
   try {
+    // the worker tells us a search finished: the "your clips are ready" email (once per job, through the email gate)
+    if (req.headers.get("x-clip-worker") && req.headers.get("x-clip-worker") === Deno.env.get("CLIP_WORKER_TOKEN")) {
+      const b = await req.json().catch(() => ({}));
+      if (b?.action === "worker_done") return ok(req, await notifyDone(String(b.id ?? "")));
+      return fail(req, "UNKNOWN_ACTION");
+    }
     const u = await requireUser(req);
     if (!u?.user) return fail(req, "SIGN_IN", 401);
     const allowed = studioV2Allowed({ mode: Deno.env.get("CLIPPING_ACCESS") ?? "owner", user: u.user, owners: OWNERS, testers: TESTERS });
@@ -93,22 +149,32 @@ Deno.serve(async (req) => {
     };
 
     if (action === "access") return ok(req, { clipping: true });
-    if (action === "price") return ok(req, { prices: await prices(), balance: await balanceOf(userId), buy_url: "/billing" });
+    if (action === "price") {
+      const p = await prices();
+      const { data: free } = await admin.rpc("clip_free_find_status", { p_user: userId, p_cap: FREE_CAP() });
+      return ok(req, { prices: p, findPer30: p.moments, free: { find: free === "ok", reason: free, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: await balanceOf(userId), buy_url: "/billing" });
+    }
 
     if (action === "upload_url") {
       const name = String(body.name ?? "").slice(0, 200);
       const ext = String(name.split(".").pop() ?? "").toLowerCase();
-      const video = CLIP_UPLOAD.exts.includes(ext), doc = CLIP_DOC_TYPES.exts.includes(ext);
-      if (!video && !doc) return fail(req, "BAD_FILE_TYPE");
-      if (Number(body.size) > (video ? CLIP_UPLOAD.maxBytes : CLIP_DOC_TYPES.maxBytes)) return fail(req, "FILE_TOO_BIG", 413);
+      const video = CLIP_UPLOAD.exts.includes(ext), doc = CLIP_DOC_TYPES.exts.includes(ext), image = CLIP_MEDIA.imageExts.includes(ext);
+      if (!video && !doc && !image) return fail(req, "BAD_FILE_TYPE");
+      if (Number(body.size) > (video ? CLIP_UPLOAD.maxBytes : image ? CLIP_MEDIA.maxImageBytes : CLIP_DOC_TYPES.maxBytes)) return fail(req, "FILE_TOO_BIG", 413);
       const id = crypto.randomUUID();
       const path = `${userId}/uploads/${id}/source.${ext}`;
       const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path);
       if (error) throw new Error(error.message);
-      await admin.from("clip_uploads").insert({ id, user_id: userId, path, name, bytes: Number(body.size) || null, kind: video ? "video" : "doc" });
-      return ok(req, { uploadId: id, signedUrl: data.signedUrl });
+      await admin.from("clip_uploads").insert({ id, user_id: userId, path, name, bytes: Number(body.size) || null, kind: video ? "video" : image ? "media" : "doc" });
+      return ok(req, { uploadId: id, signedUrl: data.signedUrl, path });
     }
 
+    if (action === "analyze" && body.url) {
+      const kind = linkKind(body.url);
+      if (kind === "youtube") return fail(req, "YOUTUBE_NOT_SUPPORTED");
+      if (!kind) return fail(req, "BAD_LINK");
+      return await start("analyze", { url: String(body.url).trim().slice(0, 500), provider: kind }, 0, "Reading the link");
+    }
     if (action === "analyze") {
       const up = await ownUpload(body.uploadId);
       if (!up || up.kind !== "video") return fail(req, "NO_UPLOAD", 404);
@@ -138,6 +204,44 @@ Deno.serve(async (req) => {
       // never-paid accounts get the small top-left Zyvo badge (the same rule as the free Scary Stories episode)
       const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
       return await start("render", params, credits, `A ${params.options.length} s ${t.name} video`, neverPaid === true);
+    }
+
+    if (action === "find") {
+      const an = await own(String(body.analyzeId ?? ""));
+      if (!an || an.kind !== "analyze" || an.status !== "done") return fail(req, "NO_UPLOAD", 404);
+      const isLink = !!an.params?.url;
+      let r;
+      try { r = findParams(body, an.result?.duration, { isLink }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
+      const per30 = (await prices()).moments;
+      const credits = per30 * Math.max(1, Math.ceil(r.seconds / 1800 - 1e-9));
+      const source = isLink ? { url: an.params.url, provider: an.params.provider, title: an.result?.title ?? "" } : { uploadId: an.params.uploadId, path: an.params.path, name: (await ownUpload(an.params.uploadId))?.name ?? "" };
+      const params = { ...r.params, source, seconds: r.seconds, duration: an.result?.duration };
+      const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
+      const { data: freeState } = await admin.rpc("clip_free_find_status", { p_user: userId, p_cap: FREE_CAP() });
+      const free = freeState === "ok" && r.seconds <= CLIP_FIND.freeMaxSeconds + 1;
+      if (!(await guard())) return fail(req, "BUSY_TRY_LATER", 503);
+      if (!free) { const b = await balanceOf(userId); if (b < credits) return short(req, "Finding clips", credits, b); }
+      const { data, error } = await admin.rpc("clip_start_find", { p_user: userId, p_params: params, p_credits: free ? 0 : credits, p_free: free, p_cap: FREE_CAP(), p_watermark: neverPaid === true });
+      if (error) {
+        if (/ONE_AT_A_TIME/.test(sqlError(error))) return fail(req, "ONE_AT_A_TIME", 409);
+        if (/FREE_/.test(sqlError(error))) return fail(req, "FREE_TRY_TAKEN", 409);
+        if (/INSUFFICIENT|credit/i.test(sqlError(error))) return short(req, "Finding clips", credits, await balanceOf(userId));
+        throw new Error(sqlError(error));
+      }
+      return ok(req, { job: await view(data), charged: free ? 0 : credits, free, balance: await balanceOf(userId), wake: await wake() });
+    }
+    if (action === "finds") {
+      const { data } = await admin.from("clip_jobs").select("*").eq("user_id", userId).eq("kind", "find").order("created_at", { ascending: false }).limit(30);
+      return ok(req, { jobs: await Promise.all((data ?? []).map(view)) });
+    }
+    if (action === "export") {
+      const f = await own(String(body.findId ?? ""));
+      const clip = f?.kind === "find" ? (f.result?.clips ?? []).find((c: any) => c.id === body.clipId) : null;
+      const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
+      let r;
+      try { r = exportParams(body, clip, { watermark: neverPaid === true, mediaOk: (p: string) => p.startsWith(`${userId}/uploads/`) }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
+      const credits = (await prices())[String(r.bucket)];
+      return await start("export", { findId: f.id, clipId: clip.id, source: clip.files?.source, spec: r.spec, seconds: r.seconds }, credits, `A ${r.bucket} s clip`, neverPaid === true);
     }
 
     if (action === "doctext") {
