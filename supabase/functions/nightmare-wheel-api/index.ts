@@ -55,7 +55,8 @@ async function sign(path: string | null | undefined) {
 async function view(job: any) {
   if (!job) return null;
   const stills = await Promise.all((job.stills ?? []).map(async (s: any) => ({ scene: s.scene, say: s.say, url: await sign(s.path) })));
-  return { ...job, stills, sheet_url: await sign(job.sheet_path), video_url: await sign(job.video_path) };
+  const { cost: _cost, ...rest } = job; // internal cost stays on the server
+  return { ...rest, stills, sheet_url: await sign(job.sheet_path), video_url: await sign(job.video_path) };
 }
 
 Deno.serve(async (req) => {

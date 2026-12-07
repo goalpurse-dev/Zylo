@@ -88,7 +88,7 @@ export default function NightmareWheelCard({ params, cardKey, onReset = null }) 
       {job?.status === "done" && job.video_url && (
         <div className="mt-3">
           <video src={job.video_url} controls playsInline className="max-h-[70vh] w-full rounded-xl bg-black" />
-          <div className="mt-1 text-[12px] text-white/60">{Math.round(job.duration_sec ?? 0)} s · cost ${Number(job.cost?.total ?? 0).toFixed(3)} · <a href={job.video_url} download className="underline">download</a></div>
+          <div className="mt-1 text-[12px] text-white/60">{Math.round(job.duration_sec ?? 0)} s · <a href={job.video_url} download className="underline">download</a></div>
         </div>
       )}
       {error && <div className="mt-2 flex flex-wrap items-center gap-2 text-red-300" data-testid="nw-error">{error} {buy && <a href={buy} className="rounded-lg bg-lime-300 px-3 py-1 text-[12.5px] font-black text-[#11150D]" data-testid="nw-buy">Buy credits</a>}</div>}
