@@ -1,0 +1,799 @@
+{
+ "id": "p38",
+ "nightmare": "bloody_mary",
+ "savior": "medusa",
+ "room": "forest_cabin",
+ "length": 60,
+ "situation": "You are on a video call and someone is behind you",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.1024,
+ "script": {
+  "title": "Behind You On Call",
+  "room": "forest_cabin",
+  "twist": "Medusa never looks at Mary: she stares into the dark window glass, which throws her gaze back, so Mary is turned to stone inside her own reflection.",
+  "twist_tags": {
+   "weakness": "reflection",
+   "power": "sight_gaze"
+  },
+  "hook_question": "CAN YOU KEEP YOUR EYES [SHUT]?",
+  "question": "WHO ELSE IS ON YOUR CALL?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:47. You're on a video call.",
+    "insert": {
+     "kind": "clock",
+     "time": "11:47",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Alone in the cabin. Maya's face glows on your phone.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "window": "dark",
+     "door": "closed",
+     "stove": "glow",
+     "lantern": "on"
+    },
+    "lights": {
+     "lantern": "on",
+     "window": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       },
+       {
+        "a": "hold_phone",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 1,
+    "say": "Maya goes quiet. She's staring behind you.",
+    "insert": {
+     "kind": "chat",
+     "name": "MAYA",
+     "msgs": [
+      [
+       "MAYA",
+       "stop moving"
+      ],
+      [
+       "MAYA",
+       "who is that behind you"
+      ],
+      [
+       "me",
+       "where??"
+      ]
+     ]
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The window. Black as a mirror. Something stands in it.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "window",
+     "move": "push"
+    },
+    "props": {
+     "window": "dark",
+     "lantern": "flicker"
+    },
+    "lights": {
+     "lantern": "flicker",
+     "window": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_buzz",
+      0,
+      0.4
+     ],
+     [
+      "whisper",
+      0.8,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Maya's joke. Say her name three times.",
+    "insert": {
+     "kind": "texts",
+     "name": "MAYA",
+     "msgs": [
+      [
+       "MAYA",
+       "ok dont be mad"
+      ],
+      [
+       "MAYA",
+       "we said her name 3 times"
+      ],
+      [
+       "MAYA",
+       "on the call. in the dark"
+      ]
+     ],
+     "every": 0.6
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[Bloody Mary]. She only lives in glass.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "window",
+     "move": "push"
+    },
+    "props": {
+     "window": "dark",
+     "lantern": "off"
+    },
+    "lights": {
+     "lantern": "off",
+     "window": "flicker"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "window",
+      "in": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "shriek",
+      0.3,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "She can't walk. She hops between glass.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "bloody_mary",
+      "at": "window",
+      "in": "window",
+      "face": "camera",
+      "view": "side",
+      "do": [
+       {
+        "a": "glitch_hop",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "glitch",
+      0.3,
+      0.5
+     ],
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Fog on the glass. [TURN AROUND].",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "window"
+    },
+    "props": {
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "window",
+      "in": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "fog_message",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "fog_text": {
+      "window": "TURN AROUND"
+     }
+    },
+    "sfx": [
+     [
+      "whisper",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "The door won't open.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "low",
+     "on": "door"
+    },
+    "props": {
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.2,
+      0.6
+     ],
+     [
+      "knock",
+      0.9,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Knock. Knock. From [inside] the glass.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "window",
+     "dutch": true
+    },
+    "props": {
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "window",
+      "in": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "knock_from_inside",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.2,
+      0.7
+     ],
+     [
+      "knock",
+      0.8,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "A hand bursts out. You duck. [Inches] away.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "bloody_mary",
+      "at": "window",
+      "in": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reach_through_glass",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "glass_crack",
+      0.1,
+      0.6
+     ],
+     [
+      "whisper",
+      0.4,
+      0.3
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "The door slams open. Snakes hiss.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "move": "pull"
+    },
+    "props": {
+     "door": "slam"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "crawl",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      0,
+      0.8
+     ],
+     [
+      "hiss",
+      0.4,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 4,
+    "say": "{Medusa}. Anything that meets her eyes turns to stone.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "low",
+     "on": "medusa",
+     "move": "push"
+    },
+    "props": {
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "medusa",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "snake_hair_writhe",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.6
+     ],
+     [
+      "hiss",
+      0.3,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Her order: [close] your eyes.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "She ignores Mary. She stares at the {window}.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "ots",
+     "on": "window"
+    },
+    "props": {
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "medusa",
+      "at": "porch",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "look_at",
+        "target": "window",
+        "t": 0
+       },
+       {
+        "a": "gaze_reveal",
+        "t": 0.8
+       }
+      ]
+     },
+     {
+      "id": "bloody_mary",
+      "at": "window",
+      "in": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "drone_hit",
+      0.5,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The glass throws her gaze back. Mary meets her own [reflection].",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "xclose",
+     "on": "window"
+    },
+    "props": {
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "window",
+      "in": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0
+       },
+       {
+        "a": "defeat",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 4,
+     "shards": "window",
+     "shardsAt": 1.6
+    },
+    "sfx": [
+     [
+      "shriek",
+      0,
+      0.6
+     ],
+     [
+      "glass_crack",
+      1,
+      0.7
+     ]
+    ],
+    "trans": "flash_white"
+   },
+   {
+    "beat": 5,
+    "say": "Stone. Then cracks. Then shatters.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "window"
+    },
+    "props": {
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "medusa",
+      "at": "porch",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "petrify",
+        "target": "bloody_mary",
+        "t": 0
+       },
+       {
+        "a": "victory",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shards": "window",
+     "shardsAt": 0.4,
+     "shake": 3
+    },
+    "sfx": [
+     [
+      "glass_shatter",
+      0.4,
+      0.8
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Silence. {Medusa} is gone. You open your eyes.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "window": "dark",
+     "lantern": "on",
+     "door": "ajar"
+    },
+    "lights": {
+     "lantern": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "peek",
+        "t": 0.3
+       },
+       {
+        "a": "sigh",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Maya's still on the call. Your screen is fogging.",
+    "insert": {
+     "kind": "lock",
+     "time": "12:03",
+     "date": "Tuesday",
+     "from": "MAYA",
+     "text": "why is your phone screen fogging up?"
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "whisper",
+      1.2,
+      0.3
+     ]
+    ]
+   }
+  ],
+  "fx": {},
+  "nightmare": "bloody_mary",
+  "savior": "medusa",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

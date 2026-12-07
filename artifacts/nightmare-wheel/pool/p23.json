@@ -1,0 +1,753 @@
+{
+ "id": "p23",
+ "nightmare": "naekki",
+ "savior": "kitsune",
+ "room": "bathroom",
+ "length": 60,
+ "situation": "Your little brother says something is under his bed",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0975,
+ "script": {
+  "title": "THE THING UNDER THE BED",
+  "room": "bathroom",
+  "twist": "Kitsune's illusion copies of you make Näkki lunge at fakes across the room, which pulls it from the sink so the real you can throw steel into the water and bind it.",
+  "twist_tags": {
+   "weakness": "iron_steel",
+   "power": "illusion"
+  },
+  "hook_question": "CAN YOU OUTRUN THE [DARK]?",
+  "question": "WHAT WAS UNDER HIS BED?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 9:42. The sun is long gone.",
+    "insert": {
+     "kind": "clock",
+     "time": "9:42",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Your little brother texts. Something is under his bed.",
+    "min": 2.5,
+    "insert": {
+     "kind": "texts",
+     "name": "BRO",
+     "msgs": [
+      [
+       "BRO",
+       "theres something under my bed"
+      ],
+      [
+       "BRO",
+       "its wet"
+      ],
+      [
+       "me",
+       "go to sleep"
+      ]
+     ],
+     "every": 0.6
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "You scoff. You brush your teeth. Then you hear it.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "water": "drip",
+     "mirror": "normal",
+     "light": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 1.2,
+        "target": "sink"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "water_lap",
+      0,
+      0.3
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "drips"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "The tap turns on. By itself.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "sink",
+     "move": "push"
+    },
+    "props": {
+     "water": "running",
+     "light": "flicker"
+    },
+    "lights": {
+     "bulb": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.6
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_buzz",
+      0,
+      0.4
+     ],
+     [
+      "splash",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[Näkki]. After sundown, it drowns anyone near the water.",
+    "min": 3,
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "sink",
+     "move": "push"
+    },
+    "props": {
+     "water": "running"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "sink",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "rise_from_water",
+        "t": 0.2
+       },
+       {
+        "a": "reveal",
+        "t": 1.5
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "splash",
+      0.3,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "You run for the door. It's [locked].",
+    "room": "bathroom",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "dutch": true
+    },
+    "props": {
+     "door": "closed",
+     "water": "running"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "open_door",
+        "t": 0.3
+       },
+       {
+        "a": "back_away",
+        "t": 1.5
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "at": "sink",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "idle_water",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.2,
+      0.5
+     ],
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Cold water spreads across the tiles. It's [rising].",
+    "room": "bathroom",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "water": "running"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "water_lap",
+      0,
+      0.5
+     ],
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "drips"
+     ]
+    }
+   },
+   {
+    "beat": 3,
+    "say": "A cold hand snaps at your ankle. Missed.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "low",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.8
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "at": "sink",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "ankle_grab",
+        "t": 0.4
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "splash",
+      0.4,
+      0.6
+     ],
+     [
+      "body_fall",
+      1,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "You back into the corner. Nowhere left to run.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Blue fire in the mirror. A {fox} is watching.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "mirror_close",
+     "on": "mirror",
+     "move": "push"
+    },
+    "props": {
+     "mirror": "glowing"
+    },
+    "lights": {
+     "bulb": "off"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.2
+       },
+       {
+        "a": "foxfire",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.4
+     ],
+     [
+      "stinger",
+      0.2,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Kitsune}. It fools anything that hunts. [Copies] of you.",
+    "min": 3,
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "kitsune"
+    },
+    "props": {
+     "mirror": "glowing"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0.2
+       },
+       {
+        "a": "tail_fan",
+        "t": 1.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Suddenly there are four of you.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "wide",
+     "on": "spot_B"
+    },
+    "props": {
+     "mirror": "glowing"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "illusion_copies",
+        "t": 0.2,
+        "intensity": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "at": "sink",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "glitch",
+      0.2,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "[Näkki] lunges at the fakes. Away from the water.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "medium",
+     "on": "naekki",
+     "move": "follow",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0.3,
+        "target": "spot_A"
+       },
+       {
+        "a": "attack",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "point_at",
+        "t": 0.5,
+        "target": "sink"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0.2,
+      0.6
+     ],
+     [
+      "splash",
+      1,
+      0.4
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Steel from the shelf. You throw it into the water.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "sink",
+     "move": "push"
+    },
+    "props": {
+     "water": "running"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "throw",
+        "t": 0.4,
+        "what": "steel",
+        "to": "sink"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "metal_hit",
+      1.2,
+      0.8
+     ],
+     [
+      "splash",
+      1.3,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "[Iron] binds it. It sinks, screaming.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "naekki"
+    },
+    "props": {
+     "water": "calm"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "sink",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 0.2
+       },
+       {
+        "a": "defeat",
+        "t": 1
+       },
+       {
+        "a": "sink",
+        "t": 1.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.2,
+      0.7
+     ],
+     [
+      "splash",
+      2,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 6,
+    "say": "The water goes still. The mirror shows only you.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "wide",
+     "on": "you"
+    },
+    "props": {
+     "mirror": "normal",
+     "water": "calm",
+     "light": "on"
+    },
+    "lights": {
+     "bulb": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_switch",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your phone buzzes. Your brother.",
+    "insert": {
+     "kind": "texts",
+     "name": "BRO",
+     "msgs": [
+      [
+       "BRO",
+       "its gone"
+      ],
+      [
+       "BRO",
+       "why is the floor wet in YOUR room"
+      ]
+     ],
+     "every": 0.8
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      1.8,
+      0.5
+     ]
+    ]
+   }
+  ],
+  "nightmare": "naekki",
+  "savior": "kitsune",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

@@ -1,0 +1,779 @@
+{
+ "id": "p27",
+ "nightmare": "strigoi",
+ "savior": "golem",
+ "room": "living_room",
+ "length": 60,
+ "situation": "You are cooking a late snack and the kitchen door creaks",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0352,
+ "script": {
+  "title": "Never Say Come In",
+  "room": "living_room",
+  "twist": "The Golem obeys a written order to guard the threshold, so the vampire's invitation is erased and it cannot cross the door.",
+  "twist_tags": {
+   "weakness": "threshold",
+   "power": "written_word"
+  },
+  "hook_question": "DO YOU {SURVIVE} THE [KNOCK]?",
+  "question": "Would you open the door?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 2:47. You're making a late snack.",
+    "insert": {
+     "kind": "clock",
+     "time": "2:47",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Kitchen light. Quiet house. Then the door creaks.",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "sofa"
+    },
+    "props": {
+     "door": "closed",
+     "lamp": "on",
+     "window": "night",
+     "tv": "off"
+    },
+    "events": [
+     {
+      "t": 1.2,
+      "prop": "door",
+      "state": "ajar"
+     }
+    ],
+    "lights": {
+     "lamp": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "hold_phone",
+        "t": 0
+       },
+       {
+        "a": "look_at",
+        "t": 1.2,
+        "target": "door"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_creak",
+      1.2,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "A knock. Then Mom's voice. \"Let me in, honey.\"",
+    "insert": {
+     "kind": "texts",
+     "name": "MOM",
+     "msgs": [
+      [
+       "MOM",
+       "Honey? Open the door."
+      ],
+      [
+       "MOM",
+       "It's cold out here."
+      ],
+      [
+       "me",
+       "Mom? You're in Spain."
+      ]
+     ],
+     "every": 0.7
+    },
+    "sfx": [
+     [
+      "knock",
+      0.2,
+      0.6
+     ],
+     [
+      "phone_buzz",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Wrong. Mom's far away. That's no [mother].",
+    "room": "living_room",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": false
+    },
+    "props": {
+     "door": "ajar",
+     "window": "night"
+    },
+    "lights": {
+     "lamp": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       },
+       {
+        "pose": {
+         "head": 10
+        },
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "open"
+        },
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.3,
+      0.6
+     ],
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The [Vampire]. It can't enter unless you invite it.",
+    "room": "living_room",
+    "cam": {
+     "preset": "low",
+     "on": "door",
+     "move": "push"
+    },
+    "props": {
+     "door": "ajar",
+     "window": "night"
+    },
+    "lights": {
+     "lamp": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "beckon",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "hiss",
+      0.8,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 3,
+    "say": "It smiles. \"Just say come in.\"",
+    "room": "living_room",
+    "cam": {
+     "preset": "ots",
+     "on": "strigoi"
+    },
+    "props": {
+     "door": "ajar"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "right",
+      "view": "back",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0
+       },
+       {
+        "b": "stalk",
+        "t": 1,
+        "target": "you"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "You back away. It crawls up the wall. The window.",
+    "room": "living_room",
+    "cam": {
+     "preset": "wide",
+     "on": "window",
+     "dutch": true
+    },
+    "props": {
+     "window": "night",
+     "door": "closed"
+    },
+    "events": [
+     {
+      "t": 1.5,
+      "prop": "window",
+      "state": "open"
+     }
+    ],
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "wall_crawl",
+        "t": 0
+       },
+       {
+        "a": "knock_at_window",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.5
+     ],
+     [
+      "knock",
+      1.2,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Your mouth opens. \"Co—\" You bite your tongue.",
+    "room": "living_room",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0.3
+       },
+       {
+        "pose": {
+         "head": -5
+        },
+        "swaps": {
+         "mouth": "open",
+         "eyes": "wide"
+        },
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.6
+     ],
+     [
+      "heartbeat",
+      0,
+      0.7
+     ]
+    ],
+    "fx": {
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 4,
+    "say": "You grab a pen. Scrawl on the wall. Hard.",
+    "insert": {
+     "kind": "note",
+     "text": "GOLEM: GUARD THE DOOR. LET NO ONE IN."
+    },
+    "sfx": [
+     [
+      "cloth",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "The {Golem} wakes. It follows written orders. Exactly.",
+    "room": "living_room",
+    "cam": {
+     "preset": "low",
+     "on": "spot_B",
+     "move": "push"
+    },
+    "props": {
+     "door": "closed"
+    },
+    "lights": {
+     "lamp": "on"
+    },
+    "cast": [
+     {
+      "id": "golem",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "order_glow",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "point",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "sub_boom",
+      0,
+      0.7
+     ],
+     [
+      "heavy_step",
+      1.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The vampire floods in as {mist}. Under the door.",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "door"
+    },
+    "props": {
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "mist_form",
+        "t": 0
+       },
+       {
+        "b": "approach",
+        "t": 1,
+        "to": "spot_A",
+        "style": "rush"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "hiss",
+      0,
+      0.6
+     ],
+     [
+      "wind",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ],
+     "shake": 2
+    }
+   },
+   {
+    "beat": 5,
+    "say": "The Golem smashes the door frame. The threshold breaks.",
+    "room": "living_room",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "dutch": true
+    },
+    "props": {
+     "door": "slam"
+    },
+    "cast": [
+     {
+      "id": "golem",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "smash",
+        "t": 0.2,
+        "target": "door"
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "spot_A",
+      "face": "right",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wood_break",
+      0.3,
+      0.8
+     ],
+     [
+      "shriek",
+      0.9,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 5,
+    "say": "No threshold. No invitation. Nothing to cross.",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "golem"
+    },
+    "cast": [
+     {
+      "id": "golem",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "grab",
+        "t": 0.3,
+        "target": "strigoi"
+       },
+       {
+        "a": "lift_and_throw",
+        "t": 1.2,
+        "target": "offscreen_right"
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 0.5
+       },
+       {
+        "b": "fall",
+        "t": 1.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "thud",
+      0.5,
+      0.7
+     ],
+     [
+      "snarl",
+      1,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Out it goes. Dawn is coming. It {flees}.",
+    "room": "living_room",
+    "cam": {
+     "preset": "wide",
+     "on": "window"
+    },
+    "props": {
+     "window": "open"
+    },
+    "lights": {
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0,
+        "to": "offscreen_left"
+       },
+       {
+        "a": "mist_form",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.2,
+      0.5
+     ],
+     [
+      "wind",
+      0.5,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Silence. The Golem stands guard. Stone. Still.",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "door",
+     "move": "pull"
+    },
+    "props": {
+     "door": "closed"
+    },
+    "lights": {
+     "lamp": "on"
+    },
+    "cast": [
+     {
+      "id": "golem",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Then your phone lights up. \"Mom: Open up. Now it's your own door.\"",
+    "insert": {
+     "kind": "texts",
+     "name": "MOM",
+     "msgs": [
+      [
+       "MOM",
+       "I'm outside the bedroom window."
+      ],
+      [
+       "MOM",
+       "Say come in."
+      ]
+     ],
+     "every": 0.8
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      1.5,
+      0.6
+     ]
+    ]
+   }
+  ],
+  "nightmare": "strigoi",
+  "savior": "golem",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

@@ -1,0 +1,847 @@
+{
+ "id": "p02",
+ "nightmare": "naekki",
+ "savior": "tonttu",
+ "room": "lakeside",
+ "length": 60,
+ "situation": "The power went out during a storm",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0391,
+ "script": {
+  "title": "THE LAKE TAKES YOU",
+  "room": "lakeside",
+  "twist": "Tonttu fetches the old steel axe from beside the sauna and hurls it into the lake, so the iron binds Näkki under the water.",
+  "twist_tags": {
+   "weakness": "iron_steel",
+   "power": "iron_steel"
+  },
+  "hook_question": "DO YOU REACH THE [SHORE]?",
+  "question": "WOULD YOU WALK TO THE DOCK?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "The power just died in the storm.",
+    "insert": {
+     "kind": "lock",
+     "time": "11:48",
+     "date": "Saturday",
+     "from": "POWER CO.",
+     "text": "Outage at the lakes. Stay inside after dark."
+    },
+    "sfx": [
+     [
+      "thunder",
+      0.2,
+      0.6
+     ],
+     [
+      "light_buzz",
+      0.1,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "You're at the cabin. Candle, no phone signal, rain.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "wide",
+     "on": "dock_mid"
+    },
+    "props": {
+     "sauna_window": "dark",
+     "stove": "cold",
+     "water": "ripple"
+    },
+    "lights": {
+     "moon": "flicker",
+     "lantern": "on",
+     "sauna": "off",
+     "stove": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_mid",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "a": "hold_flashlight",
+        "t": 0
+       },
+       {
+        "a": "look_at",
+        "t": 1,
+        "target": "lake"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "rain"
+     ],
+     "dark": 0.3
+    },
+    "sfx": [
+     [
+      "rain",
+      0,
+      0.5
+     ],
+     [
+      "thunder",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Your lantern rolled onto the dock. You go after it.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "move": "follow"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_edge",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "to": "dock_edge",
+        "style": "stalk"
+       },
+       {
+        "a": "look_at",
+        "t": 1.5,
+        "target": "lake"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "rain"
+     ]
+    },
+    "sfx": [
+     [
+      "steps_wood",
+      0,
+      0.5
+     ],
+     [
+      "water_lap",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The water goes flat. Dead still.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "close",
+     "on": "lake",
+     "move": "push"
+    },
+    "props": {
+     "water": "calm"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "idle_water",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    },
+    "sfx": [
+     [
+      "whisper",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "A pale hand waves. Someone is singing.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "medium",
+     "on": "lake"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "lure_wave",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "dock_edge",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ],
+     [
+      "music_box",
+      0.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "That's [Näkki]. After sundown, it drowns anyone near the water.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "xclose",
+     "on": "lake",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "glow",
+         "mouth": "grin"
+        },
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "growl",
+      0.4,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "You step back. Too slow.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "low",
+     "on": "dock_edge",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_edge",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "flee",
+        "to": "dock_mid",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "rise_from_water",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "splash",
+      0.3,
+      0.6
+     ],
+     [
+      "steps_wood",
+      0.2,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Cold fingers close around your [ankle].",
+    "room": "lakeside",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0
+       },
+       {
+        "a": "scream",
+        "t": 0.8
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "ankle_grab",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "thud",
+      0.3,
+      0.6
+     ],
+     [
+      "shriek",
+      0.8,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 3,
+    "say": "It drags you toward the black water.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "wide",
+     "on": "dock_edge",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "crawl",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "drag",
+        "target": "you",
+        "to": "lake",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "splash",
+      0.5,
+      0.6
+     ],
+     [
+      "breath",
+      0,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Your fingers slip off the last plank.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "scream"
+        },
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wood_break",
+      0.5,
+      0.5
+     ],
+     [
+      "heartbeat",
+      0,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 4,
+    "say": "A whistle cuts through the rain.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "medium",
+     "on": "sauna_door"
+    },
+    "props": {
+     "sauna_door": "ajar",
+     "sauna_window": "glow",
+     "stove": "glow"
+    },
+    "lights": {
+     "sauna": "on",
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "sauna_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "whistle",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_creak",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "[Tonttu]. The house, the sauna, the yard are {his}. Nobody hurts anyone here.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "low",
+     "on": "tonttu",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "sauna_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "grow_angry",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "He scurries to the old {axe} by the wall.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "medium",
+     "on": "axe",
+     "move": "pan",
+     "to": "axe"
+    },
+    "props": {
+     "axe": "there"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "axe",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "to": "axe",
+        "style": "rush"
+       },
+       {
+        "a": "carry",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "events": [
+     {
+      "t": 1.2,
+      "prop": "axe",
+      "state": "gone"
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.2,
+      0.4
+     ],
+     [
+      "metal_hit",
+      1.2,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Old steel. Näkki hates steel.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "close",
+     "on": "naekki"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "hiss",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "He throws it with all his strength. Into the lake.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "wide",
+     "on": "dock_mid",
+     "move": "follow"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "dock_mid",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "throw_object",
+        "t": 0
+       },
+       {
+        "a": "grow_angry",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 1.4
+       }
+      ]
+     }
+    ],
+    "events": [
+     {
+      "t": 1.3,
+      "prop": "water",
+      "state": "splash"
+     }
+    ],
+    "sfx": [
+     [
+      "metal_hit",
+      0.8,
+      0.6
+     ],
+     [
+      "splash",
+      1.3,
+      0.8
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 5,
+    "say": "The steel sinks. [Näkki] is bound, screaming under the water.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "close",
+     "on": "lake"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "defeat",
+        "t": 0
+       },
+       {
+        "a": "sink",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.2,
+      0.6
+     ],
+     [
+      "water_lap",
+      1.5,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "drips"
+     ]
+    }
+   },
+   {
+    "beat": 6,
+    "say": "You crawl onto the sand. Alive.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "water": "calm"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "shore",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "tonttu",
+      "at": "sauna_door",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "victory",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "At dawn, a pale horse stands on the shore. Watching.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "wide",
+     "on": "shore",
+     "move": "pull"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "shore",
+      "face": "camera",
+      "view": "horse",
+      "do": [
+       {
+        "a": "horse_form",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "horse_snort",
+      0.5,
+      0.5
+     ],
+     [
+      "hooves",
+      1,
+      0.3
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   }
+  ],
+  "nightmare": "naekki",
+  "savior": "tonttu",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

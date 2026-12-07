@@ -1,0 +1,755 @@
+{
+ "id": "p24",
+ "nightmare": "strigoi",
+ "savior": "baba_yaga",
+ "room": "kitchen",
+ "length": 60,
+ "situation": "You are studying alone in the school library after hours",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.045,
+ "script": {
+  "title": "Invite Only After Hours",
+  "room": "kitchen",
+  "twist": "Baba Yaga spills her seeds across the threshold, and the Vampire, who must count every spilled seed, is still counting when the sun rises.",
+  "twist_tags": {
+   "weakness": "counting",
+   "power": "seeds"
+  },
+  "hook_question": "DO YOU SEE THE [DAWN]?",
+  "question": "Would you have said yes?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 9:47. The library closed an hour ago.",
+    "insert": {
+     "kind": "clock",
+     "time": "9:47",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "You're still studying. Alone. Exams tomorrow.",
+    "insert": {
+     "kind": "book",
+     "title": "FINAL EXAM NOTES",
+     "text": "Chapter 9. Everything you forgot."
+    },
+    "sfx": [
+     [
+      "floor_creak",
+      1.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "You sneak into the school kitchen for water.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "sink",
+     "move": "push"
+    },
+    "props": {
+     "fridge": "closed",
+     "window": "night"
+    },
+    "lights": {
+     "light": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sink",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.5,
+        "target": "window"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_tile",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Knock. Knock. Then a voice you know. Your best friend.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "window": "night"
+    },
+    "lights": {
+     "light": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sink",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.3,
+        "intensity": 0.6
+       },
+       {
+        "pose": {
+         "head": 10
+        },
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "open"
+        },
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.2,
+      0.7
+     ],
+     [
+      "knock",
+      0.8,
+      0.7
+     ],
+     [
+      "whisper",
+      1.6,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "\"Let me in. It's freezing out here.\"",
+    "insert": {
+     "kind": "texts",
+     "name": "MAYA",
+     "msgs": [
+      [
+       "MAYA",
+       "i'm outside the kitchen window"
+      ],
+      [
+       "MAYA",
+       "let me in?"
+      ],
+      [
+       "MAYA",
+       "please invite me in"
+      ]
+     ],
+     "every": 0.6
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "But Maya moved away last year. It's a [Vampire].",
+    "room": "kitchen",
+    "cam": {
+     "preset": "low",
+     "on": "window",
+     "move": "push"
+    },
+    "props": {
+     "window": "night"
+    },
+    "lights": {
+     "moon": "on",
+     "light": "flicker"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.2
+       },
+       {
+        "a": "knock_at_window",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "sink",
+      "face": "right",
+      "view": "back",
+      "dx": -40,
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "knock",
+      1.2,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2,
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Its rule: it can't cross unless you [invite] it.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "window"
+    },
+    "props": {
+     "window": "night"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "beckon",
+        "t": 0.3
+       },
+       {
+        "a": "talk",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It crawls up the wall. Circles the room. Waits.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "window",
+     "move": "pan",
+     "to": "fridge"
+    },
+    "props": {
+     "fridge": "closed",
+     "window": "night"
+    },
+    "lights": {
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "wall_crawl",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "back_away",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.5
+     ],
+     [
+      "heartbeat",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "\"Please. Just say yes.\" Your lips part. \"Y—\"",
+    "room": "kitchen",
+    "cam": {
+     "preset": "xclose",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "window": "night"
+    },
+    "lights": {
+     "light": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "pose": {
+         "head": -8
+        },
+        "swaps": {
+         "eyes": "glow",
+         "mouth": "open",
+         "brows": "worried"
+        },
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "beckon",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.6
+     ],
+     [
+      "heartbeat",
+      0.3,
+      0.8
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 4,
+    "say": "The stove flares. \"Rude child. Say it politely.\"",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "stove",
+     "move": "push"
+    },
+    "props": {
+     "stove": "flare",
+     "window": "night"
+    },
+    "lights": {
+     "stove": "on",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "baba_yaga",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.2
+       },
+       {
+        "a": "cackle",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.5
+     ],
+     [
+      "cackle",
+      0.6,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Baba Yaga}. She helps the polite. The rude get eaten.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "baba_yaga"
+    },
+    "props": {
+     "stove": "glow"
+    },
+    "lights": {
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "baba_yaga",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "riddle",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "\"Please, grandmother. Help me.\" You bow your head.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "ots",
+     "on": "you"
+    },
+    "props": {
+     "stove": "glow"
+    },
+    "lights": {
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0.2
+       },
+       {
+        "pose": {
+         "torso": 15,
+         "head": 15
+        },
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "baba_yaga",
+      "at": "stove",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "you"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "cloth",
+      0.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "She flings her {seeds} across the window sill. Thousands.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "window",
+     "move": "whip",
+     "to": "window"
+    },
+    "props": {
+     "window": "night",
+     "stove": "glow"
+    },
+    "lights": {
+     "stove": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "baba_yaga",
+      "at": "spot_C",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "signature_ability",
+        "t": 0.3,
+        "target": "window"
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.4
+     ],
+     [
+      "cackle",
+      0.6,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2,
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 5,
+    "say": "A vampire must [count] every spilled seed. It can't stop.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "strigoi",
+     "dutch": true
+    },
+    "props": {
+     "window": "night"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_angry",
+        "t": 0.2
+       },
+       {
+        "pose": {
+         "head": -15
+        },
+        "swaps": {
+         "eyes": "narrow",
+         "mouth": "frown"
+        },
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0.2,
+      0.6
+     ],
+     [
+      "whisper",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "\"One. Two. Three...\" It's still counting when the sun rises.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "window",
+     "move": "pull"
+    },
+    "props": {
+     "window": "night",
+     "stove": "cold"
+    },
+    "lights": {
+     "moon": "off",
+     "light": "on"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "defeat",
+        "t": 1.5
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "trans": "fade",
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.4
+     ],
+     [
+      "hiss",
+      2,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Your phone lights up. \"Thanks for the invite.\"",
+    "insert": {
+     "kind": "lock",
+     "time": "6:01",
+     "date": "Tomorrow",
+     "from": "MAYA",
+     "text": "Thanks for the invite. See you tonight."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      0.8,
+      0.6
+     ]
+    ]
+   }
+  ],
+  "nightmare": "strigoi",
+  "savior": "baba_yaga",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

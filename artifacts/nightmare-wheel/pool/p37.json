@@ -1,0 +1,797 @@
+{
+ "id": "p37",
+ "nightmare": "strigoi",
+ "savior": "gargoyle",
+ "room": "living_room",
+ "length": 60,
+ "situation": "You found an old diary under the floorboards",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0362,
+ "script": {
+  "title": "The Diary Under The Floor",
+  "room": "living_room",
+  "twist": "The gargoyle pours running water across the doorway, and the vampire is forced to stop and count the spilled seeds, which are the invitation tags, until the dawn turns the gargoyle to stone while you take the invitation back.",
+  "twist_tags": {
+   "weakness": "invitation",
+   "power": "running_water"
+  },
+  "hook_question": "DO YOU SURVIVE TILL [DAWN]?",
+  "question": "WHO DID YOU INVITE IN?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 2:47. You pull up a loose floorboard.",
+    "insert": {
+     "kind": "clock",
+     "time": "2:47",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ],
+     [
+      "floor_creak",
+      1.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Under it, an old diary.",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "window": "night",
+     "lamp": "on",
+     "door": "closed",
+     "tv": "off"
+    },
+    "lights": {
+     "lamp": "on",
+     "tv": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       },
+       {
+        "a": "hold_phone",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "cloth",
+      0.3,
+      0.3
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 1,
+    "say": "Last page: {never} answer the door after midnight.",
+    "insert": {
+     "kind": "book",
+     "title": "DIARY",
+     "text": "Never invite him in. He knows your voice."
+    },
+    "sfx": [
+     [
+      "whisper",
+      1,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Knock. Knock. Knock.",
+    "room": "living_room",
+    "cam": {
+     "preset": "close",
+     "on": "door",
+     "move": "push"
+    },
+    "props": {
+     "door": "closed",
+     "lamp": "flicker"
+    },
+    "lights": {
+     "lamp": "flicker",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.2,
+      0.8
+     ],
+     [
+      "knock",
+      1,
+      0.8
+     ],
+     [
+      "knock",
+      1.8,
+      0.8
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "It's your mother's voice. \"Honey, let me [in].\"",
+    "insert": {
+     "kind": "phone_call",
+     "from": "MOM",
+     "sub": "She is asleep upstairs."
+    },
+    "sfx": [
+     [
+      "phone_ring",
+      0,
+      0.5
+     ],
+     [
+      "whisper",
+      1.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Mom is upstairs. This is the [Vampire].",
+    "room": "living_room",
+    "cam": {
+     "preset": "low",
+     "on": "window",
+     "move": "push"
+    },
+    "props": {
+     "window": "open",
+     "door": "closed"
+    },
+    "lights": {
+     "lamp": "flicker",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "knock_at_window",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "hiss",
+      0.2,
+      0.6
+     ],
+     [
+      "stinger",
+      0,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 2,
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "It can't enter unless you say yes.",
+    "room": "living_room",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "\"Please. Just say come in.\"",
+    "room": "living_room",
+    "cam": {
+     "preset": "ots",
+     "on": "strigoi"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "beckon",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It crawls the wall. Door. Window. Everywhere.",
+    "room": "living_room",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "dutch": true,
+     "move": "pan",
+     "to": "window"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "wall_crawl",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Your lips tremble. Almost, you say [yes].",
+    "room": "living_room",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.6
+     ],
+     [
+      "heartbeat",
+      0,
+      0.7
+     ]
+    ],
+    "fx": {
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "\"Come in,\" slips out.",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "door",
+     "dutch": true
+    },
+    "props": {
+     "door": "slam"
+    },
+    "events": [
+     {
+      "t": 0.5,
+      "prop": "door",
+      "state": "open"
+     }
+    ],
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "approach",
+        "target": "you",
+        "style": "rush",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      0.4,
+      0.8
+     ],
+     [
+      "shriek",
+      0.8,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Stone cracks. A {Gargoyle} tears off the roof.",
+    "room": "living_room",
+    "cam": {
+     "preset": "low",
+     "on": "gargoyle",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "gargoyle",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "crack_awake",
+        "t": 0
+       },
+       {
+        "a": "wing_spread",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "wood_break",
+      0,
+      0.6
+     ],
+     [
+      "wings",
+      1,
+      0.6
+     ],
+     [
+      "sub_boom",
+      0,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 4,
+    "say": "It guards this house. It spits {running water}.",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "gargoyle"
+    },
+    "cast": [
+     {
+      "id": "gargoyle",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "water_spout",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "corner_dark",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "splash",
+      0.3,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Water pours across the threshold. A [seed] line spills.",
+    "room": "living_room",
+    "cam": {
+     "preset": "close",
+     "on": "door",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "gargoyle",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "signature_ability",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "water_lap",
+      0,
+      0.6
+     ],
+     [
+      "splash",
+      0.4,
+      0.6
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "drips"
+     ]
+    }
+   },
+   {
+    "beat": 5,
+    "say": "He must stop and [count] every one.",
+    "room": "living_room",
+    "cam": {
+     "preset": "low",
+     "on": "strigoi"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "spot_A",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       },
+       {
+        "pose": {
+         "head": -20
+        },
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "You find your voice. \"I take it back. {Leave}.\"",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "point",
+        "t": 0.3,
+        "target": "strigoi"
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      1,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 5,
+    "say": "The invitation breaks. He turns to [mist].",
+    "room": "living_room",
+    "cam": {
+     "preset": "wide",
+     "on": "window",
+     "move": "pull"
+    },
+    "props": {
+     "window": "open"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "mist_form",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "gargoyle",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "victory",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.5
+     ],
+     [
+      "howl",
+      0.3,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Dawn. The Gargoyle stiffens to stone.",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "gargoyle"
+    },
+    "cast": [
+     {
+      "id": "gargoyle",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "turn_to_stone",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "You close the diary. One page is new.",
+    "insert": {
+     "kind": "book",
+     "title": "DIARY",
+     "text": "Thank you for the invitation. See you tonight."
+    },
+    "sfx": [
+     [
+      "whisper",
+      1,
+      0.4
+     ],
+     [
+      "stinger",
+      1.5,
+      0.5
+     ]
+    ]
+   }
+  ],
+  "nightmare": "strigoi",
+  "savior": "gargoyle",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

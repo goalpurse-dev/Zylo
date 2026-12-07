@@ -1,0 +1,887 @@
+{
+ "id": "p21",
+ "nightmare": "bloody_mary",
+ "savior": "kitsune",
+ "room": "bedroom",
+ "length": 60,
+ "situation": "You are a delivery driver on your last order of the night",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.1185,
+ "script": {
+  "title": "LAST ORDER, MIRROR ROOM",
+  "room": "bedroom",
+  "twist": "Kitsune's illusion copies fill the glass, so Mary hunts copies of you until the real you pulls a blanket over the mirror and she has nowhere to be.",
+  "twist_tags": {
+   "weakness": "mirror",
+   "power": "illusion"
+  },
+  "hook_question": "DO YOU FINISH THE [ORDER]?",
+  "question": "Would you say her name?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:52. Your last order of the night.",
+    "insert": {
+     "kind": "lock",
+     "time": "11:52",
+     "date": "Tuesday",
+     "from": "DASHDROP",
+     "text": "Last order. Leave in bedroom."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0.2,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Weird address. Weird note. Too tired to care.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "door"
+    },
+    "lights": {
+     "lamp": "on",
+     "moon": "on"
+    },
+    "props": {
+     "mirror": "normal",
+     "door": "open",
+     "lamp": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "hold_phone",
+        "t": 0,
+        "dur": 2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_wood",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "The note: say Mary three times. Lights off.",
+    "insert": {
+     "kind": "note",
+     "text": "Say hi to Mary.\nThree times.\nLights off."
+    },
+    "sfx": [
+     [
+      "whisper",
+      0.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "A joke. You flip the lamp.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "move": "push"
+    },
+    "props": {
+     "mirror": "normal",
+     "lamp": "on"
+    },
+    "events": [
+     {
+      "t": 0.8,
+      "prop": "lamp",
+      "state": "off"
+     }
+    ],
+    "lights": {
+     "lamp": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 1,
+        "dur": 1.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_switch",
+      0.8,
+      0.5
+     ],
+     [
+      "whisper",
+      1.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Mary. Mary. [Mary].",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "mirror": "fogged"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "pose": {
+         "head": -5
+        },
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "open",
+         "brows": "worried"
+        },
+        "t": 0.3,
+        "dur": 2
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.3
+    },
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.5
+     ],
+     [
+      "drone_hit",
+      2,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[Bloody Mary]. She never walks. She hops glass to glass.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "mirror_close",
+     "on": "mirror",
+     "move": "push"
+    },
+    "props": {
+     "mirror": "glowing"
+    },
+    "lights": {
+     "lamp": "off",
+     "monitor": "flicker"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "fx": {
+     "shake": 2
+    },
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "glass_crack",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Each hop, closer. The window. The monitor.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "window"
+    },
+    "props": {
+     "window": "dark",
+     "mirror": "normal"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "window",
+      "in": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "glitch_hop",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "trans": "glitch",
+    "sfx": [
+     [
+      "glitch",
+      0.3,
+      0.6
+     ],
+     [
+      "knock",
+      1.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Knock. Knock. From the [inside].",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "left",
+      "view": "q3",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.2
+    },
+    "sfx": [
+     [
+      "knock",
+      0.2,
+      0.6
+     ],
+     [
+      "knock",
+      1,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "No door. Mirror behind you. Mirror ahead.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "mirror": "glowing",
+     "door": "slam"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "fog_message",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 2,
+     "fog_text": {
+      "mirror": "BEHIND YOU"
+     }
+    },
+    "sfx": [
+     [
+      "door_slam",
+      0.1,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "A hand bursts out. It [snatches] your sleeve. Almost.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "mirror",
+     "dutch": true
+    },
+    "props": {
+     "mirror": "cracked"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reach_through_glass",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 4,
+     "shards": "mirror",
+     "shardsAt": 0.3
+    },
+    "sfx": [
+     [
+      "glass_crack",
+      0.2,
+      0.8
+     ],
+     [
+      "shriek",
+      0.3,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Blue fire. Out of nowhere. A {fox}.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "low",
+     "on": "spot_C",
+     "move": "push"
+    },
+    "lights": {
+     "lamp": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "foxfire",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "wings",
+      0.1,
+      0.4
+     ],
+     [
+      "fire",
+      0.5,
+      0.5
+     ],
+     [
+      "stinger",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Kitsune}. Anything that hunts chases copies of you.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "kitsune"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_C",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "tail_fan",
+        "t": 0
+       },
+       {
+        "a": "talk",
+        "t": 1,
+        "dur": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Five of you. Five {copies}. Mary can't tell.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "spot_A"
+    },
+    "props": {
+     "mirror": "glowing"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "illusion_copies",
+        "t": 0.2,
+        "intensity": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.5,
+        "target": "you"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wings",
+      0.3,
+      0.4
+     ],
+     [
+      "glitch",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Window. Mirror. Monitor. Always chasing the [wrong] you.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "mirror",
+     "move": "whip",
+     "to": "window",
+     "dutch": true
+    },
+    "props": {
+     "window": "dark",
+     "monitor": "glow"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "window",
+      "in": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "glitch_hop",
+        "t": 0.2
+       },
+       {
+        "a": "reach_through_glass",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "trans": "glitch",
+    "fx": {
+     "shake": 3
+    },
+    "sfx": [
+     [
+      "glitch",
+      0.2,
+      0.6
+     ],
+     [
+      "shriek",
+      1.2,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Her hand grabs a copy. Smoke. {Nothing}.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "mirror"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "grab",
+        "t": 0.2
+       },
+       {
+        "a": "react_angry",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "kitsune",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "foxfire",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "fire",
+      0.2,
+      0.5
+     ],
+     [
+      "hiss",
+      1,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "She looks away. You pull the blanket. {Cover} the glass.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "mirror",
+     "move": "push"
+    },
+    "props": {
+     "mirror": "glowing",
+     "blanket": "none"
+    },
+    "events": [
+     {
+      "t": 1.2,
+      "prop": "mirror",
+      "state": "covered"
+     },
+     {
+      "t": 1.2,
+      "prop": "blanket",
+      "state": "over"
+     }
+    ],
+    "cast": [
+     {
+      "id": "you",
+      "at": "mirror",
+      "face": "camera",
+      "view": "back",
+      "do": [
+       {
+        "b": "use_prop",
+        "t": 0.6,
+        "prop": "mirror",
+        "state": "covered"
+       }
+      ]
+     },
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 2
+    },
+    "sfx": [
+     [
+      "cloth",
+      1.1,
+      0.6
+     ],
+     [
+      "shriek",
+      1.3,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Silence. The fox fades. You breathe.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "you"
+    },
+    "props": {
+     "mirror": "covered",
+     "lamp": "on"
+    },
+    "lights": {
+     "lamp": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_switch",
+      0.1,
+      0.5
+     ],
+     [
+      "breath",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Order delivered. Rate your customer?",
+    "insert": {
+     "kind": "lock",
+     "time": "12:04",
+     "date": "Wednesday",
+     "from": "DASHDROP",
+     "text": "Delivered. Rate your customer?"
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0.2,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your phone screen fogs. One word: [MARY].",
+    "room": "bedroom",
+    "cam": {
+     "preset": "xclose",
+     "on": "phone"
+    },
+    "props": {
+     "phone": "call"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "fog_message",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "fog_text": {
+      "mirror": "5 STARS?"
+     },
+     "dark": 0.2
+    },
+    "sfx": [
+     [
+      "stinger",
+      0.5,
+      0.7
+     ],
+     [
+      "whisper",
+      0.8,
+      0.4
+     ]
+    ]
+   }
+  ],
+  "nightmare": "bloody_mary",
+  "savior": "kitsune",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

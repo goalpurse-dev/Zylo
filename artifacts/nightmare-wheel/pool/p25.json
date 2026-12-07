@@ -1,0 +1,882 @@
+{
+ "id": "p25",
+ "nightmare": "krampus",
+ "savior": "gargoyle",
+ "room": "village_street",
+ "length": 60,
+ "situation": "You are fishing alone on the frozen lake",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0525,
+ "script": {
+  "title": "THE ICE FISHING KRAMPUS",
+  "room": "village_street",
+  "twist": "The Gargoyle pours running water across your doorstep, turning it into a guarded threshold that Krampus cannot cross, and the rushing water drowns out his bells.",
+  "twist_tags": {
+   "weakness": "threshold",
+   "power": "threshold"
+  },
+  "hook_question": "DO YOU REACH [HOME]?",
+  "question": "WOULD YOU HAVE BEEN NAUGHTY?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:47. You're fishing alone on the frozen lake.",
+    "min": 2.5,
+    "insert": {
+     "kind": "clock",
+     "time": "11:47",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.4
+     ],
+     [
+      "clock_tick",
+      0.3,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Ice creaks. Nothing bites. Nobody is out here.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "sled"
+    },
+    "props": {
+     "lamp_post": "on",
+     "door": "closed",
+     "sled": "there"
+    },
+    "lights": {
+     "lamp_post": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sled",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       },
+       {
+        "pose": {
+         "head": -10
+        },
+        "swaps": {
+         "eyes": "open",
+         "mouth": "closed"
+        },
+        "t": 0.5,
+        "dur": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.4
+     ],
+     [
+      "floor_creak",
+      1,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "A bell. Far away. Then [closer].",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "lamp_post": "flicker"
+    },
+    "lights": {
+     "lamp_post": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sled",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.3,
+        "intensity": 0.5
+       },
+       {
+        "b": "look_at",
+        "t": 0.5,
+        "target": "offscreen_left"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      0.2,
+      0.5
+     ],
+     [
+      "bell_jingle",
+      1.4,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "You weren't good this year. You know it.",
+    "room": "village_street",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sled",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "pose": {
+         "head": 8
+        },
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried",
+         "mouth": "frown"
+        },
+        "t": 0,
+        "dur": 2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[Krampus]. In December he takes naughty kids in his basket.",
+    "room": "village_street",
+    "cam": {
+     "preset": "low",
+     "on": "spot_B",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "chain_rattle",
+        "t": 1.2,
+        "intensity": 0.8
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "sled",
+      "face": "right",
+      "view": "back"
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "chains",
+      0.5,
+      0.6
+     ],
+     [
+      "bell_jingle",
+      1,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2,
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Chains drag. Bells ring. [Listen] for him.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "krampus",
+     "move": "follow"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "target": "you",
+        "style": "stalk"
+       },
+       {
+        "a": "bell_ring",
+        "t": 1.5
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "sled",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "chains",
+      0,
+      0.6
+     ],
+     [
+      "bell_jingle",
+      0.8,
+      0.6
+     ],
+     [
+      "steps_snow",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "You run for home. He leaps across the roofs.",
+    "room": "village_street",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "move": "follow",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sled",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0,
+        "to": "door"
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "roof",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "roof_leap",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_snow",
+      0,
+      0.6
+     ],
+     [
+      "thud",
+      1.5,
+      0.6
+     ],
+     [
+      "bell_jingle",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "The door is [stuck]. It won't open.",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "door"
+    },
+    "props": {
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "back",
+      "do": [
+       {
+        "a": "open_door",
+        "t": 0,
+        "intensity": 1
+       },
+       {
+        "a": "react_scared",
+        "t": 1.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      0.3,
+      0.5
+     ],
+     [
+      "chains",
+      1.2,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Claws. Inches away. The basket opens.",
+    "room": "village_street",
+    "cam": {
+     "preset": "xclose",
+     "on": "krampus",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0,
+        "target": "you"
+       },
+       {
+        "a": "stuff_in_basket",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "door",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.4
+       }
+      ]
+     }
+    ],
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.7
+     ],
+     [
+      "claws",
+      0.5,
+      0.7
+     ],
+     [
+      "body_fall",
+      0.6,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Above you, something heavy shifts. Stone cracks.",
+    "room": "village_street",
+    "cam": {
+     "preset": "low",
+     "on": "roof",
+     "move": "pan",
+     "to": "roof"
+    },
+    "cast": [
+     {
+      "id": "gargoyle",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "perch",
+        "t": 0
+       },
+       {
+        "a": "crack_awake",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wood_break",
+      0.8,
+      0.5
+     ],
+     [
+      "drone_hit",
+      0.3,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 4,
+    "say": "A {Gargoyle}. It guards this house. Water pours from its mouth.",
+    "room": "village_street",
+    "cam": {
+     "preset": "low",
+     "on": "roof",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "gargoyle",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "wing_spread",
+        "t": 0
+       },
+       {
+        "a": "water_spout",
+        "t": 1.5,
+        "intensity": 0.6
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "wings",
+      0.2,
+      0.7
+     ],
+     [
+      "stinger",
+      0,
+      0.6
+     ],
+     [
+      "splash",
+      1.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "It swoops. {Running water} floods your doorstep.",
+    "room": "village_street",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "move": "follow"
+    },
+    "cast": [
+     {
+      "id": "gargoyle",
+      "at": "door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "swoop",
+        "t": 0
+       },
+       {
+        "a": "water_spout",
+        "t": 1,
+        "intensity": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "back",
+      "dx": -60,
+      "do": [
+       {
+        "b": "get_up",
+        "t": 0.5
+       },
+       {
+        "b": "hide",
+        "t": 1.5,
+        "to": "door"
+       }
+      ]
+     }
+    ],
+    "props": {
+     "door": "open"
+    },
+    "sfx": [
+     [
+      "wings",
+      0,
+      0.7
+     ],
+     [
+      "splash",
+      1,
+      0.7
+     ],
+     [
+      "water_lap",
+      1.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Your doorstep is now a {guarded line}.",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "krampus"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "right",
+      "view": "front",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "target": "door",
+        "style": "rush"
+       },
+       {
+        "b": "freeze",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.6
+     ],
+     [
+      "splash",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 5,
+    "say": "He can't cross. The rushing water drowns his [bells].",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "krampus",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "right",
+      "view": "front",
+      "do": [
+       {
+        "a": "bell_ring",
+        "t": 0
+       },
+       {
+        "a": "stunned",
+        "t": 1,
+        "intensity": 1
+       }
+      ]
+     },
+     {
+      "id": "gargoyle",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "water_spout",
+        "t": 0,
+        "intensity": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      0,
+      0.5
+     ],
+     [
+      "splash",
+      0,
+      0.8
+     ],
+     [
+      "shriek",
+      1.2,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 6,
+    "say": "He snarls. Then he's gone into the dark.",
+    "room": "village_street",
+    "cam": {
+     "preset": "wide",
+     "on": "spot_A",
+     "move": "pull"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "left",
+      "view": "back",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0.3,
+        "to": "offscreen_left"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0,
+      0.5
+     ],
+     [
+      "chains",
+      0.5,
+      0.5
+     ],
+     [
+      "steps_snow",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "You breathe. The {Gargoyle} turns to stone as dawn comes.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "door"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "dx": -80,
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "gargoyle",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "turn_to_stone",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.4
+     ],
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your sled is gone. Out on the lake, a bell rings once.",
+    "room": "village_street",
+    "cam": {
+     "preset": "wide",
+     "on": "sled",
+     "move": "push"
+    },
+    "props": {
+     "sled": "gone",
+     "lamp_post": "off"
+    },
+    "lights": {
+     "lamp_post": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "look_at",
+        "t": 0,
+        "target": "sled"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      1.5,
+      0.7
+     ],
+     [
+      "stinger",
+      1.6,
+      0.5
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   }
+  ],
+  "nightmare": "krampus",
+  "savior": "gargoyle",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

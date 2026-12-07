@@ -1,0 +1,692 @@
+{
+ "id": "p08",
+ "nightmare": "naekki",
+ "savior": "medusa",
+ "room": "lakeside",
+ "length": 60,
+ "situation": "You are walking your dog after midnight",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0831,
+ "script": {
+  "title": "THE DOG KNEW",
+  "room": "lakeside",
+  "twist": "Medusa's gaze turns the lake surface to stone, locking Näkki beneath it, because Näkki cannot leave the water and light on the lake's surface sends her gaze back.",
+  "twist_tags": {
+   "weakness": "light",
+   "power": "sight_gaze"
+  },
+  "hook_question": "CAN YOU LEAVE THE [LAKE]?",
+  "question": "Would you walk near water at night?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 12:40. You walk your dog.",
+    "insert": {
+     "kind": "clock",
+     "time": "12:40",
+     "ampm": "AM"
+    }
+   },
+   {
+    "beat": 1,
+    "say": "Still lake. Your dog drags you onto the dock.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "wide",
+     "on": "dock_mid"
+    },
+    "lights": {
+     "moon": "on",
+     "lantern": "flicker"
+    },
+    "props": {
+     "water": "calm"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_mid",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "hold_flashlight",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.4
+     ],
+     [
+      "steps_wood",
+      0.3,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "The leash goes tight. Your dog whines.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_mid",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0,
+        "target": "lake"
+       },
+       {
+        "a": "react_scared",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "water_lap",
+      0,
+      0.4
+     ],
+     [
+      "breath",
+      1,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "A wave. No wind. Something [waves] at you.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "medium",
+     "on": "lake"
+    },
+    "props": {
+     "water": "ripple"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "rise_from_water",
+        "t": 0.3
+       },
+       {
+        "a": "lure_wave",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "splash",
+      0.3,
+      0.4
+     ],
+     [
+      "whisper",
+      1.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Näkki. After dark, it [drowns] anyone near the water.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "close",
+     "on": "naekki",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "glow",
+         "mouth": "grin"
+        },
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.6
+     ],
+     [
+      "growl",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "You back away. Only the dock behind you.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "low",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_mid",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "idle_water",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "floor_creak",
+      0.3,
+      0.4
+     ],
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Cold fingers close around your ankle.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "xclose",
+     "on": "dock_edge",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "ankle_grab",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "splash",
+      0.3,
+      0.6
+     ],
+     [
+      "body_fall",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "You kick free. The water [hisses] and drops you.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "medium",
+     "on": "dock_edge"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "crawl",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "attack",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "hiss",
+      0.2,
+      0.5
+     ],
+     [
+      "thud",
+      0.8,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Your dog stops barking. Someone stands on the shore.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "wide",
+     "on": "shore",
+     "move": "pan",
+     "to": "shore"
+    },
+    "cast": [
+     {
+      "id": "medusa",
+      "at": "shore",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "snake_hair_writhe",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "hiss",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Medusa. {Anything} that meets her eyes turns to stone.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "close",
+     "on": "medusa",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "medusa",
+      "at": "shore",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Shut your eyes. {Now}.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Näkki sinks. Hides. Medusa can't see it.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "medium",
+     "on": "lake"
+    },
+    "props": {
+     "water": "calm"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sink",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "water_lap",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "But moonlight covers the water. The lake is a [mirror].",
+    "room": "lakeside",
+    "cam": {
+     "preset": "wide",
+     "on": "lake_far",
+     "move": "pull"
+    },
+    "lights": {
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "medusa",
+      "at": "shore",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "eyes_covered_walk",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "She looks down. The surface {freezes} to stone.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "low",
+     "on": "medusa",
+     "dutch": true
+    },
+    "props": {
+     "water": "calm"
+    },
+    "cast": [
+     {
+      "id": "medusa",
+      "at": "shore",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "gaze_reveal",
+        "t": 0.2
+       },
+       {
+        "a": "signature_ability",
+        "t": 0.6
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "glass_crack",
+      0.5,
+      0.6
+     ],
+     [
+      "sub_boom",
+      0.6,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    },
+    "trans": "flash_white"
+   },
+   {
+    "beat": 5,
+    "say": "Näkki rises into her gaze. Stone. Locked [under] the lake.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "close",
+     "on": "naekki"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "rise_from_water",
+        "t": 0
+       },
+       {
+        "a": "stunned",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.3,
+      0.6
+     ],
+     [
+      "glass_crack",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Silence. You open your eyes. Shore empty.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "wide",
+     "on": "dock_mid"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "dock_mid",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your dog wags. You walk home.",
+    "insert": {
+     "kind": "lock",
+     "time": "1:07",
+     "date": "Tuesday",
+     "from": "UNKNOWN",
+     "text": "The lake is still. Look again."
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Behind you, something taps. Under the stone water.",
+    "room": "lakeside",
+    "cam": {
+     "preset": "close",
+     "on": "lake"
+    },
+    "cast": [
+     {
+      "id": "naekki",
+      "at": "lake",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "glow"
+        },
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.5,
+      0.5
+     ],
+     [
+      "stinger",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   }
+  ],
+  "nightmare": "naekki",
+  "savior": "medusa",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

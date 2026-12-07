@@ -1,0 +1,869 @@
+{
+ "id": "p20",
+ "nightmare": "rougarou",
+ "savior": "death",
+ "room": "forest_cabin",
+ "length": 60,
+ "situation": "You keep hearing your name whispered in the hallway",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0388,
+ "script": {
+  "title": "THE WOLF COUNTS",
+  "room": "forest_cabin",
+  "twist": "Death flips his hourglass and spills the sand across the porch; the Werewolf must count every grain until dawn, and dawn ends its hunt.",
+  "twist_tags": {
+   "weakness": "counting",
+   "power": "counting"
+  },
+  "hook_question": "DO YOU MAKE IT TO [DAWN]?",
+  "question": "Would you count the grains too?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 3:12. You can't sleep.",
+    "min": 2,
+    "insert": {
+     "kind": "clock",
+     "time": "3:12",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "The cabin is silent. Too silent.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "you"
+    },
+    "props": {
+     "window": "dark",
+     "door": "closed",
+     "stove": "cold",
+     "lantern": "on"
+    },
+    "lights": {
+     "lantern": "on",
+     "window": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Then you hear it. Your name.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "door": "closed",
+     "lantern": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.3
+       },
+       {
+        "pose": {
+         "head": 10
+        },
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.2,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Whispered. Just outside the [door].",
+    "insert": {
+     "kind": "texts",
+     "name": "UNKNOWN",
+     "msgs": [
+      [
+       "UNKNOWN",
+       "open the door"
+      ],
+      [
+       "UNKNOWN",
+       "I smell you"
+      ]
+     ],
+     "every": 0.7
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Scratches on the wood. Slow. Patient.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "door",
+     "move": "push"
+    },
+    "props": {
+     "door": "closed",
+     "lantern": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.6
+     ],
+     [
+      "door_creak",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The [Werewolf]. It hunts by scent.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "low",
+     "on": "porch",
+     "move": "push"
+    },
+    "props": {
+     "door": "slam",
+     "window": "dark"
+    },
+    "lights": {
+     "lantern": "flicker"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "porch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "howl",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "fx": {
+     "shake": 3
+    },
+    "sfx": [
+     [
+      "door_slam",
+      0,
+      0.8
+     ],
+     [
+      "howl",
+      0.5,
+      0.8
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It smells your fear. Every drop.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "xclose",
+     "on": "rougarou"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "porch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sniff",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "You hide behind the stove. It's no use.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "stove": "cold",
+     "door": "ajar"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "hide",
+        "t": 0,
+        "to": "stove"
+       },
+       {
+        "a": "cover_eyes",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "floor_creak",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It drops to all fours. And [runs].",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "move": "follow",
+     "dutch": true
+    },
+    "props": {
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "drop_to_all_fours",
+        "t": 0
+       },
+       {
+        "b": "approach",
+        "t": 0.5,
+        "target": "you",
+        "style": "rush"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 4
+    },
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.7
+     ],
+     [
+      "snarl",
+      0.5,
+      0.8
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Claws. Inches from your throat.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "rougarou",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "claw_swipe",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 5
+    },
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.8
+     ],
+     [
+      "thud",
+      0.5,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "The lantern dies. Cold air.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "lantern": "off"
+    },
+    "lights": {
+     "lantern": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.3
+    },
+    "sfx": [
+     [
+      "light_switch",
+      0,
+      0.5
+     ],
+     [
+      "wind",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Death} steps through the wall. Everything is on its list.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "low",
+     "on": "death",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "hourglass_check",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "bell_jingle",
+      0,
+      0.5
+     ],
+     [
+      "sub_boom",
+      0,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Your name is not on it. Not tonight.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "death"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "point",
+        "t": 0.2,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.2,
+        "target": "death"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The wolf lunges. Death just {flips} the hourglass.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "death",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0,
+        "target": "death"
+       }
+      ]
+     },
+     {
+      "id": "death",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "flip_hourglass",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 3
+    },
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.7
+     ],
+     [
+      "clock_tick",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Sand pours across the porch. Thousands of grains.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "porch"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "porch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "signature_ability",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "water_lap",
+      0,
+      0.3
+     ],
+     [
+      "whisper",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The [Werewolf] freezes. It has to [count].",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "xclose",
+     "on": "rougarou"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "porch",
+      "face": "away",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0
+       },
+       {
+        "a": "count",
+        "t": 0.6
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0,
+      0.5
+     ],
+     [
+      "whisper",
+      0.8,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "One. Two. Three. Forever.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "rougarou",
+     "move": "pull"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "porch",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "count",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "peek",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "It counts until {dawn}. The sun does the rest.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "treeline"
+    },
+    "lights": {
+     "moon": "off"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "porch",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "defeat",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    },
+    "sfx": [
+     [
+      "howl",
+      1,
+      0.5
+     ],
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Death tilts its head. Not yet, it seems.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "death"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "porch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "You breathe. You're alive.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.4
+     ],
+     [
+      "crickets",
+      0.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Then your phone lights up.",
+    "insert": {
+     "kind": "lock",
+     "time": "5:59",
+     "date": "Dawn",
+     "from": "UNKNOWN",
+     "text": "I never lose count."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      0.8,
+      0.6
+     ]
+    ]
+   }
+  ],
+  "nightmare": "rougarou",
+  "savior": "death",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

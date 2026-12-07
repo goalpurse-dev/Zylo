@@ -1,0 +1,731 @@
+{
+ "id": "p32",
+ "nightmare": "rougarou",
+ "savior": "kitsune",
+ "room": "hospital_corridor",
+ "length": 60,
+ "situation": "You are farm-sitting and the animals went silent",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.108,
+ "script": {
+  "title": "COUNT UNTIL DAWN",
+  "room": "hospital_corridor",
+  "twist": "Kitsune spills illusory blue foxfire coins, and the Werewolf is compelled to count every one until dawn ends its hunt.",
+  "twist_tags": {
+   "weakness": "counting",
+   "power": "illusion"
+  },
+  "hook_question": "CAN YOU OUTLAST THE [NIGHT]?",
+  "question": "Would you stay and count too?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 3:12. You're farm-sitting. Alone.",
+    "insert": {
+     "kind": "clock",
+     "time": "3:12",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.5
+     ],
+     [
+      "crickets",
+      0.3,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "The animals went [silent]. All of them. Even the dogs.",
+    "insert": {
+     "kind": "texts",
+     "name": "OWNER",
+     "msgs": [
+      [
+       "OWNER",
+       "Leg broke. I'm at the clinic."
+      ],
+      [
+       "OWNER",
+       "Bring the keys. Hurry."
+      ],
+      [
+       "me",
+       "The animals went quiet."
+      ]
+     ],
+     "every": 0.6
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "You run to the clinic. Empty. Dark.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "wide",
+     "on": "ward_door",
+     "move": "push"
+    },
+    "props": {
+     "ward_door": "closed",
+     "panels": "flicker",
+     "wheelchair": "there"
+    },
+    "lights": {
+     "panels": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "ward_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0,
+        "target": "far_end"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_tile",
+      0,
+      0.4
+     ],
+     [
+      "light_buzz",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Muddy paw prints. Still wet. They lead toward you.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0,
+        "intensity": 0.6
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[Werewolf]. It hunts by [scent]. Only at night.",
+    "min": 3,
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "low",
+     "on": "rougarou",
+     "move": "push"
+    },
+    "lights": {
+     "panels": "off"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "far_end",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "howl",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "howl",
+      0.2,
+      0.8
+     ],
+     [
+      "sub_boom",
+      0,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 2,
+    "say": "It smells you. Anywhere you run.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "close",
+     "on": "rougarou"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "far_end",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sniff",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.6
+     ],
+     [
+      "growl",
+      0.8,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It drops to all fours. [Sprint].",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "wide",
+     "on": "rougarou",
+     "move": "follow",
+     "dutch": true
+    },
+    "lights": {
+     "panels": "flicker"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "far_end",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "drop_to_all_fours",
+        "t": 0
+       },
+       {
+        "b": "approach",
+        "t": 0.6,
+        "target": "you",
+        "style": "rush"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0,
+        "to": "exit"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.7
+     ],
+     [
+      "snarl",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Wheelchair. Gurney. Nowhere to hide.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "medium",
+     "on": "gurney"
+    },
+    "props": {
+     "wheelchair": "there"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "gurney",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "metal_hit",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Claws. One inch from your face. You can't breathe.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "wheelchair": "rolling"
+    },
+    "events": [
+     {
+      "t": 0.4,
+      "prop": "wheelchair",
+      "state": "rolling"
+     }
+    ],
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "claw_swipe",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "gurney",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.1,
+      0.6
+     ],
+     [
+      "claws",
+      0.3,
+      0.8
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Blue light. Nine tails. A fox steps out.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "medium",
+     "on": "kitsune",
+     "move": "push"
+    },
+    "lights": {
+     "panels": "off"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "station",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ],
+     [
+      "stinger",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Kitsune}. She fools anything that hunts.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "close",
+     "on": "kitsune"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "station",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "She spills {foxfire} coins across the floor. They ring like bells.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "medium",
+     "on": "kitsune"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "station",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "foxfire",
+        "t": 0,
+        "intensity": 1
+       },
+       {
+        "a": "tail_fan",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "rougarou",
+      "at": "far_end",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "target": "you",
+        "style": "rush"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      0.5,
+      0.6
+     ],
+     [
+      "fire",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 5,
+    "say": "It stops. It must [count] every one. Every single one.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "close",
+     "on": "rougarou"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "count",
+        "t": 0
+       },
+       {
+        "pose": {
+         "head": -20
+        },
+        "t": 0.5,
+        "dur": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ],
+     [
+      "bell_jingle",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Copies of you run. It ignores them. It counts coins instead.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "wide",
+     "on": "spot_A"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "station",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "illusion_copies",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "rougarou",
+      "at": "spot_A",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "count",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "exit",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0,
+        "to": "offscreen_right"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_tile",
+      0,
+      0.4
+     ],
+     [
+      "glitch",
+      0.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "One. Two. Three. It cannot stop until [dawn].",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "xclose",
+     "on": "rougarou"
+    },
+    "lights": {
+     "panels": "on"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "trans": "fade",
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Sunrise. The hunt is over. You breathe.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "lights": {
+     "panels": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "exit",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "The animals are loud again. Someone is still counting.",
+    "insert": {
+     "kind": "texts",
+     "name": "OWNER",
+     "msgs": [
+      [
+       "OWNER",
+       "Animals are loud again?"
+      ],
+      [
+       "OWNER",
+       "Who is counting in my barn?"
+      ]
+     ],
+     "every": 0.8
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "howl",
+      1.5,
+      0.3
+     ]
+    ]
+   }
+  ],
+  "nightmare": "rougarou",
+  "savior": "kitsune",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

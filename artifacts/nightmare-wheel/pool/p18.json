@@ -1,0 +1,780 @@
+{
+ "id": "p18",
+ "nightmare": "strigoi",
+ "savior": "cerberus",
+ "room": "hospital_corridor",
+ "length": 60,
+ "situation": "You are housesitting for your neighbor",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0961,
+ "script": {
+  "title": "THE NEIGHBOR'S INVITATION",
+  "room": "hospital_corridor",
+  "twist": "The Vampire tricks you into saying 'come in' with a voice you know, but you take the invitation back, and Cerberus, who guards the threshold, pins it at the ward door so nothing undead can pass.",
+  "twist_tags": {
+   "weakness": "threshold",
+   "power": "threshold"
+  },
+  "hook_question": "DO YOU KEEP IT [OUT]?",
+  "question": "WOULD YOU HAVE SAID COME IN?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 2:40. You're housesitting for your neighbor.",
+    "insert": {
+     "kind": "clock",
+     "time": "2:40",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Her ward is quiet. One rule: don't open up.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "wide",
+     "on": "ward_door"
+    },
+    "props": {
+     "ward_door": "closed",
+     "panels": "on"
+    },
+    "lights": {
+     "panels": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "ward_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "hold_phone",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_buzz",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Knock. Knock. Her voice: \"It's me. Let me in.\"",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "ward_door": "closed"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "ward_door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.2,
+      0.7
+     ],
+     [
+      "whisper",
+      1.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Her voice is [wrong]. Her key's on your table.",
+    "insert": {
+     "kind": "texts",
+     "name": "NEIGHBOR",
+     "msgs": [
+      [
+       "NEIGHBOR",
+       "I'm away till Friday."
+      ],
+      [
+       "NEIGHBOR",
+       "Don't open for anyone."
+      ]
+     ],
+     "every": 0.7
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "A pale face grins. It crawls up the glass.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "medium",
+     "on": "ward_door",
+     "move": "push"
+    },
+    "props": {
+     "ward_door": "closed"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "ward_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "wall_crawl",
+        "t": 0
+       },
+       {
+        "a": "knock_at_window",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.2,
+      0.6
+     ],
+     [
+      "knock",
+      1.4,
+      0.6
+     ]
+    ],
+    "lights": {
+     "panels": "flicker"
+    }
+   },
+   {
+    "beat": 2,
+    "say": "The [Vampire]. It can't enter unless you invite it.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "close",
+     "on": "strigoi",
+     "move": "push"
+    },
+    "props": {
+     "ward_door": "closed"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "ward_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "hiss",
+      0.5,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "\"Please,\" it purrs. \"Just say come in.\"",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "low",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "ward_door": "closed"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "ward_door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "beckon",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.3,
+      0.5
+     ],
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Your lips move. \"Come...\" You catch yourself.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "pose": {
+         "head": -5
+        },
+        "swaps": {
+         "mouth": "talkA",
+         "eyes": "wide"
+        },
+        "t": 0
+       },
+       {
+        "a": "freeze",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "The door slams. [Mist] pours through.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "wide",
+     "on": "ward_door",
+     "dutch": true
+    },
+    "props": {
+     "ward_door": "slam"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.6
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "ward_door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "mist_form",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      0,
+      0.8
+     ],
+     [
+      "wind",
+      0.2,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4,
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 3,
+    "say": "You blurt it out. \"Come in!\"",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.3,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Wrong. Something huge answers from the dark.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "low",
+     "on": "far_end"
+    },
+    "props": {
+     "ward_door": "open",
+     "panels": "off"
+    },
+    "lights": {
+     "panels": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0.5,
+      0.7
+     ],
+     [
+      "hooves",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 4,
+    "say": "{Cerberus}. It guards the gate. Nothing dead passes.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "medium",
+     "on": "cerberus",
+     "move": "push"
+    },
+    "props": {
+     "ward_door": "open"
+    },
+    "cast": [
+     {
+      "id": "cerberus",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "three_head_growl",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "growl",
+      0,
+      0.8
+     ],
+     [
+      "stinger",
+      0,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 5,
+    "say": "You remember. An invitation can be [taken back].",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "point",
+        "t": 0.3
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "brows": "angry",
+         "mouth": "scream"
+        },
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "\"Get out! You're not invited!\"",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "ots",
+     "on": "strigoi",
+     "dutch": true
+    },
+    "props": {
+     "ward_door": "open"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "right",
+      "view": "back",
+      "do": [
+       {
+        "a": "point",
+        "t": 0,
+        "target": "strigoi"
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "ward_door",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.5,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Cerberus pounces. It pins the Vampire at the {threshold}.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "wide",
+     "on": "ward_door",
+     "move": "follow",
+     "dutch": true
+    },
+    "props": {
+     "ward_door": "open"
+    },
+    "cast": [
+     {
+      "id": "cerberus",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0,
+        "target": "strigoi"
+       },
+       {
+        "a": "bite_hold",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "ward_door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0.2,
+      0.8
+     ],
+     [
+      "body_fall",
+      1,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 5
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Thrown out. Barred. The door slams on its howl.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "medium",
+     "on": "ward_door"
+    },
+    "props": {
+     "ward_door": "slam"
+    },
+    "cast": [
+     {
+      "id": "cerberus",
+      "at": "ward_door",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "guard_stance",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "offscreen_left",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "defeat",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      0.3,
+      0.9
+     ],
+     [
+      "howl",
+      0.4,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Silence. Cerberus guards the door.",
+    "room": "hospital_corridor",
+    "cam": {
+     "preset": "wide",
+     "on": "ward_door"
+    },
+    "props": {
+     "ward_door": "closed",
+     "panels": "on"
+    },
+    "lights": {
+     "panels": "on"
+    },
+    "cast": [
+     {
+      "id": "cerberus",
+      "at": "ward_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "guard_stance",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your phone lights up. Her voice: \"Let me in.\"",
+    "insert": {
+     "kind": "lock",
+     "time": "3:12",
+     "date": "Thursday",
+     "from": "NEIGHBOR",
+     "text": "I'm outside. Please open the door."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      1.2,
+      0.5
+     ]
+    ]
+   }
+  ],
+  "nightmare": "strigoi",
+  "savior": "cerberus",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

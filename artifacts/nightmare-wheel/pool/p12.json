@@ -1,0 +1,877 @@
+{
+ "id": "p12",
+ "nightmare": "jersey_devil",
+ "savior": "domovoi",
+ "room": "forest_cabin",
+ "length": 60,
+ "situation": "You are snowed in at a cabin in the woods",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0999,
+ "script": {
+  "title": "SNOWED IN WITH IT",
+  "room": "forest_cabin",
+  "twist": "The Domovoi makes the stove flare inside the cabin, and the Jersey Devil, who flees fire, is driven off by the firelight and the dawn it brings.",
+  "twist_tags": {
+   "weakness": "fire",
+   "power": "fire"
+  },
+  "hook_question": "DO YOU SEE THE [DAWN]?",
+  "question": "WOULD YOU OPEN THE DOOR?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 3:12. You're snowed in.",
+    "insert": {
+     "kind": "clock",
+     "time": "3:12",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.4
+     ],
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "The stove is [dying].",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "stove"
+    },
+    "props": {
+     "stove": "glow",
+     "window": "glow",
+     "door": "closed",
+     "lantern": "on",
+     "smoke": "on"
+    },
+    "lights": {
+     "window": "on",
+     "lantern": "on",
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.3
+     ],
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Something lands on the roof.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "stove": "glow",
+     "window": "glow",
+     "door": "closed",
+     "lantern": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "roof"
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "events": [
+     {
+      "t": 1,
+      "prop": "lantern",
+      "state": "off"
+     }
+    ],
+    "fx": {
+     "shake": 2
+    },
+    "sfx": [
+     [
+      "thud",
+      0.8,
+      0.7
+     ],
+     [
+      "floor_creak",
+      1.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Claws scrape the shingles. Slow. Patient.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "low",
+     "on": "roof",
+     "move": "push"
+    },
+    "props": {
+     "window": "glow",
+     "door": "closed",
+     "lantern": "off"
+    },
+    "cast": [
+     {
+      "id": "jersey_devil",
+      "at": "roof",
+      "face": "camera",
+      "view": "back",
+      "do": [
+       {
+        "a": "roof_crawl",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.2
+    },
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.6
+     ],
+     [
+      "wings",
+      1.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The Jersey Devil. It [shrieks] once, right before it strikes.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "jersey_devil",
+     "move": "push"
+    },
+    "props": {
+     "window": "glow",
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "jersey_devil",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "shriek",
+        "t": 1.2,
+        "intensity": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "fx": {
+     "dark": 0.2
+    },
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "growl",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "You check the window. Nothing but snow.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "window"
+    },
+    "props": {
+     "window": "glow",
+     "door": "closed",
+     "stove": "glow"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "window",
+      "face": "camera",
+      "view": "back",
+      "do": [
+       {
+        "a": "peek",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    },
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "No signal. No road. No help.",
+    "insert": {
+     "kind": "lock",
+     "time": "3:19",
+     "date": "Tuesday",
+     "from": "NO SERVICE",
+     "text": "Emergency calls only"
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Silence. You wait for the [shriek].",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "props": {
+     "window": "glow",
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "open"
+        },
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.3
+    },
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.7
+     ]
+    ],
+    "min": 2
+   },
+   {
+    "beat": 3,
+    "say": "SCREEEE. The windows shake. The glass cracks.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "window",
+     "dutch": true
+    },
+    "props": {
+     "window": "dark",
+     "door": "closed",
+     "stove": "glow"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 5,
+     "shards": "window",
+     "shardsAt": 0.4
+    },
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "shriek",
+      0,
+      0.9
+     ],
+     [
+      "glass_crack",
+      0.3,
+      0.7
+     ],
+     [
+      "glass_shatter",
+      0.6,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It dives. Claws miss by an inch.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "ots",
+     "on": "jersey_devil",
+     "dutch": true
+    },
+    "props": {
+     "window": "dark",
+     "door": "closed",
+     "stove": "glow"
+    },
+    "cast": [
+     {
+      "id": "jersey_devil",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "attack",
+        "t": 0,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "away",
+      "view": "side",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 4
+    },
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.7
+     ],
+     [
+      "body_fall",
+      0.5,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "The stove ticks. Something small climbs from the ash.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "low",
+     "on": "stove",
+     "move": "push"
+    },
+    "props": {
+     "stove": "glow",
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "appear_from_stove",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.4
+     ],
+     [
+      "cloth",
+      0.8,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "The {Domovoi}. Inside the home, every door, floor and flame obeys him.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "domovoi"
+    },
+    "props": {
+     "stove": "glow",
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "point",
+        "t": 1.2,
+        "target": "jersey_devil"
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.6
+     ],
+     [
+      "whisper",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The Devil lunges again. You're out of time.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "jersey_devil",
+     "dutch": true
+    },
+    "props": {
+     "stove": "glow",
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "jersey_devil",
+      "at": "window",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 3
+    },
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The Domovoi lifts one hand. The {stove} [roars].",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "stove",
+     "move": "push"
+    },
+    "props": {
+     "stove": "flare",
+     "window": "dark"
+    },
+    "lights": {
+     "stove": "flicker"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stove_flare",
+        "t": 0.2,
+        "intensity": 1
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 2
+    },
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.8
+     ],
+     [
+      "sub_boom",
+      0.3,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Firelight floods the room. The Devil [burns] and recoils.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "jersey_devil"
+    },
+    "props": {
+     "stove": "flare",
+     "window": "dark"
+    },
+    "lights": {
+     "stove": "flicker"
+    },
+    "cast": [
+     {
+      "id": "jersey_devil",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 0
+       },
+       {
+        "b": "flee",
+        "t": 1,
+        "to": "offscreen_left"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 3
+    },
+    "sfx": [
+     [
+      "shriek",
+      0,
+      0.8
+     ],
+     [
+      "wings",
+      1.2,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Every door slams shut behind it. Never again.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "door"
+    },
+    "props": {
+     "stove": "flare",
+     "door": "slam",
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "slam_doors",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 3
+    },
+    "sfx": [
+     [
+      "door_slam",
+      0.2,
+      0.9
+     ],
+     [
+      "slam",
+      0.5,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "By dawn the snow is gold.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "porch"
+    },
+    "props": {
+     "stove": "glow",
+     "window": "glow",
+     "door": "closed",
+     "lantern": "on"
+    },
+    "lights": {
+     "window": "on",
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "trans": "fade",
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ],
+     [
+      "fire",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "You whisper thanks. Something small whispers back.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "stove": "glow",
+     "window": "glow"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at_camera",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.8,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Fresh claw marks. On the [inside] of the door.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "xclose",
+     "on": "door",
+     "move": "push"
+    },
+    "props": {
+     "door": "ajar",
+     "stove": "glow",
+     "window": "glow"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.2
+    },
+    "trans": "glitch",
+    "sfx": [
+     [
+      "claws",
+      0.3,
+      0.6
+     ],
+     [
+      "stinger",
+      1,
+      0.7
+     ]
+    ]
+   }
+  ],
+  "nightmare": "jersey_devil",
+  "savior": "domovoi",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

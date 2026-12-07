@@ -1,0 +1,878 @@
+{
+ "id": "p17",
+ "nightmare": "mummy",
+ "savior": "domovoi",
+ "room": "kitchen",
+ "length": 60,
+ "situation": "You are visiting a village where everyone stays inside after dark",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0397,
+ "script": {
+  "title": "THE VILLAGE AFTER DARK",
+  "room": "kitchen",
+  "twist": "The Domovoi makes the stove flare inside the home, and the Mummy's dry old bandages, which it can't stop dragging toward you, catch fire.",
+  "twist_tags": {
+   "weakness": "fire",
+   "power": "fire"
+  },
+  "hook_question": "DO YOU SURVIVE THE [NIGHT]?",
+  "question": "WOULD YOU OPEN THE DOOR?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 9:47. You're visiting the village.",
+    "insert": {
+     "kind": "clock",
+     "time": "9:47",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ],
+     [
+      "crickets",
+      0.3,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Everyone locked their doors at dusk. Nobody told you why.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "table"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "closed",
+     "stove": "glow",
+     "table": "on",
+     "light": "on"
+    },
+    "lights": {
+     "stove": "on",
+     "light": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "table",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Your host left a rule. [Never] touch the tomb stone.",
+    "insert": {
+     "kind": "note",
+     "text": "Never touch the stone from the old tomb. Stay inside. Keep the stove warm."
+    },
+    "sfx": [
+     [
+      "cloth",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "But you already did. It's in your pocket.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "window": "night",
+     "stove": "glow",
+     "light": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "table",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0,
+        "target": "table"
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "t": 0.5,
+        "dur": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Outside, something drags. Slow. Dry.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "window",
+     "move": "push"
+    },
+    "props": {
+     "window": "night",
+     "stove": "glow",
+     "light": "flicker"
+    },
+    "lights": {
+     "light": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "table",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ],
+     "shake": 1
+    },
+    "sfx": [
+     [
+      "floor_creak",
+      0,
+      0.5
+     ],
+     [
+      "wind",
+      0.5,
+      0.4
+     ],
+     [
+      "light_buzz",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The [Mummy]. It wakes when its tomb is robbed.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "mummy",
+     "move": "push"
+    },
+    "props": {
+     "window": "night",
+     "stove": "glow",
+     "light": "off"
+    },
+    "lights": {
+     "light": "off",
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "mummy",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "fx": {
+     "shake": 2,
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "growl",
+      0.4,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "It follows whoever took it. Anywhere.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "mummy"
+    },
+    "props": {
+     "stove": "glow",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "mummy",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "target": "you",
+        "style": "stalk"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "table",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_wood",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "You run. Dead end. The corner.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "low",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "stove": "glow",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0,
+        "to": "corner_dark"
+       },
+       {
+        "a": "back_away",
+        "t": 0.8
+       }
+      ]
+     },
+     {
+      "id": "mummy",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "target": "you",
+        "style": "rush"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 2
+    },
+    "sfx": [
+     [
+      "steps_wood",
+      0,
+      0.6
+     ],
+     [
+      "breath",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Bandages [lash] out. Ropes of rot.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "ots",
+     "on": "mummy",
+     "dutch": true
+    },
+    "props": {
+     "stove": "glow",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "mummy",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "bandage_lash",
+        "t": 0.2,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 4
+    },
+    "sfx": [
+     [
+      "cloth",
+      0.2,
+      0.7
+     ],
+     [
+      "shriek",
+      0.4,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It misses. By an inch.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "props": {
+     "stove": "glow"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 3
+    },
+    "sfx": [
+     [
+      "thud",
+      0,
+      0.7
+     ],
+     [
+      "heartbeat",
+      0.3,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "The stove sparks. Someone small climbs out.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "stove",
+     "move": "push"
+    },
+    "props": {
+     "stove": "flare",
+     "light": "off"
+    },
+    "lights": {
+     "stove": "flicker"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "appear_from_stove",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.5
+     ],
+     [
+      "stinger",
+      0.1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "The {Domovoi}. Inside the home, everything obeys him.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "domovoi"
+    },
+    "props": {
+     "stove": "glow"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0
+       },
+       {
+        "b": "point_at",
+        "t": 1,
+        "target": "mummy"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The Mummy lunges. Dry bandages trailing behind it.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "stove",
+     "dutch": true
+    },
+    "props": {
+     "stove": "glow"
+    },
+    "cast": [
+     {
+      "id": "mummy",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "to": "stove",
+        "style": "rush"
+       }
+      ]
+     },
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 2
+    },
+    "sfx": [
+     [
+      "steps_wood",
+      0,
+      0.6
+     ],
+     [
+      "growl",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The {stove} [flares]. Rag-dry wrappings drink the flame.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "stove",
+     "move": "push"
+    },
+    "props": {
+     "stove": "flare"
+    },
+    "events": [
+     {
+      "t": 0.2,
+      "prop": "stove",
+      "state": "flare"
+     }
+    ],
+    "lights": {
+     "stove": "flicker"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "stove_flare",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "mummy",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "trans": "flash_red",
+    "fx": {
+     "shake": 4
+    },
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.8
+     ],
+     [
+      "shriek",
+      0.5,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "It burns. It still reaches for you.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "mummy"
+    },
+    "props": {
+     "stove": "flare"
+    },
+    "cast": [
+     {
+      "id": "mummy",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "defeat",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 3,
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.7
+     ],
+     [
+      "snarl",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Ash. Only ash.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "low",
+     "on": "spot_A"
+    },
+    "props": {
+     "stove": "glow"
+    },
+    "cast": [
+     {
+      "id": "mummy",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "fall",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0,
+        "target": "spot_A"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "body_fall",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "The Domovoi nods. Stay inside, he says.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "domovoi"
+    },
+    "props": {
+     "stove": "glow",
+     "light": "on"
+    },
+    "lights": {
+     "light": "on",
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "victory",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_creak",
+      0.3,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "You put the stone back. Hands shaking.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "stove": "glow"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "table",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Then a knock. Soft. From outside.",
+    "insert": {
+     "kind": "texts",
+     "name": "HOST",
+     "msgs": [
+      [
+       "HOST",
+       "Don't open the door."
+      ],
+      [
+       "HOST",
+       "I'm still at the tomb."
+      ]
+     ],
+     "every": 0.8
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "knock",
+      1.4,
+      0.6
+     ],
+     [
+      "stinger",
+      1.8,
+      0.5
+     ]
+    ]
+   }
+  ],
+  "nightmare": "mummy",
+  "savior": "domovoi",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

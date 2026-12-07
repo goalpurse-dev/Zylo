@@ -1,0 +1,766 @@
+{
+ "id": "p22",
+ "nightmare": "kuchisake_onna",
+ "savior": "tonttu",
+ "room": "attic",
+ "length": 60,
+ "situation": "You are the last one in the office",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0528,
+ "script": {
+  "title": "LAST ONE IN THE OFFICE",
+  "room": "attic",
+  "twist": "Tonttu hurls candy across his own attic with surprising strength, and Kuchisake-onna has to stop and pick up every piece, which gives you time to escape through the hatch.",
+  "twist_tags": {
+   "weakness": "candy_distraction",
+   "power": "strength"
+  },
+  "hook_question": "DO YOU LEAVE THE [OFFICE]?",
+  "question": "What would you answer her?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:48. You're the last one in the office.",
+    "insert": {
+     "kind": "clock",
+     "time": "11:48",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "One last file. It's stored in the attic upstairs.",
+    "room": "attic",
+    "cam": {
+     "preset": "wide",
+     "on": "you"
+    },
+    "props": {
+     "stand": "on",
+     "bulb": "on",
+     "hatch": "open",
+     "mirror": "covered"
+    },
+    "lights": {
+     "bulb": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "hold_flashlight",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_wood",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Your phone lights up. Nobody else is here.",
+    "insert": {
+     "kind": "lock",
+     "time": "11:59",
+     "date": "Tuesday",
+     "from": "UNKNOWN",
+     "text": "Look behind you."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The hatch slams. The bulb [dies].",
+    "room": "attic",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "bulb": "flicker",
+     "hatch": "closed",
+     "mirror": "covered"
+    },
+    "events": [
+     {
+      "t": 0.8,
+      "prop": "bulb",
+      "state": "off"
+     }
+    ],
+    "lights": {
+     "bulb": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      0.2,
+      0.8
+     ],
+     [
+      "light_buzz",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 2,
+    "say": "A woman in a white mask. [Kuchisake-onna].",
+    "room": "attic",
+    "cam": {
+     "preset": "close",
+     "on": "kuchisake_onna",
+     "move": "push"
+    },
+    "props": {
+     "bulb": "flicker",
+     "hatch": "closed"
+    },
+    "cast": [
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.8
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "She whispers: \"Am I [pretty]?\"",
+    "room": "attic",
+    "cam": {
+     "preset": "xclose",
+     "on": "kuchisake_onna"
+    },
+    "cast": [
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "ask_question",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.2,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Say yes, she cuts you. Say no, she cuts you.",
+    "room": "attic",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "You back away. She's already behind you.",
+    "room": "attic",
+    "cam": {
+     "preset": "wide",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_C",
+      "face": "left",
+      "view": "back",
+      "do": [
+       {
+        "b": "approach",
+        "target": "you",
+        "style": "stalk",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_wood",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Snip. The scissors close inches from your [mouth].",
+    "room": "attic",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.8
+       }
+      ]
+     },
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "scissor_snip",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "metal_hit",
+      0.4,
+      0.8
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 3,
+    "say": "The hatch won't open. No way out.",
+    "room": "attic",
+    "cam": {
+     "preset": "low",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "hatch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0,
+      0.6
+     ],
+     [
+      "distant_scream",
+      0.5,
+      0.3
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Something small scurries between the boxes.",
+    "room": "attic",
+    "cam": {
+     "preset": "medium",
+     "on": "boxes"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "boxes",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "corner_peek",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "cloth",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Tonttu}. The house guardian.",
+    "room": "attic",
+    "cam": {
+     "preset": "close",
+     "on": "tonttu",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "boxes",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "bell_jingle",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "This is his house. He {tricks} anyone who means harm.",
+    "room": "attic",
+    "cam": {
+     "preset": "wide",
+     "on": "tonttu"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "boxes",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "point",
+        "t": 0.3,
+        "target": "kuchisake_onna"
+       }
+      ]
+     },
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "react_angry",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "She asks again. You say: \"You're average.\"",
+    "room": "attic",
+    "cam": {
+     "preset": "ots",
+     "on": "kuchisake_onna"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "back",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_B",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "stinger",
+      1.2,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Tonttu hurls {candy}. Hard.",
+    "room": "attic",
+    "cam": {
+     "preset": "wide",
+     "on": "tonttu",
+     "move": "follow",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "boxes",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "throw",
+        "what": "candy",
+        "to": "spot_C",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "head_tilt",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "She has to stop. She crawls after every piece.",
+    "room": "attic",
+    "cam": {
+     "preset": "medium",
+     "on": "kuchisake_onna"
+    },
+    "cast": [
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_C",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "pick_up_candy",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "hatch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "kuchisake_onna"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "cloth",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Tonttu grows. He {opens} the hatch. You run.",
+    "room": "attic",
+    "cam": {
+     "preset": "low",
+     "on": "tonttu",
+     "dutch": true
+    },
+    "events": [
+     {
+      "t": 1,
+      "prop": "hatch",
+      "state": "open"
+     }
+    ],
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "hatch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "grow_angry",
+        "t": 0
+       },
+       {
+        "b": "use_prop",
+        "prop": "hatch",
+        "state": "open",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "flee",
+        "to": "hatch",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0,
+      0.6
+     ],
+     [
+      "door_creak",
+      1,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Silence. Candy wrappers everywhere. She's gone.",
+    "room": "attic",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "bulb": "on",
+     "hatch": "open",
+     "mirror": "normal"
+    },
+    "lights": {
+     "bulb": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "hatch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "On the mirror, in the fog: \"Am I pretty?\"",
+    "room": "attic",
+    "cam": {
+     "preset": "mirror_close",
+     "on": "mirror"
+    },
+    "props": {
+     "mirror": "fogged"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "fog_text": {
+      "mirror": "AM I PRETTY?"
+     }
+    },
+    "sfx": [
+     [
+      "whisper",
+      0.3,
+      0.5
+     ],
+     [
+      "stinger",
+      1,
+      0.6
+     ]
+    ]
+   }
+  ],
+  "question_note": "end card",
+  "nightmare": "kuchisake_onna",
+  "savior": "tonttu",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

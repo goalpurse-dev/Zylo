@@ -1,0 +1,707 @@
+{
+ "id": "p09",
+ "nightmare": "krampus",
+ "savior": "tonttu",
+ "room": "village_street",
+ "length": 60,
+ "situation": "You are home alone streaming late at night",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0768,
+ "script": {
+  "title": "KRAMPUS AT THE DOOR",
+  "room": "village_street",
+  "twist": "Tonttu pulls you across the threshold of the house he guards, so Krampus's rule stops him cold, then Tonttu rings Krampus's own bells back at him until he flees.",
+  "twist_tags": {
+   "weakness": "threshold",
+   "power": "home"
+  },
+  "hook_question": "DO YOU SURVIVE THE [LIVESTREAM]?",
+  "question": "WOULD YOU OPEN THE DOOR?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:48. You're home alone, streaming late, like every night.",
+    "insert": {
+     "kind": "clock",
+     "time": "11:48",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Chat is loud. Snow falls outside. Nobody else is home.",
+    "insert": {
+     "kind": "chat",
+     "name": "LIVE 212 watching",
+     "msgs": [
+      [
+       "NightOwl",
+       "yo is that snow?"
+      ],
+      [
+       "Mia",
+       "its december lol"
+      ],
+      [
+       "Tuk",
+       "you hear bells?"
+      ]
+     ]
+    },
+    "sfx": [
+     [
+      "bell_jingle",
+      1.2,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Chat asks about the {bells}. You hear nothing. You mute the mic.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "door"
+    },
+    "props": {
+     "door": "closed",
+     "lamp_post": "on"
+    },
+    "lights": {
+     "lamp_post": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "offscreen_left"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ],
+     [
+      "bell_jingle",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Chains drag through the snow. Slow. Closer to your door.",
+    "room": "village_street",
+    "cam": {
+     "preset": "low",
+     "on": "spot_A",
+     "move": "push"
+    },
+    "props": {
+     "door": "closed",
+     "lamp_post": "flicker"
+    },
+    "lights": {
+     "lamp_post": "flicker"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "target": "door",
+        "style": "stalk",
+        "dur": 2.5
+       },
+       {
+        "a": "chain_rattle",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "chains",
+      0,
+      0.6
+     ],
+     [
+      "steps_snow",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[Krampus]. He takes the naughty ones. In his basket.",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "krampus",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "stuff_in_basket",
+        "t": 1.5
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "growl",
+      0,
+      0.6
+     ],
+     [
+      "sub_boom",
+      0,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "The door slams. Locked. Your stream freezes.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "door",
+     "dutch": true
+    },
+    "props": {
+     "door": "slam"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "rush",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 3
+    },
+    "sfx": [
+     [
+      "door_slam",
+      0,
+      0.8
+     ],
+     [
+      "chains",
+      0.5,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "He's on your roof. Your ceiling creaks.",
+    "room": "village_street",
+    "cam": {
+     "preset": "wide",
+     "on": "roof",
+     "move": "pan",
+     "to": "door"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "roof_leap",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "thud",
+      0.3,
+      0.7
+     ],
+     [
+      "floor_creak",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "A claw. Through the door. [Inches] from you.",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "door": "ajar"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0
+       },
+       {
+        "pose": {
+         "torso": -10
+        },
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "scream"
+        },
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "grab",
+        "t": 0.8,
+        "target": "you"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 4
+    },
+    "sfx": [
+     [
+      "claws",
+      0.8,
+      0.7
+     ],
+     [
+      "shriek",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "A tiny shape slides out of the dark.",
+    "room": "village_street",
+    "cam": {
+     "preset": "low",
+     "on": "spot_B"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "corner_peek",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Tonttu}. He guards this house. Harm stops at his door.",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "tonttu",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "grow_angry",
+        "t": 1.5
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "He grabs you. Pulls you over the {threshold}.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "door",
+     "move": "follow"
+    },
+    "props": {
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "grab",
+        "t": 0,
+        "target": "you"
+       },
+       {
+        "b": "drag",
+        "t": 0.5,
+        "target": "you",
+        "to": "door"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "b": "fall",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "cloth",
+      0.3,
+      0.5
+     ],
+     [
+      "door_creak",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Krampus stops. He [cannot] cross.",
+    "room": "village_street",
+    "cam": {
+     "preset": "wide",
+     "on": "door"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "freeze",
+        "t": 0.3
+       },
+       {
+        "a": "react_angry",
+        "t": 0.8
+       }
+      ]
+     },
+     {
+      "id": "tonttu",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "point",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0.5,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Tonttu knows where the old {steel} bells hang. He hurls them.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "tonttu"
+    },
+    "cast": [
+     {
+      "id": "tonttu",
+      "at": "door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "throw",
+        "t": 0.3,
+        "what": "steel bells",
+        "to": "spot_A"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "metal_hit",
+      1,
+      0.8
+     ],
+     [
+      "bell_jingle",
+      1.1,
+      0.9
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The bells ring loud. Krampus [reels], ears ringing.",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "krampus",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0
+       },
+       {
+        "b": "flee",
+        "t": 1.5,
+        "to": "offscreen_right"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 4
+    },
+    "sfx": [
+     [
+      "bell_jingle",
+      0,
+      0.9
+     ],
+     [
+      "howl",
+      0.8,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Silence. Snow settles. You're alive.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "door",
+     "move": "pull"
+    },
+    "props": {
+     "door": "closed",
+     "lamp_post": "on"
+    },
+    "lights": {
+     "lamp_post": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "tonttu",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "victory",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Chat is still typing. Then one message appears.",
+    "insert": {
+     "kind": "chat",
+     "name": "LIVE 1 watching",
+     "msgs": [
+      [
+       "Krampus",
+       "nice house."
+      ],
+      [
+       "Krampus",
+       "next december."
+      ]
+     ]
+    },
+    "sfx": [
+     [
+      "bell_jingle",
+      1.5,
+      0.5
+     ],
+     [
+      "stinger",
+      2,
+      0.5
+     ]
+    ]
+   }
+  ],
+  "nightmare": "krampus",
+  "savior": "tonttu",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

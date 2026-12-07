@@ -1,0 +1,968 @@
+{
+ "id": "p40",
+ "nightmare": "rougarou",
+ "savior": "baba_yaga",
+ "room": "attic",
+ "length": 60,
+ "situation": "You are hiding from your parents' party upstairs",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0433,
+ "script": {
+  "title": "COUNT UNTIL DAWN",
+  "room": "attic",
+  "twist": "Baba Yaga spills her sack of seeds across the attic floor, and the Werewolf's compulsion to count forces it to stop and tally every seed until dawn.",
+  "twist_tags": {
+   "weakness": "counting",
+   "power": "seeds"
+  },
+  "hook_question": "DO YOU MAKE IT TO [DAWN]?",
+  "question": "Would you be polite to her?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 9:40. The party roars below.",
+    "insert": {
+     "kind": "clock",
+     "time": "9:40",
+     "ampm": "PM"
+    }
+   },
+   {
+    "beat": 1,
+    "say": "You're hiding in the attic. Alone. Finally.",
+    "room": "attic",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "mirror": "covered",
+     "bulb": "on",
+     "hatch": "closed"
+    },
+    "lights": {
+     "bulb": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "boxes",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "closed",
+         "mouth": "smile"
+        },
+        "t": 0.5,
+        "dur": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_wood",
+      0.2,
+      0.3
+     ],
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Muffled laughter. Clinking glasses. You breathe out.",
+    "room": "attic",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "boxes",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0.3,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Then the music stops. Something wrong.",
+    "room": "attic",
+    "cam": {
+     "preset": "wide",
+     "on": "hatch",
+     "move": "push"
+    },
+    "lights": {
+     "bulb": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "boxes",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.2,
+        "target": "hatch"
+       },
+       {
+        "a": "freeze",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.2
+    },
+    "sfx": [
+     [
+      "light_buzz",
+      0,
+      0.4
+     ],
+     [
+      "drone_hit",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "A sniff. Under the floor. [Sniffing] you out.",
+    "room": "attic",
+    "cam": {
+     "preset": "low",
+     "on": "hatch"
+    },
+    "props": {
+     "hatch": "closed"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "boxes",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.5
+     ],
+     [
+      "claws",
+      1.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The [Werewolf]. It hunts by scent. Only at night.",
+    "room": "attic",
+    "cam": {
+     "preset": "medium",
+     "on": "hatch",
+     "move": "push"
+    },
+    "props": {
+     "hatch": "open"
+    },
+    "events": [
+     {
+      "t": 0.2,
+      "prop": "hatch",
+      "state": "open"
+     }
+    ],
+    "lights": {
+     "bulb": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "hatch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.3
+       },
+       {
+        "a": "howl",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "door_slam",
+      0,
+      0.6
+     ],
+     [
+      "howl",
+      1.2,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "It follows your scent anywhere. You can't hide.",
+    "room": "attic",
+    "cam": {
+     "preset": "ots",
+     "on": "rougarou"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "hatch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sniff",
+        "t": 0
+       },
+       {
+        "b": "approach",
+        "t": 1,
+        "target": "you",
+        "style": "stalk"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "trunk",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "back_away",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "floor_creak",
+      0.5,
+      0.5
+     ],
+     [
+      "snarl",
+      1.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Boxes. Dust. Nowhere to run.",
+    "room": "attic",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "trunk",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "scream"
+        },
+        "t": 0.3,
+        "dur": 1
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It drops to all fours. It [sprints].",
+    "room": "attic",
+    "cam": {
+     "preset": "wide",
+     "on": "rougarou",
+     "move": "follow",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "hatch",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "drop_to_all_fours",
+        "t": 0
+       },
+       {
+        "b": "approach",
+        "t": 0.5,
+        "target": "you",
+        "style": "rush"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "trunk",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0.2,
+        "to": "window"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 4
+    },
+    "sfx": [
+     [
+      "claws",
+      0.2,
+      0.6
+     ],
+     [
+      "growl",
+      0.5,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Claws slash. Inches from your throat.",
+    "room": "attic",
+    "cam": {
+     "preset": "xclose",
+     "on": "rougarou",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "claw_swipe",
+        "t": 0.2,
+        "intensity": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "window",
+      "dx": -120,
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 5
+    },
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.7
+     ],
+     [
+      "body_fall",
+      0.4,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "A cackle. Wind through the rafters.",
+    "room": "attic",
+    "cam": {
+     "preset": "wide",
+     "on": "window"
+    },
+    "lights": {
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "rougarou",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "window"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    },
+    "sfx": [
+     [
+      "cackle",
+      0.2,
+      0.6
+     ],
+     [
+      "wind",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Baba Yaga}. She helps the polite.",
+    "room": "attic",
+    "cam": {
+     "preset": "medium",
+     "on": "window",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "baba_yaga",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "mortar_fly",
+        "t": 0
+       },
+       {
+        "a": "reveal",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "wings",
+      0,
+      0.5
+     ],
+     [
+      "cackle",
+      1,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Rude people get eaten. Say please.",
+    "room": "attic",
+    "cam": {
+     "preset": "close",
+     "on": "baba_yaga"
+    },
+    "cast": [
+     {
+      "id": "baba_yaga",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "riddle",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "\"Please, grandmother. Help me.\" She grins.",
+    "room": "attic",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "brows": "worried"
+        },
+        "t": 0.2,
+        "dur": 1
+       }
+      ]
+     },
+     {
+      "id": "baba_yaga",
+      "at": "window",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "pose": {},
+        "swaps": {
+         "mouth": "grin"
+        },
+        "t": 0.5,
+        "dur": 1.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "cackle",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The beast lunges. She just opens a sack.",
+    "room": "attic",
+    "cam": {
+     "preset": "wide",
+     "on": "rougarou",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "drop_to_all_fours",
+        "t": 0
+       },
+       {
+        "b": "pounce",
+        "t": 0.4,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "baba_yaga",
+      "at": "window",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "signature_ability",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 3
+    },
+    "sfx": [
+     [
+      "growl",
+      0,
+      0.6
+     ],
+     [
+      "cloth",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "{Seeds}. Thousands. Spilled across the floor.",
+    "room": "attic",
+    "cam": {
+     "preset": "low",
+     "on": "spot_B"
+    },
+    "cast": [
+     {
+      "id": "baba_yaga",
+      "at": "window",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "attack",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "rougarou",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "cackle",
+      0.2,
+      0.5
+     ],
+     [
+      "thud",
+      0.8,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "It freezes. It [must count] every one.",
+    "room": "attic",
+    "cam": {
+     "preset": "close",
+     "on": "rougarou"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0
+       },
+       {
+        "a": "count",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0,
+      0.4
+     ],
+     [
+      "clock_tick",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "One. Two. Three. Forever. Until {dawn}.",
+    "room": "attic",
+    "cam": {
+     "preset": "wide",
+     "on": "spot_B",
+     "move": "pull"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "spot_B",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "count",
+        "t": 0,
+        "dur": 3
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "hatch",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0.3,
+        "to": "hatch"
+       }
+      ]
+     },
+     {
+      "id": "baba_yaga",
+      "at": "window",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "cackle",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.4
+     ],
+     [
+      "cackle",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "You slip down the hatch. Music again. Laughter.",
+    "room": "attic",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "hatch": "open"
+    },
+    "lights": {
+     "hatch": "on",
+     "bulb": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "hatch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_creak",
+      0.2,
+      0.4
+     ],
+     [
+      "breath",
+      0.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Behind you, a soft whisper. Counting.",
+    "insert": {
+     "kind": "lock",
+     "time": "5:58",
+     "date": "Sunday",
+     "from": "MOM",
+     "text": "Where are you? Come say hi."
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Four hundred and eleven... Dawn is far away.",
+    "room": "attic",
+    "cam": {
+     "preset": "pov",
+     "on": "rougarou"
+    },
+    "lights": {
+     "bulb": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "rougarou",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "count",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "glow"
+        },
+        "t": 1,
+        "dur": 1
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.3
+    },
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ],
+     [
+      "stinger",
+      1.5,
+      0.6
+     ]
+    ]
+   }
+  ],
+  "nightmare": "rougarou",
+  "savior": "baba_yaga",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

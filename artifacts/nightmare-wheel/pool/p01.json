@@ -1,0 +1,803 @@
+{
+ "id": "p01",
+ "nightmare": "bloody_mary",
+ "savior": "medusa",
+ "room": "bathroom",
+ "length": 60,
+ "situation": "You are filming a ghost hunting video",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0387,
+ "script": {
+  "title": "Bloody Mary Goes Live",
+  "room": "bathroom",
+  "twist": "Medusa never looks at Mary; she stares into the mirror, her gaze reflects inside the glass, and Mary meets stone eyes in her own reflection.",
+  "twist_tags": {
+   "weakness": "mirror",
+   "power": "sight_gaze"
+  },
+  "hook_question": "CAN YOU {SURVIVE} THE LIVESTREAM?",
+  "question": "Would you say her name?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 2:47. You're filming a ghost hunting video.",
+    "insert": {
+     "kind": "clock",
+     "time": "2:47",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Last stop. The old bathroom mirror.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "mirror": "normal",
+     "light": "on",
+     "door": "closed",
+     "water": "drip"
+    },
+    "lights": {
+     "bulb": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "hold_phone",
+        "t": 0
+       },
+       {
+        "a": "talk",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Chat wants the legend. Say her name. Three times.",
+    "insert": {
+     "kind": "chat",
+     "name": "LIVE 4.1K",
+     "msgs": [
+      [
+       "ghostfan",
+       "DO IT"
+      ],
+      [
+       "mia",
+       "say it 3x"
+      ],
+      [
+       "dev",
+       "lights off!!"
+      ]
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "You kill the light. [Bloody Mary.] Once.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "mirror": "normal",
+     "light": "off"
+    },
+    "lights": {
+     "bulb": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "hold_phone",
+        "t": 0
+       },
+       {
+        "b": "speak",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_switch",
+      0,
+      0.5
+     ],
+     [
+      "whisper",
+      1.5,
+      0.4
+     ]
+    ],
+    "fx": {
+     "dark": 0.4
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Twice. The glass fogs. Something is writing.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "mirror",
+     "move": "push"
+    },
+    "props": {
+     "mirror": "message",
+     "light": "off"
+    },
+    "lights": {
+     "bulb": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.4
+     ],
+     [
+      "stinger",
+      2,
+      0.5
+     ]
+    ],
+    "fx": {
+     "dark": 0.4,
+     "fog_text": {
+      "mirror": "BEHIND YOU"
+     }
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Three times. [Bloody Mary] is here. She only lives in glass.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "wide",
+     "on": "mirror",
+     "move": "push"
+    },
+    "props": {
+     "mirror": "glowing",
+     "light": "off"
+    },
+    "lights": {
+     "bulb": "off"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "shriek",
+      0.2,
+      0.6
+     ],
+     [
+      "sub_boom",
+      0,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 3,
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "You run. The door won't open.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "medium",
+     "on": "door",
+     "dutch": true
+    },
+    "props": {
+     "mirror": "glowing",
+     "door": "closed",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "open_door",
+        "t": 0
+       },
+       {
+        "a": "react_scared",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.5,
+      0.6
+     ],
+     [
+      "door_slam",
+      1.5,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2,
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Knocking. From inside the mirror.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "mirror"
+    },
+    "props": {
+     "mirror": "cracked",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "knock_from_inside",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0,
+      0.7
+     ],
+     [
+      "glass_crack",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "She glitches closer. A pale arm bursts out.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "low",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "mirror": "glowing",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reach_through_glass",
+        "t": 0
+       },
+       {
+        "b": "grab",
+        "t": 1,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "trans": "glitch",
+    "sfx": [
+     [
+      "glitch",
+      0,
+      0.5
+     ],
+     [
+      "shriek",
+      0.8,
+      0.6
+     ],
+     [
+      "body_fall",
+      1.2,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4,
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Fingers graze your ankle. Missed. Barely.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "props": {
+     "mirror": "glowing",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "crawl",
+        "t": 0
+       },
+       {
+        "a": "scream",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.7
+     ]
+    ],
+    "fx": {
+     "dark": 0.4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Your phone dies. Then, hissing. {Medusa} steps in.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "wide",
+     "on": "shower",
+     "move": "push"
+    },
+    "props": {
+     "mirror": "glowing",
+     "curtain": "blowing",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "medusa",
+      "at": "shower",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "snake_hair_writhe",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "hiss",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      0,
+      0.5
+     ]
+    ],
+    "fx": {
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 4,
+    "say": "{Anything that meets her eyes turns to stone.} Shut yours.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "mirror": "glowing",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "hiss",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Mary lunges. Medusa ignores her. She stares at the glass.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "medium",
+     "on": "medusa",
+     "move": "push"
+    },
+    "props": {
+     "mirror": "glowing",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "medusa",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "gaze_reveal",
+        "t": 0.3
+       },
+       {
+        "b": "look_at",
+        "t": 0.5,
+        "target": "mirror"
+       }
+      ]
+     },
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "attack",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0,
+      0.5
+     ],
+     [
+      "hiss",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2,
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 5,
+    "say": "The mirror throws her gaze back. [Mary] meets stone eyes.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "xclose",
+     "on": "mirror"
+    },
+    "props": {
+     "mirror": "stone",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "freeze",
+        "t": 0.5
+       },
+       {
+        "b": "petrify",
+        "t": 0.5,
+        "target": "bloody_mary"
+       }
+      ]
+     }
+    ],
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "sub_boom",
+      0,
+      0.7
+     ],
+     [
+      "glass_crack",
+      0.6,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Her own reflection. Her own curse. Stone.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "close",
+     "on": "mirror"
+    },
+    "props": {
+     "mirror": "stone",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "bloody_mary",
+      "at": "mirror",
+      "in": "mirror",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "defeat",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shards": "mirror",
+     "shardsAt": 1.2
+    },
+    "sfx": [
+     [
+      "glass_shatter",
+      1.2,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Light on. Silence. Medusa is gone.",
+    "room": "bathroom",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "mirror": "covered",
+     "light": "on"
+    },
+    "lights": {
+     "bulb": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0
+       },
+       {
+        "a": "look_at_camera",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_switch",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "You check the stream. Chat is screaming.",
+    "insert": {
+     "kind": "chat",
+     "name": "LIVE 9.8K",
+     "msgs": [
+      [
+       "ghostfan",
+       "LOOK BEHIND YOU"
+      ],
+      [
+       "mia",
+       "the screen!!"
+      ],
+      [
+       "dev",
+       "she's in your phone"
+      ]
+     ]
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Your dead phone lights up. [She] smiles.",
+    "insert": {
+     "kind": "lock",
+     "time": "2:59",
+     "date": "Thursday",
+     "from": "BLOODY MARY",
+     "text": "Nice try. Say it again."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      1,
+      0.6
+     ]
+    ]
+   }
+  ],
+  "nightmare": "bloody_mary",
+  "savior": "medusa",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

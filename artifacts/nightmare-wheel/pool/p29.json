@@ -1,0 +1,726 @@
+{
+ "id": "p29",
+ "nightmare": "la_llorona",
+ "savior": "kitsune",
+ "room": "stone_bridge",
+ "length": 60,
+ "situation": "You are the new kid, alone in the school at night",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0476,
+ "script": {
+  "title": "The Bridge Home",
+  "room": "stone_bridge",
+  "twist": "Kitsune's illusion copies of you lure La Llorona away from the river, and far from water she loses her power.",
+  "twist_tags": {
+   "weakness": "far_from_water",
+   "power": "illusion"
+  },
+  "hook_question": "CAN YOU REACH [DAWN]?",
+  "question": "WOULD YOU HAVE RUN TO THE WATER?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:48. Your first day. You're the new kid, alone in school.",
+    "insert": {
+     "kind": "clock",
+     "time": "11:48",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Every door is locked. Only the old {bridge} path leads home.",
+    "insert": {
+     "kind": "texts",
+     "name": "MOM",
+     "msgs": [
+      [
+       "MOM",
+       "Where are you?"
+      ],
+      [
+       "me",
+       "Locked in. Taking the bridge."
+      ]
+     ],
+     "every": 0.7
+    }
+   },
+   {
+    "beat": 1,
+    "say": "You cross the old stone bridge. Wet air. No wind.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "wide",
+     "on": "bridge_left",
+     "move": "push"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bridge_left",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "to": "bridge_mid",
+        "style": "stalk",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_wood",
+      0,
+      0.4
+     ],
+     [
+      "water_lap",
+      0,
+      0.3
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Crying. Faint. Far away. Somewhere below.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "flicker"
+    },
+    "lights": {
+     "lamp": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bridge_mid",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "river"
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.4
+     ],
+     [
+      "light_buzz",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[La Llorona]. Far means close. Close means far.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "medium",
+     "on": "river",
+     "move": "push"
+    },
+    "props": {
+     "river": "running"
+    },
+    "cast": [
+     {
+      "id": "la_llorona",
+      "at": "river",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.2
+       },
+       {
+        "a": "weep_loop",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.6
+     ],
+     [
+      "shriek",
+      0.4,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Now it's loud. Loud means [far]. You hope.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "river": "running"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bridge_mid",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ],
+    "fx": {
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Silence. She's [right behind you].",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "low",
+     "on": "river_left"
+    },
+    "props": {
+     "river": "running"
+    },
+    "cast": [
+     {
+      "id": "la_llorona",
+      "at": "river_left",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "drift_closer",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bridge_mid",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "drone_hit",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Cold fingers catch your ankle. You fall.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "river": "splash"
+    },
+    "cast": [
+     {
+      "id": "la_llorona",
+      "at": "river_left",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "grab",
+        "t": 0.2,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bridge_mid",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "splash",
+      0.2,
+      0.6
+     ],
+     [
+      "body_fall",
+      0.5,
+      0.6
+     ],
+     [
+      "shriek",
+      0.3,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 3,
+    "say": "She drags people to the water. You're next.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "low",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "river": "splash"
+    },
+    "cast": [
+     {
+      "id": "la_llorona",
+      "at": "river_left",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "drag_to_water",
+        "t": 0,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bridge_mid",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "crawl",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "chains",
+      0,
+      0.4
+     ],
+     [
+      "water_lap",
+      0,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Blue light. A fox. {Kitsune}. It fools anything that hunts.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "medium",
+     "on": "bridge_right",
+     "move": "push"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "off"
+    },
+    "lights": {
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "bridge_right",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "foxfire",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.5
+     ],
+     [
+      "fire",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Five of you appear. Running five ways.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "wide",
+     "on": "bridge_mid"
+    },
+    "props": {
+     "river": "running"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "bridge_right",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "illusion_copies",
+        "t": 0,
+        "intensity": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bridge_mid",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.4
+     ],
+     [
+      "glitch",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "She [chases the copies]. Away from the river.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "wide",
+     "on": "bridge_mid",
+     "move": "pan",
+     "to": "offscreen_right"
+    },
+    "props": {
+     "river": "running"
+    },
+    "cast": [
+     {
+      "id": "la_llorona",
+      "at": "river_right",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "to": "offscreen_right",
+        "style": "rush",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0,
+      0.5
+     ],
+     [
+      "steps_wood",
+      0.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Far from water, her cry is only a [whisper].",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "close",
+     "on": "la_llorona"
+    },
+    "props": {
+     "river": "running"
+    },
+    "cast": [
+     {
+      "id": "la_llorona",
+      "at": "offscreen_right",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0
+       },
+       {
+        "a": "hurt",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.4
+     ],
+     [
+      "breath",
+      0.5,
+      0.4
+     ]
+    ],
+    "fx": {
+     "dark": 0.1
+    }
+   },
+   {
+    "beat": 5,
+    "say": "{Foxfire} burns her away. She is gone.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "medium",
+     "on": "kitsune"
+    },
+    "props": {
+     "river": "running"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "bridge_right",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "attack",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "la_llorona",
+      "at": "offscreen_right",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "defeat",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.5
+     ],
+     [
+      "shriek",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "You run home as the sky turns gray.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "wide",
+     "on": "bridge_left",
+     "move": "follow"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bridge_mid",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "flee",
+        "to": "bridge_left",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_wood",
+      0,
+      0.5
+     ],
+     [
+      "crickets",
+      1,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "6:01. Dawn. You made it.",
+    "insert": {
+     "kind": "lock",
+     "time": "6:01",
+     "date": "Tuesday",
+     "from": "MOM",
+     "text": "Thank God. Come home."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Then your phone rings. You hear crying. Very close.",
+    "insert": {
+     "kind": "phone_call",
+     "from": "UNKNOWN",
+     "sub": "…"
+    },
+    "sfx": [
+     [
+      "phone_ring",
+      0,
+      0.5
+     ],
+     [
+      "whisper",
+      1.2,
+      0.5
+     ],
+     [
+      "stinger",
+      2,
+      0.5
+     ]
+    ]
+   }
+  ],
+  "nightmare": "la_llorona",
+  "savior": "kitsune",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

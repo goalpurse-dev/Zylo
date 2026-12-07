@@ -1,0 +1,702 @@
+{
+ "id": "p06",
+ "nightmare": "kuchisake_onna",
+ "savior": "kitsune",
+ "room": "school_hallway",
+ "length": 60,
+ "situation": "You are a night nurse on the quiet ward",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0341,
+ "script": {
+  "title": "Am I Pretty, Nurse?",
+  "room": "school_hallway",
+  "twist": "Kitsune's illusion copies of you each give Kuchisake-onna a different unexpected answer to her question, so she freezes in confusion and chases copies until the real you slips away.",
+  "twist_tags": {
+   "weakness": "question",
+   "power": "illusion"
+  },
+  "hook_question": "DO YOU SURVIVE THE [NIGHT SHIFT]?",
+  "question": "What would you answer her?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 3:12. Night shift. The ward is quiet.",
+    "insert": {
+     "kind": "clock",
+     "time": "3:12",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ],
+    "trans": "fade"
+   },
+   {
+    "beat": 1,
+    "say": "You walk the hallway. Checking every door.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "wide",
+     "on": "lockers"
+    },
+    "props": {
+     "restroom": "closed",
+     "mirror": "normal",
+     "tube": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "hold_flashlight",
+        "t": 0
+       },
+       {
+        "b": "approach",
+        "to": "spot_B",
+        "style": "stalk",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_tile",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "A [mask] in the window. Someone is standing there.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "move": "push"
+    },
+    "props": {
+     "tube": "flicker"
+    },
+    "lights": {
+     "tube": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0.3
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_buzz",
+      0,
+      0.5
+     ],
+     [
+      "whisper",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "She whispers. \"Am I [pretty]?\"",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "close",
+     "on": "kuchisake_onna"
+    },
+    "cast": [
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_C",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "ask_question",
+        "t": 0
+       },
+       {
+        "a": "mask_reveal",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "whisper",
+      0.3,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Say yes, she cuts you. Say no, she cuts you.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "ots",
+     "on": "kuchisake_onna"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "right",
+      "view": "back",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_C",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "scissor_snip",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "metal_hit",
+      0.6,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "You run. She is already in front of you.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "low",
+     "on": "you",
+     "move": "follow",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "flee",
+        "to": "exit",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "kuchisake_onna",
+      "at": "exit",
+      "face": "right",
+      "view": "front",
+      "do": [
+       {
+        "b": "reveal",
+        "to": "exit",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_tile",
+      0,
+      0.5
+     ],
+     [
+      "shriek",
+      0.9,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Locked exit. Scissors close. [Snip.]",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "xclose",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "exit",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       },
+       {
+        "a": "scream",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_A",
+      "face": "right",
+      "view": "front",
+      "do": [
+       {
+        "a": "scissor_snip",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "metal_hit",
+      0.4,
+      0.7
+     ],
+     [
+      "distant_scream",
+      0.8,
+      0.4
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 3,
+    "say": "The blade misses by an inch.",
+    "insert": {
+     "kind": "note",
+     "text": "ONE INCH."
+    },
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Blue fire. A fox steps out of the dark.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "medium",
+     "on": "kitsune",
+     "move": "push"
+    },
+    "lights": {
+     "tube": "off"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "foxfire",
+        "t": 0
+       },
+       {
+        "a": "tail_fan",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.5
+     ],
+     [
+      "wind",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Kitsune.} Whatever hunts you chases {copies} instead.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "wide",
+     "on": "spot_B"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0,
+        "target": "kitsune"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.3,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Three of you. All smiling. All glowing blue.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "wide",
+     "on": "spot_B",
+     "move": "pull"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "illusion_copies",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "glitch",
+      0.2,
+      0.5
+     ]
+    ],
+    "trans": "glitch"
+   },
+   {
+    "beat": 5,
+    "say": "\"Am I pretty?\" Each copy answers. \"You're [average].\"",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "close",
+     "on": "kuchisake_onna"
+    },
+    "cast": [
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_C",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "ask_question",
+        "t": 0
+       },
+       {
+        "a": "head_tilt",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "She freezes. Wrong answer. No rule for it.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "xclose",
+     "on": "kuchisake_onna"
+    },
+    "cast": [
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_C",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "open",
+         "brows": "raised"
+        },
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "drone_hit",
+      0,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 1
+    }
+   },
+   {
+    "beat": 5,
+    "say": "She slashes at {copies}. They pop like smoke.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "medium",
+     "on": "kuchisake_onna",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "kuchisake_onna",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "target": "spot_A",
+        "t": 0
+       },
+       {
+        "a": "scissor_snip",
+        "t": 0.6
+       }
+      ]
+     },
+     {
+      "id": "kitsune",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "tail_fan",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "glitch",
+      0.5,
+      0.4
+     ],
+     [
+      "metal_hit",
+      0.7,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "You slip away. Through the exit. Breathing again.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "wide",
+     "on": "exit",
+     "move": "follow"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "back",
+      "do": [
+       {
+        "b": "flee",
+        "to": "exit",
+        "t": 0
+       },
+       {
+        "a": "open_door",
+        "t": 1.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_tile",
+      0,
+      0.5
+     ],
+     [
+      "door_slam",
+      2,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Morning. Shift over. You made it.",
+    "insert": {
+     "kind": "clock",
+     "time": "7:00",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your phone lights up.",
+    "insert": {
+     "kind": "texts",
+     "name": "UNKNOWN",
+     "msgs": [
+      [
+       "UNKNOWN",
+       "Am I pretty?"
+      ],
+      [
+       "UNKNOWN",
+       "Last room. Check it."
+      ]
+     ],
+     "every": 0.8
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      1.5,
+      0.5
+     ]
+    ],
+    "min": 2.5
+   }
+  ],
+  "nightmare": "kuchisake_onna",
+  "savior": "kitsune",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

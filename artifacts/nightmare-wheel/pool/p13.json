@@ -1,0 +1,644 @@
+{
+ "id": "p13",
+ "nightmare": "jersey_devil",
+ "savior": "kitsune",
+ "room": "forest_cabin",
+ "length": 60,
+ "situation": "You are babysitting two kids who will not sleep",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0315,
+ "script": {
+  "title": "THE BABYSITTER AND THE DEVIL",
+  "room": "forest_cabin",
+  "twist": "Kitsune lights blue foxfire all along the pines and the roof, so the Jersey Devil, who flees fire, has nowhere to land and its own shriek gives it away to the fire-circle.",
+  "twist_tags": {
+   "weakness": "fire",
+   "power": "fire"
+  },
+  "hook_question": "CAN YOU KEEP THEM [SAFE]?",
+  "question": "WOULD YOU HAVE RUN?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 9:40. Two kids. Zero sleep.",
+    "insert": {
+     "kind": "clock",
+     "time": "9:40",
+     "ampm": "PM"
+    },
+    "min": 2
+   },
+   {
+    "beat": 1,
+    "say": "You tuck them in. Twice. They keep whispering.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "window": "glow",
+     "door": "closed",
+     "stove": "glow",
+     "lantern": "on"
+    },
+    "lights": {
+     "lantern": "on",
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "porch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ],
+     [
+      "whisper",
+      1,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Then the kids go quiet. Too quiet.",
+    "insert": {
+     "kind": "texts",
+     "name": "MOM",
+     "msgs": [
+      [
+       "MOM",
+       "Kids asleep?"
+      ],
+      [
+       "me",
+       "Not yet. They keep staring at the window."
+      ]
+     ],
+     "every": 0.8
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Something lands on the roof. [Thud.]",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "low",
+     "on": "roof",
+     "move": "push"
+    },
+    "props": {
+     "window": "glow",
+     "door": "closed",
+     "stove": "glow"
+    },
+    "lights": {
+     "lantern": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "porch",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "roof"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "thud",
+      0.3,
+      0.7
+     ],
+     [
+      "floor_creak",
+      1.2,
+      0.4
+     ]
+    ],
+    "fx": {
+     "shake": 2,
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Hooves on shingles. Wings in the pines.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "treeline",
+     "move": "pan",
+     "to": "roof"
+    },
+    "props": {
+     "window": "dark",
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "jersey_devil",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "perch",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wings",
+      0.3,
+      0.5
+     ],
+     [
+      "hooves",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "The [Jersey Devil]. It shrieks once. Then it strikes.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "jersey_devil",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "jersey_devil",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "glow",
+         "mouth": "scream"
+        },
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.6
+     ],
+     [
+      "growl",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "You hold your breath. One shriek means one attack.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "porch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "open"
+        },
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "[SHRIEEEEK.] The windows shake.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "window",
+     "dutch": true
+    },
+    "props": {
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "jersey_devil",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "shriek",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0,
+      0.9
+     ],
+     [
+      "glass_crack",
+      0.6,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 5,
+     "shards": "window",
+     "shardsAt": 0.6
+    }
+   },
+   {
+    "beat": 3,
+    "say": "It dives. You duck. Claws tear the door.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "ots",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "door": "slam"
+    },
+    "cast": [
+     {
+      "id": "jersey_devil",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "attack",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "porch",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "fall",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.2,
+      0.8
+     ],
+     [
+      "door_slam",
+      0.4,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Blue light. A fox sits in the doorway.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "door"
+    },
+    "props": {
+     "door": "open"
+    },
+    "lights": {
+     "lantern": "off"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Kitsune}. Whatever hunts you chases copies of you.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "kitsune",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "illusion_copies",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Three of you run into the pines. The Devil follows.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "treeline",
+     "move": "pan",
+     "to": "clearing"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "treeline",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0,
+        "to": "clearing"
+       }
+      ]
+     },
+     {
+      "id": "jersey_devil",
+      "at": "roof",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0.3,
+        "to": "treeline",
+        "style": "rush"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wings",
+      0,
+      0.5
+     ],
+     [
+      "steps_grass",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Then {foxfire}. Every pine. Every roof. A ring of blue flame.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "treeline"
+    },
+    "lights": {
+     "moon": "off"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "clearing",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "foxfire",
+        "t": 0,
+        "intensity": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.7
+     ],
+     [
+      "sub_boom",
+      0.2,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 5,
+    "say": "The [Devil] has nowhere to land.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "jersey_devil",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "jersey_devil",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       },
+       {
+        "b": "flee",
+        "t": 1,
+        "to": "offscreen_left"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.2,
+      0.7
+     ],
+     [
+      "wings",
+      1.2,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Dawn bleeds through the pines. The kids sleep.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "window": "glow",
+     "door": "open",
+     "smoke": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "porch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your phone buzzes. MOM: Who is the fox on the roof?",
+    "insert": {
+     "kind": "lock",
+     "time": "6:02",
+     "date": "MORNING",
+     "from": "MOM",
+     "text": "Why is there a fox in our photo?"
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ]
+    ]
+   }
+  ],
+  "nightmare": "jersey_devil",
+  "savior": "kitsune",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

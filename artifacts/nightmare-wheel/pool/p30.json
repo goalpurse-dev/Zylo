@@ -1,0 +1,773 @@
+{
+ "id": "p30",
+ "nightmare": "krampus",
+ "savior": "golem",
+ "room": "bedroom",
+ "length": 60,
+ "situation": "You are on a road trip and the car breaks down",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.1003,
+ "script": {
+  "title": "THE MOTEL AT 3:12",
+  "room": "bedroom",
+  "twist": "The Golem's written order to guard the door makes the doorway a guarded threshold, the one place Krampus cannot cross.",
+  "twist_tags": {
+   "weakness": "threshold",
+   "power": "threshold"
+  },
+  "hook_question": "CAN YOU REACH [MORNING]?",
+  "question": "WOULD YOU WRITE THE ORDER?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 3:12. Your car died hours ago.",
+    "insert": {
+     "kind": "clock",
+     "time": "3:12",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ],
+     [
+      "wind",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "No tow truck till morning. Just snow.",
+    "insert": {
+     "kind": "texts",
+     "name": "TOW CO",
+     "msgs": [
+      [
+       "me",
+       "Please. Anyone?"
+      ],
+      [
+       "TOW CO",
+       "Tomorrow. Stay put."
+      ]
+     ],
+     "every": 0.7
+    }
+   },
+   {
+    "beat": 1,
+    "say": "So you wait in a cheap motel room.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "bed_edge"
+    },
+    "props": {
+     "window": "night",
+     "lamp": "on",
+     "door": "closed",
+     "bed": "messy"
+    },
+    "lights": {
+     "lamp": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "A [bell] jingles outside your window.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "move": "push"
+    },
+    "props": {
+     "window": "night"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0,
+        "target": "window"
+       },
+       {
+        "pose": {
+         "head": 15
+        },
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "t": 0.5,
+        "dur": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      0.3,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Chains drag slowly across the roof above you.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "low",
+     "on": "window"
+    },
+    "props": {
+     "window": "night",
+     "curtains": "blowing"
+    },
+    "lights": {
+     "lamp": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "chains",
+      0,
+      0.7
+     ],
+     [
+      "thud",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[Krampus]. In December he takes naughty kids. In his basket.",
+    "min": 3,
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "krampus",
+     "move": "push"
+    },
+    "props": {
+     "window": "dark"
+    },
+    "lights": {
+     "lamp": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "bell_ring",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "growl",
+      0.2,
+      0.7
+     ],
+     [
+      "bell_jingle",
+      1.2,
+      0.6
+     ],
+     [
+      "stinger",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "The door rattles. You were naughty once.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "ots",
+     "on": "door"
+    },
+    "props": {
+     "door": "ajar",
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "back_away",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "stalk",
+        "t": 0,
+        "target": "you"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_creak",
+      0,
+      0.6
+     ],
+     [
+      "chains",
+      0.5,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Claws swipe. Inches from your face. You feel the wind.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       },
+       {
+        "a": "trip_fall",
+        "t": 0.8
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0.2,
+        "target": "you"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 4
+    },
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.7
+     ],
+     [
+      "claws",
+      0.3,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "No phone signal. No bars. No one is coming.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "you"
+    },
+    "props": {
+     "phone": "dark"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "target": "you",
+        "style": "stalk"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.6
+     ],
+     [
+      "steps_wood",
+      0.2,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Motel notepad. You scrawl one desperate order.",
+    "insert": {
+     "kind": "note",
+     "text": "GOLEM: LET NOTHING CROSS THIS DOOR."
+    },
+    "sfx": [
+     [
+      "whisper",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "The {Golem} wakes. It obeys written orders. Exactly.",
+    "min": 3,
+    "room": "bedroom",
+    "cam": {
+     "preset": "low",
+     "on": "golem",
+     "move": "push"
+    },
+    "props": {
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "golem",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "order_glow",
+        "t": 1.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "peek",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "sub_boom",
+      0,
+      0.7
+     ],
+     [
+      "thud",
+      1,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Krampus lunges. The Golem steps into the doorway.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "door",
+     "dutch": true
+    },
+    "props": {
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "golem",
+      "at": "door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "heavy_step",
+        "t": 0
+       },
+       {
+        "b": "freeze",
+        "t": 0.8
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "style": "rush",
+        "to": "door"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0,
+      0.7
+     ],
+     [
+      "thud",
+      0.9,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "A guarded [threshold]. He can't cross. He screams.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "krampus"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_B",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0
+       },
+       {
+        "a": "chain_rattle",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "golem",
+      "at": "door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "point",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "shake": 2
+    },
+    "sfx": [
+     [
+      "metal_hit",
+      0,
+      0.7
+     ],
+     [
+      "chains",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "{Stone} fists lift him. Hurl him into the snow.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "move": "follow"
+    },
+    "props": {
+     "window": "dark"
+    },
+    "cast": [
+     {
+      "id": "golem",
+      "at": "door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "lift_and_throw",
+        "t": 0,
+        "target": "krampus"
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "fall",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "trans": "flash_white",
+    "fx": {
+     "shake": 4
+    },
+    "sfx": [
+     [
+      "slam",
+      0.8,
+      0.8
+     ],
+     [
+      "howl",
+      1,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Dawn. Gray light. You breathe again.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "window": "night",
+     "door": "open",
+     "lamp": "on"
+    },
+    "lights": {
+     "lamp": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "The tow truck is here. You grab your bag.",
+    "insert": {
+     "kind": "texts",
+     "name": "TOW CO",
+     "msgs": [
+      [
+       "TOW CO",
+       "We're outside. Come on out."
+      ]
+     ],
+     "every": 0.6
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "But the order said: {nothing} crosses. Nothing.",
+    "min": 3,
+    "room": "bedroom",
+    "cam": {
+     "preset": "low",
+     "on": "golem",
+     "move": "push"
+    },
+    "props": {
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "golem",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "order_glow",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_C",
+      "face": "right",
+      "view": "back",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.2
+    },
+    "sfx": [
+     [
+      "bell_jingle",
+      1.5,
+      0.4
+     ],
+     [
+      "drone_hit",
+      0.2,
+      0.5
+     ]
+    ]
+   }
+  ],
+  "nightmare": "krampus",
+  "savior": "golem",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

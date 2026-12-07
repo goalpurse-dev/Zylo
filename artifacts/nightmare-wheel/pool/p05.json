@@ -1,0 +1,688 @@
+{
+ "id": "p05",
+ "nightmare": "el_cuco",
+ "savior": "baku",
+ "room": "bedroom",
+ "length": 60,
+ "situation": "You are at a slumber party telling scary stories",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0888,
+ "script": {
+  "title": "Slumber Party Stories",
+  "room": "bedroom",
+  "twist": "You fall truly asleep, so El Cuco is powerless, and Baku walks into your dream and inhales him as smoke.",
+  "twist_tags": {
+   "weakness": "sleep",
+   "power": "dreams"
+  },
+  "hook_question": "DO YOU FALL [ASLEEP] IN TIME?",
+  "question": "Who are you calling tonight?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 2:47. The slumber party is winding down.",
+    "min": 2,
+    "insert": {
+     "kind": "clock",
+     "time": "2:47",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Flashlights on. Telling scary stories. Everyone else is asleep.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "lamp": "off",
+     "bed": "messy"
+    },
+    "lights": {
+     "lamp": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "a": "hold_flashlight",
+        "t": 0
+       },
+       {
+        "a": "talk",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "You whisper about El Cuco, the boogeyman. Stupid idea.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "talkA"
+        },
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.3,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Something creaks under the bed.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "low",
+     "on": "bed"
+    },
+    "props": {
+     "bed": "messy"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "away",
+      "view": "side",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "floor_creak",
+      0.2,
+      0.6
+     ]
+    ],
+    "fx": {
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 2,
+    "say": "[El Cuco] takes every kid who is not asleep.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "el_cuco",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "el_cuco",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "peek_from_under_bed",
+        "t": 0
+       },
+       {
+        "a": "reveal",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "growl",
+      0.5,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Its shadow stretches across the wall. Toward you.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "corner_dark",
+     "move": "pan",
+     "to": "bed"
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "shadow_stretch",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "back_away",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "drone_hit",
+      0,
+      0.5
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "You can't run. The door is too far. Nobody wakes up.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "scream"
+        },
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It lunges. Claws brush your hair.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0.3,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "hide_under_covers",
+        "t": 0.4
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.3,
+      0.6
+     ],
+     [
+      "snarl",
+      0.4,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Then you remember. Say the name. Before you sleep.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "props": {
+     "blanket": "over"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "closed",
+         "mouth": "talkB"
+        },
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.2,
+      0.4
+     ]
+    ],
+    "fx": {
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 4,
+    "say": "{Baku}. {Baku}. Eyes closed. Breathing slow. Please, just sleep.",
+    "min": 2,
+    "insert": {
+     "kind": "note",
+     "text": "Baku. Baku. Baku."
+    }
+   },
+   {
+    "beat": 4,
+    "say": "{Baku} arrives. It eats nightmares. It walks through your dreams.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "baku",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "baku",
+      "at": "spot_C",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "dream_haze",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "music_box",
+      0,
+      0.5
+     ],
+     [
+      "wings",
+      0.5,
+      0.3
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 5,
+    "say": "You're truly asleep now. [El Cuco] has no power.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "lie",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "closed",
+         "mouth": "smile"
+        },
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "dark": 0.1
+    }
+   },
+   {
+    "beat": 5,
+    "say": "It freezes. Claws open, empty. It can't touch you.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "el_cuco"
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0
+       },
+       {
+        "a": "react_scared",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "hiss",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "{Baku} steps into your dream. And inhales.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "spot_B",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "baku",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "inhale",
+        "t": 0.3,
+        "target": "el_cuco",
+        "dur": 2
+       }
+      ]
+     },
+     {
+      "id": "el_cuco",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 0.3
+       },
+       {
+        "a": "defeat",
+        "t": 1.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.6
+     ],
+     [
+      "shriek",
+      0.5,
+      0.5
+     ],
+     [
+      "sub_boom",
+      2,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3,
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Morning. Sunlight. Everyone's snoring. You actually made it.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "bed"
+    },
+    "props": {
+     "bed": "messy",
+     "blanket": "none"
+    },
+    "lights": {
+     "moon": "off",
+     "lights": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "A message from {Baku}. No sender.",
+    "min": 2,
+    "insert": {
+     "kind": "lock",
+     "time": "3:12",
+     "date": "Sunday",
+     "from": "UNKNOWN",
+     "text": "Sleep tight. It left a bit of smoke."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Something under the bed is [breathing].",
+    "room": "bedroom",
+    "cam": {
+     "preset": "low",
+     "on": "bed",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "lie",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0.2,
+      0.5
+     ],
+     [
+      "stinger",
+      1,
+      0.6
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   }
+  ],
+  "nightmare": "el_cuco",
+  "savior": "baku",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

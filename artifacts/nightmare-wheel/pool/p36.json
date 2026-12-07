@@ -1,0 +1,815 @@
+{
+ "id": "p36",
+ "nightmare": "strigoi",
+ "savior": "death",
+ "room": "forest_cabin",
+ "length": 60,
+ "situation": "You woke up at 3 AM and the TV is on",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.1086,
+ "script": {
+  "title": "THE INVITATION AT 3 AM",
+  "room": "forest_cabin",
+  "twist": "Death flips the Vampire's hourglass so it runs out its own time at dawn, and Death shows that the vampire's name is on the list, so the vampire has to count down while the invitation is taken back.",
+  "twist_tags": {
+   "weakness": "dawn",
+   "power": "time"
+  },
+  "hook_question": "DO YOU MAKE IT TO [MORNING]?",
+  "question": "WOULD YOU HAVE SAID COME IN?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 3:07. You wake up.",
+    "insert": {
+     "kind": "clock",
+     "time": "3:07",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "The TV is on. You never turned it on.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "move": "push"
+    },
+    "lights": {
+     "window": "off",
+     "lantern": "off",
+     "stove": "on",
+     "moon": "on"
+    },
+    "props": {
+     "window": "dark",
+     "door": "closed",
+     "stove": "glow",
+     "smoke": "on",
+     "lantern": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "away",
+      "view": "q3",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       },
+       {
+        "a": "look_at",
+        "t": 0.8,
+        "target": "window"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "tv_static",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 1,
+    "say": "Only static. A whisper in it.",
+    "insert": {
+     "kind": "tv_static",
+     "text": "STAY INSIDE. DO NOT OPEN YOUR DOOR TONIGHT."
+    },
+    "sfx": [
+     [
+      "whisper",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Knock. Knock. [Mom's] voice. \"Honey, let me in.\"",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "door"
+    },
+    "props": {
+     "door": "closed",
+     "window": "dark"
+    },
+    "lights": {
+     "lantern": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "events": [
+     {
+      "t": 0.5,
+      "prop": "door",
+      "state": "slam"
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.3,
+      0.7
+     ],
+     [
+      "knock",
+      1,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Mom is two hundred miles away.",
+    "insert": {
+     "kind": "texts",
+     "name": "MOM",
+     "msgs": [
+      [
+       "me",
+       "Where are you?"
+      ],
+      [
+       "MOM",
+       "Home in bed, sweetie. Why?"
+      ]
+     ],
+     "every": 0.7
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The [Vampire]. It can't come in unless you invite it.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "low",
+     "on": "window",
+     "move": "push"
+    },
+    "props": {
+     "window": "glow"
+    },
+    "lights": {
+     "window": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "in": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "knock_at_window",
+        "t": 0.2
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "glow",
+         "mouth": "grin"
+        },
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "hiss",
+      0.8,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "It crawls up the wall. Across the roof.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "roof",
+     "move": "follow"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "roof",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "wall_crawl",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.6
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 3,
+    "say": "\"Just say come in.\" Your own voice.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ],
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ],
+    "fx": {
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Your lips part. [Co—]",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "pose": {},
+        "swaps": {
+         "mouth": "open",
+         "eyes": "wide"
+        },
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "drone_hit",
+      0.2,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Too late. You bit your tongue.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "window",
+     "move": "whip",
+     "to": "door"
+    },
+    "props": {
+     "door": "ajar"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "porch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "approach",
+        "to": "door",
+        "style": "rush",
+        "t": 0
+       },
+       {
+        "a": "react_angry",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_creak",
+      0,
+      0.6
+     ],
+     [
+      "snarl",
+      0.8,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Then you said it. One whispered word. [Come in.]",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "door": "open"
+    },
+    "lights": {
+     "lantern": "off",
+     "stove": "flare"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "pounce",
+        "target": "you",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "shriek",
+      0.3,
+      0.7
+     ],
+     [
+      "door_slam",
+      0,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 5
+    }
+   },
+   {
+    "beat": 4,
+    "say": "A cold hand on its shoulder. {Death.}",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "low",
+     "on": "death",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "death",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "bell_jingle",
+      0,
+      0.5
+     ],
+     [
+      "sub_boom",
+      0.1,
+      0.7
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 4,
+    "say": "{Everything is on its list.} Everything.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "close",
+     "on": "death"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "hourglass_check",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "It checks the vampire's hourglass. Almost empty.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "ots",
+     "on": "death"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "hourglass_check",
+        "t": 0
+       },
+       {
+        "b": "point_at",
+        "target": "strigoi",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Death takes back your invitation. {Not welcome.}",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "door"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "scythe_sweep",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 0.5
+       },
+       {
+        "b": "flee",
+        "to": "porch",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "events": [
+     {
+      "t": 0.8,
+      "prop": "door",
+      "state": "slam"
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      0.8,
+      0.8
+     ],
+     [
+      "shriek",
+      0.9,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Then it flips the hourglass. Time runs [backwards] to dawn.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "xclose",
+     "on": "death"
+    },
+    "lights": {
+     "moon": "off",
+     "window": "on"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "flip_hourglass",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "glitch",
+      0.3,
+      0.5
+     ],
+     [
+      "clock_tick",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Sunrise hits the glass. The vampire has to count every grain.",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "wide",
+     "on": "porch"
+    },
+    "props": {
+     "window": "glow"
+    },
+    "lights": {
+     "window": "on",
+     "lantern": "on"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "porch",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "mist_form",
+        "t": 0.3
+       },
+       {
+        "a": "defeat",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "shriek",
+      0.2,
+      0.6
+     ],
+     [
+      "fire",
+      0.5,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ],
+     "shake": 2
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Morning. Birds. You're alive. {Not your time.}",
+    "room": "forest_cabin",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "move": "pull"
+    },
+    "props": {
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "The TV flickers back on. Someone is knocking again.",
+    "insert": {
+     "kind": "tv_static",
+     "text": "MAY I COME IN?"
+    },
+    "sfx": [
+     [
+      "tv_static",
+      0,
+      0.5
+     ],
+     [
+      "knock",
+      1,
+      0.7
+     ]
+    ]
+   }
+  ],
+  "nightmare": "strigoi",
+  "savior": "death",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

@@ -1,0 +1,794 @@
+{
+ "id": "p28",
+ "nightmare": "chupacabra",
+ "savior": "kitsune",
+ "room": "kitchen",
+ "length": 60,
+ "situation": "You are camping with friends by the lake",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0973,
+ "script": {
+  "title": "The Lake Goat Sucker",
+  "room": "kitchen",
+  "twist": "The Kitsune's illusion copies each burn with blue foxfire, so the Chupacabra charges the copies and runs straight into the fire it is weak to.",
+  "twist_tags": {
+   "weakness": "fire",
+   "power": "fire"
+  },
+  "hook_question": "DO YOU SEE THE [DAWN]?",
+  "question": "WHICH ONE WAS THE REAL YOU?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 2:47. Camping by the lake.",
+    "insert": {
+     "kind": "clock",
+     "time": "2:47",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.4
+     ],
+     [
+      "clock_tick",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Your friends snore in the tents. You sneak into the cabin kitchen.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "table"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "closed",
+     "stove": "cold",
+     "light": "on"
+    },
+    "lights": {
+     "light": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "table",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.4
+     ],
+     [
+      "light_buzz",
+      0,
+      0.2
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Your phone buzzes.",
+    "min": 2,
+    "insert": {
+     "kind": "texts",
+     "name": "SAM",
+     "msgs": [
+      [
+       "SAM",
+       "u awake??"
+      ],
+      [
+       "SAM",
+       "something is circling the tents"
+      ]
+     ],
+     "every": 0.7
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Scratching. At the window.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "move": "push"
+    },
+    "props": {
+     "window": "night"
+    },
+    "lights": {
+     "light": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "table",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0,
+        "target": "window"
+       },
+       {
+        "a": "freeze",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.3,
+      0.6
+     ],
+     [
+      "light_buzz",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "The [Chupacabra].",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "window",
+     "move": "push"
+    },
+    "lights": {
+     "light": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "spine_flare",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "hiss",
+      0.6,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2,
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 2,
+    "say": "It hunts the sound and smell of animals. Your bacon cooler. Your heartbeat.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "table",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.7
+     ],
+     [
+      "breath",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It skitters faster than you can turn.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "table",
+     "move": "follow"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "window",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "target": "you",
+        "style": "rush"
+       },
+       {
+        "a": "skitter",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "table",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.7
+     ],
+     [
+      "snarl",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "No door. Nowhere to run. Just the dark corner.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "low",
+     "on": "corner_dark"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "chupacabra",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "stalk",
+        "t": 0,
+        "target": "you"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0.4,
+      0.6
+     ],
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Claws. An inch from your [throat]. You can smell its breath.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0,
+      0.7
+     ],
+     [
+      "thud",
+      0.6,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 5
+    }
+   },
+   {
+    "beat": 3,
+    "say": "It freezes. You lose it. Then...",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "spot_B"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "freeze_and_dart",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Blue light fills the room. {Kitsune}.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "stove",
+     "move": "push"
+    },
+    "props": {
+     "stove": "glow"
+    },
+    "lights": {
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "tail_fan",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.5
+     ],
+     [
+      "stinger",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "It fools anything that hunts. The hunter chases copies of you.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "kitsune"
+    },
+    "props": {
+     "stove": "glow"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0
+       },
+       {
+        "a": "foxfire",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.4
+     ],
+     [
+      "whisper",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Five of you appear. Every one wrapped in {foxfire}.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "table"
+    },
+    "props": {
+     "stove": "flare"
+    },
+    "lights": {
+     "stove": "flicker"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "stove",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "illusion_copies",
+        "t": 0,
+        "intensity": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at_camera",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ],
+     [
+      "fire",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 5,
+    "say": "The [Chupacabra] charges the copies. Straight into the flames.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "stove",
+     "dutch": true
+    },
+    "props": {
+     "stove": "flare"
+    },
+    "lights": {
+     "stove": "flicker"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0,
+        "target": "stove"
+       },
+       {
+        "a": "hurt",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "kitsune",
+      "at": "stove",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "foxfire",
+        "t": 0.3,
+        "intensity": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.7
+     ],
+     [
+      "shriek",
+      1,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Fire. Its weakness. It screams and bolts into the dark night.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "window"
+    },
+    "props": {
+     "stove": "flare"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "window",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0,
+        "to": "offscreen_left"
+       }
+      ]
+     },
+     {
+      "id": "kitsune",
+      "at": "stove",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "victory",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "hiss",
+      0,
+      0.6
+     ],
+     [
+      "claws",
+      0.8,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "The fox is gone. Dawn is silver on the lake. You breathe again.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "stove": "cold"
+    },
+    "lights": {
+     "moon": "on",
+     "stove": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "table",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.4
+     ],
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 6,
+    "say": "New text. From Sam.",
+    "min": 2.5,
+    "insert": {
+     "kind": "texts",
+     "name": "SAM",
+     "msgs": [
+      [
+       "SAM",
+       "why are there six of you at the tents"
+      ]
+     ],
+     "every": 0.8
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      1.2,
+      0.5
+     ]
+    ]
+   }
+  ],
+  "nightmare": "chupacabra",
+  "savior": "kitsune",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

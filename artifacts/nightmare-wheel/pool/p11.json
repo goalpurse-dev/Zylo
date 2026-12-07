@@ -1,0 +1,773 @@
+{
+ "id": "p11",
+ "nightmare": "la_llorona",
+ "savior": "death",
+ "room": "stone_bridge",
+ "length": 60,
+ "situation": "You took a dare to spend one night in the barn",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.105,
+ "script": {
+  "title": "THE BARN DARE",
+  "room": "stone_bridge",
+  "twist": "Death flips La Llorona's hourglass so the sand runs to dawn, and the light on the river strips her power.",
+  "twist_tags": {
+   "weakness": "dawn",
+   "power": "dawn"
+  },
+  "hook_question": "DO YOU MAKE IT TO [DAWN]?",
+  "question": "Would you take the dare?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:48. Dare night.",
+    "insert": {
+     "kind": "clock",
+     "time": "11:48",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "One night in the barn. Alone. Easy. That's what you tell yourself.",
+    "insert": {
+     "kind": "texts",
+     "name": "DARE",
+     "msgs": [
+      [
+       "DARE",
+       "One night in the barn."
+      ],
+      [
+       "DARE",
+       "No phone calls. No quitting."
+      ],
+      [
+       "me",
+       "Easy."
+      ]
+     ],
+     "every": 0.6
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "The barn is past the old bridge. You cross fast.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "wide",
+     "on": "bridge_left",
+     "move": "push"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "on"
+    },
+    "lights": {
+     "lamp": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bridge_left",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "hold_flashlight",
+        "t": 0
+       },
+       {
+        "b": "approach",
+        "to": "bridge_mid",
+        "style": "stalk",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.4
+     ],
+     [
+      "steps_snow",
+      0.3,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Crying. Far away. Barely there. You almost think it's the wind.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "flicker"
+    },
+    "lights": {
+     "lamp": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bridge_mid",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "target": "river",
+        "t": 0.3
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.4
+     ],
+     [
+      "light_buzz",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Far means [close]. Close means far.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "move": "push"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bridge_mid",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.4
+     ],
+     [
+      "heartbeat",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[La Llorona]. Quiet crying means she's right behind you.",
+    "min": 3,
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "low",
+     "on": "river",
+     "move": "push"
+    },
+    "props": {
+     "river": "splash",
+     "lamp": "off"
+    },
+    "lights": {
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "la_llorona",
+      "at": "river",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.2
+       },
+       {
+        "a": "weep_loop",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "splash",
+      0.2,
+      0.5
+     ],
+     [
+      "whisper",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2,
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 3,
+    "say": "The crying stops. That's [worse].",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "ots",
+     "on": "you"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bridge_mid",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "la_llorona",
+      "at": "river",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "drift_closer",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "drone_hit",
+      0,
+      0.5
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Cold fingers close around your wrist. You rip free.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "close",
+     "on": "parapet",
+     "dutch": true
+    },
+    "props": {
+     "river": "splash",
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "parapet",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       },
+       {
+        "a": "trip_fall",
+        "t": 1.2
+       }
+      ]
+     },
+     {
+      "id": "la_llorona",
+      "at": "river_left",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "grab",
+        "target": "you",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "splash",
+      0.4,
+      0.6
+     ],
+     [
+      "shriek",
+      0.8,
+      0.6
+     ],
+     [
+      "body_fall",
+      1.5,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 3,
+    "say": "She drags you toward the [water]. Nowhere to run. Nobody to hear.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "wide",
+     "on": "river",
+     "dutch": true
+    },
+    "props": {
+     "river": "splash",
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "parapet",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0.2
+       },
+       {
+        "a": "crawl",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "la_llorona",
+      "at": "river",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "drag_to_water",
+        "target": "you",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "distant_scream",
+      0.2,
+      0.5
+     ],
+     [
+      "water_lap",
+      0.5,
+      0.6
+     ],
+     [
+      "howl",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4,
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 4,
+    "say": "{Death} steps out of the dark. Calm.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "low",
+     "on": "bridge_mid",
+     "move": "push"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "bridge_mid",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "sub_boom",
+      0,
+      0.7
+     ],
+     [
+      "bell_jingle",
+      0.5,
+      0.3
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Everything is on his list. Not you. {Not yet}.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "medium",
+     "on": "death"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "bridge_mid",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "parapet",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "target": "death",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "He checks the sand. Yours is full. Hers is almost out.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "close",
+     "on": "death"
+    },
+    "props": {
+     "river": "splash",
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "bridge_mid",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "hourglass_check",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "la_llorona",
+      "at": "river",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "He flips her hourglass. The sand runs backward. {Dawn}. Now.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "medium",
+     "on": "death",
+     "dutch": true
+    },
+    "props": {
+     "river": "running",
+     "lamp": "on"
+    },
+    "events": [
+     {
+      "t": 0.8,
+      "prop": "lamp",
+      "state": "on"
+     }
+    ],
+    "lights": {
+     "lamp": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "bridge_mid",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "flip_hourglass",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "sub_boom",
+      0.8,
+      0.6
+     ],
+     [
+      "bell_jingle",
+      1,
+      0.4
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Light hits the water. She screams, thin as mist, and [fades].",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "close",
+     "on": "river",
+     "move": "pull"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "on"
+    },
+    "cast": [
+     {
+      "id": "la_llorona",
+      "at": "river",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 0.2
+       },
+       {
+        "a": "defeat",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.2,
+      0.6
+     ],
+     [
+      "wind",
+      1,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 6,
+    "say": "\"Not your time,\" he says. You believe him.",
+    "room": "stone_bridge",
+    "cam": {
+     "preset": "wide",
+     "on": "bridge_mid"
+    },
+    "props": {
+     "river": "running",
+     "lamp": "on"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "bridge_mid",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bridge_left",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your phone lights up. Dare number two.",
+    "insert": {
+     "kind": "lock",
+     "time": "5:59",
+     "date": "Saturday",
+     "from": "DARE",
+     "text": "Come back tonight. The barn misses you."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ],
+     [
+      "stinger",
+      0.8,
+      0.4
+     ]
+    ]
+   }
+  ],
+  "nightmare": "la_llorona",
+  "savior": "death",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

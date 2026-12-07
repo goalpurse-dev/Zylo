@@ -1,0 +1,854 @@
+{
+ "id": "p10",
+ "nightmare": "krampus",
+ "savior": "cerberus",
+ "room": "village_street",
+ "length": 60,
+ "situation": "You hear scratching inside the walls",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0381,
+ "script": {
+  "title": "Scratching Inside The Walls",
+  "room": "village_street",
+  "twist": "Cerberus lies across the guarded doorway, so Krampus cannot cross the threshold, and its own chains and bells are the only sound left.",
+  "twist_tags": {
+   "weakness": "threshold",
+   "power": "guard"
+  },
+  "hook_question": "DO YOU SURVIVE [DECEMBER]?",
+  "question": "What is scratching in YOUR walls?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:48. December. You're home alone.",
+    "insert": {
+     "kind": "clock",
+     "time": "11:48",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ],
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Snow outside. Quiet. Too quiet.",
+    "room": "village_street",
+    "cam": {
+     "preset": "wide",
+     "on": "door"
+    },
+    "props": {
+     "door": "closed",
+     "lamp_post": "on",
+     "sled": "there"
+    },
+    "lights": {
+     "lamp_post": "on",
+     "windows": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Scratch. Scratch. Inside the walls.",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "move": "push"
+    },
+    "props": {
+     "door": "closed",
+     "lamp_post": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.2,
+        "target": "door"
+       },
+       {
+        "a": "react_scared",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.2,
+      0.5
+     ],
+     [
+      "claws",
+      1.2,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Then you hear [bells]. On the roof.",
+    "room": "village_street",
+    "cam": {
+     "preset": "low",
+     "on": "roof",
+     "move": "pan",
+     "to": "roof"
+    },
+    "props": {
+     "door": "closed",
+     "lamp_post": "flicker"
+    },
+    "lights": {
+     "lamp_post": "flicker"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "bell_ring",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      0.2,
+      0.6
+     ],
+     [
+      "chains",
+      0.8,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[Krampus]. In December, he takes naughty kids in his basket.",
+    "room": "village_street",
+    "cam": {
+     "preset": "xclose",
+     "on": "krampus",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "roof",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "b": "stalk",
+        "t": 1,
+        "target": "you"
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "growl",
+      0.1,
+      0.6
+     ],
+     [
+      "sub_boom",
+      0,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "He leaps down. Right in front of your door.",
+    "room": "village_street",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "dutch": true
+    },
+    "props": {
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "roof_leap",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "door",
+      "face": "left",
+      "view": "back",
+      "do": [
+       {
+        "b": "freeze",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "thud",
+      0.8,
+      0.7
+     ],
+     [
+      "chains",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "You run inside. Slam the door.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "door",
+     "move": "follow"
+    },
+    "props": {
+     "door": "open"
+    },
+    "events": [
+     {
+      "t": 1,
+      "prop": "door",
+      "state": "slam"
+     }
+    ],
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "right",
+      "view": "back",
+      "do": [
+       {
+        "a": "open_door",
+        "t": 0
+       },
+       {
+        "a": "close_door",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      1,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "His claws rake the wood. [Scratch.] Scratch.",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "krampus"
+    },
+    "props": {
+     "door": "slam"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "attack",
+        "t": 0.2
+       },
+       {
+        "a": "tongue_flick",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.2,
+      0.6
+     ],
+     [
+      "snarl",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "The door cracks. A claw reaches in.",
+    "room": "village_street",
+    "cam": {
+     "preset": "xclose",
+     "on": "door",
+     "dutch": true
+    },
+    "props": {
+     "door": "ajar"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "door",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "grab",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0.2
+       },
+       {
+        "a": "back_away",
+        "t": 0.6
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wood_break",
+      0.2,
+      0.7
+     ],
+     [
+      "shriek",
+      0.4,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Then a growl. Deep. Three voices.",
+    "insert": {
+     "kind": "note",
+     "text": "NOTHING DEAD OR UNDEAD GETS PAST."
+    },
+    "sfx": [
+     [
+      "growl",
+      0,
+      0.7
+     ],
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Cerberus}. The guardian of the gate.",
+    "room": "village_street",
+    "cam": {
+     "preset": "low",
+     "on": "cerberus",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "cerberus",
+      "at": "door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "three_head_growl",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "howl",
+      0.1,
+      0.7
+     ],
+     [
+      "sub_boom",
+      0,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 5,
+    "say": "He lies across your {doorway}. Nothing crosses.",
+    "room": "village_street",
+    "cam": {
+     "preset": "wide",
+     "on": "door"
+    },
+    "props": {
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "cerberus",
+      "at": "door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "guard_stance",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "to": "door",
+        "style": "rush"
+       },
+       {
+        "b": "freeze",
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0.3,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Krampus stops. He can't cross a guarded threshold.",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "krampus"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0.2
+       },
+       {
+        "a": "react_angry",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0.3,
+      0.6
+     ],
+     [
+      "chains",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "He rings his bells, louder, to break the guard.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "krampus",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "bell_ring",
+        "t": 0,
+        "intensity": 1
+       },
+       {
+        "a": "chain_rattle",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "cerberus",
+      "at": "door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "three_head_growl",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      0,
+      0.8
+     ],
+     [
+      "chains",
+      1,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 5,
+    "say": "But the gate holds. {Cerberus} pounces. Pins him down.",
+    "room": "village_street",
+    "cam": {
+     "preset": "wide",
+     "on": "krampus",
+     "move": "follow"
+    },
+    "cast": [
+     {
+      "id": "cerberus",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "pounce",
+        "t": 0.2
+       },
+       {
+        "a": "bite_hold",
+        "t": 1.2
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "fall",
+        "t": 0.6
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "thud",
+      0.8,
+      0.8
+     ],
+     [
+      "snarl",
+      0.9,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 5,
+    "say": "He drops his basket and scrambles up to the roof.",
+    "room": "village_street",
+    "cam": {
+     "preset": "low",
+     "on": "roof",
+     "move": "pan",
+     "to": "roof"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "roof",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "roof_leap",
+        "t": 0
+       },
+       {
+        "b": "flee",
+        "t": 0.8,
+        "to": "offscreen_right"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "thud",
+      0.5,
+      0.6
+     ],
+     [
+      "bell_jingle",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Silence. Snow. You breathe again.",
+    "room": "village_street",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "cerberus",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "guard_stance",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    },
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "But the scratching never stopped.",
+    "room": "village_street",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.2,
+        "target": "door"
+       },
+       {
+        "a": "freeze",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.3
+    },
+    "sfx": [
+     [
+      "claws",
+      0.3,
+      0.5
+     ],
+     [
+      "claws",
+      1.1,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "It's still inside your walls.",
+    "insert": {
+     "kind": "lock",
+     "time": "12:01",
+     "date": "December 24",
+     "from": "HOME",
+     "text": "Scratch. Scratch. Scratch."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ],
+     [
+      "stinger",
+      0.3,
+      0.6
+     ]
+    ]
+   }
+  ],
+  "nightmare": "krampus",
+  "savior": "cerberus",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

@@ -1,0 +1,915 @@
+{
+ "id": "p35",
+ "nightmare": "krampus",
+ "savior": "domovoi",
+ "room": "bedroom",
+ "length": 60,
+ "situation": "You are recording a podcast about local legends",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0421,
+ "script": {
+  "title": "The Podcast Krampus Heard",
+  "room": "bedroom",
+  "twist": "Krampus is stopped at the guarded threshold, and Domovoi slams every door and flares the stove, which makes bells ring and distracts it.",
+  "twist_tags": {
+   "weakness": "threshold",
+   "power": "threshold"
+  },
+  "hook_question": "CAN YOU STOP THE [RECORDING]?",
+  "question": "WOULD YOU HAVE INVITED IT IN?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 3:12. You're recording episode {nine}.",
+    "insert": {
+     "kind": "clock",
+     "time": "3:12",
+     "ampm": "AM"
+    },
+    "min": 2
+   },
+   {
+    "beat": 1,
+    "say": "Podcast. Local legends. Tonight: Krampus.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "desk"
+    },
+    "props": {
+     "monitor": "glow",
+     "lamp": "on",
+     "door": "closed",
+     "window": "dark",
+     "curtains": "still"
+    },
+    "lights": {
+     "monitor": "on",
+     "lamp": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "desk",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0,
+        "dur": 2.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "You say his name. Twice. For the views.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "move": "push"
+    },
+    "props": {
+     "monitor": "glow",
+     "lamp": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "desk",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "pose": {},
+        "swaps": {
+         "mouth": "grin",
+         "brows": "raised"
+        },
+        "t": 0,
+        "dur": 2
+       },
+       {
+        "a": "talk",
+        "t": 0.5,
+        "dur": 2
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "A [bell] jingles. Outside.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "window"
+    },
+    "props": {
+     "window": "dark",
+     "curtains": "blowing",
+     "monitor": "glow"
+    },
+    "lights": {
+     "lamp": "flicker",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "desk",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "look_at",
+        "t": 0,
+        "target": "window"
+       },
+       {
+        "a": "freeze",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      0.2,
+      0.6
+     ],
+     [
+      "wind",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Chains. Dragging across the roof.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "low",
+     "on": "you"
+    },
+    "props": {
+     "curtains": "blowing",
+     "monitor": "glow"
+    },
+    "lights": {
+     "lamp": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "desk",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0,
+        "intensity": 0.6
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "t": 0,
+        "dur": 2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "chains",
+      0,
+      0.6
+     ],
+     [
+      "thud",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "[Krampus]. He takes naughty kids. In his basket.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "window",
+     "move": "push"
+    },
+    "props": {
+     "window": "night",
+     "curtains": "blowing",
+     "monitor": "static"
+    },
+    "lights": {
+     "lamp": "off",
+     "moon": "on",
+     "monitor": "flicker"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0,
+        "intensity": 1
+       },
+       {
+        "a": "bell_ring",
+        "t": 1.5
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "bell_jingle",
+      1,
+      0.6
+     ],
+     [
+      "growl",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2,
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "You pushed it. You called him in.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "xclose",
+     "on": "you"
+    },
+    "props": {
+     "monitor": "static"
+    },
+    "lights": {
+     "monitor": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "desk",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "The window cracks. He's on the ledge.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "window",
+     "dutch": true
+    },
+    "props": {
+     "window": "night",
+     "curtains": "blowing"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "to": "desk",
+        "style": "stalk",
+        "dur": 2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "glass_crack",
+      0,
+      0.7
+     ],
+     [
+      "claws",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Claws. Inches from your face.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "krampus",
+     "dutch": true
+    },
+    "props": {
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "bed_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "b": "grab",
+        "t": 0.3,
+        "target": "you",
+        "dur": 1
+       },
+       {
+        "a": "tongue_flick",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "camera",
+      "view": "front",
+      "dx": -80,
+      "do": [
+       {
+        "a": "scream",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0.2,
+      0.7
+     ],
+     [
+      "shriek",
+      0.5,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 3,
+    "say": "You dive. He misses. Barely.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "door",
+     "move": "whip",
+     "to": "door"
+    },
+    "props": {
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "bed",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "target": "you",
+        "style": "rush",
+        "dur": 1.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "body_fall",
+      0.3,
+      0.6
+     ],
+     [
+      "hooves",
+      0,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 4,
+    "say": "The stove roars somewhere below. {Warmth}.",
+    "insert": {
+     "kind": "note",
+     "text": "A house with a name\nhas a keeper."
+    },
+    "min": 2
+   },
+   {
+    "beat": 4,
+    "say": "{Domovoi}. The keeper of the home.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "low",
+     "on": "corner_dark",
+     "move": "push"
+    },
+    "props": {
+     "door": "closed",
+     "lamp": "on"
+    },
+    "lights": {
+     "lamp": "flicker"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "appear_from_stove",
+        "t": 0
+       },
+       {
+        "a": "reveal",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.5
+     ],
+     [
+      "stinger",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Inside these walls, doors, floors and flames obey him.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "domovoi"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0,
+        "dur": 3
+       },
+       {
+        "b": "point_at",
+        "t": 1,
+        "target": "krampus"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "peek",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "floor_creak",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "He slams {every door} at once.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "dutch": true
+    },
+    "props": {
+     "door": "slam",
+     "closet": "slam",
+     "window": "dark"
+    },
+    "events": [
+     {
+      "t": 0.2,
+      "prop": "door",
+      "state": "slam"
+     },
+     {
+      "t": 0.3,
+      "prop": "closet",
+      "state": "slam"
+     }
+    ],
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "slam_doors",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "krampus",
+      "at": "bed",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      0.2,
+      0.9
+     ],
+     [
+      "slam",
+      0.3,
+      0.8
+     ]
+    ],
+    "fx": {
+     "shake": 5
+    }
+   },
+   {
+    "beat": 5,
+    "say": "The threshold is guarded. He can't cross.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "krampus"
+    },
+    "props": {
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_angry",
+        "t": 0
+       },
+       {
+        "b": "freeze",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0,
+      0.6
+     ],
+     [
+      "chains",
+      0.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The stove {flares}. Bells. Music. Everything loud.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "domovoi",
+     "move": "push"
+    },
+    "props": {
+     "lamp": "on"
+    },
+    "lights": {
+     "lamp": "flicker",
+     "lights": "flicker"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stove_flare",
+        "t": 0,
+        "intensity": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.8
+     ],
+     [
+      "bell_jingle",
+      0.3,
+      0.8
+     ],
+     [
+      "music_box",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Krampus turns toward the noise. Distracted. Hunting {bells}.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "window",
+     "move": "pull"
+    },
+    "props": {
+     "window": "night",
+     "curtains": "blowing"
+    },
+    "cast": [
+     {
+      "id": "krampus",
+      "at": "window",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "roof_leap",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "bell_jingle",
+      0,
+      0.7
+     ],
+     [
+      "wings",
+      1,
+      0.4
+     ],
+     [
+      "thud",
+      1.5,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Silence. Warm floors. You breathe.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "door": "closed",
+     "lamp": "on",
+     "window": "dark",
+     "curtains": "still"
+    },
+    "lights": {
+     "lamp": "on",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your recording is still running.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "monitor"
+    },
+    "props": {
+     "monitor": "glow"
+    },
+    "lights": {
+     "monitor": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "desk",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0,
+        "target": "monitor"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Playback. A [bell] rings. Behind your voice.",
+    "insert": {
+     "kind": "lock",
+     "time": "3:41",
+     "date": "December",
+     "from": "PODCAST",
+     "text": "New listener: K."
+    },
+    "min": 2.5,
+    "sfx": [
+     [
+      "bell_jingle",
+      0.5,
+      0.6
+     ],
+     [
+      "stinger",
+      1,
+      0.5
+     ]
+    ]
+   }
+  ],
+  "nightmare": "krampus",
+  "savior": "domovoi",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

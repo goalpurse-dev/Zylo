@@ -1,0 +1,322 @@
+[
+ {
+  "id": "p01",
+  "nightmare": "bloody_mary",
+  "savior": "medusa",
+  "room": "bathroom",
+  "length": 60,
+  "situation": "You are filming a ghost hunting video"
+ },
+ {
+  "id": "p02",
+  "nightmare": "naekki",
+  "savior": "tonttu",
+  "room": "lakeside",
+  "length": 60,
+  "situation": "The power went out during a storm"
+ },
+ {
+  "id": "p03",
+  "nightmare": "rougarou",
+  "savior": "baba_yaga",
+  "room": "forest_cabin",
+  "length": 60,
+  "situation": "You are on a school trip and got lost in the old town"
+ },
+ {
+  "id": "p04",
+  "nightmare": "strigoi",
+  "savior": "domovoi",
+  "room": "living_room",
+  "length": 60,
+  "situation": "You are taking a bath and the lights flicker"
+ },
+ {
+  "id": "p05",
+  "nightmare": "el_cuco",
+  "savior": "baku",
+  "room": "bedroom",
+  "length": 60,
+  "situation": "You are at a slumber party telling scary stories"
+ },
+ {
+  "id": "p06",
+  "nightmare": "kuchisake_onna",
+  "savior": "kitsune",
+  "room": "school_hallway",
+  "length": 60,
+  "situation": "You are a night nurse on the quiet ward"
+ },
+ {
+  "id": "p07",
+  "nightmare": "bloody_mary",
+  "savior": "tonttu",
+  "room": "bedroom",
+  "length": 60,
+  "situation": "You are cleaning out your grandma's attic"
+ },
+ {
+  "id": "p08",
+  "nightmare": "naekki",
+  "savior": "medusa",
+  "room": "lakeside",
+  "length": 60,
+  "situation": "You are walking your dog after midnight"
+ },
+ {
+  "id": "p09",
+  "nightmare": "krampus",
+  "savior": "tonttu",
+  "room": "village_street",
+  "length": 60,
+  "situation": "You are home alone streaming late at night"
+ },
+ {
+  "id": "p10",
+  "nightmare": "krampus",
+  "savior": "cerberus",
+  "room": "village_street",
+  "length": 60,
+  "situation": "You hear scratching inside the walls"
+ },
+ {
+  "id": "p11",
+  "nightmare": "la_llorona",
+  "savior": "death",
+  "room": "stone_bridge",
+  "length": 60,
+  "situation": "You took a dare to spend one night in the barn"
+ },
+ {
+  "id": "p12",
+  "nightmare": "jersey_devil",
+  "savior": "domovoi",
+  "room": "forest_cabin",
+  "length": 60,
+  "situation": "You are snowed in at a cabin in the woods"
+ },
+ {
+  "id": "p13",
+  "nightmare": "jersey_devil",
+  "savior": "kitsune",
+  "room": "forest_cabin",
+  "length": 60,
+  "situation": "You are babysitting two kids who will not sleep"
+ },
+ {
+  "id": "p14",
+  "nightmare": "chupacabra",
+  "savior": "death",
+  "room": "barn",
+  "length": 60,
+  "situation": "Your phone keeps getting texts from an unknown number"
+ },
+ {
+  "id": "p15",
+  "nightmare": "chupacabra",
+  "savior": "domovoi",
+  "room": "kitchen",
+  "length": 60,
+  "situation": "You are on Christmas Eve and the house is too quiet"
+ },
+ {
+  "id": "p16",
+  "nightmare": "mummy",
+  "savior": "golem",
+  "room": "attic",
+  "length": 60,
+  "situation": "You work the night shift at a gas station"
+ },
+ {
+  "id": "p17",
+  "nightmare": "mummy",
+  "savior": "domovoi",
+  "room": "kitchen",
+  "length": 60,
+  "situation": "You are visiting a village where everyone stays inside after dark"
+ },
+ {
+  "id": "p18",
+  "nightmare": "strigoi",
+  "savior": "cerberus",
+  "room": "hospital_corridor",
+  "length": 60,
+  "situation": "You are housesitting for your neighbor"
+ },
+ {
+  "id": "p19",
+  "nightmare": "el_cuco",
+  "savior": "kitsune",
+  "room": "bedroom",
+  "length": 60,
+  "situation": "You missed the last bus home"
+ },
+ {
+  "id": "p20",
+  "nightmare": "rougarou",
+  "savior": "death",
+  "room": "forest_cabin",
+  "length": 60,
+  "situation": "You keep hearing your name whispered in the hallway"
+ },
+ {
+  "id": "p21",
+  "nightmare": "bloody_mary",
+  "savior": "kitsune",
+  "room": "bedroom",
+  "length": 60,
+  "situation": "You are a delivery driver on your last order of the night"
+ },
+ {
+  "id": "p22",
+  "nightmare": "kuchisake_onna",
+  "savior": "tonttu",
+  "room": "attic",
+  "length": 60,
+  "situation": "You are the last one in the office"
+ },
+ {
+  "id": "p23",
+  "nightmare": "naekki",
+  "savior": "kitsune",
+  "room": "bathroom",
+  "length": 60,
+  "situation": "Your little brother says something is under his bed"
+ },
+ {
+  "id": "p24",
+  "nightmare": "strigoi",
+  "savior": "baba_yaga",
+  "room": "kitchen",
+  "length": 60,
+  "situation": "You are studying alone in the school library after hours"
+ },
+ {
+  "id": "p25",
+  "nightmare": "krampus",
+  "savior": "gargoyle",
+  "room": "village_street",
+  "length": 60,
+  "situation": "You are fishing alone on the frozen lake"
+ },
+ {
+  "id": "p26",
+  "nightmare": "jersey_devil",
+  "savior": "death",
+  "room": "forest_cabin",
+  "length": 60,
+  "situation": "You are lost hiking and night is falling"
+ },
+ {
+  "id": "p27",
+  "nightmare": "strigoi",
+  "savior": "golem",
+  "room": "living_room",
+  "length": 60,
+  "situation": "You are cooking a late snack and the kitchen door creaks"
+ },
+ {
+  "id": "p28",
+  "nightmare": "chupacabra",
+  "savior": "kitsune",
+  "room": "kitchen",
+  "length": 60,
+  "situation": "You are camping with friends by the lake"
+ },
+ {
+  "id": "p29",
+  "nightmare": "la_llorona",
+  "savior": "kitsune",
+  "room": "stone_bridge",
+  "length": 60,
+  "situation": "You are the new kid, alone in the school at night"
+ },
+ {
+  "id": "p30",
+  "nightmare": "krampus",
+  "savior": "golem",
+  "room": "bedroom",
+  "length": 60,
+  "situation": "You are on a road trip and the car breaks down"
+ },
+ {
+  "id": "p31",
+  "nightmare": "naekki",
+  "savior": "death",
+  "room": "kitchen",
+  "length": 60,
+  "situation": "You are playing hide and seek in the dark"
+ },
+ {
+  "id": "p32",
+  "nightmare": "rougarou",
+  "savior": "kitsune",
+  "room": "hospital_corridor",
+  "length": 60,
+  "situation": "You are farm-sitting and the animals went silent"
+ },
+ {
+  "id": "p33",
+  "nightmare": "mummy",
+  "savior": "kitsune",
+  "room": "village_street",
+  "length": 60,
+  "situation": "You are crossing the old bridge on the way home"
+ },
+ {
+  "id": "p34",
+  "nightmare": "strigoi",
+  "savior": "kitsune",
+  "room": "school_hallway",
+  "length": 60,
+  "situation": "You moved into an old house today"
+ },
+ {
+  "id": "p35",
+  "nightmare": "krampus",
+  "savior": "domovoi",
+  "room": "bedroom",
+  "length": 60,
+  "situation": "You are recording a podcast about local legends"
+ },
+ {
+  "id": "p36",
+  "nightmare": "strigoi",
+  "savior": "death",
+  "room": "forest_cabin",
+  "length": 60,
+  "situation": "You woke up at 3 AM and the TV is on"
+ },
+ {
+  "id": "p37",
+  "nightmare": "strigoi",
+  "savior": "gargoyle",
+  "room": "living_room",
+  "length": 60,
+  "situation": "You found an old diary under the floorboards"
+ },
+ {
+  "id": "p38",
+  "nightmare": "bloody_mary",
+  "savior": "medusa",
+  "room": "forest_cabin",
+  "length": 60,
+  "situation": "You are on a video call and someone is behind you"
+ },
+ {
+  "id": "p39",
+  "nightmare": "naekki",
+  "savior": "tonttu",
+  "room": "village_street",
+  "length": 60,
+  "situation": "You are at a sleepover and everyone else fell asleep"
+ },
+ {
+  "id": "p40",
+  "nightmare": "rougarou",
+  "savior": "baba_yaga",
+  "room": "attic",
+  "length": 60,
+  "situation": "You are hiding from your parents' party upstairs"
+ }
+]

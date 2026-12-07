@@ -1,0 +1,708 @@
+{
+ "id": "p34",
+ "nightmare": "strigoi",
+ "savior": "kitsune",
+ "room": "school_hallway",
+ "length": 60,
+ "situation": "You moved into an old house today",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.048,
+ "script": {
+  "title": "DON'T SAY COME IN",
+  "room": "school_hallway",
+  "twist": "The Kitsune's illusion copies of you lure the Vampire out through the door, and you take back the invitation while it is outside.",
+  "twist_tags": {
+   "weakness": "invitation",
+   "power": "illusion"
+  },
+  "hook_question": "CAN YOU TAKE IT [BACK]?",
+  "question": "Would you have opened the door?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 9:47. Your first night in the old house.",
+    "insert": {
+     "kind": "clock",
+     "time": "9:47",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "It used to be a school. The lockers never left.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "wide",
+     "on": "lockers"
+    },
+    "props": {
+     "restroom": "closed",
+     "mirror": "normal",
+     "tube": "flicker"
+    },
+    "lights": {
+     "tube": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "lockers"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_buzz",
+      0,
+      0.3
+     ],
+     [
+      "floor_creak",
+      1,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "A note taped inside a locker. Never say [come in].",
+    "insert": {
+     "kind": "note",
+     "text": "NEVER SAY COME IN. NOT TO ANYONE."
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Knock. Knock. It's your mom's voice. 'Let me in, sweetheart.'",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "medium",
+     "on": "exit",
+     "move": "push"
+    },
+    "props": {
+     "restroom": "closed",
+     "tube": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.3,
+      0.7
+     ],
+     [
+      "knock",
+      1.1,
+      0.7
+     ],
+     [
+      "whisper",
+      2,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Your mouth moves before your brain. '[Come in.]'",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0.2
+       },
+       {
+        "pose": {
+         "head": -5
+        },
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "open"
+        },
+        "t": 1.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_creak",
+      1.5,
+      0.6
+     ],
+     [
+      "heartbeat",
+      0,
+      0.5
+     ]
+    ],
+    "fx": {
+     "dark": 0.1
+    }
+   },
+   {
+    "beat": 2,
+    "say": "The [Vampire]. Invited. Now it's inside.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "low",
+     "on": "exit",
+     "move": "push"
+    },
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "props": {
+     "tube": "off"
+    },
+    "lights": {
+     "tube": "off",
+     "exit": "flicker"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "exit",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.7
+     ],
+     [
+      "hiss",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ],
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "It crawls the walls. It turns to [mist]. It's so close.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "wide",
+     "on": "lockers",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "lockers",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "wall_crawl",
+        "t": 0.2
+       },
+       {
+        "b": "approach",
+        "t": 1.5,
+        "target": "you",
+        "style": "stalk"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_C",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0.5,
+        "to": "far_end"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.2,
+      0.5
+     ],
+     [
+      "growl",
+      1.5,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Cold fingers brush your neck. You duck. Barely.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "far_end",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0.4,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "far_end",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0.3
+       },
+       {
+        "a": "scream",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0.4,
+      0.7
+     ],
+     [
+      "cloth",
+      0.6,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Then blue light. A fox, with too many tails. {Kitsune}.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "medium",
+     "on": "spot_A",
+     "move": "push"
+    },
+    "reveal": "savior",
+    "trans": "flash_white",
+    "lights": {
+     "tube": "flicker"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.2
+       },
+       {
+        "a": "foxfire",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_C",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wings",
+      0,
+      0.3
+     ],
+     [
+      "stinger",
+      0.2,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Its rule: whatever hunts you chases {copies} of you.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "close",
+     "on": "kitsune"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0.2
+       },
+       {
+        "a": "tail_fan",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Ten of you appear. The vampire lunges at the wrong ones.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "wide",
+     "on": "spot_B"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "illusion_copies",
+        "t": 0.2,
+        "intensity": 1
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0.8,
+        "target": "spot_C"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "far_end",
+      "face": "left",
+      "view": "back",
+      "do": [
+       {
+        "b": "hide",
+        "t": 0.3,
+        "to": "far_end"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "glitch",
+      0.2,
+      0.5
+     ],
+     [
+      "snarl",
+      1,
+      0.6
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 5,
+    "say": "The copies run outside. It follows. Right through the {door}.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "wide",
+     "on": "exit",
+     "move": "follow"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "exit",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "to": "offscreen_right",
+        "style": "rush"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_C",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 1,
+        "to": "exit"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "steps_wood",
+      0,
+      0.5
+     ],
+     [
+      "door_slam",
+      2,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Now you say it. '[You're not invited.] Not anymore.'",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "restroom": "closed",
+     "tube": "on"
+    },
+    "lights": {
+     "tube": "on",
+     "exit": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "exit",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "close_door",
+        "t": 0.1
+       },
+       {
+        "a": "point",
+        "t": 0.8
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "brows": "angry",
+         "mouth": "open"
+        },
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      0.3,
+      0.8
+     ],
+     [
+      "shriek",
+      1.5,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 6,
+    "say": "It screams outside. It cannot cross back. Dawn is coming.",
+    "room": "school_hallway",
+    "cam": {
+     "preset": "medium",
+     "on": "exit"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "kitsune",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "victory",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.5,
+      0.5
+     ],
+     [
+      "crickets",
+      1,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your phone buzzes. 'Honey, I'm home.' Mom is already inside.",
+    "insert": {
+     "kind": "texts",
+     "name": "MOM",
+     "msgs": [
+      [
+       "MOM",
+       "Honey, I'm home."
+      ],
+      [
+       "MOM",
+       "Why is the door locked?"
+      ]
+     ],
+     "every": 0.8
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      2,
+      0.6
+     ]
+    ],
+    "min": 3
+   }
+  ],
+  "nightmare": "strigoi",
+  "savior": "kitsune",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

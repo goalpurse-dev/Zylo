@@ -1,0 +1,725 @@
+{
+ "id": "p14",
+ "nightmare": "chupacabra",
+ "savior": "death",
+ "room": "barn",
+ "length": 60,
+ "situation": "Your phone keeps getting texts from an unknown number",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0873,
+ "script": {
+  "title": "Unknown Number At Midnight",
+  "room": "barn",
+  "twist": "Death flips the Chupacabra's hourglass and the night runs out early, so dawn floods the barn and the creature bolts from the light.",
+  "twist_tags": {
+   "weakness": "dawn",
+   "power": "dawn"
+  },
+  "hook_question": "DO YOU SEE [DAWN]?",
+  "question": "Who keeps texting you at night?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:47. You're alone in the barn, feeding the goats. Again.",
+    "insert": {
+     "kind": "clock",
+     "time": "11:47",
+     "ampm": "PM"
+    },
+    "min": 2.5,
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ],
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Your phone buzzes again. Unknown number. Third time tonight.",
+    "room": "barn",
+    "cam": {
+     "preset": "medium",
+     "on": "you"
+    },
+    "props": {
+     "barn_door": "closed",
+     "lantern": "on",
+     "hay": "there"
+    },
+    "lights": {
+     "lantern": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "hold_phone",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "phone_buzz",
+      0.2,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "It says: [stop moving.] Don't ask why. Just obey.",
+    "insert": {
+     "kind": "texts",
+     "name": "UNKNOWN",
+     "msgs": [
+      [
+       "UNKNOWN",
+       "stop moving."
+      ],
+      [
+       "UNKNOWN",
+       "it can hear the animals."
+      ]
+     ],
+     "every": 0.8
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The goats go silent. All of them.",
+    "room": "barn",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "move": "push"
+    },
+    "props": {
+     "barn_door": "closed",
+     "lantern": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "stall"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Something skitters across the loft.",
+    "room": "barn",
+    "cam": {
+     "preset": "low",
+     "on": "loft",
+     "move": "pan",
+     "to": "loft"
+    },
+    "props": {
+     "lantern": "swinging"
+    },
+    "lights": {
+     "lantern": "flicker"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.2,
+      0.6
+     ],
+     [
+      "floor_creak",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The [Chupacabra.] It hunts by sound and smell.",
+    "room": "barn",
+    "cam": {
+     "preset": "close",
+     "on": "loft",
+     "move": "push"
+    },
+    "props": {
+     "lantern": "swinging"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "loft",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.1
+       },
+       {
+        "a": "spine_flare",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "hiss",
+      0.2,
+      0.7
+     ],
+     [
+      "stinger",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It freezes. You lose it. Don't breathe.",
+    "room": "barn",
+    "cam": {
+     "preset": "wide",
+     "on": "you"
+    },
+    "props": {
+     "lantern": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "chupacabra",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "Your phone buzzes. LOUD. The sound calls it. It [darts.]",
+    "room": "barn",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "lantern": "swinging"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.6
+       }
+      ]
+     },
+     {
+      "id": "chupacabra",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "skitter",
+        "t": 0.1
+       },
+       {
+        "a": "attack",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.8
+     ],
+     [
+      "snarl",
+      0.8,
+      0.7
+     ],
+     [
+      "thud",
+      1.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Claws skim your neck. You crawl for the door.",
+    "room": "barn",
+    "cam": {
+     "preset": "low",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "barn_door": "closed",
+     "lantern": "off"
+    },
+    "lights": {
+     "lantern": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "crawl",
+        "t": 0.1
+       }
+      ]
+     },
+     {
+      "id": "chupacabra",
+      "at": "spot_C",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "stalk",
+        "t": 0.2,
+        "target": "you"
+       }
+      ]
+     }
+    ],
+    "fx": {
+     "dark": 0.3
+    },
+    "sfx": [
+     [
+      "hiss",
+      0.5,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "The last text arrives. [Look up.]",
+    "insert": {
+     "kind": "lock",
+     "time": "12:00",
+     "date": "Midnight",
+     "from": "UNKNOWN",
+     "text": "look up. I'm already here."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "A figure in black stands by the door.",
+    "room": "barn",
+    "cam": {
+     "preset": "wide",
+     "on": "barn_door",
+     "move": "push"
+    },
+    "props": {
+     "barn_door": "closed",
+     "lantern": "flicker"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "barn_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "drone_hit",
+      0,
+      0.6
+     ],
+     [
+      "bell_jingle",
+      0.3,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "{Death.} Everything is on his list. Not you. Not tonight.",
+    "room": "barn",
+    "cam": {
+     "preset": "close",
+     "on": "death"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "barn_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0.2
+       },
+       {
+        "a": "hourglass_check",
+        "t": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The Chupacabra lunges for you.",
+    "room": "barn",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0.2,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "left",
+      "view": "q3",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0.2,
+      0.8
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Death flips its hourglass. {Dawn} comes early.",
+    "room": "barn",
+    "cam": {
+     "preset": "close",
+     "on": "death",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "barn_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "flip_hourglass",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "events": [
+     {
+      "t": 1,
+      "prop": "barn_door",
+      "state": "open"
+     }
+    ],
+    "props": {
+     "barn_door": "closed"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.6
+     ],
+     [
+      "sub_boom",
+      1,
+      0.6
+     ]
+    ],
+    "trans": "flash_white"
+   },
+   {
+    "beat": 5,
+    "say": "Sunrise floods the barn. It [screams.]",
+    "room": "barn",
+    "cam": {
+     "preset": "medium",
+     "on": "chupacabra"
+    },
+    "props": {
+     "barn_door": "open",
+     "lantern": "on"
+    },
+    "lights": {
+     "lantern": "on"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "spot_B",
+      "face": "away",
+      "view": "side",
+      "do": [
+       {
+        "a": "hurt",
+        "t": 0.1
+       },
+       {
+        "b": "flee",
+        "t": 0.8,
+        "to": "offscreen_left"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.2,
+      0.8
+     ],
+     [
+      "claws",
+      1,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Gone. Death tips his head. \"Not your time.\"",
+    "room": "barn",
+    "cam": {
+     "preset": "wide",
+     "on": "death"
+    },
+    "props": {
+     "barn_door": "open"
+    },
+    "cast": [
+     {
+      "id": "death",
+      "at": "barn_door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ],
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your phone buzzes once more.",
+    "insert": {
+     "kind": "texts",
+     "name": "UNKNOWN",
+     "msgs": [
+      [
+       "UNKNOWN",
+       "see you soon."
+      ]
+     ],
+     "every": 0.6
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.7
+     ],
+     [
+      "stinger",
+      0.8,
+      0.5
+     ]
+    ]
+   }
+  ],
+  "nightmare": "chupacabra",
+  "savior": "death",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

@@ -1,0 +1,812 @@
+{
+ "id": "p19",
+ "nightmare": "el_cuco",
+ "savior": "kitsune",
+ "room": "bedroom",
+ "length": 60,
+ "situation": "You missed the last bus home",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.113,
+ "script": {
+  "title": "The Last Bus Home",
+  "room": "bedroom",
+  "twist": "Kitsune's illusion copies of you all lie fast asleep, so El Cuco chases sleepers he has no power over, and the real you finally falls asleep among them.",
+  "twist_tags": {
+   "weakness": "sleep",
+   "power": "illusion"
+  },
+  "hook_question": "DO YOU MAKE IT TO [MORNING]?",
+  "question": "Would you fall asleep or stay awake?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "You missed the last bus home.",
+    "insert": {
+     "kind": "lock",
+     "time": "11:58",
+     "date": "Tuesday",
+     "from": "BUS 9",
+     "text": "Last bus departed. You are not on it."
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0.1,
+      0.5
+     ]
+    ],
+    "min": 2.5
+   },
+   {
+    "beat": 1,
+    "say": "You walk for hours. It's 3:12.",
+    "insert": {
+     "kind": "clock",
+     "time": "3:12",
+     "ampm": "AM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "Home at last. Wide awake. Again. Sleep won't come.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "bed"
+    },
+    "props": {
+     "bed": "messy",
+     "closet": "closed",
+     "door": "closed",
+     "lamp": "off",
+     "window": "night",
+     "mirror": "normal",
+     "monitor": "off"
+    },
+    "lights": {
+     "moon": "on",
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sit",
+        "t": 0
+       },
+       {
+        "a": "hold_phone",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "The closet door creaks open. Slowly. Nobody touched it.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "closet",
+     "move": "push"
+    },
+    "props": {
+     "closet": "ajar",
+     "bed": "messy"
+    },
+    "lights": {
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0,
+        "target": "closet"
+       },
+       {
+        "a": "freeze",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_creak",
+      0,
+      0.6
+     ],
+     [
+      "heartbeat",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Something breathes under your bed. Slow. Wet. Patient.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "low",
+     "on": "bed"
+    },
+    "props": {
+     "bed": "messy",
+     "closet": "ajar"
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "bed",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "peek_from_under_bed",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "breath",
+      0,
+      0.6
+     ],
+     [
+      "floor_creak",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "This is [El Cuco]. He takes kids who are not [asleep].",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "corner_dark",
+     "move": "push"
+    },
+    "props": {
+     "closet": "open"
+    },
+    "lights": {
+     "moon": "flicker"
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "shadow_stretch",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "left",
+      "view": "back",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.8
+     ],
+     [
+      "growl",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3,
+     "dark": 0.2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Your [eyes] are open. He glides closer. And closer.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "ots",
+     "on": "el_cuco",
+     "move": "push"
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "corner_dark",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "target": "you",
+        "style": "stalk"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "back_away",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "floor_creak",
+      0.3,
+      0.5
+     ],
+     [
+      "whisper",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "His shadow crawls across the walls. Over you. Over everything.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "you"
+    },
+    "lights": {
+     "moon": "off"
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "corner_dark",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "shadow_stretch",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "right",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "drone_hit",
+      0,
+      0.6
+     ]
+    ],
+    "fx": {
+     "dark": 0.4
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Claws. Inches from your [throat]. You can't breathe.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "bed_edge",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "bed_edge",
+      "face": "right",
+      "view": "front",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.7
+     ],
+     [
+      "thud",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Blue fire. {Kitsune}. She fools anything that hunts. Anything.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "spot_A",
+     "move": "push"
+    },
+    "lights": {
+     "moon": "off",
+     "lamp": "flicker"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "foxfire",
+        "t": 0.8
+       }
+      ]
+     },
+     {
+      "id": "el_cuco",
+      "at": "corner_dark",
+      "face": "right",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ],
+     [
+      "stinger",
+      0.1,
+      0.7
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "Five of you. All {asleep}. Every one breathing deep.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "bed",
+     "move": "pull"
+    },
+    "props": {
+     "bed": "covered",
+     "blanket": "over"
+    },
+    "cast": [
+     {
+      "id": "kitsune",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "illusion_copies",
+        "t": 0,
+        "intensity": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_C",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "a": "hide_under_covers",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.4
+     ],
+     [
+      "glitch",
+      0.3,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 5,
+    "say": "He lunges at a copy. It's snoring.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "bed",
+     "dutch": true
+    },
+    "props": {
+     "bed": "covered"
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "bed_edge",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "grab",
+        "t": 0,
+        "target": "bed"
+       },
+       {
+        "a": "stunned",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "kitsune",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "tail_fan",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.6
+     ],
+     [
+      "breath",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "He can't touch a sleeper. He's powerless.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "el_cuco"
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "bed_edge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0
+       },
+       {
+        "pose": {
+         "head": -10
+        },
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "frown"
+        },
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "drone_hit",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "You close your eyes. Truly. {Sleep}. The lullaby hums.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "move": "push"
+    },
+    "props": {
+     "bed": "covered",
+     "blanket": "over"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "lie",
+        "t": 0
+       },
+       {
+        "pose": {},
+        "swaps": {
+         "eyes": "closed",
+         "mouth": "closed"
+        },
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "kitsune",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "foxfire",
+        "t": 0,
+        "intensity": 0.4
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "music_box",
+      0,
+      0.5
+     ]
+    ],
+    "min": 3
+   },
+   {
+    "beat": 5,
+    "say": "El Cuco must [leave]. The closet slams behind him.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "wide",
+     "on": "corner_dark"
+    },
+    "props": {
+     "closet": "open"
+    },
+    "cast": [
+     {
+      "id": "el_cuco",
+      "at": "corner_dark",
+      "face": "left",
+      "view": "back",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0,
+        "to": "offscreen_left"
+       }
+      ]
+     },
+     {
+      "id": "kitsune",
+      "at": "spot_A",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "victory",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "hiss",
+      0,
+      0.6
+     ],
+     [
+      "door_slam",
+      1.2,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 6,
+    "say": "Dawn. You are safe.",
+    "room": "bedroom",
+    "cam": {
+     "preset": "medium",
+     "on": "bed"
+    },
+    "props": {
+     "closet": "closed",
+     "bed": "messy",
+     "window": "night"
+    },
+    "lights": {
+     "moon": "on",
+     "lamp": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "bed",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "lie",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ],
+    "trans": "fade"
+   },
+   {
+    "beat": 6,
+    "say": "One new message. Unknown number.",
+    "insert": {
+     "kind": "texts",
+     "name": "UNKNOWN",
+     "msgs": [
+      [
+       "UNKNOWN",
+       "Nice trick, fox."
+      ],
+      [
+       "UNKNOWN",
+       "Miss the bus tomorrow."
+      ]
+     ],
+     "every": 0.9
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.6
+     ],
+     [
+      "stinger",
+      1.5,
+      0.6
+     ]
+    ],
+    "min": 3
+   }
+  ],
+  "nightmare": "el_cuco",
+  "savior": "kitsune",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

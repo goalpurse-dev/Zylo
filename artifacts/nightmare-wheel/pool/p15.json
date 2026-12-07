@@ -1,0 +1,960 @@
+{
+ "id": "p15",
+ "nightmare": "chupacabra",
+ "savior": "domovoi",
+ "room": "kitchen",
+ "length": 60,
+ "situation": "You are on Christmas Eve and the house is too quiet",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.0547,
+ "script": {
+  "title": "Quiet Christmas Eve",
+  "room": "kitchen",
+  "twist": "The Domovoi flares the stove, and the Chupacabra, which freezes still to hide, is caught in the sudden bright fire and flees from the light.",
+  "twist_tags": {
+   "weakness": "fire",
+   "power": "fire"
+  },
+  "hook_question": "DO YOU MAKE IT TO [MORNING]?",
+  "question": "Would you leave the stove warm?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:48. Christmas Eve.",
+    "insert": {
+     "kind": "clock",
+     "time": "11:48",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "clock_tick",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "The house is too quiet.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "table",
+     "move": "push"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "closed",
+     "stove": "cold",
+     "table": "on",
+     "light": "on"
+    },
+    "lights": {
+     "light": "on",
+     "fridge": "off",
+     "stove": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "table",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sit_front",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "wind",
+      0,
+      0.3
+     ],
+     [
+      "crickets",
+      0,
+      0.3
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 1,
+    "say": "You grab a glass of milk.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "fridge",
+     "move": "follow"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "closed",
+     "stove": "cold",
+     "table": "on",
+     "light": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "fridge",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "approach",
+        "t": 0,
+        "to": "fridge",
+        "style": "stalk"
+       },
+       {
+        "b": "use_prop",
+        "t": 1.2,
+        "prop": "fridge",
+        "state": "open"
+       }
+      ]
+     }
+    ],
+    "events": [
+     {
+      "t": 1.2,
+      "prop": "fridge",
+      "state": "open"
+     }
+    ],
+    "lights": {
+     "fridge": "on"
+    },
+    "sfx": [
+     [
+      "steps_tile",
+      0,
+      0.4
+     ],
+     [
+      "door_creak",
+      1.2,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Scratching. On the window.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "window"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "cold",
+     "table": "on",
+     "light": "on"
+    },
+    "lights": {
+     "light": "flicker",
+     "fridge": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "fridge",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "freeze",
+        "t": 0
+       },
+       {
+        "a": "react_scared",
+        "t": 0.5,
+        "intensity": 0.6
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.2,
+      0.6
+     ],
+     [
+      "light_buzz",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The dog next door stopped barking.",
+    "insert": {
+     "kind": "texts",
+     "name": "NEIGHBOR",
+     "msgs": [
+      [
+       "NEIGHBOR",
+       "Did you hear that?"
+      ],
+      [
+       "NEIGHBOR",
+       "Our dog is gone."
+      ],
+      [
+       "NEIGHBOR",
+       "Stay inside."
+      ]
+     ],
+     "every": 0.6
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "The [Chupacabra]. It hunts what breathes in the dark.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "low",
+     "on": "chupacabra",
+     "move": "push"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "cold",
+     "table": "on",
+     "light": "off"
+    },
+    "lights": {
+     "light": "off",
+     "fridge": "flicker"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "spine_flare",
+        "t": 1.2,
+        "intensity": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "shriek",
+      0,
+      0.6
+     ],
+     [
+      "sub_boom",
+      0,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 3,
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 2,
+    "say": "It follows sound and scent. Your heartbeat is loud.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "cold",
+     "table": "on",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "fridge",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       },
+       {
+        "pose": {
+         "torso": 5
+        },
+        "swaps": {
+         "eyes": "wide",
+         "mouth": "frown"
+        },
+        "t": 0.5,
+        "dur": 1
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "heartbeat",
+      0,
+      0.8
+     ],
+     [
+      "breath",
+      0,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It skitters. Faster than you can turn.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "chupacabra",
+     "move": "follow",
+     "dutch": true
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "cold",
+     "table": "on",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "corner_dark",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "skitter",
+        "t": 0,
+        "speed": 1.4
+       },
+       {
+        "b": "approach",
+        "t": 0.3,
+        "target": "you",
+        "style": "rush"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "fridge",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "back_away",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.7
+     ],
+     [
+      "hiss",
+      0.5,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Then it freezes. Dead still. You lose it.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "spot_B"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "cold",
+     "table": "on",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "counter",
+      "face": "right",
+      "view": "q3",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "spot_B"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "drone_hit",
+      0,
+      0.4
+     ]
+    ],
+    "fx": {
+     "dark": 0.35
+    }
+   },
+   {
+    "beat": 3,
+    "say": "It darts. Claws an inch from your throat.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "xclose",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "cold",
+     "table": "on",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "counter",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze_and_dart",
+        "t": 0,
+        "speed": 1.5
+       },
+       {
+        "a": "attack",
+        "t": 0.5
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "counter",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.7
+     ],
+     [
+      "body_fall",
+      0.6,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "Cold ashes shift in the stove. Someone's home.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "stove",
+     "move": "push"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "cold",
+     "table": "on",
+     "light": "off"
+    },
+    "events": [
+     {
+      "t": 1,
+      "prop": "stove",
+      "state": "glow"
+     }
+    ],
+    "lights": {
+     "stove": "on"
+    },
+    "cast": [],
+    "sfx": [
+     [
+      "fire",
+      1,
+      0.4
+     ],
+     [
+      "whisper",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "The {Domovoi}. Inside the home, everything obeys him.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "low",
+     "on": "domovoi",
+     "move": "push"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "glow",
+     "table": "on",
+     "light": "off"
+    },
+    "lights": {
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "appear_from_stove",
+        "t": 0
+       },
+       {
+        "a": "point",
+        "t": 1.5
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.6
+     ],
+     [
+      "fire",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The beast lunges at the dark between you.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "chupacabra",
+     "dutch": true
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "glow",
+     "table": "on",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "t": 0,
+        "target": "you"
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "counter",
+      "face": "left",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "react_angry",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "snarl",
+      0,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 5,
+    "say": "He makes the stove {flare}.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "domovoi",
+     "move": "push"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "flare",
+     "table": "on",
+     "light": "off"
+    },
+    "events": [
+     {
+      "t": 0.4,
+      "prop": "stove",
+      "state": "flare"
+     }
+    ],
+    "lights": {
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stove_flare",
+        "t": 0.2,
+        "intensity": 1
+       }
+      ]
+     }
+    ],
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "fire",
+      0.3,
+      0.8
+     ],
+     [
+      "sub_boom",
+      0.4,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Fire floods the room. The [Chupacabra] is caught in it.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "chupacabra"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "flare",
+     "table": "on",
+     "light": "off"
+    },
+    "lights": {
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "spot_B",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0
+       },
+       {
+        "a": "hurt",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0.2,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Light is its weakness. It bolts into the night.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "wide",
+     "on": "window",
+     "move": "pan",
+     "to": "offscreen_left"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "open",
+     "stove": "flare",
+     "table": "on",
+     "light": "off"
+    },
+    "cast": [
+     {
+      "id": "chupacabra",
+      "at": "spot_B",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "flee",
+        "t": 0,
+        "to": "offscreen_left"
+       }
+      ]
+     },
+     {
+      "id": "domovoi",
+      "at": "stove",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "victory",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0,
+      0.6
+     ],
+     [
+      "distant_scream",
+      1,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Silence. Warm light. You breathe again.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "medium",
+     "on": "you",
+     "move": "pull"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "closed",
+     "stove": "glow",
+     "table": "on",
+     "light": "on"
+    },
+    "lights": {
+     "light": "on",
+     "stove": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "counter",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "fire",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Morning is coming. Leave the stove warm.",
+    "insert": {
+     "kind": "note",
+     "text": "Leave the stove warm. Leave him a little milk. He was never gone."
+    },
+    "sfx": [
+     [
+      "cloth",
+      0,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Outside, something scratches the glass again.",
+    "room": "kitchen",
+    "cam": {
+     "preset": "close",
+     "on": "window"
+    },
+    "props": {
+     "window": "night",
+     "fridge": "closed",
+     "stove": "glow",
+     "table": "on",
+     "light": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "table",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "look_at",
+        "t": 0.3,
+        "target": "window"
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.5,
+      0.5
+     ],
+     [
+      "stinger",
+      1,
+      0.6
+     ]
+    ],
+    "fx": {
+     "fog_text": {
+      "window": "MERRY CHRISTMAS"
+     },
+     "dark": 0.2
+    }
+   }
+  ],
+  "nightmare": "chupacabra",
+  "savior": "domovoi",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}

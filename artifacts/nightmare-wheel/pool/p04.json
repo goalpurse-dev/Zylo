@@ -1,0 +1,903 @@
+{
+ "id": "p04",
+ "nightmare": "strigoi",
+ "savior": "domovoi",
+ "room": "living_room",
+ "length": 60,
+ "situation": "You are taking a bath and the lights flicker",
+ "ok": true,
+ "problems": [],
+ "costUsd": 0.1172,
+ "script": {
+  "title": "Don't Say Come In",
+  "room": "living_room",
+  "twist": "You accidentally invited the Vampire in, so the Domovoi makes the house itself revoke the invitation and every door slams and throws the Vampire back over the threshold.",
+  "twist_tags": {
+   "weakness": "invitation",
+   "power": "threshold"
+  },
+  "hook_question": "CAN YOU UNINVITE THE [DARK]?",
+  "question": "Who did you last say come in to?",
+  "shots": [
+   {
+    "beat": 1,
+    "say": "It's 11:48. You're in the bath.",
+    "insert": {
+     "kind": "clock",
+     "time": "11:48",
+     "ampm": "PM"
+    },
+    "sfx": [
+     [
+      "water_lap",
+      0,
+      0.4
+     ],
+     [
+      "clock_tick",
+      0.3,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 1,
+    "say": "The bathroom light flickers. You rush out, dripping.",
+    "room": "living_room",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "move": "follow"
+    },
+    "props": {
+     "window": "night",
+     "tv": "off",
+     "lamp": "on",
+     "door": "closed",
+     "phone": "dark"
+    },
+    "lights": {
+     "lamp": "flicker",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "door",
+      "face": "camera",
+      "view": "q3",
+      "do": [
+       {
+        "b": "approach",
+        "to": "sofa",
+        "style": "rush",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "light_buzz",
+      0,
+      0.4
+     ],
+     [
+      "steps_wood",
+      0.3,
+      0.4
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "dust"
+     ]
+    }
+   },
+   {
+    "beat": 2,
+    "say": "Knock, knock. Mom's voice: \"Sweetheart, let me in.\"",
+    "room": "living_room",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "window": "night",
+     "tv": "off",
+     "lamp": "flicker",
+     "door": "closed",
+     "phone": "dark"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "freeze",
+        "t": 0
+       },
+       {
+        "pose": {
+         "head": 10
+        },
+        "swaps": {
+         "eyes": "wide",
+         "brows": "worried"
+        },
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "knock",
+      0.2,
+      0.6
+     ],
+     [
+      "knock",
+      0.8,
+      0.6
+     ],
+     [
+      "whisper",
+      1.5,
+      0.3
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "Your phone buzzes. Mom: \"I'm 300 miles away.\"",
+    "insert": {
+     "kind": "texts",
+     "name": "MOM",
+     "msgs": [
+      [
+       "MOM",
+       "Why would I be at your door?"
+      ],
+      [
+       "MOM",
+       "I'm 300 miles away. DON'T answer."
+      ]
+     ],
+     "every": 0.7
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 2,
+    "say": "A [Vampire]. It can't enter unless you invite it.",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "window",
+     "move": "push"
+    },
+    "props": {
+     "window": "night",
+     "tv": "off",
+     "lamp": "off",
+     "door": "closed",
+     "phone": "dark"
+    },
+    "lights": {
+     "lamp": "off",
+     "moon": "on"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       },
+       {
+        "a": "knock_at_window",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "reveal": "nightmare",
+    "trans": "flash_red",
+    "sfx": [
+     [
+      "stinger",
+      0,
+      0.6
+     ],
+     [
+      "knock",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 2
+    }
+   },
+   {
+    "beat": 2,
+    "say": "It only needs one [word] from you.",
+    "room": "living_room",
+    "cam": {
+     "preset": "close",
+     "on": "strigoi"
+    },
+    "props": {
+     "window": "night",
+     "tv": "static",
+     "lamp": "off",
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "beckon",
+        "t": 0
+       },
+       {
+        "swaps": {
+         "mouth": "grin",
+         "eyes": "glow"
+        },
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 3,
+    "say": "It crawls the wall. Mist slides under the door.",
+    "room": "living_room",
+    "cam": {
+     "preset": "low",
+     "on": "door"
+    },
+    "props": {
+     "window": "night",
+     "tv": "static",
+     "lamp": "off",
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "mist_form",
+        "t": 0
+       },
+       {
+        "a": "wall_crawl",
+        "t": 1
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "away",
+      "view": "back",
+      "do": [
+       {
+        "b": "hide",
+        "to": "corner_dark",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "hiss",
+      0,
+      0.4
+     ],
+     [
+      "claws",
+      1,
+      0.5
+     ]
+    ],
+    "fx": {
+     "particles": [
+      "mist"
+     ]
+    }
+   },
+   {
+    "beat": 3,
+    "say": "Mom, behind the door. \"Say come in.\"",
+    "room": "living_room",
+    "cam": {
+     "preset": "close",
+     "on": "you"
+    },
+    "props": {
+     "window": "night",
+     "tv": "static",
+     "lamp": "off",
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "cover_eyes",
+        "t": 0
+       },
+       {
+        "swaps": {
+         "mouth": "frown"
+        },
+        "t": 0.3
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "whisper",
+      0,
+      0.5
+     ],
+     [
+      "heartbeat",
+      0,
+      0.6
+     ]
+    ],
+    "fx": {
+     "dark": 0.3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "\"Come in!\" you blurt. Too late.",
+    "room": "living_room",
+    "cam": {
+     "preset": "close",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "window": "night",
+     "tv": "static",
+     "door": "ajar"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "corner_dark",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "scream",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_creak",
+      0.3,
+      0.6
+     ],
+     [
+      "shriek",
+      0.5,
+      0.4
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 3,
+    "say": "It steps over. Claws swipe. You duck. Barely.",
+    "room": "living_room",
+    "cam": {
+     "preset": "wide",
+     "on": "you",
+     "dutch": true
+    },
+    "props": {
+     "window": "night",
+     "tv": "static",
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "pounce",
+        "target": "you",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "you",
+      "at": "spot_B",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "trip_fall",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "claws",
+      0.4,
+      0.7
+     ],
+     [
+      "body_fall",
+      0.6,
+      0.5
+     ]
+    ],
+    "fx": {
+     "shake": 4
+    }
+   },
+   {
+    "beat": 4,
+    "say": "The floor shudders. A {Domovoi} rises from the boards.",
+    "room": "living_room",
+    "cam": {
+     "preset": "low",
+     "on": "spot_A",
+     "move": "push"
+    },
+    "props": {
+     "window": "night",
+     "tv": "glow",
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "reveal",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "stunned",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "reveal": "savior",
+    "trans": "flash_white",
+    "sfx": [
+     [
+      "floor_creak",
+      0,
+      0.6
+     ],
+     [
+      "sub_boom",
+      0.2,
+      0.6
+     ]
+    ]
+   },
+   {
+    "beat": 4,
+    "say": "Inside the home, every {door} and floor obeys him.",
+    "room": "living_room",
+    "cam": {
+     "preset": "close",
+     "on": "domovoi"
+    },
+    "props": {
+     "window": "night",
+     "tv": "glow",
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0
+       },
+       {
+        "swaps": {
+         "brows": "angry"
+        },
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "floor_creak",
+      0.3,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "He points. This is his house.",
+    "room": "living_room",
+    "cam": {
+     "preset": "medium",
+     "on": "domovoi"
+    },
+    "props": {
+     "window": "night",
+     "tv": "glow",
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "point",
+        "t": 0,
+        "target": "strigoi"
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "a": "react_scared",
+        "t": 0.5
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "growl",
+      0.3,
+      0.5
+     ]
+    ]
+   },
+   {
+    "beat": 5,
+    "say": "The house {revokes} your invitation. Every door SLAMS.",
+    "room": "living_room",
+    "cam": {
+     "preset": "wide",
+     "on": "door",
+     "dutch": true
+    },
+    "props": {
+     "window": "night",
+     "tv": "glow",
+     "door": "open"
+    },
+    "events": [
+     {
+      "t": 0.6,
+      "prop": "door",
+      "state": "slam"
+     },
+     {
+      "t": 0.6,
+      "prop": "window",
+      "state": "night"
+     }
+    ],
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "slam_doors",
+        "t": 0.2
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "spot_C",
+      "face": "left",
+      "view": "side",
+      "do": [
+       {
+        "b": "fall",
+        "t": 0.8
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "door_slam",
+      0.6,
+      0.9
+     ],
+     [
+      "door_slam",
+      0.8,
+      0.8
+     ],
+     [
+      "slam",
+      1,
+      0.7
+     ]
+    ],
+    "fx": {
+     "shake": 5
+    }
+   },
+   {
+    "beat": 5,
+    "say": "The floor tilts. Out over the [threshold].",
+    "room": "living_room",
+    "cam": {
+     "preset": "low",
+     "on": "door",
+     "move": "follow"
+    },
+    "props": {
+     "window": "night",
+     "tv": "glow",
+     "door": "open"
+    },
+    "cast": [
+     {
+      "id": "domovoi",
+      "at": "spot_A",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "a": "floor_shift",
+        "t": 0
+       }
+      ]
+     },
+     {
+      "id": "strigoi",
+      "at": "door",
+      "face": "right",
+      "view": "side",
+      "do": [
+       {
+        "b": "drag",
+        "to": "offscreen_right",
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "floor_creak",
+      0,
+      0.7
+     ],
+     [
+      "shriek",
+      0.8,
+      0.6
+     ]
+    ],
+    "fx": {
+     "shake": 3
+    }
+   },
+   {
+    "beat": 5,
+    "say": "Outside. Uninvited. It screams at the glass.",
+    "room": "living_room",
+    "cam": {
+     "preset": "close",
+     "on": "window"
+    },
+    "props": {
+     "window": "night",
+     "tv": "off",
+     "door": "closed"
+    },
+    "cast": [
+     {
+      "id": "strigoi",
+      "at": "window",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "react_angry",
+        "t": 0
+       },
+       {
+        "swaps": {
+         "mouth": "scream"
+        },
+        "t": 0.2
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "shriek",
+      0,
+      0.5
+     ],
+     [
+      "thud",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "The {Domovoi} sinks into the floor. Silence.",
+    "room": "living_room",
+    "cam": {
+     "preset": "wide",
+     "on": "sofa"
+    },
+    "props": {
+     "window": "night",
+     "tv": "off",
+     "lamp": "on",
+     "door": "closed"
+    },
+    "lights": {
+     "lamp": "on"
+    },
+    "cast": [
+     {
+      "id": "you",
+      "at": "sofa",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "sigh",
+        "t": 0.3
+       }
+      ]
+     },
+     {
+      "id": "domovoi",
+      "at": "spot_A",
+      "face": "camera",
+      "view": "front",
+      "do": [
+       {
+        "a": "talk",
+        "t": 0
+       }
+      ]
+     }
+    ],
+    "sfx": [
+     [
+      "floor_creak",
+      0.5,
+      0.4
+     ]
+    ]
+   },
+   {
+    "beat": 6,
+    "say": "Your phone lights up. Mom: \"Open the door, honey.\"",
+    "insert": {
+     "kind": "texts",
+     "name": "MOM",
+     "msgs": [
+      [
+       "MOM",
+       "Open the door, honey."
+      ],
+      [
+       "MOM",
+       "I'm so cold."
+      ]
+     ],
+     "every": 0.8
+    },
+    "sfx": [
+     [
+      "phone_buzz",
+      0,
+      0.5
+     ],
+     [
+      "knock",
+      1.2,
+      0.6
+     ]
+    ]
+   }
+  ],
+  "cast_note": "none",
+  "nightmare": "strigoi",
+  "savior": "domovoi",
+  "hidden": [
+   "dullahan"
+  ]
+ }
+}
