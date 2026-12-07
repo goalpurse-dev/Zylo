@@ -4,6 +4,8 @@
 // The job id is remembered per message (localStorage), so a reload shows where it is.
 import { useCallback, useEffect, useState } from "react";
 import { call } from "../../lib/nightmareWheelApi";
+import { useAuth } from "../../context/AuthContext";
+import { rememberAfterLogin } from "../../lib/afterLogin";
 import { nightmareById, roomById, saviorById } from "../../lib/nightmareWheelPairs";
 
 const LABEL = { queued_stills: "Waking the render machine…", writing: "Writing the story + one still per scene…", review: "Ready for your review", queued_final: "Waking the render machine…", rendering: "Rendering the final video…", done: "Done", failed: "Failed" };
@@ -14,6 +16,7 @@ const nameOf = (id, find) => (id === "spin" || !id ? "Spin" : find(id)?.name ?? 
 /** params: the job's picks; cardKey: where the job id is remembered; onReset: "Make another" after a finished job */
 export default function NightmareWheelCard({ params, cardKey, onReset = null }) {
   const KEY = `nw-job:${cardKey}`;
+  const { user } = useAuth() ?? {};
   const [jobId, setJobId] = useState(() => { try { return localStorage.getItem(KEY); } catch { return null; } });
   const [job, setJob] = useState(null);
   const [fixes, setFixes] = useState({});
@@ -22,7 +25,7 @@ export default function NightmareWheelCard({ params, cardKey, onReset = null }) 
   const [buy, setBuy] = useState(null);
   // (round 7) the price before Start: tool_prices via the API (60/90/120 s + the fix round) and the balance
   const [price, setPrice] = useState(null);
-  useEffect(() => { call("price").then(setPrice).catch(() => setPrice(null)); }, [job?.status]);
+  useEffect(() => { if (user) call("price").then(setPrice).catch(() => setPrice(null)); }, [job?.status, user]);
   const fail = (e) => { setError(e.message); setBuy(e.buy ?? null); };
 
   const refresh = useCallback(async () => {
@@ -36,6 +39,8 @@ export default function NightmareWheelCard({ params, cardKey, onReset = null }) 
     return () => clearInterval(t);
   }, [job, refresh]);
 
+  // (owner 2026-12-07) signed out: Start asks for the sign-in and comes back to this page afterwards
+  const signIn = () => { rememberAfterLogin(window.location.pathname + window.location.search); window.location.assign("/login"); };
   const start = async () => {
     setSending(true); setError(null); setBuy(null);
     try { const r = await call("start", params); setJobId(r.job.id); setJob(r.job); try { localStorage.setItem(KEY, r.job.id); } catch { /* no storage */ } }
@@ -48,7 +53,9 @@ export default function NightmareWheelCard({ params, cardKey, onReset = null }) 
 
   const p = job?.pick ?? params ?? {};
   const len = Number(params?.length ?? 60);
-  const cost = price?.prices?.[len] ?? null;
+  // (owner 2026-12-07) the free first short: 60 s, once per account, the first 300 in total (the server decides)
+  const free = Boolean(price?.free?.eligible) && len === (price?.free?.length ?? 60);
+  const cost = free ? 0 : price?.prices?.[len] ?? null;
   const anyFix = Object.values(fixes).some((v) => String(v ?? "").trim());
   return (
     <div className="mt-3 rounded-2xl border border-red-400/25 bg-gradient-to-b from-red-950/30 to-blue-950/30 p-4 text-[14px]" data-testid="nw-card">
@@ -57,11 +64,15 @@ export default function NightmareWheelCard({ params, cardKey, onReset = null }) 
           <div className="text-[12px] font-bold uppercase tracking-wider text-red-300">Nightmare Wheel</div>
           <div className="font-semibold text-white">{nameOf(p.nightmare, nightmareById)} vs {nameOf(p.savior, saviorById)} · {params?.length ?? 60} s{p.room && p.room !== "auto" ? ` · ${roomById(p.room)?.name ?? p.room}` : ""}</div>
         </div>
-        {!jobId && <button disabled={sending} onClick={start} className="rounded-xl bg-red-500 px-4 py-2 font-bold text-white disabled:opacity-50">{sending ? "Starting…" : `Start (step 1)${cost ? ` · ${cost} credits` : ""}`}</button>}
+        {!jobId && !user && <button onClick={signIn} className="rounded-xl bg-red-500 px-4 py-2 font-bold text-white" data-testid="nw-sign-in">Sign in to make it</button>}
+        {!jobId && user && <button disabled={sending} onClick={start} className="rounded-xl bg-red-500 px-4 py-2 font-bold text-white disabled:opacity-50">{sending ? "Starting…" : `Start (step 1)${free ? " · FREE" : cost ? ` · ${cost} credits` : ""}`}</button>}
       </div>
-      {!jobId && price && <div className="mt-1 text-[12.5px] text-white/60" data-testid="nw-price">{cost} credits for the {len} s video (charged at Start, refunded if it fails on our side) · the optional "let AI fix it" round is {price.prices.fix} more · you have {price.balance}</div>}
+      {!jobId && !user && <div className="mt-1 text-[12.5px] text-white/60" data-testid="nw-sign-in-note">Sign in (free) to make your video. You come right back here.</div>}
+      {!jobId && free && <div className="mt-1 text-[12.5px] font-semibold text-lime-200" data-testid="nw-free">Your first 60 s short is free. The optional "let AI fix it" round is {price.prices.fix} credits.</div>}
+      {!jobId && price && !free && price.free?.eligible && len !== 60 && <div className="mt-1 text-[12.5px] text-lime-200/90" data-testid="nw-free-hint">Pick 60 s to make your first short for free.</div>}
+      {!jobId && price && !free && <div className="mt-1 text-[12.5px] text-white/60" data-testid="nw-price">{cost} credits for the {len} s video (charged at Start, refunded if it fails on our side) · the optional "let AI fix it" round is {price.prices.fix} more · you have {price.balance}</div>}
       {/* (round 8) not enough credits: said before Start too (the server refuses it anyway and charges nothing) */}
-      {!jobId && price && cost != null && price.balance < cost && !error && (
+      {!jobId && price && !free && cost != null && price.balance < cost && !error && (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-300/[0.08] p-2.5 text-[13px] text-amber-100" data-testid="nw-short">
           Not enough credits: this video costs {cost} credits and you have {price.balance}.
           <a href={price.buy_url ?? "/billing"} className="rounded-lg bg-lime-300 px-3 py-1 text-[12.5px] font-black text-[#11150D]" data-testid="nw-buy">Buy credits</a>

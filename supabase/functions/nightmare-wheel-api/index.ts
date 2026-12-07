@@ -2,7 +2,9 @@
 // NIGHTMARE_WHEEL_ACCESS lets in (owner = the Blocky owner list + STUDIO_V2_TESTERS, the default | all | off); everyone
 // else gets a 404 before anything is read or written. (round 7) Charged: the price at start (tool_prices
 // nightmare-wheel:60|90|120), the fix round at final (nightmare-wheel:fix, only with fixes); failed = refunded (trigger).
-//          price -> { prices, balance, buy_url }
+//          price -> { prices, balance, buy_url, free: { eligible, left, length } }
+// (owner 2026-12-07) FREE FIRST SHORT: an existing account's first 60 s short is free (nw_free_state / nw_start_free:
+// once per account ever, the first 300 in total; a failed free short gives it back). After that, the normal price.
 // Actions: start { nightmare, savior, room, length, situation } (narrator always Kokoro) -> job (step 1: script + stills)
 //          status { id } -> the job + signed links (stills, sheet, video)
 //          final { id, fixes } -> step 2 (fixes + final render)
@@ -46,6 +48,11 @@ async function balanceOf(userId: string) {
 const short = (req: Request, what: string, price: number, balance: number) =>
   err(req, `${what} costs ${price} credits and you have ${balance}.`, 402, { code: "INSUFFICIENT_CREDITS", price, balance, buy_url: "/billing" });
 const sqlError = (e: { message?: string } | null) => String(e?.message ?? "");
+async function freeState(userId: string) {
+  const { data, error } = await admin.rpc("nw_free_state", { p_user: userId });
+  if (error || !data) return { eligible: false, left: 0, length: 60 };
+  return { eligible: data.eligible === true, left: Number(data.left ?? 0), length: 60 };
+}
 
 async function sign(path: string | null | undefined) {
   if (!path) return null;
@@ -82,8 +89,10 @@ Deno.serve(async (req) => {
       const { count } = await admin.from("nw_jobs").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", ["queued_stills", "writing", "queued_final", "rendering"]);
       if ((count ?? 0) > 0) return err(req, "ONE_AT_A_TIME", 409);
       const price = (await prices())[length as 60 | 90 | 120];
+      // (owner 2026-12-07) the free first short: 60 s, once per account, the first 300 in total
+      const free = length === 60 && (await freeState(userId)).eligible;
       const balance = await balanceOf(userId);
-      if (balance < price) return short(req, `A ${length} s Nightmare Wheel video`, price, balance);
+      if (!free && balance < price) return short(req, `A ${length} s Nightmare Wheel video`, price, balance);
       // (round 6) Fly money guard: this month's machine dollars (logged on every job) stay under NW_FLY_MONTHLY_USD
       // (default $10 of the $40/month Fly budget); over it, new jobs wait until next month (owner jobs always run)
       const cap = Number(Deno.env.get("NW_FLY_MONTHLY_USD") ?? "10");
@@ -93,6 +102,20 @@ Deno.serve(async (req) => {
       const isOwner = OWNERS.includes(String(u.user.email ?? "").toLowerCase());
       if (flyUsd >= cap && !isOwner) return err(req, "BUSY_TRY_LATER", 503);
       // charged here (deduct_credits refuses a short balance); a failed job is refunded by the nw_jobs trigger
+      if (free) {
+        // (owner 2026-12-07) a free short gets a premade story from the pool (no writer call): the one that fits the
+        // picks and the idea best, else a random one; the worker renders it as written. Empty pool = the normal writer.
+        const pick = await admin.rpc("nw_pool_pick", { p_nightmare: params.nightmare === "spin" ? null : params.nightmare, p_savior: params.savior === "spin" ? null : params.savior, p_situation: params.situation, p_hidden: NW_HIDDEN });
+        const story = Array.isArray(pick.data) ? pick.data[0] : null;
+        const freeParams = story ? { ...params, nightmare: story.nightmare, savior: story.savior, room: story.room, situation: story.situation, premade: story.id } : params;
+        const f = await admin.rpc("nw_start_free", { p_user: userId, p_params: freeParams });
+        if (!f.error && story) await admin.rpc("nw_pool_used", { p_id: story.id });
+        if (!f.error) return ok(req, { job: await view(f.data), charged: 0, free: true, premade: Boolean(story), balance: await balanceOf(userId), wake: await wake() });
+        if (/ONE_AT_A_TIME/.test(sqlError(f.error))) return err(req, "ONE_AT_A_TIME", 409);
+        if (!/FREE_NOT_AVAILABLE|FREE_ONLY_60/.test(sqlError(f.error))) throw new Error(sqlError(f.error));
+        // the last free one went to someone else a moment ago: the normal price
+        if (balance < price) return short(req, `A ${length} s Nightmare Wheel video`, price, balance);
+      }
       const { data, error } = await admin.rpc("nw_start", { p_user: userId, p_params: params, p_credits: price });
       if (error) {
         if (/ONE_AT_A_TIME/.test(sqlError(error))) return err(req, "ONE_AT_A_TIME", 409);
@@ -102,7 +125,7 @@ Deno.serve(async (req) => {
       return ok(req, { job: await view(data), charged: price, balance: await balanceOf(userId), wake: await wake() });
     }
     if (body?.action === "price") {
-      return ok(req, { prices: await prices(), balance: await balanceOf(userId), buy_url: "/billing" });
+      return ok(req, { prices: await prices(), balance: await balanceOf(userId), buy_url: "/billing", free: await freeState(userId) });
     }
     if (body?.action === "final") {
       const job = await own(String(body.id ?? ""));

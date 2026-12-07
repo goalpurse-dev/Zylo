@@ -857,7 +857,7 @@ return (
   <Route path="/ai-studio" element={<StudioV2Only><Navigate replace to="/generate" /></StudioV2Only>} />
   <Route path="/create/director/:draftId" element={<StudioV2Only><DirectorPage /></StudioV2Only>} />
   <Route path="/create/scary/:runId" element={<StudioV2Only><ScaryRunPage /></StudioV2Only>} />
-  <Route path="/create/nightmare-wheel" element={<StudioV2Only><RequireAuth><NightmareWheelPage /></RequireAuth></StudioV2Only>} />
+  <Route path="/create/nightmare-wheel" element={<StudioV2Only><NightmareWheelPage /></StudioV2Only>} />{/* (owner 2026-12-07) open to signed-out visitors: Start asks them to sign in */}
   <Route path="/create/:studioId" element={<StudioV2Only><StudioPage /></StudioV2Only>} />
   <Route path={MCP_PATH} element={<McpLayout />}>
     <Route index element={<Navigate replace to={MCP_CONNECT_PATH} />} />

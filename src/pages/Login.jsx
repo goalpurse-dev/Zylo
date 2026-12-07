@@ -1,6 +1,7 @@
 // src/pages/Login.jsx
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { takeAfterLogin } from "../lib/afterLogin";
 import { ArrowLeft } from "lucide-react";
 import { AUTH_BUTTON, AUTH_INPUT, AuthPage, GoogleButton, OrUseEmail } from "../components/auth/AuthSplit.jsx";
 import { signInWithEmailPassword, signInWithGoogle } from "../lib/auth";
@@ -30,7 +31,7 @@ export default function Login() {
     setLoading(true);
     try {
       await signInWithEmailPassword(email, password);
-      navigate("/"); // go to home/dashboard after login
+      navigate(takeAfterLogin("/")); // home after login, or the page that asked for the sign-in (Nightmare Wheel)
     } catch (e2) {
       const problem = authError(e2, "Login failed.");
       if (problem.rateLimited) cooldown.start(problem.waitSeconds);
