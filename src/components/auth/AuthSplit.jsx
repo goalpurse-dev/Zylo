@@ -7,8 +7,9 @@ import { GoogleLogo } from "../onboarding/brandLogos.jsx";
 import { useCreatorCount } from "../../lib/creatorCount";
 
 const BENEFITS = ["Faceless videos for TikTok, Reels and Shorts", "3D explainers, stories and images in one place", "5 free images, no credit card needed"];
-// Short loops cut from our own videos (public/library and public/cutaway-explainer).
-const CLIPS = ["story", "cutaway", "xray", "skeleton"];
+// Short silent loops (6 s, 360x640) cut from our own videos (owner 2026-12-07): In This Town, a Scary Stories episode,
+// Nightmare Wheel's card wheel, the Cutaway explainer. Each name = public/onboarding/auth/<name>.mp4 + .jpg (first frame).
+const CLIPS = ["town", "horror", "nightmare", "cutaway"];
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Desktop only: on phones nothing renders, so nothing downloads and the form stays at the top (owner, 2026-11-02).
