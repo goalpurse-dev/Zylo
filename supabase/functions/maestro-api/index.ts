@@ -115,7 +115,13 @@ Deno.serve(async (req) => {
   try { body = JSON.parse(text || "{}"); } catch { return err(req, "Bad request.", 400, { code: "BAD_INPUT" }); }
   const { user: u, authError } = await requireUser(req);
   // (owner 2026-11-29) a signed-out visitor may only ask "is the new UI on?": yes only when the switch is "all"
-  if ((authError || !u) && body?.action === "access") return ok(req, { studioV2: studioV2ForGuests(Deno.env.get("STUDIO_V2_ACCESS")), guest: true });
+  // (owner 2026-12-07) Nightmare Wheel open to everyone (NIGHTMARE_WHEEL_ACCESS=all): visitors see it too (card, Home,
+  // trending, the NEW bar); its page and Start still need an account
+  if ((authError || !u) && body?.action === "access") {
+    const v2 = studioV2ForGuests(Deno.env.get("STUDIO_V2_ACCESS"));
+    const nwAll = v2 && (Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner") === "all";
+    return ok(req, { studioV2: v2, guest: true, nightmareWheel: nwAll, nightmareWheelOpen: nwAll });
+  }
   if (authError || !u) return err(req, "Sign in to chat with Maestro.", 401, { code: "SIGN_IN" });
   // the owner-only switch, before anything is read, written or sent to a model
   const allowed = studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS, testers: TESTERS });
