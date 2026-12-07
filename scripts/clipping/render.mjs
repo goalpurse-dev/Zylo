@@ -24,6 +24,7 @@ const FONTS = process.env.CLIP_FONTS ?? join(root, "render-worker/assets/fonts")
 const KOKORO = resolve(process.env.ZYVO_KOKORO_DIR ?? join(root, "../Zylo-threejs/reference/blocky-worlds/threejs/tts"));
 const WATERMARK = Object.freeze({ file: process.env.CLIP_WATERMARK ?? join(root, "scripts/horror-template/assets/made-with-zyvo.png"), x: 84, y: 390, width: 225 });
 const W = 1080, H = 1920, FPS = 30;
+export const KOKORO_DIR = KOKORO, FONTS_DIR = FONTS, WATERMARK_SPEC = WATERMARK;
 
 /** runs a program; resolves its stdout; throws with its stderr */
 export function run(cmd, args, { cwd } = {}) {

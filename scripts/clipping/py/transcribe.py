@@ -1,5 +1,5 @@
 """Clipping Studio: words with timestamps (faster-whisper, free, CPU).
-    python -E -P transcribe.py <media> <out.json> [model] [start] [seconds]
+    python -E -P transcribe.py <media> <out.json> [model] [start] [seconds] [transcribe|translate] [language]
 model: small (captions, default) or base (the long-upload moment scan: faster). Writes
 {"language", "duration", "words": [{"w", "s", "e"}], "segments": [{"s", "e", "text"}]} (times from <start>)."""
 import json
@@ -17,6 +17,8 @@ def main():
     model = sys.argv[3] if len(sys.argv) > 3 else "small"
     start = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0
     secs = float(sys.argv[5]) if len(sys.argv) > 5 else 0.0
+    task = sys.argv[6] if len(sys.argv) > 6 and sys.argv[6] in ("transcribe", "translate") else "transcribe"
+    lang = sys.argv[7] if len(sys.argv) > 7 and sys.argv[7] not in ("", "auto") else None  # None = whisper detects it
     ff = os.environ.get("FFMPEG", "ffmpeg")
     t0 = time.time()
     # the audio only, 16 kHz mono (whisper's input), just the range asked for
@@ -25,7 +27,7 @@ def main():
     subprocess.run(cmd, check=True)
     threads = int(os.environ.get("ASR_THREADS", str(os.cpu_count() or 4)))
     m = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=threads)
-    segs, info = m.transcribe(wav, word_timestamps=True, vad_filter=True, beam_size=1 if model == "base" else 3)
+    segs, info = m.transcribe(wav, word_timestamps=True, vad_filter=True, beam_size=1 if model in ("base", "tiny") else 3, task=task, language=lang)
     words, segments = [], []
     for s in segs:
         segments.append({"s": round(s.start, 2), "e": round(s.end, 2), "text": s.text.strip()})
