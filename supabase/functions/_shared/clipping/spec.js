@@ -183,4 +183,4 @@ export function cleanSpec(raw, { source, words: srcWords = null, watermark = fal
 export const specSeconds = (spec) => outLength(spec.keep);
 /** the price length bucket of an export (15 / 30 / 60 / 90), by the output length */
 export const priceBucket = (seconds) => (seconds <= 16 ? 15 : seconds <= 31 ? 30 : seconds <= 61 ? 60 : 90);
-export const MAX_EXPORT_SECONDS = 180;
+export const MAX_EXPORT_SECONDS = 95; // the 90 s price is the top bucket (+ a little for the hook)

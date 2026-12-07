@@ -12,10 +12,15 @@ import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
-import { analyzeUpload, renderJob } from "./job.mjs";
+import { analyzeUpload, renderJob, pickGameplay } from "./job.mjs";
+import { findClips, zipClips } from "./finder.mjs";
+import { renderSpec } from "./spec.mjs";
+import { parseLink, linkInfo } from "./sources.mjs";
 import { py } from "./render.mjs";
 import { CLIP_DOC_TYPES, CLIP_PRICES_PROPOSAL, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../../supabase/functions/_shared/clipping/config.js";
-import { renderParams } from "../../supabase/functions/_shared/clipping/requests.js";
+import { renderParams, findParams, exportParams } from "../../supabase/functions/_shared/clipping/requests.js";
+import { CLIP_FIND, CLIP_MEDIA } from "../../supabase/functions/_shared/clipping/config.js";
+import { probe } from "./render.mjs";
 import { GAMEPLAY } from "../../supabase/functions/_shared/clipping/gameplay.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -38,8 +43,14 @@ const uploadPath = async (id) => { if (!UUID.test(String(id ?? ""))) return null
 const fileUrl = (abs) => (abs && existsSync(abs) ? `http://127.0.0.1:${PORT}/files/${abs.slice(HOME.length + 1).split(sep).join("/")}` : null);
 function view(j) {
   if (!j) return null;
+  if (j.kind === "find") {
+    const clips = (j.result?.clips ?? []).map(({ files, ...c }) => ({ ...c, video_url: fileUrl(files?.video), thumb_url: fileUrl(files?.thumb), source_url: fileUrl(files?.source) }));
+    return { ...j, result: j.result ? { ...j.result, clips, zip: undefined } : null, zip_url: fileUrl(j.result?.zip) };
+  }
   return { ...j, preview_url: fileUrl(j.result?.preview), video_url: fileUrl(j.result?.out), result: j.result ? { ...j.result, preview: undefined, out: undefined } : null };
 }
+// an editor media path ("uploads/<id>/source.<ext>") -> the file on disk
+const mediaFile = async (path) => { const m = /^uploads\/([0-9a-f-]{36})\/source\.\w+$/i.exec(String(path ?? "")); return m ? uploadPath(m[1]) : null; };
 
 // ---------------------------------------------------------------- the queue (one at a time)
 const queue = [];
@@ -56,7 +67,27 @@ async function drain() {
       try {
         const work = join(JOBS, j.id, "work");
         await mkdir(work, { recursive: true });
-        if (j.kind === "analyze") {
+        if (j.kind === "find") {
+          const p = j.params;
+          const source = p.source.url ? { link: parseLink(p.source.url) } : { file: await uploadPath(p.source.uploadId) };
+          j.result = { clips: [], ready: 0, total: null };
+          const r = await findClips({
+            source, range: p.range, prompt: p.prompt, lengthPick: p.length, captionsLang: p.captionsLang, work, anthropicKey: KEY,
+            onProgress: async (pct, stage) => { j.progress = pct; j.step = stage; await saveJob(j); },
+            onClip: async (c, n) => { j.result.clips.push(c); j.result.ready = n.ready; j.result.total = n.total; await saveJob(j); },
+          });
+          j.result = { ...j.result, ...r, clips: r.clips, ready: r.clips.length, total: r.clips.length };
+          j.step = "zip"; await saveJob(j);
+          j.result.zip = await zipClips(r.clips, join(JOBS, j.id, "clips.zip"));
+          j.cost = { haikuUsd: r.usd };
+        } else if (j.kind === "export") {
+          const f = await loadJob(j.params.findId);
+          const clip = f?.result?.clips?.find((c) => c.id === j.params.clipId);
+          if (!clip) throw new Error("NO_CLIP");
+          const out = join(JOBS, j.id, "video.mp4");
+          const steps = { track: 15, matte: 30, layout: 45, hook: 55, translate: 60, encode: 80 };
+          j.result = await renderSpec({ spec: j.params.spec, sourceFile: clip.files.source, work, out, resolveMedia: mediaFile, gameplay: async (g, len) => pickGameplay(g?.id ?? "random", len), onStep: async (s) => { j.step = s; j.progress = steps[s] ?? j.progress; await saveJob(j); } });
+        } else if (j.kind === "analyze") {
           const r = await analyzeUpload({ source: await uploadPath(j.params.uploadId), work, options: { length: j.params.length }, findMomentsToo: j.params.findMoments, anthropicKey: KEY, hint: j.params.hint });
           j.result = r;
         } else {
@@ -88,7 +119,44 @@ async function enqueue(kind, params) {
 async function api(body) {
   const a = String(body?.action ?? "");
   if (a === "access") return { clipping: true, local: true };
-  if (a === "price") return { prices: { ...CLIP_PRICES_PROPOSAL }, balance: null, local: true, note: "Local test: nothing is charged." };
+  if (a === "price") return { prices: { ...CLIP_PRICES_PROPOSAL }, findPer30: CLIP_PRICES_PROPOSAL.moments, free: { find: true, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: null, local: true, note: "Local test: nothing is charged." };
+  if (a === "link_info") {
+    let link;
+    try { link = parseLink(body.url); } catch (e) { throw Object.assign(new Error(e.message), { status: 400 }); }
+    const i = await linkInfo(link).catch(() => null);
+    if (!i?.duration) throw Object.assign(new Error("LINK_UNREADABLE"), { status: 422 });
+    return { provider: link.provider, duration: i.duration, title: i.title };
+  }
+  if (a === "find") {
+    let duration, source;
+    if (body.url) {
+      let link;
+      try { link = parseLink(body.url); } catch (e) { throw Object.assign(new Error(e.message), { status: 400 }); }
+      duration = (await linkInfo(link).catch(() => null))?.duration;
+      if (!duration) throw Object.assign(new Error("LINK_UNREADABLE"), { status: 422 });
+      source = { url: link.url, provider: link.provider };
+    } else {
+      const f = await uploadPath(body.uploadId);
+      if (!f) throw Object.assign(new Error("NO_UPLOAD"), { status: 404 });
+      duration = (await probe(f)).duration;
+      source = { uploadId: body.uploadId, name: String(body.name ?? "").slice(0, 120) };
+    }
+    const { params, seconds, credits } = findParams(body, duration, { isLink: !!body.url });
+    return { job: view(await enqueue("find", { ...params, source, seconds, duration, credits })), charged: 0, wouldCost: credits };
+  }
+  if (a === "finds") {
+    const ids = existsSync(JOBS) ? await readdir(JOBS) : [];
+    const jobs = (await Promise.all(ids.map(loadJob))).filter((j) => j?.kind === "find").sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, 30);
+    return { jobs: jobs.map(view) };
+  }
+  if (a === "export") {
+    const f = await loadJob(String(body.findId ?? ""));
+    const clip = f?.result?.clips?.find((c) => c.id === body.clipId);
+    const local = new Set();
+    for (const m of [body.spec?.logo, body.spec?.intro, body.spec?.outro, ...(body.spec?.broll ?? [])]) if (m?.path && (await mediaFile(m.path))) local.add(m.path);
+    const { spec, seconds, bucket } = exportParams(body, clip, { watermark: false, mediaOk: (p) => local.has(p) });
+    return { job: view(await enqueue("export", { findId: f.id, clipId: clip.id, spec, seconds })), charged: 0, wouldCost: CLIP_PRICES_PROPOSAL[bucket] };
+  }
   if (a === "status") return { job: view(await loadJob(String(body.id ?? ""))) };
   if (a === "list") {
     const ids = existsSync(JOBS) ? await readdir(JOBS) : [];
@@ -130,9 +198,9 @@ http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/upload") {
       const name = String(url.searchParams.get("name") ?? "file");
       const ext = extname(name).slice(1).toLowerCase();
-      const isVideo = CLIP_UPLOAD.exts.includes(ext), isDoc = CLIP_DOC_TYPES.exts.includes(ext);
-      if (!isVideo && !isDoc) return fail(res, 400, "BAD_FILE_TYPE");
-      const max = isVideo ? CLIP_UPLOAD.maxBytes : CLIP_DOC_TYPES.maxBytes;
+      const isVideo = CLIP_UPLOAD.exts.includes(ext), isDoc = CLIP_DOC_TYPES.exts.includes(ext), isImage = CLIP_MEDIA.imageExts.includes(ext);
+      if (!isVideo && !isDoc && !isImage) return fail(res, 400, "BAD_FILE_TYPE");
+      const max = isVideo ? CLIP_UPLOAD.maxBytes : isImage ? CLIP_MEDIA.maxImageBytes : CLIP_DOC_TYPES.maxBytes;
       if (Number(req.headers["content-length"] ?? 0) > max) return fail(res, 413, "FILE_TOO_BIG");
       const id = randomUUID(), dir = join(UPLOADS, id);
       await mkdir(dir, { recursive: true });
@@ -144,14 +212,14 @@ http.createServer(async (req, res) => {
         if (tooBig) return fail(res, 413, "FILE_TOO_BIG");
         await rename(tmp, join(dir, `source.${ext}`));
         log("upload", id.slice(0, 8), name, Math.round(bytes / 1e6), "MB");
-        send(res, 200, { uploadId: id, name, bytes });
+        send(res, 200, { uploadId: id, name, bytes, path: `uploads/${id}/source.${ext}` });
       });
       return undefined;
     }
     if (req.method === "GET" && url.pathname.startsWith("/files/")) {
       const f = resolve(HOME, decodeURIComponent(url.pathname.slice(7)));
       if (!f.startsWith(HOME + sep) || !existsSync(f)) { res.writeHead(404, cors); return res.end(); }
-      const size = statSync(f).size, type = f.endsWith(".mp4") ? "video/mp4" : f.endsWith(".jpg") ? "image/jpeg" : "application/octet-stream";
+      const size = statSync(f).size, type = { ".mp4": "video/mp4", ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".zip": "application/zip", ".mov": "video/quicktime", ".webm": "video/webm" }[extname(f).toLowerCase()] ?? "application/octet-stream";
       const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range ?? "");
       if (m) {
         const start = m[1] ? Number(m[1]) : 0, end = m[2] ? Number(m[2]) : size - 1;
@@ -164,7 +232,7 @@ http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { ok: true, gameplay: GAMEPLAY.length });
     if (req.method === "POST" && url.pathname === "/api") {
       let raw = "";
-      for await (const c of req) { raw += c; if (raw.length > 64_000) return fail(res, 413, "TOO_MUCH"); }
+      for await (const c of req) { raw += c; if (raw.length > 2_000_000) return fail(res, 413, "TOO_MUCH"); }
       let body = {};
       try { body = JSON.parse(raw || "{}"); } catch { return fail(res, 400, "BAD_INPUT"); }
       try { return send(res, 200, await api(body)); } catch (e) { return fail(res, e.status ?? 500, String(e?.message ?? e).slice(0, 300)); }

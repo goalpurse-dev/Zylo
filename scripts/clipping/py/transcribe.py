@@ -8,6 +8,9 @@ import subprocess
 import sys
 import tempfile
 import time
+import wave
+
+import numpy as np
 
 from faster_whisper import WhisperModel
 
@@ -27,7 +30,10 @@ def main():
     subprocess.run(cmd, check=True)
     threads = int(os.environ.get("ASR_THREADS", str(os.cpu_count() or 4)))
     m = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=threads)
-    segs, info = m.transcribe(wav, word_timestamps=True, vad_filter=True, beam_size=1 if model in ("base", "tiny") else 3, task=task, language=lang)
+    # read the wav ourselves (faster-whisper's own loader breaks with some PyAV versions)
+    with wave.open(wav, "rb") as f:
+        audio = np.frombuffer(f.readframes(f.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    segs, info = m.transcribe(audio, word_timestamps=True, vad_filter=True, beam_size=1 if model in ("base", "tiny") else 3, task=task, language=lang)
     words, segments = [], []
     for s in segs:
         segments.append({"s": round(s.start, 2), "e": round(s.end, 2), "text": s.text.strip()})

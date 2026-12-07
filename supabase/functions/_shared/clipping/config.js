@@ -138,7 +138,27 @@ export function cleanBox(raw, w, h) {
 
 // PRICES: credits per video by length (tool_prices clipping:<length>, the server's numbers; these are the page's
 // fallback only). PROPOSAL 2026-12-07, waiting for the owner's OK (docs/clipping-studio.md "Prices").
+// OWNER OK 2026-12-07 (v2): 2 / 3 / 4 / 5 credits for 15 / 30 / 60 / 90 s; the AI clip finder ("find best moments")
+// = 5 credits per STARTED 30 min of searched stream (findPrice).
 export const CLIP_PRICES_PROPOSAL = Object.freeze({ 15: 2, 30: 3, 60: 4, 90: 5, moments: 5 });
+export const findPrice = (seconds, per30 = CLIP_PRICES_PROPOSAL.moments) => per30 * Math.max(1, Math.ceil(Math.max(0, Number(seconds) || 0) / 1800 - 1e-9));
+
+// ---------------------------------------------------------------- v2 AI CLIP FINDER
+export const CLIP_FIND = Object.freeze({
+  maxUploadSeconds: 3 * 3600,      // an upload can be a long VOD (still <= 1 GB)
+  maxLinkSeconds: 8 * 3600,        // Twitch / Kick / Drive / Dropbox links
+  freeMaxSeconds: 30 * 60,         // the free try: the first search of a never-paid account, up to 30 min searched
+  freePerDayDefault: 100,          // free searches across ALL users per day (CLIP_FREE_FINDS_PER_DAY), so it can't drain money
+  links: ["Twitch VOD", "Kick VOD", "Google Drive", "Dropbox"],
+});
+export const CLIP_FIND_LENGTHS = Object.freeze([
+  { id: "auto", label: "Auto", range: [20, 60] },
+  { id: "15-30", label: "15–30 s", range: [15, 30] },
+  { id: "30-60", label: "30–60 s", range: [30, 60] },
+  { id: "60-90", label: "60–90 s", range: [60, 90] },
+]);
+export const CLIP_FIND_CHIPS = Object.freeze(["Funniest moments", "When they rage", "Clutch plays and big wins"]);
+export const CLIP_FIND_PROMPT_MAX = 200;
 
 // Maestro's brief for accounts CLIPPING_ACCESS lets in (only those get it)
 export const CLIPPING_BRIEF = [
@@ -151,3 +171,6 @@ export const CLIPPING_BRIEF = [
   "CLIPPING_JOB {\"template\":\"<id>\",\"length\":<15|30|60|90>,\"captionStyle\":\"<bold|yellow|big>\",\"nameTag\":<\"text\" or null>,\"findMoments\":<true|false>,\"story\":<\"the full story text\" or null>}",
   "The page turns that line into a card with the price: story templates make the video right there; streamer templates open Clipping Studio where they upload the clip. Never make_plan for these templates.",
 ].join("\n");
+
+// editor media (logo, b-roll pictures; b-roll / intro / outro videos use CLIP_UPLOAD)
+export const CLIP_MEDIA = Object.freeze({ imageExts: ["png", "jpg", "jpeg", "webp"], maxImageBytes: 20 * 1024 * 1024 });
