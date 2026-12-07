@@ -95,7 +95,8 @@ export function HomeHero() {
 /** Trending templates: tall cards, real views only where we have them, "Make one like this" opens the template */
 export function TrendingTemplates({ max = 8 }) {
   const styles = useVisibleStyles().filter((s) => !isWide(s) && (s.preview || s.poster));
-  const list = [...styles].sort((a, b) => (b.views ?? 0) - (a.views ?? 0) || a.sort - b.sort).slice(0, max);
+  // (owner 2026-12-07) Nightmare Wheel (no views yet) leads the row while it is new, whenever the switch shows it
+  const list = [...styles].sort((a, b) => (b.id === "nightmare-wheel") - (a.id === "nightmare-wheel") || (b.views ?? 0) - (a.views ?? 0) || a.sort - b.sort).slice(0, max);
   if (!list.length) return null;
   return (
     <section className="px-4 md:px-[50px]" data-testid="home-trending">
