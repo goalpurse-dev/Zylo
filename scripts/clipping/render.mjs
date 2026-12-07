@@ -1,0 +1,283 @@
+// CLIPPING STUDIO RENDERER (owner 2026-12-07): one 1080x1920, 30 fps video per call, on the CPU (ffmpeg + free Python
+// helpers in ./py). The same code runs on the laptop (local test) and on the Fly worker.
+//   clipping-cutout   : the streamer cut out of the facecam box (MediaPipe selfie mask, smoothed over time, feathered,
+//                       a soft drop shadow) over full-screen gameplay (the clip's own gameplay or a library clip),
+//                       optional name tag, captions from the clip's own words (faster-whisper)
+//   clipping-split    : the stream on top (kept so the facecam stays in view), gameplay below, captions on the seam
+//   clipping-reddit   : a Reddit-style post card on top, gameplay below, read by Kokoro, captions
+//   clipping-document : the text scrolling on a page on top, gameplay below, read by Kokoro, captions
+// Never downloads anything: the source is the user's upload, gameplay comes from our library folder.
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildAss, nameTagAss } from "./captions.mjs";
+import { clippingTemplate, cleanClipOptions } from "../../supabase/functions/_shared/clipping/config.js";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, "../..");
+export const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
+export const FFPROBE = process.env.FFPROBE ?? "ffprobe";
+export const PYTHON = process.env.PYTHON ?? "python";
+const FONTS = process.env.CLIP_FONTS ?? join(root, "render-worker/assets/fonts");
+const KOKORO = resolve(process.env.ZYVO_KOKORO_DIR ?? join(root, "../Zylo-threejs/reference/blocky-worlds/threejs/tts"));
+const WATERMARK = Object.freeze({ file: process.env.CLIP_WATERMARK ?? join(root, "scripts/horror-template/assets/made-with-zyvo.png"), x: 84, y: 390, width: 225 });
+const W = 1080, H = 1920, FPS = 30;
+
+/** runs a program; resolves its stdout; throws with its stderr */
+export function run(cmd, args, { cwd } = {}) {
+  return new Promise((ok, no) => {
+    const p = spawn(cmd, args, { cwd, windowsHide: true });
+    let out = "", err = "";
+    p.stdout.on("data", (d) => { out += d; });
+    p.stderr.on("data", (d) => { err += d; if (err.length > 20000) err = err.slice(-10000); });
+    p.on("error", no);
+    p.on("close", (code) => (code === 0 ? ok(out) : no(new Error(`${cmd.split(/[\\/]/).pop()} failed (${code}): ${err.slice(-1500)}`))));
+  });
+}
+/** a Python helper's last JSON line */
+export async function py(script, args) {
+  const out = await run(PYTHON, ["-E", "-P", join(here, "py", script), ...args.map(String)]);
+  return JSON.parse(out.trim().split(/\r?\n/).at(-1));
+}
+
+/** { width, height, duration, fps, hasAudio } */
+export async function probe(file) {
+  const out = await run(FFPROBE, ["-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate:format=duration", "-of", "json", file]);
+  const j = JSON.parse(out);
+  const v = (j.streams ?? []).find((s) => s.codec_type === "video");
+  const [a, b] = String(v?.r_frame_rate ?? "30/1").split("/").map(Number);
+  return { width: Number(v?.width ?? 0), height: Number(v?.height ?? 0), duration: Number(j.format?.duration ?? 0), fps: b ? a / b : 30, hasAudio: (j.streams ?? []).some((s) => s.codec_type === "audio") };
+}
+
+// ---------------------------------------------------------------- layout
+/** where the cutout goes and how big (keeps the box's shape) */
+export function cutoutPlace(box, position) {
+  const aspect = box.w / box.h;
+  let w = position === "bottom-left" ? 640 : 820;
+  let h = Math.round(w / aspect);
+  const maxH = position === "bottom-left" ? 760 : 900;
+  if (h > maxH) { h = maxH; w = Math.round(h * aspect); }
+  w -= w % 2; h -= h % 2;
+  const x = position === "bottom-left" ? 0 : Math.round((W - w) / 2);
+  const y = position === "top" ? 170 : position === "middle" ? Math.round((H - h) / 2) : H - h - 40;
+  // captions sit where the cutout isn't; the name tag just under (or over) the cutout
+  const capY = position === "top" ? 1380 : position === "middle" ? Math.min(1640, y + h + 140) : 640;
+  const tagY = position === "bottom-left" ? Math.max(80, y - 34) : y + h + 34;
+  const tagX = position === "bottom-left" ? Math.max(200, x + w / 2) : W / 2;
+  return { w, h, x: x - (x % 2), y: y - (y % 2), capY, tagX, tagY };
+}
+/** a 9:16 window of the source for the background, moved away from the facecam when it can */
+export function ownGameplayCrop(src, box) {
+  const cw = Math.min(src.width, Math.round((src.height * 9) / 16) & ~1), ch = src.height;
+  const centre = Math.round((src.width - cw) / 2);
+  if (!box) return { x: centre, y: 0, w: cw, h: ch };
+  const overlap = (x) => Math.max(0, Math.min(x + cw, box.x + box.w) - Math.max(x, box.x));
+  let best = centre, bestO = overlap(centre);
+  for (let x = 0; x <= src.width - cw; x += 16) { const o = overlap(x); if (o < bestO - 8 || (o === bestO && Math.abs(x - centre) < Math.abs(best - centre))) { best = x; bestO = o; } }
+  return { x: best - (best % 2), y: 0, w: cw, h: ch };
+}
+/** the stream's window for the split's top part: as wide as fits, slid so the facecam stays in */
+export function splitCrop(src, box, topH) {
+  const aspect = W / topH;
+  let cw = Math.min(src.width, Math.round(src.height * aspect)), ch = Math.round(cw / aspect);
+  if (ch > src.height) { ch = src.height; cw = Math.round(ch * aspect); }
+  cw -= cw % 2; ch -= ch % 2;
+  let x = Math.round((src.width - cw) / 2), y = Math.round((src.height - ch) / 2);
+  if (box) {
+    if (box.x < x) x = Math.max(0, box.x - 8);
+    if (box.x + box.w > x + cw) x = Math.min(src.width - cw, box.x + box.w + 8 - cw);
+    if (box.y < y) y = Math.max(0, box.y - 8);
+    if (box.y + box.h > y + ch) y = Math.min(src.height - ch, box.y + box.h + 8 - ch);
+  }
+  return { x: x - (x % 2), y: y - (y % 2), w: cw, h: ch };
+}
+
+// ---------------------------------------------------------------- story text
+export function splitStory(text, kind) {
+  const t = String(text ?? "").replace(/\r/g, "").trim();
+  const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
+  let title = "", body = t;
+  if (kind === "clipping-reddit") {
+    title = lines[0] ?? "";
+    body = lines.slice(1).join("\n");
+    if (!body && title.length > 120) { const m = title.match(/^(.{20,140}?[.!?])\s+(.*)$/s); if (m) { title = m[1]; body = m[2]; } }
+  } else if (lines.length > 1 && lines[0].length <= 110 && !/[.,;:]$/.test(lines[0])) {
+    title = lines[0]; body = lines.slice(1).join("\n");
+  }
+  const sentences = [];
+  for (const part of [title, body.replace(/\n+/g, " ")]) {
+    for (let s of part.split(/(?<=[.!?…])\s+/)) {
+      s = s.trim();
+      while (s.length > 220) { const cut = s.lastIndexOf(",", 200) > 60 ? s.lastIndexOf(",", 200) + 1 : s.lastIndexOf(" ", 200); sentences.push(s.slice(0, cut).trim()); s = s.slice(cut).trim(); }
+      if (s) sentences.push(s);
+    }
+  }
+  return { title, body, sentences };
+}
+
+// ---------------------------------------------------------------- the render
+/**
+ * job: { template, out, work, source?, start?, seconds?, box?, options, story?, gameplay?: { file, duration } | null,
+ *        watermark?: boolean, transcript?: { words } (already made, times from the source start) }
+ * -> { out, seconds, steps: { name: seconds }, captions: n, voice?: {...}, mask?: {...} }
+ */
+export async function renderClip(job, onStep = () => {}) {
+  const t = clippingTemplate(job.template);
+  if (!t) throw new Error(`unknown template ${job.template}`);
+  const o = cleanClipOptions(t, job.options);
+  const work = job.work;
+  await mkdir(work, { recursive: true });
+  const steps = {};
+  const step = async (name, fn) => { onStep(name); const t0 = Date.now(); try { return await fn(); } finally { steps[name] = +((Date.now() - t0) / 1000).toFixed(1); } };
+  const r = t.kind === "streamer" ? await streamer(job, t, o, work, step) : await story(job, t, o, work, step);
+  return { ...r, steps };
+}
+
+async function streamer(job, t, o, work, step) {
+  const src = await probe(job.source);
+  const start = Math.max(0, Number(job.start ?? 0));
+  const seconds = Math.min(Number(job.seconds ?? o.length), o.length, Math.max(1, src.duration - start));
+  const box = job.box ?? null;
+  if (t.id === "clipping-cutout" && !box) throw new Error("NO_FACECAM_BOX");
+  // the clip's words (captions), unless given
+  let words = job.transcript?.words ?? null;
+  if (o.captions && !words) {
+    const f = join(work, "words.json");
+    await step("transcribe", () => py("transcribe.py", [job.source, f, "small", start, seconds]));
+    words = JSON.parse(await readFile(f, "utf8")).words;
+  }
+  const filters = [], inputs = ["-ss", start.toFixed(3), "-t", seconds.toFixed(3), "-i", job.source];
+  let gpIndex = null;
+  const useOwn = t.id === "clipping-cutout" && (o.gameplay === "own" || !job.gameplay);
+  if (!useOwn) {
+    if (!job.gameplay?.file) throw new Error("NO_GAMEPLAY");
+    gpIndex = 1;
+    inputs.push("-stream_loop", "-1", "-ss", (job.gameplay.start ?? 0).toFixed(2), "-t", seconds.toFixed(3), "-i", job.gameplay.file);
+  }
+  const assFiles = [];
+  let capY;
+  if (t.id === "clipping-cutout") {
+    const place = cutoutPlace(box, o.cutoutPosition);
+    capY = place.capY;
+    const mask = join(work, "mask.mp4");
+    const m = await step("matte", () => py("matte.py", [job.source, start, seconds, box.x, box.y, box.w, box.h, place.w, place.h, mask, FFMPEG]));
+    job._mask = m;
+    const maskIdx = inputs.filter((x) => x === "-i").length;
+    inputs.push("-i", mask);
+    if (useOwn) {
+      const c = ownGameplayCrop(src, box);
+      filters.push(`[0:v]crop=${c.w}:${c.h}:${c.x}:${c.y},scale=${W}:${H}:flags=lanczos,setsar=1,fps=${FPS}[bg]`);
+    } else {
+      filters.push(`[${gpIndex}:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${FPS}[bg]`);
+    }
+    filters.push(`[0:v]crop=${box.w}:${box.h}:${box.x}:${box.y},scale=${place.w}:${place.h}:flags=lanczos,fps=${FPS},format=rgba[cam]`);
+    filters.push(`[${maskIdx}:v]format=gray,scale=${place.w}:${place.h},fps=${FPS},split[m1][m2]`);
+    filters.push(`[cam][m1]alphamerge[cut]`);
+    // the drop shadow: the mask, blurred, as a 45% black layer, a little down and right
+    filters.push(`[m2]gblur=sigma=14,lutyuv=y=val*0.45[sm]`);
+    filters.push(`color=c=black:s=${place.w}x${place.h}:r=${FPS},format=rgba[blk]`);
+    filters.push(`[blk][sm]alphamerge[shadow]`);
+    filters.push(`[bg][shadow]overlay=${place.x + 10}:${place.y + 16}:shortest=1[b1]`);
+    filters.push(`[b1][cut]overlay=${place.x}:${place.y}:shortest=1[v0]`);
+    if (o.nameTag) { const f = join(work, "tag.ass"); await writeFile(f, nameTagAss(o.nameTag, { x: place.tagX, y: place.tagY, seconds })); assFiles.push(f); }
+  } else {
+    const topH = o.splitRatio === "60" ? 1152 : 960, botH = H - topH;
+    capY = topH;
+    const c = splitCrop(src, box, topH);
+    filters.push(`[0:v]crop=${c.w}:${c.h}:${c.x}:${c.y},scale=${W}:${topH}:flags=lanczos,setsar=1,fps=${FPS}[top]`);
+    filters.push(`[${gpIndex}:v]scale=${W}:${botH}:force_original_aspect_ratio=increase,crop=${W}:${botH},setsar=1,fps=${FPS}[bot]`);
+    filters.push(`[top][bot]vstack=inputs=2[v0]`);
+    if (o.nameTag) { const f = join(work, "tag.ass"); await writeFile(f, nameTagAss(o.nameTag, { x: W / 2, y: topH - 60, seconds, size: 40 })); assFiles.push(f); }
+  }
+  let captions = 0;
+  if (o.captions && words?.length) {
+    const f = join(work, "captions.ass");
+    await writeFile(f, buildAss(words, { style: o.captionStyle, y: capY, end: seconds }));
+    assFiles.push(f);
+    captions = words.length;
+  }
+  // audio: the clip's own sound, plus the gameplay's (quiet) if asked
+  const audio = [];
+  if (src.hasAudio) audio.push(`[0:a]aresample=48000,volume=1.0[a0]`);
+  const gpAudio = gpIndex != null && o.gameVolume > 0 && job.gameplay?.hasAudio;
+  if (gpAudio) audio.push(`[${gpIndex}:a]aresample=48000,volume=${(o.gameVolume / 100).toFixed(2)}[a1]`);
+  const out = await finish({ job, inputs, filters, audio, audioLabels: [src.hasAudio && "[a0]", gpAudio && "[a1]"].filter(Boolean), assFiles, seconds, step, work });
+  return { out, seconds, captions, mask: job._mask ?? null, source: { width: src.width, height: src.height, duration: src.duration } };
+}
+
+async function story(job, t, o, work, step) {
+  const { title, body, sentences } = splitStory(job.story?.text ?? "", t.id);
+  if (!sentences.length) throw new Error("NO_STORY_TEXT");
+  const vjob = join(work, "voice.json"), wav = join(work, "voice.wav");
+  await writeFile(vjob, JSON.stringify({ sentences, voice: o.voice, speed: 1.08, max_seconds: o.length, out: wav }));
+  const voice = await step("voice", () => py("voice.py", [vjob, KOKORO]));
+  const seconds = Math.min(o.length, Math.ceil((voice.seconds + 0.5) * 10) / 10);
+  const topH = 960, botH = H - topH;
+  if (!job.gameplay?.file) throw new Error("NO_GAMEPLAY");
+  const inputs = ["-stream_loop", "-1", "-ss", (job.gameplay.start ?? 0).toFixed(2), "-t", seconds.toFixed(3), "-i", job.gameplay.file, "-i", wav];
+  const filters = [];
+  if (t.id === "clipping-reddit") {
+    const card = join(work, "card.png");
+    const spokenBody = voice.spoken.slice(1).join(" ");
+    await writeFile(join(work, "card.json"), JSON.stringify({ title, body: spokenBody || body }));
+    await step("card", () => py("cards.py", ["reddit", join(work, "card.json"), card]));
+    inputs.push("-loop", "1", "-t", seconds.toFixed(3), "-i", card);
+    // the top: the same gameplay, blurred and dark, with the card in the middle; the bottom: the gameplay
+    filters.push(`[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${FPS},split[g1][g2]`);
+    filters.push(`[g1]crop=${W}:${topH}:0:${Math.round((H - topH) / 2)},gblur=sigma=30,eq=brightness=-0.25[topbg]`);
+    filters.push(`[g2]crop=${W}:${botH}:0:${Math.round((H - botH) / 2)}[bot]`);
+    filters.push(`[topbg][2:v]overlay=(W-w)/2:(H-h)/2:shortest=1[top]`);
+    filters.push(`[top][bot]vstack=inputs=2[v0]`);
+  } else {
+    const doc = join(work, "doc.mp4");
+    await writeFile(join(work, "doc.json"), JSON.stringify({ title, body, words: voice.words, seconds, width: W, height: topH }));
+    await step("document", () => py("cards.py", ["document", join(work, "doc.json"), doc, FFMPEG]));
+    inputs.push("-i", doc);
+    filters.push(`[0:v]scale=${W}:${botH}:force_original_aspect_ratio=increase,crop=${W}:${botH},setsar=1,fps=${FPS}[bot]`);
+    filters.push(`[2:v]fps=${FPS},setsar=1[top]`);
+    filters.push(`[top][bot]vstack=inputs=2[v0]`);
+  }
+  const assFiles = [];
+  if (o.captions && voice.words.length) {
+    const f = join(work, "captions.ass");
+    await writeFile(f, buildAss(voice.words, { style: o.captionStyle, y: topH + 300, end: seconds }));
+    assFiles.push(f);
+  }
+  const audio = [`[1:a]aresample=48000,apad,volume=1.0[a0]`];
+  const gpAudio = o.gameVolume > 0 && job.gameplay?.hasAudio;
+  if (gpAudio) audio.push(`[0:a]aresample=48000,volume=${(o.gameVolume / 100).toFixed(2)}[a1]`);
+  const out = await finish({ job, inputs, filters, audio, audioLabels: ["[a0]", gpAudio && "[a1]"].filter(Boolean), assFiles, seconds, step, work });
+  return { out, seconds, captions: voice.words.length, voice: { seconds: voice.seconds, sentences: voice.sentences, of: sentences.length } };
+}
+
+/** captions + name tag + watermark on [v0], the audio mix, the encode */
+async function finish({ job, inputs, filters, audio, audioLabels, assFiles, seconds, step, work }) {
+  let v = "[v0]";
+  const esc = (p) => p.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
+  assFiles.forEach((f, i) => { filters.push(`${v}subtitles='${esc(f)}':fontsdir='${esc(FONTS)}'[s${i}]`); v = `[s${i}]`; });
+  if (job.watermark && existsSync(WATERMARK.file)) {
+    const idx = inputs.filter((x) => x === "-i").length;
+    inputs.push("-i", WATERMARK.file);
+    filters.push(`[${idx}:v]scale=${WATERMARK.width}:-1,format=rgba[wm]`);
+    filters.push(`${v}[wm]overlay=${WATERMARK.x}:${WATERMARK.y}[vw]`);
+    v = "[vw]";
+  }
+  filters.push(`${v}format=yuv420p[vout]`);
+  let amap = null;
+  if (audioLabels.length) {
+    filters.push(...audio);
+    if (audioLabels.length > 1) { filters.push(`${audioLabels.join("")}amix=inputs=${audioLabels.length}:duration=first:normalize=0,alimiter=limit=0.95[aout]`); amap = "[aout]"; }
+    else amap = audioLabels[0];
+  }
+  const fc = join(work, "filter.txt");
+  await writeFile(fc, filters.join(";\n"));
+  const args = ["-v", "error", "-y", ...inputs, "-filter_complex", filters.join(";"), "-map", "[vout]", ...(amap ? ["-map", amap, "-c:a", "aac", "-b:a", "160k", "-ar", "48000"] : ["-an"]),
+    "-t", seconds.toFixed(3), "-r", String(FPS), "-c:v", "libx264", "-preset", process.env.CLIP_X264_PRESET ?? "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", job.out];
+  await mkdir(dirname(job.out), { recursive: true });
+  await step("encode", () => run(FFMPEG, args));
+  return job.out;
+}
+
+export const ffmpegVersionOk = () => spawnSync(FFMPEG, ["-version"], { windowsHide: true }).status === 0;

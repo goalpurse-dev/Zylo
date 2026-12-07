@@ -1,0 +1,10 @@
+{
+  "name": "zyvo-clipping",
+  "private": true,
+  "type": "module",
+  "description": "Clipping Studio render pipeline + worker (scripts/clipping)",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "@supabase/supabase-js": "^2.99.1"
+  }
+}

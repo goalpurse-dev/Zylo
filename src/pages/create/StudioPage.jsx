@@ -11,11 +11,18 @@ import StylePreviewModal from "../../components/create/StylePreviewModal";
 import PromptBar from "../../components/create/PromptBar";
 import TemplatePicker from "../../components/create/TemplatePicker";
 import { trackCreate, useVisibleStyles } from "../../components/create/useCatalog";
+import { CLIPPING_CATEGORIES, CLIPPING_STUDIO } from "../../data/clipping";
+import { useClippingAccess } from "../../lib/clippingAccess";
+
+// (owner 2026-12-07) Clipping Studio is not in STUDIOS (owner-only): /create/clipping exists only on the server's yes
+const ALL_CATEGORIES = [...CATEGORIES, ...CLIPPING_CATEGORIES.filter((c) => !CATEGORIES.some((x) => x.id === c.id))];
 
 /** /create/:studioId: one studio's templates (chips with counts, search, grid) + the shared prompt bar */
 export default function StudioPage() {
   const { studioId } = useParams();
-  const studio = studioById(studioId);
+  const clip = useClippingAccess();
+  const isClip = studioId === CLIPPING_STUDIO.id;
+  const studio = studioById(studioId) ?? (isClip && clip.allowed ? CLIPPING_STUDIO : null);
   const styles = useVisibleStyles(studio?.id ?? "none");
   const [cat, setCat] = useState("all");
   const [q, setQ] = useState("");
@@ -29,12 +36,14 @@ export default function StudioPage() {
   useEffect(() => { const s = styles.find((x) => x.id === wanted); if (s) setPreview(s); }, [wanted, styles]);
   useEffect(() => { if (studio) document.title = `${studio.name} | Zyvo`; }, [studio]);
 
-  const chips = useMemo(() => [{ id: "all", label: "All", count: styles.length }, ...CATEGORIES.map((c) => ({ ...c, count: styles.filter((s) => s.category === c.id).length })).filter((c) => c.count > 0)], [styles]);
+  const chips = useMemo(() => [{ id: "all", label: "All", count: styles.length }, ...ALL_CATEGORIES.map((c) => ({ ...c, count: styles.filter((s) => s.category === c.id).length })).filter((c) => c.count > 0)], [styles]);
   const shown = useMemo(() => {
     const words = q.trim().toLowerCase();
     return styles.filter((s) => (cat === "all" || s.category === cat) && (!words || `${s.name} ${s.direction} ${s.hook} ${s.ideas.join(" ")}`.toLowerCase().includes(words)));
   }, [styles, cat, q]);
 
+  // Clipping: wait for the server's answer (no flash of a redirect), then only its yes shows the page
+  if (isClip && !clip.ready) return null;
   if (!studio) return <Navigate replace to={CREATE_PATH} />;
 
   const open = (s) => { setPreview(s); trackCreate("style_previewed", { style: s.id, studio: studio.id }); };

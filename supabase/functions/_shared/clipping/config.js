@@ -1,0 +1,153 @@
+// CLIPPING STUDIO (owner 2026-12-07): the one list of what Clipping Studio offers. Read by the site (studio page, prompt
+// bar, Maestro tags), Maestro's brief, clipping-api and the render pipeline (scripts/clipping). OWNER-ONLY until the
+// owner says it's ready: everything here is shown / accepted only on the server's yes (CLIPPING_ACCESS, the same modes
+// as STUDIO_V2_ACCESS: owner (default) | all | off; see maestro-api's access answer and clipping-api).
+// Kept OUT of STYLES (like Nightmare Wheel) so no one else's Create page or Maestro prompt ever lists it.
+
+export const CLIPPING_STUDIO = Object.freeze({
+  id: "clipping", name: "Clipping Studio", line: "Turn streams and stories into shorts over gameplay.",
+  format: "9:16", lengths: [15, 30, 60, 90], defaultLength: 30,
+  preview: null, poster: "/clipping/posters/streamer-cutout.svg", sort: 5,
+  covers: [
+    { src: null, poster: "/clipping/posters/streamer-cutout.svg" },
+    { src: null, poster: "/clipping/posters/reddit-story.svg" },
+    { src: null, poster: "/clipping/posters/streamer-split.svg" },
+  ],
+  gate: "clipping",
+});
+
+export const CLIPPING_CATEGORIES = Object.freeze([
+  { id: "streamer", label: "Streamer" },
+  { id: "stories", label: "Stories" },
+]);
+
+export const CLIP_LENGTHS = Object.freeze([15, 30, 60, 90]);
+// uploads (v1): our own upload only, never a link we download
+export const CLIP_UPLOAD = Object.freeze({ maxBytes: 1024 * 1024 * 1024, maxSeconds: 30 * 60, types: ["video/mp4", "video/quicktime", "video/webm"], exts: ["mp4", "mov", "webm"] });
+export const CLIP_STORY_MAX = 6000;           // characters of pasted text / extracted document text
+export const CLIP_DOC_TYPES = Object.freeze({ exts: ["pdf", "txt", "docx", "md"], maxBytes: 10 * 1024 * 1024 });
+export const CLIP_MOMENTS_MAX = 5;
+
+export const CAPTION_STYLES = Object.freeze([
+  { id: "bold", label: "Bold white", hint: "White with a black outline" },
+  { id: "yellow", label: "Yellow word", hint: "The word being said turns yellow" },
+  { id: "big", label: "Big center", hint: "1 to 3 big words in the middle" },
+]);
+// the free Kokoro voices offered for stories (all in voices-v1.0.bin)
+export const KOKORO_VOICES = Object.freeze([
+  { id: "am_michael", label: "Michael (US, calm)" },
+  { id: "af_heart", label: "Heart (US, warm)" },
+  { id: "am_adam", label: "Adam (US, deep)" },
+  { id: "af_bella", label: "Bella (US, bright)" },
+  { id: "bm_george", label: "George (UK)" },
+  { id: "bf_emma", label: "Emma (UK)" },
+]);
+export const CUTOUT_POSITIONS = Object.freeze([
+  { id: "top", label: "Top" },
+  { id: "middle", label: "Middle" },
+  { id: "bottom-left", label: "Bottom left" },
+]);
+export const SPLIT_RATIOS = Object.freeze([
+  { id: "50", label: "50 / 50" },
+  { id: "60", label: "60 / 40" },
+]);
+
+// which options each kind of template shows (the prompt bar shows only these)
+const STREAMER_OPTS = ["length", "gameplay", "captions", "nameTag", "gameVolume", "findMoments"];
+const STORY_OPTS = ["length", "gameplay", "captions", "voice", "gameVolume"];
+
+const ROW = { studios: ["clipping"], formats: ["9:16"], lengths: [...CLIP_LENGTHS], defaultLength: 30, gate: "clipping", clipping: true, planningOnly: true, worksInClaude: false, tier: "paid", sceneRules: [], voice: null, variants: [] };
+export const CLIPPING_TEMPLATES = Object.freeze([
+  ({
+    ...ROW, id: "clipping-cutout", name: "Streamer Cutout", category: "streamer", kind: "streamer", sort: 5.1, badge: "NEW",
+    poster: "/clipping/posters/streamer-cutout.svg", preview: null, examples: [],
+    options: [...STREAMER_OPTS, "cutoutPosition"],
+    direction: "The streamer is cut out of their webcam (background removed) and placed over full-screen gameplay, with an optional name tag and word-by-word captions.",
+    hook: "Drop your stream clip: we cut you out and put you over gameplay.",
+    ideas: ["The funniest reaction", "The biggest clutch play", "When chat lost it"],
+    included: { voice: false, captions: true, music: false },
+  }),
+  ({
+    ...ROW, id: "clipping-split", name: "Streamer Split", category: "streamer", kind: "streamer", sort: 5.2, badge: "NEW",
+    poster: "/clipping/posters/streamer-split.svg", preview: null, examples: [],
+    options: [...STREAMER_OPTS, "splitRatio"],
+    direction: "The stream clip (with facecam) on the top half and gameplay on the bottom half, with word-by-word captions.",
+    hook: "Your stream on top, gameplay below. Upload a clip.",
+    ideas: ["The best rage moment", "A story I told on stream", "The craziest win"],
+    included: { voice: false, captions: true, music: false },
+  }),
+  ({
+    ...ROW, id: "clipping-reddit", name: "Reddit Story", category: "stories", kind: "story", sort: 5.3, badge: "NEW",
+    poster: "/clipping/posters/reddit-story.svg", preview: null, examples: [],
+    options: [...STORY_OPTS],
+    direction: "A Reddit-style post card on top, gameplay below, read out by a free AI voice with word-by-word captions.",
+    hook: "Paste a story (title on the first line). We read it over gameplay.",
+    ideas: ["AITA for skipping my sister's wedding?", "My neighbor kept stealing my packages", "TIFU by replying all"],
+    included: { voice: true, captions: true, music: false },
+  }),
+  ({
+    ...ROW, id: "clipping-document", name: "Document Story", category: "stories", kind: "story", sort: 5.4, badge: "NEW",
+    poster: "/clipping/posters/document-story.svg", preview: null, examples: [],
+    options: [...STORY_OPTS],
+    direction: "An uploaded document (PDF, Word, text) or pasted text scrolls on top, gameplay below, read by a free AI voice with captions.",
+    hook: "Paste text or drop a PDF / Word file. It scrolls while it's read out.",
+    ideas: ["My landlord's letter, read out", "The weirdest terms of service", "A school essay, read out"],
+    included: { voice: true, captions: true, music: false },
+  }),
+].map((t) => Object.freeze({ ...t, examplePrompt: t.ideas[0] })));
+export const clippingTemplate = (id) => CLIPPING_TEMPLATES.find((t) => t.id === id) ?? null;
+export const isClipping = (id) => Boolean(clippingTemplate(id));
+
+/** the default options for a template (what the bar starts with) */
+export function defaultClipOptions(t) {
+  return {
+    length: 30, gameplay: "random", captions: true, captionStyle: "yellow", nameTag: "", gameVolume: 0,
+    findMoments: false, cutoutPosition: "bottom-left", splitRatio: "50", voice: "am_michael", moments: "",
+    // Cutout: the stream's own gameplay behind the streamer by default (a library clip is one tap away)
+    ...(t?.id === "clipping-cutout" ? { gameplay: "own" } : {}),
+  };
+}
+
+/** checks and cleans the options the page sends (unknown = default); never trusts a number blindly */
+export function cleanClipOptions(t, raw = {}) {
+  const d = defaultClipOptions(t);
+  const o = { ...d };
+  if (CLIP_LENGTHS.includes(Number(raw.length))) o.length = Number(raw.length);
+  if (typeof raw.gameplay === "string" && /^[a-z0-9-]{1,40}$/.test(raw.gameplay)) o.gameplay = raw.gameplay;
+  o.captions = raw.captions !== false;
+  if (CAPTION_STYLES.some((c) => c.id === raw.captionStyle)) o.captionStyle = raw.captionStyle;
+  o.nameTag = String(raw.nameTag ?? "").replace(/[<>{}\\]/g, "").trim().slice(0, 40);
+  const vol = Number(raw.gameVolume);
+  o.gameVolume = Number.isFinite(vol) ? Math.max(0, Math.min(40, Math.round(vol))) : d.gameVolume;   // percent, quiet only
+  o.findMoments = raw.findMoments === true;
+  if (CUTOUT_POSITIONS.some((p) => p.id === raw.cutoutPosition)) o.cutoutPosition = raw.cutoutPosition;
+  if (SPLIT_RATIOS.some((p) => p.id === raw.splitRatio)) o.splitRatio = raw.splitRatio;
+  if (KOKORO_VOICES.some((v) => v.id === raw.voice)) o.voice = raw.voice;
+  o.moments = String(raw.moments ?? "").replace(/[<>]/g, "").trim().slice(0, 200);
+  return o;
+}
+
+/** a facecam box in source pixels, clamped inside the frame (null = none) */
+export function cleanBox(raw, w, h) {
+  const n = (v) => Math.round(Number(v));
+  if (!raw || ![raw.x, raw.y, raw.w, raw.h].every((v) => Number.isFinite(Number(v)))) return null;
+  const x = Math.max(0, Math.min(w - 16, n(raw.x))), y = Math.max(0, Math.min(h - 16, n(raw.y)));
+  const bw = Math.max(16, Math.min(w - x, n(raw.w))), bh = Math.max(16, Math.min(h - y, n(raw.h)));
+  return { x: x - (x % 2), y: y - (y % 2), w: bw - (bw % 2), h: bh - (bh % 2) };
+}
+
+// PRICES: credits per video by length (tool_prices clipping:<length>, the server's numbers; these are the page's
+// fallback only). PROPOSAL 2026-12-07, waiting for the owner's OK (docs/clipping-studio.md "Prices").
+export const CLIP_PRICES_PROPOSAL = Object.freeze({ 15: 2, 30: 3, 60: 4, 90: 5, moments: 5 });
+
+// Maestro's brief for accounts CLIPPING_ACCESS lets in (only those get it)
+export const CLIPPING_BRIEF = [
+  "CLIPPING STUDIO (owner-only templates; only this account sees them): ids clipping-cutout (Streamer Cutout), clipping-split (Streamer Split), clipping-reddit (Reddit Story), clipping-document (Document Story).",
+  "Streamer Cutout: the streamer cut out of their webcam over full-screen gameplay, optional name tag, captions. Streamer Split: stream on top, gameplay below, captions. Both need the user's OWN uploaded clip (mp4/mov/webm, up to 1 GB / 30 min); we never download links (YouTube, TikTok, Twitch): if they paste one, say they need to upload the file.",
+  "Reddit Story: a Reddit-style post card on top, gameplay below, read by a free AI voice, captions. Document Story: their pasted text or uploaded PDF/Word file scrolls on top, gameplay below, read out, captions.",
+  "Ask in ONE short message (skip what they said; each with a default): length 15, 30, 60 or 90 s (default 30); caption style bold / yellow / big (default yellow); for streamer: a name tag like youtube.com/@name (optional) and, for long streams, whether to find the best moments; for Reddit Story: the story text (title on the first line), or offer to write one from their idea (keep it clean, made up, no real private people).",
+  "Prices per video (keep equal to tool_prices clipping:*): the card shows the exact number; never invent one. Finding the best moments of a long upload costs a little extra; the card shows it.",
+  "Then answer with a short summary and, on its own line (NOT in a code block), exactly:",
+  "CLIPPING_JOB {\"template\":\"<id>\",\"length\":<15|30|60|90>,\"captionStyle\":\"<bold|yellow|big>\",\"nameTag\":<\"text\" or null>,\"findMoments\":<true|false>,\"story\":<\"the full story text\" or null>}",
+  "The page turns that line into a card with the price: story templates make the video right there; streamer templates open Clipping Studio where they upload the clip. Never make_plan for these templates.",
+].join("\n");

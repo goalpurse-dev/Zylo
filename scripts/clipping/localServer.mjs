@@ -1,0 +1,179 @@
+// CLIPPING STUDIO LOCAL TEST API (owner 2026-12-07): http://127.0.0.1:8803, started by `npm run dev:local`
+// (scripts/dev/localTest.mjs). Runs the real render pipeline ON THIS LAPTOP: uploads, jobs and videos are files in
+// artifacts/clipping/local/ (never the live database, never live storage, no credits charged). The only paid call is
+// "Find best moments" (one Claude Haiku call, ~$0.001-0.002, key from .env.local). Same actions as clipping-api:
+//   POST /api { action: "access" | "price" | "analyze" | "render" | "status" | "list" | "doctext" , ... }
+//   POST /upload?name=<file>   (the raw file as the body; up to 1 GB)  -> { uploadId, name, bytes }
+//   GET  /files/<path>          (job files: previews, videos; Range supported)
+// One job runs at a time (like one Fly machine); the rest wait in line.
+import http from "node:http";
+import { createReadStream, createWriteStream, existsSync, readFileSync, statSync } from "node:fs";
+import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
+import { dirname, extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
+import { analyzeUpload, renderJob } from "./job.mjs";
+import { py } from "./render.mjs";
+import { CLIP_DOC_TYPES, CLIP_PRICES_PROPOSAL, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../../supabase/functions/_shared/clipping/config.js";
+import { renderParams } from "../../supabase/functions/_shared/clipping/requests.js";
+import { GAMEPLAY } from "../../supabase/functions/_shared/clipping/gameplay.js";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const HOME = join(root, "artifacts/clipping/local");
+const UPLOADS = join(HOME, "uploads"), JOBS = join(HOME, "jobs");
+const PORT = Number(process.env.CLIP_LOCAL_PORT ?? 8803);
+const env = (() => { try { return Object.fromEntries(readFileSync(join(root, ".env.local"), "utf8").split(/\r?\n/).map((l) => l.match(/^\s*([A-Z_0-9]+)\s*=\s*(.*)\s*$/)).filter(Boolean).map((m) => [m[1], m[2].replace(/^["']|["']$/g, "")])); } catch { return {}; } })();
+const KEY = process.env.ANTHROPIC_API_KEY || env.ANTHROPIC_API_KEY || null;
+const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+const UUID = /^[0-9a-f-]{36}$/i;
+
+const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type, authorization", "access-control-allow-methods": "GET, POST, OPTIONS" };
+const send = (res, code, body) => { res.writeHead(code, { ...cors, "content-type": "application/json" }); res.end(JSON.stringify(body)); };
+const fail = (res, code, message, extra = {}) => send(res, code, { error: message, code: extra.code ?? message, ...extra });
+
+const jobFile = (id) => join(JOBS, id, "job.json");
+async function saveJob(j) { await mkdir(join(JOBS, j.id), { recursive: true }); j.updated_at = new Date().toISOString(); await writeFile(jobFile(j.id), JSON.stringify(j, null, 2)); return j; }
+async function loadJob(id) { try { return JSON.parse(await readFile(jobFile(id), "utf8")); } catch { return null; } }
+const uploadPath = async (id) => { if (!UUID.test(String(id ?? ""))) return null; const dir = join(UPLOADS, id); if (!existsSync(dir)) return null; const f = (await readdir(dir)).find((x) => x.startsWith("source.")); return f ? join(dir, f) : null; };
+const fileUrl = (abs) => (abs && existsSync(abs) ? `http://127.0.0.1:${PORT}/files/${abs.slice(HOME.length + 1).split(sep).join("/")}` : null);
+function view(j) {
+  if (!j) return null;
+  return { ...j, preview_url: fileUrl(j.result?.preview), video_url: fileUrl(j.result?.out), result: j.result ? { ...j.result, preview: undefined, out: undefined } : null };
+}
+
+// ---------------------------------------------------------------- the queue (one at a time)
+const queue = [];
+let running = false;
+async function drain() {
+  if (running) return;
+  running = true;
+  try {
+    while (queue.length) {
+      const j = await loadJob(queue.shift());
+      if (!j) continue;
+      j.status = "running"; j.progress = 5; await saveJob(j);
+      const t0 = Date.now();
+      try {
+        const work = join(JOBS, j.id, "work");
+        await mkdir(work, { recursive: true });
+        if (j.kind === "analyze") {
+          const r = await analyzeUpload({ source: await uploadPath(j.params.uploadId), work, options: { length: j.params.length }, findMomentsToo: j.params.findMoments, anthropicKey: KEY, hint: j.params.hint });
+          j.result = r;
+        } else {
+          const source = j.params.uploadId ? await uploadPath(j.params.uploadId) : null;
+          const out = join(JOBS, j.id, "video.mp4");
+          const steps = { transcribe: 20, matte: 50, voice: 30, card: 60, document: 60, encode: 80 };
+          const r = await renderJob({ job: { ...j.params, source }, work, out, onStep: async (s) => { j.step = s; j.progress = steps[s] ?? j.progress; await saveJob(j); } });
+          j.result = r;
+        }
+        j.status = "done"; j.progress = 100;
+        j.seconds = Math.round((Date.now() - t0) / 1000);
+        log(j.id.slice(0, 8), j.kind, "done in", j.seconds, "s");
+      } catch (e) {
+        j.status = "failed"; j.error = String(e?.message ?? e).slice(0, 600);
+        log(j.id.slice(0, 8), j.kind, "FAILED", j.error);
+      }
+      await saveJob(j);
+    }
+  } finally { running = false; }
+}
+async function enqueue(kind, params) {
+  const j = await saveJob({ id: randomUUID(), kind, status: "queued", progress: 0, step: null, params, result: null, error: null, created_at: new Date().toISOString(), credits_charged: 0, local: true });
+  queue.push(j.id);
+  drain();
+  return j;
+}
+
+// ---------------------------------------------------------------- actions
+async function api(body) {
+  const a = String(body?.action ?? "");
+  if (a === "access") return { clipping: true, local: true };
+  if (a === "price") return { prices: { ...CLIP_PRICES_PROPOSAL }, balance: null, local: true, note: "Local test: nothing is charged." };
+  if (a === "status") return { job: view(await loadJob(String(body.id ?? ""))) };
+  if (a === "list") {
+    const ids = existsSync(JOBS) ? await readdir(JOBS) : [];
+    const jobs = (await Promise.all(ids.map(loadJob))).filter(Boolean).sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, 20);
+    return { jobs: jobs.map(view) };
+  }
+  if (a === "doctext") {
+    const f = await uploadPath(body.uploadId);
+    if (!f) throw Object.assign(new Error("NO_UPLOAD"), { status: 404 });
+    const r = await py("cards.py", ["text", f]);
+    return { text: r.text.slice(0, CLIP_STORY_MAX) };
+  }
+  if (a === "analyze") {
+    const src = await uploadPath(body.uploadId);
+    if (!src) throw Object.assign(new Error("NO_UPLOAD"), { status: 404 });
+    return { job: view(await enqueue("analyze", { uploadId: body.uploadId, findMoments: body.findMoments === true, length: Number(body.length) || 30, hint: String(body.hint ?? "").slice(0, 200) })) };
+  }
+  if (a === "render") {
+    const t = clippingTemplate(body.template);
+    if (!t) throw Object.assign(new Error("UNKNOWN_TEMPLATE"), { status: 400 });
+    let analysis = null;
+    if (t.kind === "streamer") {
+      if (!(await uploadPath(body.uploadId))) throw Object.assign(new Error("NO_UPLOAD"), { status: 404 });
+      const an = body.analyzeId ? await loadJob(String(body.analyzeId)) : null;
+      analysis = an?.status === "done" && an.params?.uploadId === body.uploadId ? an.result : null;
+    }
+    // the same check as clipping-api (supabase/functions/_shared/clipping/requests.js)
+    const params = { ...renderParams(body, analysis), watermark: false };
+    return { job: view(await enqueue("render", params)), charged: 0 };
+  }
+  throw Object.assign(new Error("UNKNOWN_ACTION"), { status: 400 });
+}
+
+// ---------------------------------------------------------------- http
+http.createServer(async (req, res) => {
+  try {
+    if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
+    const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+    if (req.method === "POST" && url.pathname === "/upload") {
+      const name = String(url.searchParams.get("name") ?? "file");
+      const ext = extname(name).slice(1).toLowerCase();
+      const isVideo = CLIP_UPLOAD.exts.includes(ext), isDoc = CLIP_DOC_TYPES.exts.includes(ext);
+      if (!isVideo && !isDoc) return fail(res, 400, "BAD_FILE_TYPE");
+      const max = isVideo ? CLIP_UPLOAD.maxBytes : CLIP_DOC_TYPES.maxBytes;
+      if (Number(req.headers["content-length"] ?? 0) > max) return fail(res, 413, "FILE_TOO_BIG");
+      const id = randomUUID(), dir = join(UPLOADS, id);
+      await mkdir(dir, { recursive: true });
+      const tmp = join(dir, "partial"), out = createWriteStream(tmp);
+      let bytes = 0, tooBig = false;
+      req.on("data", (d) => { bytes += d.length; if (bytes > max && !tooBig) { tooBig = true; req.destroy(); } });
+      req.pipe(out);
+      out.on("finish", async () => {
+        if (tooBig) return fail(res, 413, "FILE_TOO_BIG");
+        await rename(tmp, join(dir, `source.${ext}`));
+        log("upload", id.slice(0, 8), name, Math.round(bytes / 1e6), "MB");
+        send(res, 200, { uploadId: id, name, bytes });
+      });
+      return undefined;
+    }
+    if (req.method === "GET" && url.pathname.startsWith("/files/")) {
+      const f = resolve(HOME, decodeURIComponent(url.pathname.slice(7)));
+      if (!f.startsWith(HOME + sep) || !existsSync(f)) { res.writeHead(404, cors); return res.end(); }
+      const size = statSync(f).size, type = f.endsWith(".mp4") ? "video/mp4" : f.endsWith(".jpg") ? "image/jpeg" : "application/octet-stream";
+      const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range ?? "");
+      if (m) {
+        const start = m[1] ? Number(m[1]) : 0, end = m[2] ? Number(m[2]) : size - 1;
+        res.writeHead(206, { ...cors, "content-type": type, "content-length": end - start + 1, "content-range": `bytes ${start}-${end}/${size}`, "accept-ranges": "bytes" });
+        return createReadStream(f, { start, end }).pipe(res);
+      }
+      res.writeHead(200, { ...cors, "content-type": type, "content-length": size, "accept-ranges": "bytes" });
+      return createReadStream(f).pipe(res);
+    }
+    if (req.method === "GET" && url.pathname === "/health") return send(res, 200, { ok: true, gameplay: GAMEPLAY.length });
+    if (req.method === "POST" && url.pathname === "/api") {
+      let raw = "";
+      for await (const c of req) { raw += c; if (raw.length > 64_000) return fail(res, 413, "TOO_MUCH"); }
+      let body = {};
+      try { body = JSON.parse(raw || "{}"); } catch { return fail(res, 400, "BAD_INPUT"); }
+      try { return send(res, 200, await api(body)); } catch (e) { return fail(res, e.status ?? 500, String(e?.message ?? e).slice(0, 300)); }
+    }
+    res.writeHead(404, cors); res.end();
+  } catch (e) { fail(res, 500, String(e?.message ?? e)); }
+}).listen(PORT, "127.0.0.1", async () => {
+  await mkdir(UPLOADS, { recursive: true }); await mkdir(JOBS, { recursive: true });
+  // jobs left queued or running when the server stopped are failed (nothing resumes on its own)
+  for (const id of await readdir(JOBS)) { const j = await loadJob(id); if (j && ["queued", "running"].includes(j.status)) { j.status = "failed"; j.error = "The local server stopped"; await saveJob(j); } }
+  log(`clipping local test API on http://127.0.0.1:${PORT} (${GAMEPLAY.length} gameplay clips; files in ${HOME})`);
+});

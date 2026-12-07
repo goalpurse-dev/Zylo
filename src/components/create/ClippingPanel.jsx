@@ -1,0 +1,408 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, Download, FileUp, Loader2, Shuffle, SlidersHorizontal, Sparkles, Upload, X } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
+import SignUpOffer from "./SignUpOffer";
+import LimitNotice from "../maestro/LimitNotice";
+import { CAPTION_STYLES, CLIP_LENGTHS, CLIP_PRICES_PROPOSAL, CLIP_STORY_MAX, CLIP_UPLOAD, CUTOUT_POSITIONS, GAMEPLAY, KOKORO_VOICES, SPLIT_RATIOS, defaultClipOptions } from "../../data/clipping";
+import { LOCAL, checkFile, clipCall, fmtTime, uploadClipFile, videoSeconds } from "../../lib/clippingApi";
+import { trackCreate } from "./useCatalog";
+
+/**
+ * CLIPPING STUDIO inside the shared prompt bar (owner 2026-12-07): the same bar, different contents.
+ *   streamer templates: an upload drop zone (+ "what moments should I look for?"), then the facecam box on a preview
+ *                       frame (drag / resize), the best moments to pick from, and Make
+ *   story templates   : a text box for the story (or drop a PDF / Word / text file)
+ * Options (the same "Options · …" chip): only what fits the template. The live price is on the button.
+ * prefill: { options, story } from a Maestro card (CLIPPING_JOB).
+ */
+const busyStatus = (s) => s === "queued" || s === "running";
+const ACCEPT_VIDEO = CLIP_UPLOAD.exts.map((e) => `.${e}`).join(",");
+const ACCEPT_DOC = ".pdf,.docx,.txt,.md";
+const key = (t) => `zyvo:clipping:${t}`;
+
+export default function ClippingPanel({ style, prefill = null }) {
+  const auth = useAuth() ?? {};
+  // the laptop renderer (local test / ?mock=1) needs no account
+  const user = auth.user ?? (LOCAL ? { id: "local" } : null);
+  const t = style;
+  const streamer = t.kind === "streamer";
+  const has = (o) => t.options.includes(o);
+  const saved = useMemo(() => { try { return JSON.parse(sessionStorage.getItem(key(t.id)) ?? "null"); } catch { return null; } }, [t.id]);
+  const [o, setO] = useState(() => ({ ...defaultClipOptions(t), ...(saved?.options ?? {}), ...(prefill?.options ?? {}) }));
+  const [story, setStory] = useState(prefill?.story ?? saved?.story ?? "");
+  const [more, setMore] = useState(false);
+  const [error, setError] = useState(null);
+  const [buy, setBuy] = useState(null);
+  const [signIn, setSignIn] = useState(false);
+  const [price, setPrice] = useState(null);
+  const [upload, setUpload] = useState(null);     // { name, progress, uploadId, seconds }
+  const [analysis, setAnalysis] = useState(null); // the analyze job
+  const [box, setBox] = useState(null);
+  const [picked, setPicked] = useState([]);       // moment indexes
+  const [start, setStart] = useState(0);
+  const [jobs, setJobs] = useState(() => saved?.jobs ?? []); // render jobs (objects from the API)
+  const [sending, setSending] = useState(false);
+  const [docBusy, setDocBusy] = useState(false);
+  const fileIn = useRef(null), docIn = useRef(null);
+  const set = (patch) => setO((x) => ({ ...x, ...patch }));
+
+  useEffect(() => { try { sessionStorage.setItem(key(t.id), JSON.stringify({ options: o, story, jobs: jobs.slice(0, 6) })); } catch { /* private mode */ } }, [t.id, o, story, jobs]);
+  useEffect(() => { if (user) clipCall("price").then(setPrice).catch(() => setPrice(null)); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fail = (e) => { setError(e.message); setBuy(e.buy ?? null); };
+
+  // ------------------------------------------------------------ polling (analysis + renders)
+  const poll = useCallback(async () => {
+    if (analysis && busyStatus(analysis.status)) {
+      try {
+        const { job } = await clipCall("status", { id: analysis.id });
+        if (job) {
+          setAnalysis(job);
+          if (job.status === "done") {
+            setBox(job.result?.box ?? null);
+            if (job.result?.moments?.length) setPicked([0]);
+          }
+        }
+      } catch { /* try again next tick */ }
+    }
+    const live = jobs.filter((j) => busyStatus(j.status));
+    if (live.length) {
+      const fresh = await Promise.all(live.map((j) => clipCall("status", { id: j.id }).then((r) => r.job).catch(() => j)));
+      setJobs((all) => all.map((j) => fresh.find((f) => f?.id === j.id) ?? j));
+    }
+  }, [analysis, jobs]);
+  useEffect(() => {
+    const active = (analysis && busyStatus(analysis.status)) || jobs.some((j) => busyStatus(j.status));
+    if (!active) return undefined;
+    const iv = setInterval(poll, 3000);
+    return () => clearInterval(iv);
+  }, [analysis, jobs, poll]);
+
+  // ------------------------------------------------------------ upload + analysis
+  const analyze = async (uploadId, findMoments) => {
+    try {
+      const { job } = await clipCall("analyze", { uploadId, findMoments, length: o.length, hint: o.moments });
+      setAnalysis(job);
+      if (findMoments) trackCreate("clipping_moments", { style: t.id });
+    } catch (e) { fail(e); }
+  };
+  const takeVideo = async (file) => {
+    setError(null); setBuy(null);
+    if (!user) { setSignIn(true); return; }
+    try {
+      checkFile(file, "video");
+      const seconds = await videoSeconds(file);
+      if (seconds != null && seconds > CLIP_UPLOAD.maxSeconds + 1) { setError("That video is too long (up to 30 minutes)."); return; }
+      setUpload({ name: file.name, progress: 0, uploadId: null, seconds }); setAnalysis(null); setBox(null); setPicked([]); setStart(0);
+      const { uploadId } = await uploadClipFile(file, (p) => setUpload((u) => (u ? { ...u, progress: p } : u)));
+      setUpload((u) => ({ ...u, progress: 1, uploadId }));
+      trackCreate("clipping_uploaded", { style: t.id, seconds: Math.round(seconds ?? 0) });
+      await analyze(uploadId, o.findMoments && (seconds ?? 0) > o.length + 5);
+    } catch (e) { setUpload(null); fail(e); }
+  };
+  const takeDoc = async (file) => {
+    setError(null);
+    if (!user) { setSignIn(true); return; }
+    try {
+      checkFile(file, "doc");
+      setDocBusy(true);
+      if (/\.(txt|md)$/i.test(file.name)) { setStory((await file.text()).slice(0, CLIP_STORY_MAX)); return; }
+      const { uploadId } = await uploadClipFile(file);
+      const r = await clipCall("doctext", { uploadId });
+      if (!r.text?.trim()) { setError("We couldn't read any text in that file. Paste the text instead."); return; }
+      setStory(r.text.slice(0, CLIP_STORY_MAX));
+    } catch (e) { fail(e); } finally { setDocBusy(false); }
+  };
+  const onDrop = (e) => {
+    e.preventDefault();
+    const f = e.dataTransfer?.files?.[0];
+    if (!f) return;
+    if (streamer) takeVideo(f); else takeDoc(f);
+  };
+
+  // ------------------------------------------------------------ what Make will send
+  const result = analysis?.status === "done" ? analysis.result : null;
+  const moments = result?.moments ?? [];
+  const pieces = streamer
+    ? (moments.length ? picked.map((i) => moments[i]).filter(Boolean).map((m) => ({ start: m.start, seconds: Math.min(o.length, m.end - m.start), title: m.title })) : [{ start, seconds: o.length }])
+    : [{}];
+  const each = price?.prices?.[o.length] ?? CLIP_PRICES_PROPOSAL[o.length];
+  const total = each * pieces.length;
+  const ready = streamer ? Boolean(upload?.uploadId && result && (t.id !== "clipping-cutout" || box) && pieces.length) : story.trim().length >= 20;
+  const running = jobs.some((j) => busyStatus(j.status));
+
+  const make = async () => {
+    setError(null); setBuy(null);
+    if (!user) { setSignIn(true); return; }
+    if (streamer && !upload?.uploadId) { setError("Upload your clip first."); return; }
+    if (streamer && !result) { setError("We're still looking at your clip, one moment."); return; }
+    if (t.id === "clipping-cutout" && !box) { setError("Draw the box around your webcam first."); return; }
+    if (!streamer && story.trim().length < 20) { setError("Write a little more: the story needs at least a sentence."); return; }
+    setSending(true);
+    try {
+      const made = [];
+      for (const p of pieces) {
+        const body = streamer
+          ? { template: t.id, options: o, uploadId: upload.uploadId, analyzeId: analysis.id, box, start: p.start, seconds: p.seconds }
+          : { template: t.id, options: o, story: { text: story.trim() } };
+        const r = await clipCall("render", body);
+        made.push({ ...r.job, title: p.title ?? null });
+      }
+      setJobs((all) => [...made, ...all]);
+      trackCreate("clipping_render", { style: t.id, length: o.length, count: made.length });
+      clipCall("price").then(setPrice).catch(() => {});
+    } catch (e) { fail(e); } finally { setSending(false); }
+  };
+
+  // ------------------------------------------------------------ the bar's contents
+  const summary = [`${o.length}s`, o.captions ? CAPTION_STYLES.find((c) => c.id === o.captionStyle)?.label : "No captions", o.gameplay === "own" ? "Clip gameplay" : o.gameplay === "random" ? "Random gameplay" : GAMEPLAY.find((g) => g.id === o.gameplay)?.label].filter(Boolean).join(" · ");
+  return (
+    <div className="mt-2 max-h-[52vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]" data-testid="clipping-panel">
+      {streamer ? (
+        <>
+          {!upload ? (
+            <button type="button" onClick={() => fileIn.current?.click()} onDragOver={(e) => e.preventDefault()} onDrop={onDrop}
+              className="flex w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-white/15 bg-black/20 px-4 py-6 text-center hover:border-lime-300/50" data-testid="clip-dropzone">
+              <Upload className="h-6 w-6 text-lime-300" />
+              <span className="text-[15px] font-bold text-white">Drop your stream clip here</span>
+              <span className="text-[12px] text-white/55">mp4, mov or webm · up to 1 GB / 30 min · your own file (no links)</span>
+            </button>
+          ) : (
+            <UploadRow upload={upload} analysis={analysis} onRemove={() => { setUpload(null); setAnalysis(null); setBox(null); }} />
+          )}
+          <input ref={fileIn} type="file" accept={ACCEPT_VIDEO} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) takeVideo(f); }} />
+          {has("findMoments") && o.findMoments && (
+            <input value={o.moments} maxLength={200} onChange={(e) => set({ moments: e.target.value })} placeholder="What moments should I look for? (optional, e.g. funny reactions)"
+              className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 px-3 py-2 text-[14px] text-white placeholder:text-white/40 focus:border-lime-300/40 focus:outline-none" data-testid="clip-moments-hint" />
+          )}
+          {result && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+              <FacecamEditor result={result} previewUrl={analysis.preview_url} box={box} onBox={setBox} label={t.id === "clipping-split" ? "Your webcam (kept in view on top)" : "Your webcam (this part gets cut out)"} />
+              <div className="min-w-0">
+                {moments.length ? (
+                  <MomentList moments={moments} picked={picked} onPick={setPicked} length={o.length} />
+                ) : (
+                  <div className="rounded-xl bg-white/[0.04] p-3 text-[13px] text-white/75">
+                    <p>{result.duration > o.length + 1 ? `Your clip is ${fmtTime(result.duration)} long. We use ${o.length} s of it.` : `Your whole clip is used (${Math.round(result.duration)} s).`}</p>
+                    {result.duration > o.length + 1 && (
+                      <label className="mt-2 flex items-center gap-2">Start at
+                        <input type="range" min={0} max={Math.max(0, Math.floor(result.duration - o.length))} value={start} onChange={(e) => setStart(Number(e.target.value))} className="flex-1 accent-lime-300" />
+                        <span className="w-12 text-right tabular-nums">{fmtTime(start)}</span>
+                      </label>
+                    )}
+                    {has("findMoments") && result.duration > o.length + 5 && !analysis.params?.findMoments && (
+                      <button type="button" onClick={() => { set({ findMoments: true }); analyze(upload.uploadId, true); }} className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-white/[0.08] px-2.5 py-1.5 text-[12px] font-semibold text-lime-200 hover:bg-white/[0.14]" data-testid="clip-find-moments">
+                        <Sparkles className="h-3.5 w-3.5" />Find the best moments{price?.prices?.moments ? ` · ${price.prices.moments} credits` : ""}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <div onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
+          <textarea value={story} rows={4} maxLength={CLIP_STORY_MAX} onChange={(e) => setStory(e.target.value)} placeholder={t.hook}
+            className="min-h-[96px] w-full resize-y rounded-xl border border-white/10 bg-black/25 p-3 text-[15px] leading-6 text-white placeholder:text-white/45 focus:border-lime-300/40 focus:outline-none" data-testid="clip-story" />
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-white/55">
+            <button type="button" onClick={() => docIn.current?.click()} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2.5 py-1 font-semibold text-white/80 hover:border-white/30" data-testid="clip-doc">
+              {docBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}{t.id === "clipping-document" ? "Drop or pick a PDF / Word / text file" : "Or pick a text file"}
+            </button>
+            <span>{story.trim() ? `${story.trim().split(/\s+/).length} words · about ${Math.round(story.trim().split(/\s+/).length / 2.6)} s read out (we stop at ${o.length} s)` : t.id === "clipping-reddit" ? "Title on the first line, the story below." : "Paste text, or drop a file here."}</span>
+          </div>
+          <input ref={docIn} type="file" accept={ACCEPT_DOC} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) takeDoc(f); }} />
+        </div>
+      )}
+
+      {more && <ClipOptions t={t} o={o} set={set} has={has} price={price} />}
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-[12px] font-semibold text-white/85 hover:bg-white/[0.12]" data-testid="clip-options">
+          <SlidersHorizontal className="h-3.5 w-3.5" />{more ? "Hide options" : "Options"}<span className="text-white/55">· {summary}</span>
+        </button>
+        <div className="ml-auto flex items-center gap-3">
+          {price?.local && <span className="text-[12px] text-amber-200/80">Local test: not charged</span>}
+          <button type="button" onClick={make} disabled={sending || running || (streamer && !ready)} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-bold text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.25)] transition hover:bg-lime-200 active:scale-[.98] disabled:opacity-60" data-testid="clip-make">
+            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+            {sending ? "Starting…" : `${pieces.length > 1 ? `Make ${pieces.length} videos` : "Make video"} · ${total} credits`}
+          </button>
+        </div>
+      </div>
+      {error && (buy ? <LimitNotice text={error} upgradeUrl={buy} /> : <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}</p>)}
+      {jobs.length > 0 && <ClipJobs jobs={jobs} onClear={() => setJobs((all) => all.filter((j) => busyStatus(j.status)))} />}
+      {signIn && <SignUpOffer where="studio" returnTo={typeof window !== "undefined" ? window.location.pathname : "/create"} onClose={() => setSignIn(false)} />}
+    </div>
+  );
+}
+
+function UploadRow({ upload, analysis, onRemove }) {
+  const status = upload.progress < 1 ? `Uploading… ${Math.round(upload.progress * 100)}%`
+    : !analysis ? "Starting…"
+    : analysis.status === "failed" ? `We couldn't read this clip: ${analysis.error ?? "unknown error"}`
+    : busyStatus(analysis.status) ? (analysis.params?.findMoments ? "Finding your webcam and the best moments…" : "Finding your webcam…")
+    : analysis.result?.box ? "Found your webcam. Check the box below." : "We couldn't find a face: draw the box around your webcam below.";
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/25 p-2.5" data-testid="clip-upload-row">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[13px] font-semibold text-white">{upload.name}{upload.seconds ? <span className="font-normal text-white/50"> · {fmtTime(upload.seconds)}</span> : null}</p>
+        <p className="text-[12px] text-white/60">{status}</p>
+        {upload.progress < 1 && <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-lime-300 transition-[width]" style={{ width: `${Math.round(upload.progress * 100)}%` }} /></div>}
+      </div>
+      {(upload.progress < 1 || busyStatus(analysis?.status)) && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-white/60" />}
+      <button type="button" onClick={onRemove} className="rounded-full p-1 text-white/50 hover:text-white" aria-label="Remove the clip"><X className="h-4 w-4" /></button>
+    </div>
+  );
+}
+
+/** the facecam box on the preview frame: drag to move, the corner handle to resize (mouse and touch) */
+function FacecamEditor({ result, previewUrl, box, onBox, label }) {
+  const wrap = useRef(null);
+  const W = result.width, H = result.height;
+  const b = box ?? { x: Math.round(W * 0.62), y: Math.round(H * 0.58), w: Math.round(W * 0.34), h: Math.round(H * 0.38) };
+  const drag = (mode) => (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const r = wrap.current.getBoundingClientRect();
+    const sx = W / r.width, sy = H / r.height;
+    const x0 = e.clientX, y0 = e.clientY, start = { ...b };
+    const move = (ev) => {
+      const dx = (ev.clientX - x0) * sx, dy = (ev.clientY - y0) * sy;
+      let n;
+      if (mode === "move") n = { ...start, x: Math.max(0, Math.min(W - start.w, start.x + dx)), y: Math.max(0, Math.min(H - start.h, start.y + dy)) };
+      else n = { ...start, w: Math.max(W * 0.06, Math.min(W - start.x, start.w + dx)), h: Math.max(H * 0.06, Math.min(H - start.y, start.h + dy)) };
+      onBox({ x: Math.round(n.x), y: Math.round(n.y), w: Math.round(n.w), h: Math.round(n.h) });
+    };
+    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+  };
+  const pct = (v, of) => `${(v / of) * 100}%`;
+  return (
+    <div className="min-w-0" data-testid="clip-facecam">
+      <p className="mb-1 text-[12px] font-semibold text-white/70">{label} {!box && <button type="button" onClick={() => onBox(b)} className="ml-1 text-lime-300 underline">Place a box</button>}</p>
+      <div ref={wrap} className="relative w-full touch-none select-none overflow-hidden rounded-xl bg-black" style={{ aspectRatio: `${W} / ${H}` }}>
+        {previewUrl && <img src={previewUrl} alt="A frame of your clip" className="absolute inset-0 h-full w-full object-cover" draggable={false} />}
+        {box && (
+          <div onPointerDown={drag("move")} className="absolute cursor-move rounded-md border-2 border-lime-300 bg-lime-300/10 shadow-[0_0_0_9999px_rgba(0,0,0,.45)]"
+            style={{ left: pct(b.x, W), top: pct(b.y, H), width: pct(b.w, W), height: pct(b.h, H) }}>
+            <span onPointerDown={drag("size")} className="absolute -bottom-2 -right-2 h-5 w-5 cursor-nwse-resize rounded-full border-2 border-[#11150D] bg-lime-300" aria-label="Resize" />
+          </div>
+        )}
+      </div>
+      <p className="mt-1 text-[11px] text-white/45">Drag the box to move it, the dot to resize.</p>
+    </div>
+  );
+}
+
+function MomentList({ moments, picked, onPick, length }) {
+  const toggle = (i) => onPick(picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i].sort((a, b) => a - b));
+  return (
+    <div data-testid="clip-moments">
+      <p className="mb-1 text-[12px] font-semibold text-white/70">Best moments · pick the ones to make ({length} s each)</p>
+      <div className="max-h-[260px] space-y-1.5 overflow-y-auto pr-1">
+        {moments.map((m, i) => (
+          <button key={`${m.start}-${i}`} type="button" onClick={() => toggle(i)} className={`flex w-full items-start gap-2 rounded-xl border p-2 text-left ${picked.includes(i) ? "border-lime-300/50 bg-lime-300/[0.07]" : "border-white/10 bg-white/[0.03] hover:border-white/25"}`}>
+            <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border ${picked.includes(i) ? "border-lime-300 bg-lime-300 text-[#11150D]" : "border-white/30"}`}>{picked.includes(i) && <Check className="h-3 w-3" />}</span>
+            <span className="min-w-0">
+              <span className="block text-[13px] font-bold text-white">{m.title}</span>
+              <span className="block text-[11.5px] text-white/55">{fmtTime(m.start)}–{fmtTime(m.end)} · {m.reason}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Chips({ label, items, value, onPick }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1" role="group" aria-label={label}>
+      <span className="mr-1 text-[11px] font-semibold uppercase tracking-wide text-white/55">{label}</span>
+      {items.map((it) => (
+        <button key={it.id} type="button" onClick={() => onPick(it.id)} aria-pressed={it.id === value} title={it.hint ?? ""} className={`rounded-lg px-2 py-1 text-[12px] font-semibold ${it.id === value ? "bg-white text-black" : "bg-white/[0.06] text-white/80 hover:bg-white/[0.12]"}`}>{it.label}</button>
+      ))}
+    </div>
+  );
+}
+
+function ClipOptions({ t, o, set, has, price }) {
+  const lengths = CLIP_LENGTHS.map((l) => ({ id: l, label: `${l}s`, hint: price?.prices?.[l] ? `${price.prices[l]} credits` : "" }));
+  const tiles = [...(t.id === "clipping-cutout" ? [{ id: "own", label: "From your clip", thumb: null }] : []), { id: "random", label: "Random", thumb: null }, ...GAMEPLAY.map((g) => ({ id: g.id, label: g.label.replace(/^Placeholder: /, ""), thumb: g.thumb }))];
+  return (
+    <div className="mt-3 space-y-3 rounded-xl border border-white/10 bg-black/25 p-3" data-testid="clip-options-panel">
+      <Chips label="Length" items={lengths} value={o.length} onPick={(v) => set({ length: v })} />
+      {has("gameplay") && (
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-white/55">Gameplay</p>
+          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+            {tiles.map((g) => (
+              <button key={g.id} type="button" onClick={() => set({ gameplay: g.id })} aria-pressed={o.gameplay === g.id} className={`w-[72px] shrink-0 overflow-hidden rounded-lg border text-left ${o.gameplay === g.id ? "border-lime-300" : "border-white/10 hover:border-white/30"}`}>
+                <div className="flex aspect-[9/16] items-center justify-center bg-white/[0.05]">
+                  {g.thumb ? <img src={g.thumb} alt="" className="h-full w-full object-cover" loading="lazy" /> : g.id === "random" ? <Shuffle className="h-5 w-5 text-white/60" /> : <Upload className="h-5 w-5 text-white/60" />}
+                </div>
+                <p className="truncate px-1 py-0.5 text-[10.5px] font-semibold text-white/80">{g.label}</p>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {has("captions") && (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white/80"><input type="checkbox" checked={o.captions} onChange={(e) => set({ captions: e.target.checked })} className="accent-lime-300" />Captions</label>
+          {o.captions && <Chips label="" items={CAPTION_STYLES} value={o.captionStyle} onPick={(v) => set({ captionStyle: v })} />}
+        </div>
+      )}
+      {has("nameTag") && (
+        <label className="flex items-center gap-2 text-[12px] text-white/75">Name tag
+          <input value={o.nameTag} maxLength={40} onChange={(e) => set({ nameTag: e.target.value })} placeholder="youtube.com/@name (optional)" className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-[13px] text-white placeholder:text-white/35 focus:outline-none" />
+        </label>
+      )}
+      {has("cutoutPosition") && <Chips label="You at" items={CUTOUT_POSITIONS} value={o.cutoutPosition} onPick={(v) => set({ cutoutPosition: v })} />}
+      {has("splitRatio") && <Chips label="Split" items={SPLIT_RATIOS} value={o.splitRatio} onPick={(v) => set({ splitRatio: v })} />}
+      {has("voice") && (
+        <label className="flex items-center gap-2 text-[12px] text-white/75">Voice (free)
+          <select value={o.voice} onChange={(e) => set({ voice: e.target.value })} className="rounded-lg border border-white/15 bg-[#202225] px-2 py-1 text-white">
+            {KOKORO_VOICES.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+          </select>
+        </label>
+      )}
+      {has("gameVolume") && (
+        <label className="flex items-center gap-2 text-[12px] text-white/75">Gameplay sound
+          <input type="range" min={0} max={40} step={5} value={o.gameVolume} onChange={(e) => set({ gameVolume: Number(e.target.value) })} className="w-36 accent-lime-300" />
+          <span className="w-10 tabular-nums">{o.gameVolume ? `${o.gameVolume}%` : "Off"}</span>
+        </label>
+      )}
+      {has("findMoments") && (
+        <label className="flex items-center gap-1.5 text-[12px] font-semibold text-white/80">
+          <input type="checkbox" checked={o.findMoments} onChange={(e) => set({ findMoments: e.target.checked })} className="accent-lime-300" />
+          Find best moments (long uploads){price?.prices?.moments ? <span className="font-normal text-white/50"> · {price.prices.moments} credits</span> : null}
+        </label>
+      )}
+    </div>
+  );
+}
+
+const STEP = { transcribe: "Writing captions", matte: "Cutting you out", voice: "Recording the voice", card: "Drawing the post", document: "Laying out the page", encode: "Putting it together" };
+function ClipJobs({ jobs, onClear }) {
+  return (
+    <div className="mt-3 space-y-2" data-testid="clip-jobs">
+      <div className="flex items-center justify-between text-[12px] text-white/55"><span>Your videos</span>{jobs.some((j) => !busyStatus(j.status)) && <button type="button" onClick={onClear} className="hover:text-white">Clear finished</button>}</div>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+        {jobs.map((j) => (
+          <div key={j.id} className="overflow-hidden rounded-xl border border-white/10 bg-black/30">
+            {j.status === "done" && j.video_url ? (
+              <video src={j.video_url} controls playsInline preload="metadata" className="aspect-[9/16] w-full bg-black object-cover" />
+            ) : (
+              <div className="flex aspect-[9/16] flex-col items-center justify-center gap-2 p-2 text-center text-[12px] text-white/70">
+                {j.status === "failed" ? <span className="text-rose-300">Failed{j.credits_refunded ? ` · ${j.credits_refunded} credits back` : ""}<br /><span className="text-white/45">{j.error}</span></span>
+                  : <><Loader2 className="h-5 w-5 animate-spin" /><span>{j.status === "queued" ? "Waiting for the render machine…" : `${STEP[j.step] ?? "Working"}… ${j.progress ?? 0}%`}</span></>}
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-1 px-2 py-1 text-[11px] text-white/60">
+              <span className="truncate">{j.title ?? `${j.params?.options?.length ?? ""}s`}</span>
+              {j.status === "done" && j.video_url && <a href={j.video_url} download className="inline-flex items-center gap-0.5 text-lime-300"><Download className="h-3 w-3" />Save</a>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

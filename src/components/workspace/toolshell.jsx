@@ -14,10 +14,11 @@ import { CUTAWAY_PATH } from "../../data/cutawayExplainer";
 import "../../styles/workspace-shell.css";
 import { NewBadge } from "../launch/LaunchUI.jsx";
 import { SHOW_EARN_IN_NAV } from "../../data/homeContent";
-import { AI_STUDIO_PATH, CREATE_PATH, MAESTRO_PATH, STUDIOS, maestroChatPath, studioPath } from "../../data/styles";
+import { AI_STUDIO_PATH, CREATE_PATH, MAESTRO_PATH, maestroChatPath, studioPath } from "../../data/styles";
 import { useMaestroChats } from "../maestro/useMaestroChats";
 import { MAESTRO_AVATAR } from "../maestro/avatar";
 import { RecentRows } from "../create/RecentList";
+import { useStudioList } from "../create/useCatalog";
 
 const NAV_IDLE = "text-white/[0.88] hover:text-white hover:bg-white/[0.045] border border-transparent";
 const PINNED_TOOLS_KEY = "zyvo:pinned-tools:v1";
@@ -91,6 +92,8 @@ export default function ToolShell({ onClose }) {
   const [pinnedIds, setPinnedIds] = useState(getInitialPinnedTools);
   const shortFormTools = useShortFormTools();
   const mcpOpen = useStudioOpen() === "open"; // owner-only until STUDIO_KIT_PUBLIC (the server decides)
+  // (owner 2026-12-07) the studios under Create: Clipping only on the server's yes (CLIPPING_ACCESS)
+  const studioList = useStudioList();
 
   const isActive = (path) => location.pathname.startsWith(path);
   const anyPanelOpen = createOpen || workspaceOpen;
@@ -222,7 +225,7 @@ export default function ToolShell({ onClose }) {
             />
             {/* the studios: Long Form lives here now (no separate Long Form item) */}
             <div className="-mt-0.5 mb-1 ml-[22px] flex flex-col border-l border-white/[0.07] pl-2" data-testid="nav-studios">
-              {[...STUDIOS].sort((a, b) => a.sort - b.sort).map((studio) => (
+              {studioList.map((studio) => (
                 <button
                   key={studio.id}
                   type="button"

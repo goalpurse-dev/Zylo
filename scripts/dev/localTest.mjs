@@ -5,6 +5,7 @@
 //   - Maestro's own servers from THIS folder, so their changes are testable before any deploy:
 //       maestro-api   http://127.0.0.1:8801   (the chat: plans with the Director in the same process)
 //       director-api  http://127.0.0.1:8802   (the Director page)
+//       clipping      http://127.0.0.1:8803   (Clipping Studio: renders on this laptop, scripts/clipping/localServer.mjs)
 //     They use the real project database (your real chats and plans) and the real Claude key from .env.local (the same
 //     paid calls as using the live site; never printed). The owner-only gate is the same as live.
 //   - In This Town orders go ONLY to the engine chat's local test API (http://127.0.0.1:8787, its own worker; runs live in
@@ -55,7 +56,9 @@ if (pidsOn(SITE_PORT).length) { console.error(`LOCAL TEST: port ${SITE_PORT} is 
 console.log(`LOCAL TEST: starting Maestro (8801), the Director (8802) and the site (${SITE_PORT})...`);
 fn("maestro-api", 8801);
 fn("director-api", 8802);
-run("site", win ? "npx.cmd" : "npx", ["vite", "--mode", "localtest", "--port", String(SITE_PORT), "--strictPort"], { ZYVO_VITE_CACHE: "node_modules/.vite-localtest", VITE_LOCAL_TEST: "1", VITE_LOCAL_MAESTRO_API: "http://127.0.0.1:8801", VITE_LOCAL_DIRECTOR_API: "http://127.0.0.1:8802", VITE_LOCAL_WORLDS_API: "http://127.0.0.1:8787/functions/v1/blocky-worlds-api" });
+// (owner 2026-12-07) Clipping Studio: its local test API renders on this laptop (files in artifacts/clipping/local, no credits)
+run("clipping", "node", [path.join(ROOT, "scripts/clipping/localServer.mjs")], { ANTHROPIC_API_KEY: need.ANTHROPIC_API_KEY });
+run("site", win ? "npx.cmd" : "npx", ["vite", "--mode", "localtest", "--port", String(SITE_PORT), "--strictPort"], { ZYVO_VITE_CACHE: "node_modules/.vite-localtest", VITE_LOCAL_TEST: "1", VITE_LOCAL_MAESTRO_API: "http://127.0.0.1:8801", VITE_LOCAL_DIRECTOR_API: "http://127.0.0.1:8802", VITE_LOCAL_CLIPPING_API: "http://127.0.0.1:8803", VITE_LOCAL_WORLDS_API: "http://127.0.0.1:8787/functions/v1/blocky-worlds-api" });
 // the engine chat's local test API: say plainly whether it is there
 setTimeout(async () => {
   let up = false;

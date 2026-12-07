@@ -10,6 +10,8 @@ export const LOCAL_TEST = Boolean(import.meta.env?.DEV) && import.meta.env?.VITE
 export const LOCAL_URLS = Object.freeze({
   maestro: import.meta.env?.VITE_LOCAL_MAESTRO_API || "http://127.0.0.1:8801",
   director: import.meta.env?.VITE_LOCAL_DIRECTOR_API || "http://127.0.0.1:8802",
+  // (owner 2026-12-07) Clipping Studio's local test API (scripts/clipping/localServer.mjs): renders on the laptop
+  clipping: import.meta.env?.VITE_LOCAL_CLIPPING_API || "http://127.0.0.1:8803",
   worlds: import.meta.env?.VITE_LOCAL_WORLDS_API || "http://127.0.0.1:8787/functions/v1/blocky-worlds-api",
 });
 export const LOCAL_ENGINE_DOWN = "The local test engine isn't running (the engine chat's local API on 127.0.0.1:8787). Nothing was sent to the live engine.";
