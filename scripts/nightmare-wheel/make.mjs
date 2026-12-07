@@ -13,7 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROSTER, spinPick } from './hook.js';
 import { matchupOf, MATCHUPS } from './matchups.js';
-import { writeVideo, ROOM_IDS } from './writer.mjs';
+import { checkScript, writeVideo, ROOM_IDS } from './writer.mjs';
 import { loadAssets, renderStills, renderVideo } from './render.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -60,7 +60,15 @@ export async function makeStills(o = {}) {
   // the writer sees the suggested room only (or every room when none is suggested)
   const { rigs, rooms } = await loadAssets({ nightmare: pick.nightmare, savior: pick.savior, shots: (room ? [room] : ROOM_IDS).map((r) => ({ room: r })), hook: false });
   await o.onProgress?.('writing', 0, 1);
-  const w = await writeVideo({ ...pick, length, room, situation, rigs, rooms, purpose: 'nightmare-wheel job' });
+  // (owner 2026-12-07) a FREE short brings a premade story from the pool (o.script, already checked when it was written):
+  // no writer call, $0; it is still checked against this machine's rigs and rooms, and a problem falls back to the writer
+  let w = null;
+  if (o.script) {
+    const problems = checkScript(o.script, { rigs, rooms, nightmare: pick.nightmare, savior: pick.savior, length });
+    if (!problems.length) w = { script: { ...o.script, nightmare: pick.nightmare, savior: pick.savior }, problems: [], costUsd: 0, calls: 0, fallback: false };
+    else console.log(JSON.stringify({ premade: 'rejected, writing instead', problems }));
+  }
+  if (!w) w = await writeVideo({ ...pick, length, room, situation, rigs, rooms, purpose: 'nightmare-wheel job' });
   const tWrite = Date.now();
   await o.onProgress?.('written', 1, 1);
   const st = await renderStills(w.script, join(job, 'stills'), { onProgress: o.onProgress });

@@ -47,7 +47,14 @@ async function stillsStep(job) {
     lastPct = pct;
     try { await update(job.id, { progress: pct }); } catch { /* progress is cosmetic */ }
   };
-  const r = await makeStills({ nightmare: p.nightmare, savior: p.savior, room: p.room, length: p.length, situation: p.situation, hidden: p.hidden ?? [], job: dir, onProgress });
+  // (owner 2026-12-07) a free short names a premade story from the pool (nw_story_pool): rendered as written, no writer call
+  let script = null;
+  if (p.premade) {
+    const { data, error } = await db.from('nw_story_pool').select('script').eq('id', p.premade).maybeSingle();
+    if (error || !data?.script) log(job.id, 'premade story missing, writing instead', p.premade, error?.message ?? '');
+    else script = data.script;
+  }
+  const r = await makeStills({ nightmare: p.nightmare, savior: p.savior, room: p.room, length: p.length, situation: p.situation, hidden: p.hidden ?? [], job: dir, onProgress, script });
   await update(job.id, { progress: 80 });
   const base = `${job.user_id}/${job.id}`;
   const stills = [];
