@@ -51,7 +51,54 @@ The worst case (Streamer Cutout) sets the price, and 3x applies because every on
 These numbers are in `CLIP_PRICES_PROPOSAL` (config.js) and the migration's `tool_prices` rows. Change both if you
 pick others. The worker writes each job's real cost to `clip_jobs.cost`, so the guesses can be checked after the first real jobs.
 
+## v2: AI clip finder, editor, Maestro (2026-12-07, owner-only, not deployed)
+
+**Clip finder** (top of `/create/clipping`): upload (mp4/mov/webm, ≤3 h) or a Twitch VOD / Kick VOD / Google Drive /
+Dropbox link (never YouTube). Links: audio is downloaded first, the moments are found, then only the chosen video parts
+are downloaded (yt-dlp `--download-sections`). Optional "what should I look for?" box with 3 chips, search range,
+clip length (auto, 15–30, 30–60, 60–90 s), caption language (spoken or English).
+Pipeline (`scripts/clipping/finder.mjs`): faster-whisper (small up to 10 min searched, base above; language detected)
+→ loudness spikes (`py/energy.py`) + transcript → up to 24 candidates → ONE Claude Haiku call ranks them (title, why it
+works, virality 0–100 = hook / shareability / story / emotion) → each clip: segment, facecam, captions, auto layout,
+render, thumbnail; clips appear as they finish; a zip at the end; email from `clips@notify.tryzyvo.com` when done.
+Results: `/create/clipping?find=<id>` (a folder of ranked clips, Export one / Export all).
+
+**Free try**: the first search of a never-paid account, up to 30 min searched, keeps the small watermark. A global
+daily cap on free searches: `CLIP_FREE_FINDS_PER_DAY` (default 100).
+
+**Editor** (`?find=<id>&edit=<clipId>`): transcript left (cut words = cut video, keywords), 9:16 preview, timeline with
+waveform / trim / sections, tools: layout per section (Fill, Fit, Split, Cutout, Gameplay, Screenshare) + facecam box +
+tracking, captions, text, logo / intro / outro, music (4 own synth beds in `public/clipping/music`), AI hook + Kokoro
+voice, b-roll (upload or Quick Generate at its normal price), audio enhance. One spec
+(`supabase/functions/_shared/clipping/spec.js` + `geometry.js`) drives the preview AND the worker render
+(`scripts/clipping/spec.mjs`). Export 1080x1920, -14 LUFS, priced by length (2/3/4/5), no watermark for paid accounts.
+
+**Maestro**: "find the 5 funniest moments in my stream" → a finder card with Maestro's choices filled in (`CLIP_FIND {...}`
+line); "show my clips" → the folders. Check: `node scripts/maestro/askClipFind.mjs` (one Sonnet turn, about $0.03).
+
+**Measured cost** (laptop, Fly assumed 1.5x slower, perf-4x $0.0000496/s, +2 min boot per job; 1 credit ≈ $0.0206):
+
+| What | Laptop time | Est. Fly cost | Price |
+|---|---|---|---|
+| One finder clip (segment, facecam, captions, render) | 61 s | $0.0045 | (in the search price) |
+| Transcribe | small: 0.5 s per audio s (measured); base: ~0.2 (estimate) | 30 min ≈ $0.027 | |
+| Haiku ranking | – | ≈ $0.0004–0.002 | |
+| **30 min searched, 10 clips** | | **≈ $0.08 (3.9 credits)** | **5 credits ($0.10)** |
+| Editor export, 42 s clip, no cutout | 20 s | $0.0074 | 4 credits ($0.08) |
+
+The finder margin is thin (about 1.3x). Cheaper options: hosted Whisper for long VODs (Groq whisper-large-v3-turbo
+about $0.04 per hour of audio, OpenAI gpt-4o-mini-transcribe about $0.18/h; prices from memory, check before use), or
+fewer clips per 30 min. The worker writes the real cost to `clip_jobs.cost`.
+
+Local test of the whole flow: `node scripts/clipping/localServer.mjs` + `http://localhost:5173/create/clipping?mock=1`
+(finder, folder, editor, export: all free, files in `artifacts/clipping/local/`). Free render check: `node scripts/clipping/smoke.mjs`.
+
 ## Going live (owner)
+
+0. v2: also run `supabase/migrations/20261207210000_clipping_v2.sql`; Supabase secrets `CLIP_FREE_FINDS_PER_DAY`
+   (optional, default 100), `CLIP_MEDIA_HOSTS` (optional, default runware.ai,tryzyvo.com); nothing new on Fly (the
+   worker calls clipping-api for the "clips ready" email with WORKER_TOKEN; `CLIP_API_URL` / `SUPABASE_ANON_KEY` only
+   if the defaults don't fit); rebuild the worker image (adds yt-dlp, Noto fonts).
 
 1. Run `supabase/migrations/20261207180000_clipping_studio.sql` (tables, functions, buckets, prices).
 2. Fly: `cd scripts/clipping/worker && fly apps create zyvo-clipping`, set secrets `SUPABASE_URL`,
