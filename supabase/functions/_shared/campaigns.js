@@ -20,6 +20,9 @@ export const TOWN_FREE_URL = `${APP_URL}/workspace/mcp/templates/in-this-town`;
 // The Scary Stories page: the Short Form studio with the Scary Stories template (style id the-witness; main
 // src/components/scary/ScaryHomeSection.jsx TEMPLATE_PATH). Open to every account since 2026-12-02 (SCARY_STORIES_ACCESS=all).
 export const SCARY_URL = `${APP_URL}/create/short-form?template=the-witness`;
+// The Nightmare Wheel template page (main src/lib/nightmareWheelAccess.js NIGHTMARE_WHEEL_PATH); open to signed-out
+// visitors since 2026-12-07 (Start asks for the sign-in).
+export const NW_URL = `${APP_URL}/create/nightmare-wheel`;
 
 const esc = (s = "") =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -288,6 +291,30 @@ const townFree2 = {
   ], "Niko", { fullLinkText: true }),
 };
 
+// "This one is going viral" (owner, 2026-12-07): Nightmare Wheel, Mon 7 Dec. One link (the Nightmare Wheel page) plus
+// the unsubscribe, shown in full. The free line is the owner's; if the free short does not work by 11:30 it becomes
+// "Make your first one in a few minutes." (owner's fallback: put NW1_FALLBACK_LINE in nw1 and redeploy).
+const nw1Lines = (freeLine) => [
+  "Hey,",
+  "It's Niko from Zyvo.",
+  "We just dropped a new horror template called Nightmare Wheel, and the videos are blowing up right now.",
+  freeLine,
+  "Make yours here: tryzyvo.com",
+  "Send me what you make, I want to see it.",
+];
+export const NW1_FREE_LINE = "Your first horror short is completely free. Just open the link, sign in, and make one.";
+export const NW1_FALLBACK_LINE = "Make your first one in a few minutes.";
+const nw1 = {
+  from: ROOT_NIKO,
+  replyTo: REPLY_TO.niko,
+  subject: "this one is going viral",
+  why: CAMPAIGN_WHY,
+  plain: true,
+  opensTracked: true,
+  linkTo: "nw",
+  render: plainEmailInlineLink(nw1Lines(NW1_FREE_LINE), "Niko", { fullLinkText: true }),
+};
+
 // "We just made something scary" (owner, 2026-12-02): Scary Stories, Thu 3 Dec. One link (the Scary Stories page)
 // plus the unsubscribe; shown in full like town_update1.
 const scary1 = {
@@ -393,6 +420,7 @@ export const CAMPAIGNS = {
   // never had marketing, then (only after groups 1–4 reach 5% real Gmail opens) the "2 emails, no open" people.
   town_update1: townUpdate1,
   scary1,
+  nw1,
 };
 
 // The 12-hour open check (owner, 2026-10-29): opens of a day under its min_open_rate 12 hours after
