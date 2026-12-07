@@ -9,7 +9,7 @@
 // Never downloads anything: the source is the user's upload, gameplay comes from our library folder.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildAss, nameTagAss } from "./captions.mjs";
@@ -268,8 +268,16 @@ async function finish({ job, inputs, filters, audio, audioLabels, assFiles, seco
   let amap = null;
   if (audioLabels.length) {
     filters.push(...audio);
-    if (audioLabels.length > 1) { filters.push(`${audioLabels.join("")}amix=inputs=${audioLabels.length}:duration=first:normalize=0,alimiter=limit=0.95[aout]`); amap = "[aout]"; }
-    else amap = audioLabels[0];
+    // v2: the gameplay ducks under the voice (sidechain), then the whole mix is levelled to about -14 LUFS (TikTok/Shorts)
+    const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000";
+    if (audioLabels.length > 1) {
+      const [voice, ...rest] = audioLabels;
+      filters.push(`${voice}asplit=2[vmain][vkey]`);
+      filters.push(`${rest.join("")}${rest.length > 1 ? `amix=inputs=${rest.length}:normalize=0,` : ""}anull[bed]`);
+      filters.push(`[bed][vkey]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=350:makeup=1[ducked]`);
+      filters.push(`[vmain][ducked]amix=inputs=2:duration=first:normalize=0,${LEVEL}[aout]`);
+    } else filters.push(`${audioLabels[0]}${LEVEL}[aout]`);
+    amap = "[aout]";
   }
   const fc = join(work, "filter.txt");
   await writeFile(fc, filters.join(";\n"));
@@ -277,7 +285,20 @@ async function finish({ job, inputs, filters, audio, audioLabels, assFiles, seco
     "-t", seconds.toFixed(3), "-r", String(FPS), "-c:v", "libx264", "-preset", process.env.CLIP_X264_PRESET ?? "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", job.out];
   await mkdir(dirname(job.out), { recursive: true });
   await step("encode", () => run(FFMPEG, args));
+  if (amap) await levelTo(job.out, -14);
   return job.out;
+}
+
+/** loudnorm in one pass lands within ~2 dB on short clips: measure the file and fix the rest (video copied, not re-encoded) */
+export async function levelTo(file, target = -14) {
+  const r = spawnSync(FFMPEG, ["-hide_banner", "-nostats", "-i", file, "-af", "ebur128", "-f", "null", "-"], { windowsHide: true, encoding: "utf8" });
+  const m = String(r.stderr ?? "").match(/Integrated loudness:\s*\n\s*I:\s*(-?[\d.]+)\s*LUFS/);
+  const now = m ? Number(m[1]) : null;
+  if (now == null || !Number.isFinite(now) || now < -60 || Math.abs(now - target) <= 0.5) return now;
+  const tmp = file.replace(/\.mp4$/i, ".lvl.mp4");
+  await run(FFMPEG, ["-v", "error", "-y", "-i", file, "-c:v", "copy", "-af", `volume=${(target - now).toFixed(2)}dB,alimiter=limit=0.84:level=false`, "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", tmp]);
+  await rename(tmp, file);
+  return target;
 }
 
 export const ffmpegVersionOk = () => spawnSync(FFMPEG, ["-version"], { windowsHide: true }).status === 0;

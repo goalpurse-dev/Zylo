@@ -87,8 +87,9 @@ def reddit(job, out):
     if bl:
         y += 24
         for i, line in enumerate(bl):
-            fade = 255 if i < len(bl) - 1 else 140
-            d.text((48, y), line + ("…" if i == len(bl) - 1 else ""), font=bf, fill=(60, 60, 62, fade))
+            # the last line fades to grey (an opaque colour: alpha would punch a see-through hole in the card)
+            col = (60, 60, 62, 255) if i < len(bl) - 1 else (150, 150, 154, 255)
+            d.text((48, y), line + ("…" if i == len(bl) - 1 else ""), font=bf, fill=col)
             y += 46
     # the action row: votes, comments, share (plain shapes and numbers)
     y = H - 82
