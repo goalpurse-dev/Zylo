@@ -80,7 +80,7 @@ export function autoLayout(face, width, height) {
  * source: { file } | { link }; range: { start, end } seconds (null = all); lengthPick: "auto" | "15-30" | ...
  * onProgress(pct, stage), onClip(clip) after each clip is ready. -> { duration, language, clips, usd, timing }
  */
-export async function findClips({ source, range = null, prompt = "", lengthPick = "auto", captionsLang = "auto", watermark = false, work, anthropicKey, onProgress = () => {}, onClip = () => {}, upload = async (file) => file }) {
+export async function findClips({ source, range = null, prompt = "", lengthPick = "auto", count = null, captionsLang = "auto", watermark = false, work, anthropicKey, onProgress = () => {}, onClip = () => {}, upload = async (file) => file }) {
   await mkdir(work, { recursive: true });
   const timing = {};
   const tick = async (name, fn) => { const t0 = Date.now(); try { return await fn(); } finally { timing[name] = +((timing[name] ?? 0) + (Date.now() - t0) / 1000).toFixed(1); } };
@@ -103,7 +103,7 @@ export async function findClips({ source, range = null, prompt = "", lengthPick 
   onProgress(44, "ranking");
   const lens = CLIP_FIND_LENGTHS.find((l) => l.id === lengthPick)?.range ?? [20, 60];
   const candidates = buildCandidates({ segments, spikes, lens, prompt });
-  const want = clipCount(b - a);
+  const want = count >= 1 && count <= 10 ? Math.round(count) : clipCount(b - a);
   const ranked = await tick("rank", () => rankCandidates({ candidates, pick: want, prompt, minLen: lens[0], maxLen: lens[1], apiKey: anthropicKey }));
   if (!ranked.clips.length) throw new Error(candidates.length ? "NO_CLIPS_FOUND" : "NO_SPEECH_FOUND");
   onProgress(50, "clips");

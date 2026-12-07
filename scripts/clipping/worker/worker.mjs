@@ -137,7 +137,7 @@ async function runFind(job, dir, work) {
   const source = p.source?.url ? { link: parseLink(p.source.url) } : { file: await download(BUCKET, p.source.path, join(dir, `source${extname(p.source.path)}`)) };
   const result = { clips: [], ready: 0, total: null, title: p.source?.title ?? p.source?.name ?? "" };
   const r = await findClips({
-    source, range: p.range, prompt: p.prompt, lengthPick: p.length, captionsLang: p.captionsLang, watermark: job.watermark === true, work,
+    source, range: p.range, prompt: p.prompt, lengthPick: p.length, count: p.count ?? null, captionsLang: p.captionsLang, watermark: job.watermark === true, work,
     anthropicKey: process.env.ANTHROPIC_API_KEY,
     onProgress: (pct, stage) => update(job.id, { progress: pct, step: stage }),
     upload: async (c) => {

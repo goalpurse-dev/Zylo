@@ -60,7 +60,8 @@ export function findParams(body, duration, { isLink }) {
   const length = CLIP_FIND_LENGTHS.some((l) => l.id === body?.length) ? body.length : "auto";
   const prompt = String(body?.prompt ?? "").replace(/[<>{}]/g, "").replace(/\s+/g, " ").trim().slice(0, CLIP_FIND_PROMPT_MAX);
   const captionsLang = body?.captionsLang === "en" ? "en" : "auto";
-  return { params: { range: { start: +a.toFixed(2), end: +b.toFixed(2) }, length, prompt, captionsLang }, seconds: b - a, credits: findPrice(b - a) };
+  const count = Number.isInteger(Number(body?.count)) && Number(body.count) >= 1 && Number(body.count) <= 10 ? Number(body.count) : null; // "find the 5 funniest" (null = by length)
+  return { params: { range: { start: +a.toFixed(2), end: +b.toFixed(2) }, length, prompt, captionsLang, count }, seconds: b - a, credits: findPrice(b - a) };
 }
 
 /** an editor export: the clip's own spec source + the page's edits -> { spec, seconds, bucket } */

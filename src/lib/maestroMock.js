@@ -15,6 +15,9 @@ async function answer(s, chat, text, templateId) {
   const lower = text.toLowerCase();
   const style = styleById(templateId ?? chat.style_id ?? "");
   const lastPlan = [...s.messages].reverse().find((m) => m.chat_id === chat.id && m.cards?.some((c) => c.type === "plan"))?.cards.find((c) => c.type === "plan");
+  // (clipping v2) the clip finder card: the real Maestro's answer to "find the 5 funniest moments in my stream" (2026-12-07)
+  if (!style && /\b(my clips|clip folders)\b/.test(lower)) return { text: "Here are your clip folders.\nCLIP_FIND {\"open\":\"folders\"}" };
+  if (!style && /\b(stream|vod|moments)\b/.test(lower)) return { text: "Finding your 5 funniest moments. Add your stream (upload the file, or paste a Twitch VOD, Kick VOD, Google Drive or Dropbox link) on the next screen. YouTube links don't work, so upload the file for those.\nCLIP_FIND {\"prompt\":\"funniest moments\",\"count\":5,\"length\":\"auto\",\"link\":null,\"captionsLang\":\"auto\"}" };
   if (!style && /idea/.test(lower)) return { text: "Here are 3 ideas that tend to do well:\n\n1. **In this town, every time you laugh you grow.** A kid who can't stop laughing at the worst moment.\n2. **How a landfill really works**, from truck to top layer.\n3. **POV: it's 2AM in a mall made of candy.**\n\nWant me to plan one of them?" };
   if (!style) return { text: "Which kind of video? **In This Town** is great for a funny or spooky blocky story; **Cutaway Explainer** shows how something works inside. Pick one above the box, or tell me more." };
   if (lastPlan && /(generate|make it|go ahead|looks good|do it)/.test(lower)) {

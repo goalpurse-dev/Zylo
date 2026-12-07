@@ -81,7 +81,7 @@ async function drain() {
           const source = p.source.url ? { link: parseLink(p.source.url) } : { file: await uploadPath(p.source.uploadId) };
           j.result = { clips: [], ready: 0, total: null };
           const r = await findClips({
-            source, range: p.range, prompt: p.prompt, lengthPick: p.length, captionsLang: p.captionsLang, work, anthropicKey: KEY,
+            source, range: p.range, prompt: p.prompt, lengthPick: p.length, count: p.count ?? null, captionsLang: p.captionsLang, work, anthropicKey: KEY,
             onProgress: async (pct, stage) => { j.progress = pct; j.step = stage; await saveJob(j); },
             onClip: async (c, n) => { j.result.clips.push(c); j.result.ready = n.ready; j.result.total = n.total; await saveJob(j); },
           });

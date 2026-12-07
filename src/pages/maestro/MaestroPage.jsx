@@ -28,7 +28,8 @@ import ScaryStartCard from "../../components/scary/ScaryStartCard";
 import NightmareWheelCard from "../../components/maestro/NightmareWheelCard";
 import { nightmareWheelParams, withoutJobLine } from "../../lib/nightmareWheel";
 import ClippingCard from "../../components/maestro/ClippingCard";
-import { clippingJobParams, withoutClipLine } from "../../lib/clippingJob";
+import { clippingJobParams, withoutClipLine, clipFindParams, withoutFindLine } from "../../lib/clippingJob";
+import ClipFindCard from "../../components/maestro/ClipFindCard";
 import { clippingTemplate } from "../../data/clipping";
 import { refreshMaestroChats } from "../../components/maestro/useMaestroChats";
 
@@ -61,7 +62,9 @@ function Answer({ m, reveal, onAsk, onShown }) {
   const nwParams = useMemo(() => nightmareWheelParams(m.text), [m.text]);
   // (owner 2026-12-07) an owner-only Clipping Studio job line becomes the Clipping card
   const clipParams = useMemo(() => clippingJobParams(m.text), [m.text]);
-  const text = useMemo(() => { let t = nwParams ? withoutJobLine(m.text) : String(m.text ?? ""); if (clipParams) t = withoutClipLine(t); return t; }, [m.text, nwParams, clipParams]);
+  // (v2) the AI clip finder line becomes the finder card (or the clip folders)
+  const findParams = useMemo(() => clipFindParams(m.text), [m.text]);
+  const text = useMemo(() => { let t = nwParams ? withoutJobLine(m.text) : String(m.text ?? ""); if (clipParams) t = withoutClipLine(t); if (findParams) t = withoutFindLine(t); return t; }, [m.text, nwParams, clipParams, findParams]);
   const words = useMemo(() => text.split(/(\s+)/), [text]);
   useEffect(() => {
     if (!reveal) return undefined;
@@ -80,6 +83,7 @@ function Answer({ m, reveal, onAsk, onShown }) {
         <Markdown text={done ? text : words.slice(0, shown).join("")} />
         {done && nwParams && <NightmareWheelCard params={nwParams} cardKey={String(m.id)} />}
         {done && clipParams && <ClippingCard params={clipParams} />}
+        {done && findParams && <ClipFindCard params={findParams} />}
         {done && (m.cards ?? []).map((c, i) => c.type === "plan" ? <PlanCard key={i} card={c} onAsk={onAsk} />
           : c.type === "generate" ? <GenerateCard key={i} card={c} onAsk={onAsk} />
           : c.type === "quick" ? <QuickCard key={i} card={c} cardKey={`${m.id}-${i}`} />

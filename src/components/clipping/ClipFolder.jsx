@@ -4,6 +4,7 @@ import { ChevronLeft, Download, FolderOpen, Mail, Pencil, Play, Scissors, Sparkl
 import { STAGES, busy, useFind, useFinds } from "../../lib/clippingFinds";
 import { friendly } from "../../lib/clippingApi";
 import { Aurora, ErrorLine, Ghost, Panel, Primary, ScoreBars, ScoreRing, fmt } from "./ui";
+import { studioPath } from "../../data/styles";
 
 /** the account's searches ("folders"), newest first, on the Clipping Studio page */
 export function ClipFolders() {
@@ -18,7 +19,7 @@ export function ClipFolders() {
           const clips = j.result?.clips ?? [];
           const name = j.result?.title || j.params?.source?.title || j.params?.source?.name || "Your video";
           return (
-            <button key={j.id} type="button" onClick={() => navigate(`?find=${j.id}`)} className="clip-rise group flex items-center gap-3 rounded-[20px] border border-white/[0.07] bg-[#141414] p-3 text-left transition hover:border-white/20 hover:bg-[#191919]">
+            <button key={j.id} type="button" onClick={() => navigate(`${studioPath("clipping")}?find=${j.id}`)} className="clip-rise group flex items-center gap-3 rounded-[20px] border border-white/[0.07] bg-[#141414] p-3 text-left transition hover:border-white/20 hover:bg-[#191919]">
               <div className="relative grid h-[72px] w-[52px] shrink-0 place-items-center overflow-hidden rounded-xl bg-white/[0.06]">
                 {clips[0]?.thumb_url ? <img src={clips[0].thumb_url} alt="" className="h-full w-full object-cover" /> : <FolderOpen className="h-5 w-5 text-white/50" />}
               </div>

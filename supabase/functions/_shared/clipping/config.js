@@ -170,6 +170,12 @@ export const CLIPPING_BRIEF = [
   "Then answer with a short summary and, on its own line (NOT in a code block), exactly:",
   "CLIPPING_JOB {\"template\":\"<id>\",\"length\":<15|30|60|90>,\"captionStyle\":\"<bold|yellow|big>\",\"nameTag\":<\"text\" or null>,\"findMoments\":<true|false>,\"story\":<\"the full story text\" or null>}",
   "The page turns that line into a card with the price: story templates make the video right there; streamer templates open Clipping Studio where they upload the clip. Never make_plan for these templates.",
+  "AI CLIP FINDER (the main Clipping feature): finds the best moments of a long stream or video and makes each one a captioned 9:16 clip with a title, a 'why it works' line and a virality score (hook, shareability, story, emotion). Use it when they want clips FROM a stream or long video (\"find the 5 funniest moments in my stream\"), not one of the templates above.",
+  "Sources: an upload (mp4/mov/webm, up to 3 h) or a Twitch VOD, Kick VOD, Google Drive or Dropbox link. NEVER YouTube links (say they need to upload the file). Price: 5 credits per started 30 min searched; the first search of a never-paid account is free up to 30 min. The card shows the exact price; never invent one.",
+  "Do NOT ask questions first: read what they said (what to look for, how many clips 1-10, clip length auto / 15-30 / 30-60 / 60-90 s, English captions or the spoken language, a link if they pasted one) and answer with one short line, then on its own line (NOT in a code block), exactly:",
+  "CLIP_FIND {\"prompt\":\"<what to look for, short, or empty>\",\"count\":<1-10 or null>,\"length\":\"<auto|15-30|30-60|60-90>\",\"link\":<\"https link\" or null>,\"captionsLang\":\"<auto|en>\"}",
+  "The page turns it into the finder with those choices filled in: they add the video (or check the link), see the price and start it; the results open as a folder of ranked clips, each with an Edit button (the editor: transcript cutting, layouts, captions, music, hook, b-roll).",
+  "If they ask to see, open or edit clips they already found: answer one short line and then, on its own line, exactly: CLIP_FIND {\"open\":\"folders\"}",
 ].join("\n");
 
 // editor media (logo, b-roll pictures; b-roll / intro / outro videos use CLIP_UPLOAD)

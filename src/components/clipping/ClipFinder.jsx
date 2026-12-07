@@ -5,20 +5,23 @@ import { CLIP_FIND, CLIP_FIND_CHIPS, CLIP_FIND_LENGTHS, CLIP_FIND_PROMPT_MAX, CL
 import { checkFile, clipCall, friendly, uploadClipFile } from "../../lib/clippingApi";
 import { linkKind } from "../../data/clippingRequests";
 import { waitJob } from "../../lib/clippingFinds";
+import { studioPath } from "../../data/styles";
 import { Aurora, ErrorLine, Ghost, Label, Primary, Seg, fmt } from "./ui";
 
 /**
  * THE AI CLIP FINDER (owner 2026-12-07): drop a stream (or paste a Twitch / Kick / Drive / Dropbox link), say what to
  * look for, pick a length -> a folder of ranked clips. Upload -> analyze (length) -> find -> /create/clipping?find=<id>.
+ * prefill (Maestro's CLIP_FIND card): { prompt, length, count, link, captionsLang }; compact = no big headline.
  */
-export default function ClipFinder() {
+export default function ClipFinder({ prefill = null, compact = false }) {
   const navigate = useNavigate();
-  const [tab, setTab] = useState("upload");
+  const [tab, setTab] = useState(prefill?.link ? "link" : "upload");
+  const count = prefill?.count ?? null;
   const [src, setSrc] = useState(null);        // { kind, name, progress, analyzeId, duration, title, state: uploading|reading|ready }
-  const [url, setUrl] = useState("");
-  const [prompt, setPrompt] = useState("");
-  const [length, setLength] = useState("auto");
-  const [lang, setLang] = useState("auto");
+  const [url, setUrl] = useState(prefill?.link ?? "");
+  const [prompt, setPrompt] = useState(prefill?.prompt ?? "");
+  const [length, setLength] = useState(CLIP_FIND_LENGTHS.some((l) => l.id === prefill?.length) ? prefill.length : "auto");
+  const [lang, setLang] = useState(prefill?.captionsLang === "en" ? "en" : "auto");
   const [range, setRange] = useState([0, 0]);
   const [price, setPrice] = useState(null);
   const [error, setError] = useState(null);
@@ -70,25 +73,26 @@ export default function ClipFinder() {
     if (!ready) return;
     setSending(true); setError(null);
     try {
-      const body = { analyzeId: src.analyzeId, prompt, length, captionsLang: lang, range: { start: range[0], end: range[1] } };
+      const body = { analyzeId: src.analyzeId, prompt, length, captionsLang: lang, range: { start: range[0], end: range[1] }, ...(count ? { count } : {}) };
       // the local test server has no analyze jobs for links: it takes the link or upload directly
       if (src.kind === "link") body.url = src.name; else body.uploadId = src.uploadId;
       body.name = src.name;
       const { job } = await clipCall("find", body);
-      navigate(`?find=${job.id}`);
+      navigate(`${studioPath("clipping")}?find=${job.id}`);
     } catch (e) { setError(e.message); }
     finally { setSending(false); }
   };
 
   return (
-    <section className="relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0d0d0d] p-5 sm:p-8" data-testid="clip-finder">
+    <section className={`relative overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0d0d0d] ${compact ? "p-4 sm:p-5" : "mt-6 p-5 sm:p-8"}`} data-testid="clip-finder">
       <Aurora />
       <div className="relative">
         <p className="inline-flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[#BEF25E]"><Wand2 className="h-3.5 w-3.5" />AI Clip Finder</p>
-        <h2 className="mt-3 text-[28px] font-black leading-[1.05] tracking-[-0.03em] text-white sm:text-[40px]">Turn a whole stream into<br className="hidden sm:block" /> <span className="text-[#BEF25E]">ready-to-post clips</span></h2>
-        <p className="mt-2 max-w-[560px] text-[15px] text-white/65">We listen to every word, catch the loud moments, rank the best ones by how likely they are to go viral, and make each one a captioned 9:16 clip.</p>
+        {!compact && <><h2 className="mt-3 text-[28px] font-black leading-[1.05] tracking-[-0.03em] text-white sm:text-[40px]">Turn a whole stream into<br className="hidden sm:block" /> <span className="text-[#BEF25E]">ready-to-post clips</span></h2>
+        <p className="mt-2 max-w-[560px] text-[15px] text-white/65">We listen to every word, catch the loud moments, rank the best ones by how likely they are to go viral, and make each one a captioned 9:16 clip.</p></>}
+        {compact && count ? <p className="mt-2 text-[14px] text-white/65">Finds your {count} best moments. Add the video below.</p> : null}
 
-        <div className="mt-6 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+        <div className={`mt-6 grid gap-4 ${compact ? "" : "lg:grid-cols-[1.2fr_1fr]"}`}>
           {/* the source */}
           <div>
             <Seg value={tab} onChange={(t) => { setTab(t); if (!ready) reset(); }} options={[{ id: "upload", label: "Upload a video" }, { id: "link", label: "Paste a link" }]} />
