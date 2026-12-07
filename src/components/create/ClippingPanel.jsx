@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Check, Download, FileUp, Loader2, Shuffle, SlidersHorizontal, Sparkles, Upload, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import SignUpOffer from "./SignUpOffer";
@@ -14,13 +14,15 @@ import { trackCreate } from "./useCatalog";
  *   story templates   : a text box for the story (or drop a PDF / Word / text file)
  * Options (the same "Options · …" chip): only what fits the template. The live price is on the button.
  * prefill: { options, story } from a Maestro card (CLIPPING_JOB).
+ * bare (the Clipping generate page): no Make button and no inner scroll; the page's Summary shows the price (onState) and
+ * presses Make through the ref: ref.make(), ref.takeFile(file).
  */
 const busyStatus = (s) => s === "queued" || s === "running";
 const ACCEPT_VIDEO = CLIP_UPLOAD.exts.map((e) => `.${e}`).join(",");
 const ACCEPT_DOC = ".pdf,.docx,.txt,.md";
 const key = (t) => `zyvo:clipping:${t}`;
 
-export default function ClippingPanel({ style, prefill = null }) {
+const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null, bare = false, onState }, ref) {
   const auth = useAuth() ?? {};
   // the laptop renderer (local test / ?mock=1) needs no account
   const user = auth.user ?? (LOCAL ? { id: "local" } : null);
@@ -153,10 +155,14 @@ export default function ClippingPanel({ style, prefill = null }) {
     } catch (e) { fail(e); } finally { setSending(false); }
   };
 
+  const makeRef = useRef(make); makeRef.current = make;
+  useImperativeHandle(ref, () => ({ make: () => makeRef.current(), takeFile: (f) => (streamer ? takeVideo(f) : takeDoc(f)) }));
+  useEffect(() => { onState?.({ each, total, count: pieces.length, length: o.length, ready, sending, running, kind: t.kind, captions: o.captions, local: !!price?.local }); }, [each, total, pieces.length, o.length, ready, sending, running, o.captions, price?.local]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ------------------------------------------------------------ the bar's contents
   const summary = [`${o.length}s`, o.captions ? CAPTION_STYLES.find((c) => c.id === o.captionStyle)?.label : "No captions", o.gameplay === "own" ? "Clip gameplay" : o.gameplay === "random" ? "Random gameplay" : GAMEPLAY.find((g) => g.id === o.gameplay)?.label].filter(Boolean).join(" · ");
   return (
-    <div className="mt-2 max-h-[52vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]" data-testid="clipping-panel">
+    <div className={bare ? "" : "mt-2 max-h-[52vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]"} data-testid="clipping-panel">
       {streamer ? (
         <>
           {!upload ? (
@@ -221,11 +227,11 @@ export default function ClippingPanel({ style, prefill = null }) {
           <SlidersHorizontal className="h-3.5 w-3.5" />{more ? "Hide options" : "Options"}<span className="text-white/55">· {summary}</span>
         </button>
         <div className="ml-auto flex items-center gap-3">
-          {price?.local && <span className="text-[12px] text-amber-200/80">Local test: not charged</span>}
-          <button type="button" onClick={make} disabled={sending || running || (streamer && !ready)} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-bold text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.25)] transition hover:bg-lime-200 active:scale-[.98] disabled:opacity-60" data-testid="clip-make">
+          {price?.local && !bare && <span className="text-[12px] text-amber-200/80">Local test: not charged</span>}
+          {!bare && <button type="button" onClick={make} disabled={sending || running || (streamer && !ready)} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-bold text-[#11150D] shadow-[0_0_24px_rgba(190,242,100,.25)] transition hover:bg-lime-200 active:scale-[.98] disabled:opacity-60" data-testid="clip-make">
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
             {sending ? "Starting…" : `${pieces.length > 1 ? `Make ${pieces.length} videos` : "Make video"} · ${total} credits`}
-          </button>
+          </button>}
         </div>
       </div>
       {error && (buy ? <LimitNotice text={error} upgradeUrl={buy} /> : <p className="mt-2 px-1 text-[13px] text-rose-300" role="alert">{error}</p>)}
@@ -233,7 +239,8 @@ export default function ClippingPanel({ style, prefill = null }) {
       {signIn && <SignUpOffer where="studio" returnTo={typeof window !== "undefined" ? window.location.pathname : "/create"} onClose={() => setSignIn(false)} />}
     </div>
   );
-}
+});
+export default ClippingPanel;
 
 function UploadRow({ upload, analysis, onRemove }) {
   const status = upload.progress < 1 ? `Uploading… ${Math.round(upload.progress * 100)}%`

@@ -13,10 +13,12 @@ import TemplatePicker from "../../components/create/TemplatePicker";
 import { trackCreate, useVisibleStyles } from "../../components/create/useCatalog";
 import { CLIPPING_CATEGORIES, CLIPPING_STUDIO } from "../../data/clipping";
 import { useClippingAccess } from "../../lib/clippingAccess";
-import ClipFinder from "../../components/clipping/ClipFinder";
-import ClipFolder, { ClipFolders } from "../../components/clipping/ClipFolder";
+import ClipFolder from "../../components/clipping/ClipFolder";
 import ClipEditor from "../../components/clipping/editor/ClipEditor";
+import ClipHome from "../../components/clipping/ClipHome";
+import ClipGenerate from "../../components/clipping/ClipGenerate";
 import { ClipStyles } from "../../components/clipping/ui";
+import { useDemos } from "../../lib/clipStudio";
 
 // (owner 2026-12-07) Clipping Studio is not in STUDIOS (owner-only): /create/clipping exists only on the server's yes
 const ALL_CATEGORIES = [...CATEGORIES, ...CLIPPING_CATEGORIES.filter((c) => !CATEGORIES.some((x) => x.id === c.id))];
@@ -38,11 +40,11 @@ export default function StudioPage() {
   const [params] = useSearchParams();
   const wanted = params.get("template");
   // Clipping Studio v2: ?find=<id> = one search (a folder of clips), &edit=<clipId> = the editor on one clip
+  // (UI round 2) no params = the studio home, ?new=1&t=<template> = the generate page, ?demo=<id>[&edit=] = a free demo folder
   const findId = isClip ? params.get("find") : null;
-  const editId = findId ? params.get("edit") : null;
-  // on Clipping the prompt bar would sit over the clip finder: it appears only once a template is picked
-  const [clipBar, setClipBar] = useState(null);
-  useEffect(() => { if (clipBar) requestAnimationFrame(() => bar.current?.useStyle(clipBar.id, clipBar.variantId)); }, [clipBar]);
+  const demoId = isClip ? params.get("demo") : null;
+  const editId = findId || demoId ? params.get("edit") : null;
+  const newClip = isClip && params.get("new") ? params.get("t") || "find" : null;
   useEffect(() => { const s = styles.find((x) => x.id === wanted); if (s) setPreview(s); }, [wanted, styles]);
   useEffect(() => { if (studio) document.title = `${studio.name} | Zyvo`; }, [studio]);
 
@@ -56,33 +58,29 @@ export default function StudioPage() {
   if (isClip && !clip.ready) return null;
   if (!studio) return <Navigate replace to={CREATE_PATH} />;
 
-  if (isClip && findId) {
+  if (isClip) {
     return (
-      <div className="relative isolate min-h-full overflow-x-clip bg-black">
+      <div className="relative isolate min-h-full overflow-x-clip bg-[#0E1015]" data-testid="clipping-studio">
         <ClipStyles />
-        {editId ? <ClipEditor findId={findId} clipId={editId} /> : <ClipFolder id={findId} />}
+        {findId ? (editId ? <ClipEditor findId={findId} clipId={editId} /> : <ClipFolder id={findId} />)
+          : demoId ? <ClipDemo id={demoId} editId={editId} />
+          : newClip ? <ClipGenerate key={newClip} recipeId={newClip} />
+          : <ClipHome />}
       </div>
     );
   }
 
   const open = (s) => { setPreview(s); trackCreate("style_previewed", { style: s.id, studio: studio.id }); };
   // (round 8) a Maestro-only template (Nightmare Wheel): "Use this template" opens Maestro with /<id> in its prompt bar
-  const use = (s, variantId = null) => { setPreview(null); if (s.maestroOnly) { navigate(MAESTRO_PATH, { state: { templateId: s.id } }); return; } if (isClip) { setClipBar({ id: s.id, variantId, at: Date.now() }); return; } bar.current?.useStyle(s.id, variantId); };
+  const use = (s, variantId = null) => { setPreview(null); if (s.maestroOnly) { navigate(MAESTRO_PATH, { state: { templateId: s.id } }); return; } bar.current?.useStyle(s.id, variantId); };
 
   return (
-    <div className={`relative isolate min-h-full overflow-x-clip ${isClip ? "bg-black" : ""}`}>
-      {isClip ? <ClipStyles /> : <PageGlow />}
+    <div className="relative isolate min-h-full overflow-x-clip">
+      <PageGlow />
       <div className="mx-auto w-full max-w-[1100px] px-4 pt-5 lg:px-6">
         <Link to={CREATE_PATH} className="inline-flex items-center gap-1 text-[13px] font-semibold text-white/50 hover:text-white"><ChevronLeft className="h-4 w-4" />All studios</Link>
         <h1 className="mt-2 text-[26px] font-black tracking-[-0.03em] text-white sm:text-[34px]">{studio.name.replace(/ Studio$/, "")} <Lime>Studio</Lime></h1>
-        {isClip ? (
-          <>
-            <ClipFinder />
-            <ClipFolders />
-            <h2 className="mt-10 text-[20px] font-black tracking-[-0.02em] text-white">Or start from a template</h2>
-            <p className="mt-1 text-[14px] text-white/60">Streamer cutouts, Reddit and document stories. Tap one to see examples.</p>
-          </>
-        ) : <p className="mt-1 text-[15px] text-white/80">{studio.line} Tap a template to see examples.</p>}
+        <p className="mt-1 text-[15px] text-white/80">{studio.line} Tap a template to see examples.</p>
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter templates">
@@ -111,9 +109,18 @@ export default function StudioPage() {
         {studio.id === "long-form" && <LongFormSection />}
         <StudioTutorials studioId={studio.id} />
       </div>
-      {(!isClip || clipBar) && <PromptBar key={studio.id} ref={bar} studioId={studio.id} onPickTemplate={() => setPicker(true)} />}
+      <PromptBar key={studio.id} ref={bar} studioId={studio.id} onPickTemplate={() => setPicker(true)} />
       {preview && <StylePreviewModal style={preview} onClose={() => setPreview(null)} onUse={use} />}
       {picker && <TemplatePicker studioId={studio.id} onClose={() => setPicker(false)} onPick={(s) => { setPicker(false); use(s); }} />}
     </div>
   );
+}
+
+/** a free demo folder (or one clip of it in the editor), from public/clipping/demos/demos.json */
+function ClipDemo({ id, editId }) {
+  const demos = useDemos();
+  if (!demos) return <div className="clip-shimmer mx-auto mt-16 h-[320px] max-w-[1100px] rounded-[28px]" />;
+  const job = demos.find((d) => d.id === id);
+  if (!job) return <Navigate replace to="?" />;
+  return editId ? <ClipEditor findId={id} clipId={editId} demoJob={job} /> : <ClipFolder id={id} demoJob={job} />;
 }

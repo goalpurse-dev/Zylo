@@ -31,7 +31,7 @@ function usePeaks(url, bins = 600) {
  * THE TIMELINE (source time across the whole clip file): the waveform, the kept parts bright and the cuts dim, two trim
  * handles (drag), the playhead (click to jump), and the sections (each with its layout; add one at the playhead).
  */
-export default function Timeline({ duration, sourceUrl, trim, keep, sections, selected, now, onTrim, onSeek, onSelect, onSplit, onRemove }) {
+export default function Timeline({ duration, sourceUrl, trim, keep, sections, selected, now, onTrim, onSeek, onSelect, onSplit, onRemove, compact = false }) {
   const bar = useRef(null);
   const peaks = usePeaks(sourceUrl);
   const [drag, setDrag] = useState(null);
@@ -54,19 +54,19 @@ export default function Timeline({ duration, sourceUrl, trim, keep, sections, se
   return (
     <div className="select-none" data-testid="clip-timeline">
       {/* sections */}
-      <div className="mb-2 flex items-center gap-2">
+      <div className={`${compact ? "mb-1.5" : "mb-2"} flex items-center gap-2`}>
         <div className="clip-scroll flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
           {secs.map((s) => (
-            <button key={s.i} type="button" onClick={() => { onSelect(s.i); onSeek(s.at); }} className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold transition ${selected === s.i ? "bg-[#BEF25E] text-black" : "bg-white/[0.07] text-white/75 hover:bg-white/15"}`}>
+            <button key={s.i} type="button" onClick={() => { onSelect(s.i); onSeek(s.at); }} className={`shrink-0 rounded-full px-3 ${compact ? "py-1" : "py-1.5"} text-[12px] font-medium transition ${selected === s.i ? "bg-[#BEF25E] text-black" : "bg-white/[0.07] text-white/75 hover:bg-white/15"}`}>
               {fmt(s.at)}–{fmt(s.end)} · {LAYOUTS.find((l) => l.id === s.layout)?.label}
             </button>
           ))}
         </div>
-        <button type="button" onClick={onSplit} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.07] px-3 py-1.5 text-[12px] font-bold text-white/85 hover:bg-white/15"><Plus className="h-3.5 w-3.5" />Section at playhead</button>
+        <button type="button" onClick={onSplit} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/[0.07] px-3 py-1 text-[12px] font-medium text-white/85 hover:bg-white/15"><Plus className="h-3.5 w-3.5" />Section at playhead</button>
         {secs.length > 1 && selected > 0 && <button type="button" onClick={() => onRemove(selected)} aria-label="Remove this section" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[0.07] text-white/70 hover:bg-white/15"><Trash2 className="h-3.5 w-3.5" /></button>}
       </div>
       {/* the track */}
-      <div ref={bar} className="relative h-[76px] cursor-pointer overflow-hidden rounded-[16px] bg-black/50 ring-1 ring-white/[0.06]" onPointerDown={(e) => { if (e.target.dataset.handle) return; const o = toOut(keep, at(e)); if (o != null) onSeek(o); }}>
+      <div ref={bar} className={`relative ${compact ? "h-[52px] rounded-[12px]" : "h-[76px] rounded-[16px]"} cursor-pointer overflow-hidden bg-black/50 ring-1 ring-white/[0.06]`} onPointerDown={(e) => { if (e.target.dataset.handle) return; const o = toOut(keep, at(e)); if (o != null) onSeek(o); }}>
         {/* waveform */}
         <div className="absolute inset-0 flex items-center gap-[1px] px-0">
           {(peaks ?? []).map((p, i) => <div key={i} className="flex-1 rounded-full bg-white/25" style={{ height: `${Math.max(4, p * 86)}%` }} />)}
@@ -88,7 +88,7 @@ export default function Timeline({ duration, sourceUrl, trim, keep, sections, se
         {/* playhead */}
         <div className="pointer-events-none absolute inset-y-0 z-20 w-[2px] bg-white shadow-[0_0_8px_#fff]" style={{ left: x(nowSrc) }} />
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] font-semibold tabular-nums text-white/40"><span>0:00</span><span>Clip {fmt(trim.s)} – {fmt(trim.e)} · {fmt(len)} long</span><span>{fmt(duration)}</span></div>
+      <div className={`${compact ? "mt-1" : "mt-1.5"} flex justify-between text-[11px] font-medium tabular-nums text-white/40`}><span>0:00</span><span>Clip {fmt(trim.s)} – {fmt(trim.e)} · {fmt(len)} long</span><span>{fmt(duration)}</span></div>
     </div>
   );
 }

@@ -11,7 +11,7 @@ const { width: W, height: H } = OUT;
  * (supabase/functions/_shared/clipping/geometry.js), plus captions / hook / text / logo / b-roll as overlays sized in
  * 1080x1920 units. Plays only the kept ranges (cuts are skipped). ref: { seek(outT), toggle(), video }.
  */
-const Preview = forwardRef(function Preview({ spec, src, sourceUrl, trackPoints, gameplayThumb, onTime, media = {} }, ref) {
+const Preview = forwardRef(function Preview({ spec, src, sourceUrl, trackPoints, gameplayThumb, onTime, media = {}, bare = false, onPlaying }, ref) {
   const video = useRef(null), canvas = useRef(null), wrap = useRef(null), music = useRef(null);
   const gpImg = useRef(null);
   const [t, setT] = useState(0);
@@ -49,7 +49,9 @@ const Preview = forwardRef(function Preview({ spec, src, sourceUrl, trackPoints,
     if (v.paused) { if (tRef.current >= len - 0.05) seek(0); v.play().catch(() => {}); music.current?.play().catch(() => {}); setPlaying(true); }
     else { v.pause(); music.current?.pause(); setPlaying(false); }
   };
-  useImperativeHandle(ref, () => ({ seek, toggle, get video() { return video.current; }, get time() { return tRef.current; } }));
+  useImperativeHandle(ref, () => ({ seek, toggle, setMuted, get muted() { return muted; }, get video() { return video.current; }, get time() { return tRef.current; } }));
+  useEffect(() => { onPlaying?.(playing); }, [playing]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onPlaying?.(playing, muted); }, [muted]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { seek(Math.min(tRef.current, len)); }, [len]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the draw loop: keep the video inside the kept ranges, draw the section's layout
@@ -110,8 +112,8 @@ const Preview = forwardRef(function Preview({ spec, src, sourceUrl, trackPoints,
   const broll = spec.broll.find((b) => t >= b.s && t < b.e);
 
   return (
-    <div className="flex flex-col items-center">
-      <div ref={wrap} className="relative aspect-[9/16] w-full max-w-[340px] overflow-hidden rounded-[22px] bg-black shadow-[0_30px_80px_-20px_rgba(0,0,0,.9)] ring-1 ring-white/10" onClick={toggle} data-testid="clip-preview">
+    <div className={bare ? "flex h-full min-h-0 w-full items-center justify-center" : "flex flex-col items-center"}>
+      <div ref={wrap} className={`relative aspect-[9/16] overflow-hidden bg-black shadow-[0_30px_80px_-20px_rgba(0,0,0,.9)] ring-1 ring-white/10 ${bare ? "h-full max-h-full rounded-[14px]" : "w-full max-w-[340px] rounded-[22px]"}`} onClick={toggle} data-testid="clip-preview">
         <video ref={video} src={sourceUrl} playsInline preload="auto" muted={muted} className="hidden" onLoadedData={() => seek(tRef.current)} onError={(e) => { const v = e.currentTarget; if (!v.dataset.retried) { v.dataset.retried = "1"; setTimeout(() => v.load(), 800); } }} />
         {spec.music.id && <audio ref={music} src={`/clipping/music/${spec.music.id}.m4a`} loop muted={muted} style={{ display: "none" }} onLoadedData={(e) => { e.currentTarget.volume = Math.min(1, spec.music.volume / 60); }} />}
         <canvas ref={canvas} width={540} height={960} className="absolute inset-0 h-full w-full" />
@@ -142,12 +144,12 @@ const Preview = forwardRef(function Preview({ spec, src, sourceUrl, trackPoints,
         )}
         {!playing && <div className="pointer-events-none absolute inset-0 grid place-items-center"><span className="grid h-16 w-16 place-items-center rounded-full bg-black/55 backdrop-blur"><Play className="ml-1 h-7 w-7 text-white" /></span></div>}
       </div>
-      <div className="mt-3 flex w-full max-w-[340px] items-center gap-2">
+      {!bare && <div className="mt-3 flex w-full max-w-[340px] items-center gap-2">
         <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="grid h-10 w-10 place-items-center rounded-full bg-white text-black">{playing ? <Pause className="h-4 w-4" /> : <Play className="ml-0.5 h-4 w-4" />}</button>
         <button type="button" onClick={() => seek(0)} aria-label="Back to start" className="grid h-10 w-10 place-items-center rounded-full bg-white/[0.07] text-white hover:bg-white/15"><RotateCcw className="h-4 w-4" /></button>
         <span className="ml-1 text-[13px] font-semibold tabular-nums text-white/70">{fmt(t)} / {fmt(len)}</span>
         <button type="button" onClick={() => setMuted((m) => !m)} aria-label={muted ? "Sound on" : "Sound off"} className="ml-auto grid h-10 w-10 place-items-center rounded-full bg-white/[0.07] text-white hover:bg-white/15">{muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}</button>
-      </div>
+      </div>}
     </div>
   );
 });

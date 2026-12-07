@@ -1,62 +1,56 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { ChevronLeft, Download, FolderOpen, Mail, Pencil, Play, Scissors, Sparkles } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, CircleHelp, FolderOpen, Download, Mail, Pencil, Play, Sparkles, Upload } from "lucide-react";
 import { STAGES, busy, useFind, useFinds } from "../../lib/clippingFinds";
-import { friendly } from "../../lib/clippingApi";
-import { Aurora, ErrorLine, Ghost, Panel, Primary, ScoreBars, ScoreRing, fmt } from "./ui";
 import { studioPath } from "../../data/styles";
+import { friendly } from "../../lib/clippingApi";
+import { useTour, useTourReplay } from "../../lib/clipStudio";
+import { ErrorLine, Glow, Panel, Primary, ScoreBars, ScoreNum, TipCard, fmt } from "./ui";
 
-/** the account's searches ("folders"), newest first, on the Clipping Studio page */
-export function ClipFolders() {
-  const { jobs } = useFinds(true);
-  const navigate = useNavigate();
-  if (!jobs?.length) return null;
-  return (
-    <section className="mt-8">
-      <h2 className="text-[20px] font-black tracking-[-0.02em] text-white">Your clip folders</h2>
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {jobs.slice(0, 9).map((j) => {
-          const clips = j.result?.clips ?? [];
-          const name = j.result?.title || j.params?.source?.title || j.params?.source?.name || "Your video";
-          return (
-            <button key={j.id} type="button" onClick={() => navigate(`${studioPath("clipping")}?find=${j.id}`)} className="clip-rise group flex items-center gap-3 rounded-[20px] border border-white/[0.07] bg-[#141414] p-3 text-left transition hover:border-white/20 hover:bg-[#191919]">
-              <div className="relative grid h-[72px] w-[52px] shrink-0 place-items-center overflow-hidden rounded-xl bg-white/[0.06]">
-                {clips[0]?.thumb_url ? <img src={clips[0].thumb_url} alt="" className="h-full w-full object-cover" /> : <FolderOpen className="h-5 w-5 text-white/50" />}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[15px] font-bold text-white">{name}</p>
-                <p className="mt-0.5 text-[13px] text-white/50">
-                  {busy(j.status) ? <span className="clip-pulse text-[#BEF25E]">{STAGES[j.step] ?? "Working"} · {j.progress ?? 0}%</span> : j.status === "failed" ? <span className="text-red-300">Didn't finish (refunded)</span> : `${clips.length} ${clips.length === 1 ? "clip" : "clips"} · best ${clips[0]?.score ?? "–"}/100`}
-                </p>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
+/**
+ * ONE FOLDER OF CLIPS (UI round 2, 2026-12-07): the progress screen while the search runs, then the clips best first,
+ * as a grid of 9:16 cards (score, title, why, Edit, Download). /create/clipping?find=<id>
+ * Demo folders (?demo=<id>, public/clipping/demos/demos.json) look the same and open in the editor for free.
+ */
+export default function ClipFolder({ id, demoJob = null }) {
+  if (demoJob) return <Folder id={id} job={demoJob} demo />;
+  return <LiveFolder id={id} />;
+}
+function LiveFolder({ id }) {
+  const { job, error } = useFind(id);
+  return <Folder id={id} job={job} error={error} />;
 }
 
-/** one search: the progress screen while it runs, then the ranked clips (best first) */
-export default function ClipFolder({ id }) {
-  const { job, error } = useFind(id);
+function Folder({ id, job, error, demo = false }) {
   const navigate = useNavigate();
   const [showReady, setShowReady] = useState(false);
+  const replay = useTourReplay();
+  const tourEdit = useTour("edit");
   const clips = useMemo(() => [...(job?.result?.clips ?? [])].sort((a, b) => b.score - a.score), [job]);
   const running = busy(job?.status);
   const name = job?.result?.title || job?.params?.source?.title || job?.params?.source?.name || "Your video";
-  useEffect(() => { document.title = `${running ? `${job?.progress ?? 0}% · ` : ""}Clips | Zyvo`; }, [running, job?.progress]);
+  useEffect(() => { document.title = `${running ? `${job?.progress ?? 0}% · ` : ""}${name} | Zyvo`; }, [running, job?.progress, name]);
+  const edit = (c) => { tourEdit.finish(); navigate(`?${demo ? "demo" : "find"}=${id}&edit=${c.id}`); };
 
   return (
-    <div className="mx-auto w-full max-w-[1100px] px-4 pb-24 pt-5 lg:px-6" data-testid="clip-folder">
-      <Link to="?" className="inline-flex items-center gap-1 text-[13px] font-semibold text-white/50 hover:text-white"><ChevronLeft className="h-4 w-4" />Clipping Studio</Link>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="truncate text-[26px] font-black tracking-[-0.03em] text-white sm:text-[32px]">{name}</h1>
-          {job && <p className="mt-1 text-[14px] text-white/55">{job.params?.prompt ? <>Looking for “{job.params.prompt}” · </> : null}{fmt(job.params?.seconds ?? 0)} searched</p>}
+    <div className="mx-auto w-full max-w-[1240px] px-3 pb-24 sm:px-6" data-testid="clip-folder">
+      <header className="flex h-14 items-center gap-3">
+        <button type="button" onClick={() => navigate("?")} aria-label="Back to Clipping Studio" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/75 hover:bg-white/[0.08] hover:text-white"><ArrowLeft className="h-5 w-5" /></button>
+        <h1 className="min-w-0 truncate text-[16px] font-medium text-white">{name}</h1>
+        {demo && <span className="shrink-0 rounded-full bg-[#BEF25E]/15 px-2.5 py-0.5 text-[12px] font-medium text-[#BEF25E]">Demo project · free</span>}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <button type="button" onClick={replay} aria-label="Show the tips again" title="Show the tips again" className="grid h-9 w-9 place-items-center rounded-full text-white/45 hover:bg-white/[0.08] hover:text-white"><CircleHelp className="h-5 w-5" /></button>
+          {!demo && job?.status === "done" && job.zip_url && <a href={job.zip_url} download className="inline-flex h-10 items-center gap-2 rounded-[12px] bg-white px-4 text-[14px] font-medium text-black hover:bg-white/90"><Download className="h-4 w-4" />Export all</a>}
+          {demo && <Primary onClick={() => navigate("?new=1&t=find")} icon={Upload} className="!h-10 !rounded-[12px] !px-4 !text-[14px]">Use your own video</Primary>}
         </div>
-        {job?.status === "done" && job.zip_url && <a href={job.zip_url} download className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-2.5 text-[14px] font-extrabold text-black hover:shadow-[0_0_28px_2px_rgba(190,242,94,.3)]"><Download className="h-4 w-4" />Export all</a>}
-      </div>
+      </header>
+      {job && (
+        <p className="px-1 text-[14px] text-white/50">
+          {clips.length > 0 && !running ? `${clips.length} ${clips.length === 1 ? "clip" : "clips"} · ` : ""}
+          {job.params?.prompt ? <>looking for “{job.params.prompt}” · </> : null}{fmt(job.params?.seconds ?? 0)} searched
+          {demo && " · open a clip to try the editor, nothing is charged"}
+        </p>
+      )}
       <ErrorLine>{error}</ErrorLine>
       {job?.status === "failed" && <ErrorLine>{friendly(String(job.error ?? "").split(":")[0], "This search didn't finish. Any credits it took are back in your balance.")}</ErrorLine>}
 
@@ -64,9 +58,12 @@ export default function ClipFolder({ id }) {
       {running && !showReady && <Progress job={job} onSee={() => setShowReady(true)} />}
       {(!running || showReady) && clips.length > 0 && (
         <>
-          {running && <p className="clip-pulse mt-6 text-[14px] font-semibold text-[#BEF25E]">{job.result?.ready ?? clips.length} of {job.result?.total ?? "?"} clips ready · {STAGES[job.step] ?? "Working"} ({job.progress}%)</p>}
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="clip-results">
-            {clips.map((c, i) => <ClipCard key={c.id} clip={c} best={i === 0} delay={i * 60} onEdit={() => navigate(`?find=${id}&edit=${c.id}`)} />)}
+          {running && <p className="clip-pulse mt-5 text-[14px] font-medium text-[#BEF25E]">{job.result?.ready ?? clips.length} of {job.result?.total ?? "?"} clips ready · {STAGES[job.step] ?? "Working"} ({job.progress}%)</p>}
+          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-testid="clip-results">
+            {clips.map((c, i) => (
+              <ClipCard key={c.id} clip={c} best={i === 0} delay={i * 50} demo={demo} onEdit={() => edit(c)}
+                tip={i === 0 && tourEdit.show ? <TipCard title={tourEdit.title} step={tourEdit.step} of={tourEdit.of} onDone={tourEdit.finish} side="bottom" align="start">{demo ? "This one is a demo: edit it for free to see how the editor works." : tourEdit.text}</TipCard> : null} />
+            ))}
           </div>
         </>
       )}
@@ -80,56 +77,84 @@ function Progress({ job, onSee }) {
   const steps = ["audio", "transcribe", "spikes", "ranking", "clips"];
   const at = Math.max(0, steps.indexOf(job.step));
   return (
-    <Panel className="relative mt-6 overflow-hidden p-6 sm:p-10">
-      <Aurora />
+    <Panel className="relative mt-5 overflow-hidden p-6 sm:p-10">
+      <Glow />
       <div className="relative flex flex-col items-center text-center">
         <div className="relative grid h-[150px] w-[150px] place-items-center">
           <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90">
             <circle cx="60" cy="60" r="52" stroke="rgba(255,255,255,.08)" strokeWidth="8" fill="none" />
             <circle cx="60" cy="60" r="52" stroke="#BEF25E" strokeWidth="8" fill="none" strokeLinecap="round" strokeDasharray={2 * Math.PI * 52} strokeDashoffset={2 * Math.PI * 52 * (1 - pct / 100)} style={{ transition: "stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)", filter: "drop-shadow(0 0 10px rgba(190,242,94,.5))" }} />
           </svg>
-          <span className="text-[40px] font-black tabular-nums text-white">{pct}<span className="text-[20px] text-white/50">%</span></span>
+          <span className="text-[40px] font-semibold tabular-nums text-white">{pct}<span className="text-[20px] text-white/50">%</span></span>
         </div>
-        <p className="mt-5 text-[20px] font-black text-white">{STAGES[job.step] ?? (job.status === "queued" ? "Getting ready" : "Working")}…</p>
+        <p className="mt-5 text-[20px] font-medium text-white">{STAGES[job.step] ?? (job.status === "queued" ? "Getting ready" : "Working")}…</p>
         <p className="mt-1 text-[14px] text-white/55">{total ? `${ready} of ${total} clips ready` : "This takes a few minutes for a long stream."}</p>
         <ol className="mt-6 flex flex-wrap justify-center gap-2">
-          {steps.map((s, i) => <li key={s} className={`rounded-full px-3 py-1 text-[12px] font-bold ${i < at ? "bg-[#BEF25E]/15 text-[#BEF25E]" : i === at ? "bg-white text-black" : "bg-white/[0.05] text-white/40"}`}>{STAGES[s]}</li>)}
+          {steps.map((s, i) => <li key={s} className={`rounded-[10px] px-3 py-1 text-[13px] font-medium ${i < at ? "bg-[#BEF25E]/15 text-[#BEF25E]" : i === at ? "bg-white text-black" : "bg-white/[0.06] text-white/40"}`}>{STAGES[s]}</li>)}
         </ol>
-        {ready > 0 && <div className="mt-6"><Primary onClick={onSee} icon={false}><Play className="h-4 w-4" />See ready ones</Primary></div>}
+        {ready > 0 && <div className="mt-6"><Primary onClick={onSee} icon={Play}>See ready ones</Primary></div>}
         <p className="mt-6 inline-flex items-center gap-2 text-[13px] text-white/45"><Mail className="h-4 w-4" />You can close this page: we'll email you when every clip is ready.</p>
       </div>
     </Panel>
   );
 }
 
-function ClipCard({ clip, best, delay, onEdit }) {
+function ClipCard({ clip, best, delay, demo, onEdit, tip }) {
   const v = useRef(null);
-  const [open, setOpen] = useState(false);
   return (
-    <article className="clip-rise overflow-hidden rounded-[24px] border border-white/[0.07] bg-[#141414]" style={{ animationDelay: `${delay}ms` }} data-testid="clip-card">
-      <div className="relative aspect-[9/16] bg-black" onMouseEnter={() => v.current?.play().catch(() => {})} onMouseLeave={() => { if (v.current) { v.current.pause(); v.current.currentTime = 0; } }}>
-        <video ref={v} src={clip.video_url ?? undefined} poster={clip.thumb_url ?? undefined} muted playsInline loop preload="none" className="h-full w-full object-cover" controls={open} onClick={() => setOpen(true)} />
-        <div className="pointer-events-none absolute left-3 top-3 flex items-center gap-2">
-          <span className="rounded-full bg-black/70 px-2.5 py-1 text-[12px] font-bold text-white backdrop-blur">#{clip.rank}</span>
-          {best && <span className="inline-flex items-center gap-1 rounded-full bg-[#BEF25E] px-2.5 py-1 text-[12px] font-extrabold text-black"><Sparkles className="h-3 w-3" />Top pick</span>}
+    <article className="clip-rise group min-w-0" style={{ animationDelay: `${delay}ms` }} data-testid="clip-card">
+      <button type="button" onClick={onEdit} aria-label={`Edit ${clip.title}`} className="relative block aspect-[9/16] w-full overflow-hidden rounded-[20px] bg-black ring-1 ring-white/[0.08] transition group-hover:ring-white/40"
+        onMouseEnter={() => v.current?.play().catch(() => {})} onMouseLeave={() => { if (v.current) { v.current.pause(); v.current.currentTime = 0; } }}>
+        <video ref={v} src={clip.video_url ?? undefined} poster={clip.thumb_url ?? undefined} muted playsInline loop preload="none" className="h-full w-full object-cover" />
+        <span className="absolute left-2.5 top-2.5 rounded-[8px] bg-black/70 px-2 py-0.5 text-[12px] font-medium text-white">#{clip.rank}</span>
+        {best && <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-[8px] bg-[#BEF25E] px-2 py-0.5 text-[12px] font-semibold text-black"><Sparkles className="h-3 w-3" />Top pick</span>}
+        <span className="absolute bottom-2.5 right-2.5 rounded-[8px] bg-black/70 px-2 py-0.5 text-[12px] font-medium tabular-nums text-white">{fmt(clip.seconds)}</span>
+        <span className="absolute inset-0 hidden items-center justify-center bg-black/35 group-hover:flex"><span className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-white px-4 text-[14px] font-medium text-black"><Pencil className="h-4 w-4" />Edit</span></span>
+      </button>
+      <div className="mt-3 flex items-start gap-3 px-0.5">
+        <div className="shrink-0 text-center"><ScoreNum score={clip.score} /><p className="text-[11px] leading-none text-white/40">/100</p></div>
+        <div className="min-w-0">
+          <h3 className="line-clamp-2 text-[14px] font-medium leading-[20px] text-white">{clip.title}</h3>
+          <p className="mt-0.5 line-clamp-2 text-[12px] leading-[17px] text-white/50">{clip.why}</p>
         </div>
-        <span className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/70 px-2.5 py-1 text-[12px] font-bold tabular-nums text-white backdrop-blur">{fmt(clip.seconds)}</span>
       </div>
-      <div className="p-4">
-        <div className="flex items-start gap-3">
-          <ScoreRing score={clip.score} />
-          <div className="min-w-0">
-            <h3 className="text-[16px] font-black leading-snug text-white">{clip.title}</h3>
-            <p className="mt-1 text-[13px] leading-snug text-white/60">{clip.why}</p>
-          </div>
-        </div>
-        <div className="mt-4"><ScoreBars scores={clip.scores} /></div>
-        <div className="mt-4 flex gap-2">
-          <Ghost onClick={onEdit} className="flex-1 !bg-white !text-black hover:!bg-white/90"><Pencil className="h-4 w-4" />Edit</Ghost>
-          {clip.video_url && <a href={clip.video_url} download={`${clip.title || clip.id}.mp4`} className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-white/[0.07] px-4 py-2 text-[14px] font-semibold text-white/85 hover:bg-white/[0.13]"><Download className="h-4 w-4" />Export</a>}
-        </div>
-        <p className="mt-3 flex items-center gap-1.5 text-[12px] text-white/35"><Scissors className="h-3.5 w-3.5" />{fmt(clip.start)} – {fmt(clip.end)} in the stream · {clip.layout}</p>
+      {clip.scores && <div className="mt-3 px-0.5"><ScoreBars scores={clip.scores} /></div>}
+      <div className="relative mt-3 flex gap-2">
+        <button type="button" onClick={onEdit} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-white text-[13px] font-medium text-black hover:bg-white/90" data-testid="clip-card-edit"><Pencil className="h-3.5 w-3.5" />Edit</button>
+        {!demo && clip.video_url && <a href={clip.video_url} download={`${clip.title || clip.id}.mp4`} aria-label="Download" className="grid h-9 w-10 place-items-center rounded-[10px] bg-white/[0.08] text-white/85 hover:bg-white/[0.14]"><Download className="h-4 w-4" /></a>}
+        {tip}
       </div>
     </article>
+  );
+}
+
+/** the account's searches ("folders"), newest first (Maestro's "show my clips") */
+export function ClipFolders() {
+  const { jobs } = useFinds(true);
+  const navigate = useNavigate();
+  if (!jobs?.length) return null;
+  return (
+    <section className="mt-8">
+      <h2 className="text-[18px] font-medium text-white">Your projects</h2>
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {jobs.slice(0, 9).map((j) => {
+          const clips = j.result?.clips ?? [];
+          const name = j.result?.title || j.params?.source?.title || j.params?.source?.name || "Your video";
+          return (
+            <button key={j.id} type="button" onClick={() => navigate(`${studioPath("clipping")}?find=${j.id}`)} className="clip-rise flex items-center gap-3 rounded-[20px] border border-white/[0.08] bg-white/[0.04] p-3 text-left transition hover:border-white/30">
+              <div className="relative grid h-[72px] w-[52px] shrink-0 place-items-center overflow-hidden rounded-[12px] bg-white/[0.06]">
+                {clips[0]?.thumb_url ? <img src={clips[0].thumb_url} alt="" className="h-full w-full object-cover" /> : <FolderOpen className="h-5 w-5 text-white/50" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-medium text-white">{name}</p>
+                <p className="mt-0.5 text-[13px] text-white/50">
+                  {busy(j.status) ? <span className="clip-pulse text-[#BEF25E]">{STAGES[j.step] ?? "Working"} · {j.progress ?? 0}%</span> : j.status === "failed" ? <span className="text-red-300">Didn't finish (refunded)</span> : `${clips.length} ${clips.length === 1 ? "clip" : "clips"} · best ${clips[0]?.score ?? "–"}/100`}
+                </p>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
