@@ -26,6 +26,7 @@ import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
 import { CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../_shared/clipping/config.js";
 import { renderParams, findParams, exportParams, linkKind } from "../_shared/clipping/requests.js";
+import { mediaHostOk } from "../_shared/clipping/spec.js";
 import { claimEmail, sendClaimedEmail } from "../_shared/userEmail.ts";
 import { APP_URL } from "../_shared/emailRules.js";
 
@@ -76,6 +77,8 @@ async function view(job: any) {
   return { ...rest, preview_url: await sign(job.preview_path), video_url: await sign(job.video_path) };
 }
 
+// Quick Generate results (b-roll) may come from these hosts only: our storage + the makers' CDNs
+const MEDIA_HOSTS = () => [new URL(Deno.env.get("SUPABASE_URL")!).hostname, ...String(Deno.env.get("CLIP_MEDIA_HOSTS") ?? "runware.ai,tryzyvo.com").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean)];
 const FREE_CAP = () => Math.max(0, Number(Deno.env.get("CLIP_FREE_FINDS_PER_DAY") ?? CLIP_FIND.freePerDayDefault));
 
 /** the "your clips are ready" email (account email: through the shared gate, once per job) */
@@ -90,7 +93,7 @@ async function notifyDone(id: string) {
   if (!claim.ok) return { sent: false, reason: claim.reason };
   const n = job.result?.clips?.length ?? 0;
   const best = job.result?.clips?.[0];
-  const link = `${APP_URL}/create/clipping/finds/${job.id}`;
+  const link = `${APP_URL}/create/clipping?find=${job.id}`;
   const esc = (t: string) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
   const sent = await sendClaimedEmail(admin, {
     claimId: claim.id, to, userId: job.user_id, from: "Zyvo <clips@notify.tryzyvo.com>",
@@ -239,7 +242,7 @@ Deno.serve(async (req) => {
       const clip = f?.kind === "find" ? (f.result?.clips ?? []).find((c: any) => c.id === body.clipId) : null;
       const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
       let r;
-      try { r = exportParams(body, clip, { watermark: neverPaid === true, mediaOk: (p: string) => p.startsWith(`${userId}/uploads/`) }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
+      try { r = exportParams(body, clip, { watermark: neverPaid === true, mediaOk: (p: string) => /^https:/.test(p) ? mediaHostOk(p, MEDIA_HOSTS()) : p.startsWith(`${userId}/uploads/`) }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
       const credits = (await prices())[String(r.bucket)];
       return await start("export", { findId: f.id, clipId: clip.id, source: clip.files?.source, spec: r.spec, seconds: r.seconds }, credits, `A ${r.bucket} s clip`, neverPaid === true);
     }

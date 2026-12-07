@@ -12,7 +12,7 @@ const ts = (t) => {
 };
 // v2 (owner 2026-12-07): about 1.6x bigger, and kept inside TikTok's safe area: clear of the right-hand button rail
 // (SAFE.right) and the bottom caption / description block (SAFE.bottomY = the lowest caption centre line).
-const STYLE = {
+export const STYLE = {
   bold: { size: 148, outline: 12, max: 3, chars: 14, upper: true },
   yellow: { size: 138, outline: 11, max: 3, chars: 15, upper: true },
   big: { size: 212, outline: 14, max: 2, chars: 9, upper: true },

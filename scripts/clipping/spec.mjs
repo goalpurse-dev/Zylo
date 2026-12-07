@@ -10,7 +10,8 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { FFMPEG, probe, py, run, levelTo, cutoutPlace, ownGameplayCrop, KOKORO_DIR, FONTS_DIR, WATERMARK_SPEC } from "./render.mjs";
+import { FFMPEG, probe, py, run, levelTo, KOKORO_DIR, FONTS_DIR, WATERMARK_SPEC } from "./render.mjs";
+import { aspectWindow, restWindow, cutoutDst, SPLIT_TOP } from "../../supabase/functions/_shared/clipping/geometry.js";
 import { buildAss, assColor } from "./captions.mjs";
 import { cleanSections, outLength, wordsOut, CAPTION_POSITIONS, OUT } from "../../supabase/functions/_shared/clipping/spec.js";
 import { MUSIC_DIR } from "./music.mjs";
@@ -28,23 +29,7 @@ const EMOJI = [
   [/^(SECRET|SHH|QUIET)$/, "🤫"], [/^(SMART|GENIUS|BRAIN)$/, "🧠"], [/^(FAST|SPEED|QUICK)$/, "⚡"],
 ];
 
-/** a window of the source with the given aspect (w/h), centred on (cx, cy), inside the frame */
-export function aspectWindow(src, aspect, cx, cy, minW = 0) {
-  let w = Math.min(src.width, Math.max(minW, src.height * aspect)), h = w / aspect;
-  if (h > src.height) { h = src.height; w = h * aspect; }
-  w = ev(w); h = ev(h);
-  const x = ev(Math.max(0, Math.min(src.width - w, cx - w / 2))), y = ev(Math.max(0, Math.min(src.height - h, cy - h / 2)));
-  return { x: Math.min(x, src.width - w), y: Math.min(y, src.height - h), w, h };
-}
-/** the part of the frame that isn't the facecam, with the given aspect */
-function restWindow(src, box, aspect) {
-  const win = aspectWindow(src, aspect, src.width / 2, src.height / 2);
-  if (!box) return win;
-  const overlap = (x) => Math.max(0, Math.min(x + win.w, box.x + box.w) - Math.max(x, box.x));
-  let best = win.x;
-  for (let x = 0; x <= src.width - win.w; x += 16) if (overlap(x) < overlap(best) - 8) best = x;
-  return { ...win, x: ev(best) };
-}
+export { aspectWindow }; // (the geometry lives in _shared/clipping/geometry.js, shared with the editor preview)
 
 /** a piecewise-linear ffmpeg expression of t through the points [{ t, v }] (simplified to <= 60 points) */
 export function pathExpr(points) {
@@ -87,8 +72,8 @@ function textsAss(texts) {
 }
 
 /**
- * spec: a cleaned spec. sourceFile: the clip's source on disk. resolveMedia(path) -> local file (uploads: logo, b-roll,
- * intro, outro). gameplay: ({ id }) -> { file, start, duration, hasAudio } | null.
+ * spec: a cleaned spec. sourceFile: the clip's source on disk. resolveMedia(path | https url) -> local file (uploads or
+ * Quick Generate results: logo, b-roll, intro, outro). gameplay: ({ id }) -> { file, start, duration, hasAudio } | null.
  * -> { out, seconds, steps, layouts }
  */
 export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = async () => null, gameplay = async () => null, onStep = () => {} }) {
@@ -179,7 +164,7 @@ export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = a
       F.push(`[fb${si}]scale=${W}:-2:flags=lanczos[ffg${si}]`);
       F.push(`[fbg${si}][ffg${si}]overlay=0:(H-h)/2,${tail}`);
     } else if (L === "split") {
-      const topH = 768, botH = H - topH;
+      const topH = SPLIT_TOP, botH = H - topH;
       const cam = aspectWindow(src, W / topH, box.x + box.w / 2, box.y + box.h / 2, box.w);
       const rest = restWindow(src, box, W / botH);
       F.push(`${sv}split[ta${si}][tb${si}]`);
@@ -187,7 +172,7 @@ export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = a
       F.push(`[tb${si}]crop=${rest.w}:${rest.h}:${rest.x}:${rest.y},scale=${W}:${botH}:flags=lanczos,setsar=1[bot${si}]`);
       F.push(`[top${si}][bot${si}]vstack=inputs=2,drawbox=x=0:y=${topH - 3}:w=${W}:h=6:color=black@0.9:t=fill,${tail}`);
     } else if (L === "cutout") {
-      const place = cutoutPlace(box, "bottom");
+      const place = cutoutDst(box);
       const masks = [];
       for (const p of s.pieces) {
         const m = join(work, `mask-${si}-${masks.length}.mp4`);
@@ -195,7 +180,7 @@ export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = a
         inputs.push("-i", m);
         masks.push(nIn() - 1);
       }
-      const c = ownGameplayCrop(src, box);
+      const c = restWindow(src, box, W / H);
       F.push(`${sv}split[ca${si}][cb${si}]`);
       F.push(`[ca${si}]crop=${c.w}:${c.h}:${c.x}:${c.y},scale=${W}:${H}:flags=lanczos,setsar=1[cbg${si}]`);
       F.push(`[cb${si}]crop=${box.w}:${box.h}:${box.x}:${box.y},scale=${place.w}:${place.h}:flags=lanczos,format=rgba[cam${si}]`);
@@ -236,7 +221,7 @@ export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = a
   let v = "[0:v]";
   // b-roll (the user's uploads, or a Quick Generate result saved as an upload)
   for (const [i, b] of spec.broll.entries()) {
-    const file = await resolveMedia(b.path);
+    const file = await resolveMedia(b.path ?? b.url);
     if (!file) continue;
     const d = b.e - b.s;
     if (b.kind === "image") in2.push("-loop", "1", "-t", f3(d), "-i", file); else in2.push("-t", f3(d), "-i", file);
@@ -297,7 +282,7 @@ export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = a
   }
   // logo
   if (spec.logo) {
-    const file = await resolveMedia(spec.logo.path);
+    const file = await resolveMedia(spec.logo.path ?? spec.logo.url);
     if (file) {
       in2.push("-loop", "1", "-t", f3(len), "-i", file);
       const pos = { tl: "60:180", tr: "W-w-200:180", bl: "60:H-h-420", br: "W-w-200:H-h-420" }[spec.logo.corner];
@@ -345,7 +330,7 @@ export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = a
     const parts = [];
     for (const m of [spec.intro, { main: true }, spec.outro]) {
       if (!m) continue;
-      const file = m.main ? main : await resolveMedia(m.path);
+      const file = m.main ? main : await resolveMedia(m.path ?? m.url);
       if (!file) continue;
       const p = await probe(file);
       parts.push({ file, hasAudio: p.hasAudio, duration: Math.min(m.main ? len : 10, p.duration) });
@@ -362,5 +347,5 @@ export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = a
     seconds = parts.reduce((x, p) => x + p.duration, 0);
   }
   await levelTo(out, -14);
-  return { out, seconds: +seconds.toFixed(2), steps, layouts: used.map((s) => s.layout), tracked: !!track };
+  return { out, seconds: +seconds.toFixed(2), steps, layouts: used.map((s) => s.layout), tracked: !!track, trackPoints: track?.points ?? null };
 }

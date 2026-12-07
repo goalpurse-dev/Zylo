@@ -21,8 +21,8 @@ for (const f of ["Anton-Regular.ttf", "Inter-Variable.ttf"]) cpSync(join(root, "
 mkdirSync(join(stage, "app/scripts/horror-template/assets"), { recursive: true });
 cpSync(join(root, "scripts/horror-template/assets/made-with-zyvo.png"), join(stage, "app/scripts/horror-template/assets/made-with-zyvo.png"));
 // the music library (synthesized: scripts/clipping/music.mjs)
-mkdirSync(join(stage, "app/assets/clipping"), { recursive: true });
-cpSync(join(root, "assets/clipping/music"), join(stage, "app/assets/clipping/music"), { recursive: true });
+mkdirSync(join(stage, "app/public/clipping"), { recursive: true });
+cpSync(join(root, "public/clipping/music"), join(stage, "app/public/clipping/music"), { recursive: true });
 mkdirSync(join(stage, "models"), { recursive: true });
 for (const f of ["kokoro-v1.0.onnx", "voices-v1.0.bin"]) cpSync(join(models, f), join(stage, "models", f));
 cpSync(join(here, "Dockerfile"), join(stage, "Dockerfile"));

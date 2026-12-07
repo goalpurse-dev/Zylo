@@ -130,7 +130,7 @@ export async function findClips({ source, range = null, prompt = "", lengthPick 
     const r = await tick("render", () => renderSpec({ spec, sourceFile: seg, work: join(dir, "work"), out }));
     const thumb = join(dir, "thumb.jpg");
     await run(FFMPEG, ["-v", "error", "-y", "-ss", String(Math.min(1.5, r.seconds / 3)), "-i", out, "-frames:v", "1", "-vf", "scale=360:-2", "-q:v", "4", thumb]);
-    const clip = { id, rank: i + 1, start: c.start, end: c.end, seconds: r.seconds, title: c.title, why: c.why, score: c.score, scores: c.scores, layout: lay.layout, language: tr.language, spec, files: { video: out, thumb, source: seg } };
+    const clip = { id, rank: i + 1, start: c.start, end: c.end, seconds: r.seconds, title: c.title, why: c.why, score: c.score, scores: c.scores, layout: lay.layout, language: tr.language, spec, trackPoints: r.trackPoints, files: { video: out, thumb, source: seg } };
     clips.push(await upload(clip));
     onClip(clips.at(-1), { ready: clips.length, total: ranked.clips.length });
     onProgress(50 + Math.round((48 * clips.length) / ranked.clips.length), "clips");

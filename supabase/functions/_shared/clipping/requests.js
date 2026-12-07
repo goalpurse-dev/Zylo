@@ -67,7 +67,7 @@ export function findParams(body, duration, { isLink }) {
 export function exportParams(body, clip, { watermark, mediaOk }) {
   if (!clip?.spec) throw bad("NO_CLIP", 404);
   const spec = cleanSpec(body?.spec, { source: clip.spec.source, words: clip.spec.words.map(({ w, s, e }) => ({ w, s, e })), watermark });
-  for (const m of [spec.logo, spec.intro, spec.outro, ...spec.broll]) if (m?.path && !mediaOk(m.path)) throw bad("NO_UPLOAD", 404);
+  for (const m of [spec.logo, spec.intro, spec.outro, ...spec.broll]) if (m && !mediaOk(m.path ?? m.url)) throw bad("NO_UPLOAD", 404);
   const seconds = specSeconds(spec);
   if (seconds < 3) throw bad("CLIP_TOO_SHORT");
   if (seconds > MAX_EXPORT_SECONDS) throw bad("CLIP_TOO_LONG");

@@ -14,5 +14,5 @@ COPY app/ /app/
 COPY models/ /models/
 RUN cd /app/scripts/clipping && npm ci --omit=dev --no-audit --no-fund
 ENV NODE_ENV=production ZYVO_KOKORO_DIR=/models PYTHON=python3 CLIP_FONTS=/app/render-worker/assets/fonts \
-    CLIP_WATERMARK=/app/scripts/horror-template/assets/made-with-zyvo.png CLIP_GAMEPLAY_DIR=/tmp/clip-gameplay CLIP_MUSIC_DIR=/app/assets/clipping/music PORT=8080
+    CLIP_WATERMARK=/app/scripts/horror-template/assets/made-with-zyvo.png CLIP_GAMEPLAY_DIR=/tmp/clip-gameplay CLIP_MUSIC_DIR=/app/public/clipping/music PORT=8080
 CMD ["node", "/app/scripts/clipping/worker/worker.mjs"]

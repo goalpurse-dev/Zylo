@@ -50,7 +50,16 @@ function view(j) {
   return { ...j, preview_url: fileUrl(j.result?.preview), video_url: fileUrl(j.result?.out), result: j.result ? { ...j.result, preview: undefined, out: undefined } : null };
 }
 // an editor media path ("uploads/<id>/source.<ext>") -> the file on disk
-const mediaFile = async (path) => { const m = /^uploads\/([0-9a-f-]{36})\/source\.\w+$/i.exec(String(path ?? "")); return m ? uploadPath(m[1]) : null; };
+const mediaFile = async (path) => {
+  if (/^https:\/\//.test(String(path ?? ""))) { // a Quick Generate result (the local test only fetches it)
+    const r = await fetch(path).catch(() => null);
+    if (!r?.ok) return null;
+    const ext = (new URL(path).pathname.match(/\.(png|jpe?g|webp|mp4|mov|webm)$/i)?.[1] ?? "png").toLowerCase();
+    const f = join(HOME, "media-cache", `${randomUUID()}.${ext}`);
+    await mkdir(dirname(f), { recursive: true });
+    await writeFile(f, Buffer.from(await r.arrayBuffer()));
+    return f;
+  } const m = /^uploads\/([0-9a-f-]{36})\/source\.\w+$/i.exec(String(path ?? "")); return m ? uploadPath(m[1]) : null; };
 
 // ---------------------------------------------------------------- the queue (one at a time)
 const queue = [];
@@ -153,7 +162,7 @@ async function api(body) {
     const f = await loadJob(String(body.findId ?? ""));
     const clip = f?.result?.clips?.find((c) => c.id === body.clipId);
     const local = new Set();
-    for (const m of [body.spec?.logo, body.spec?.intro, body.spec?.outro, ...(body.spec?.broll ?? [])]) if (m?.path && (await mediaFile(m.path))) local.add(m.path);
+    for (const m of [body.spec?.logo, body.spec?.intro, body.spec?.outro, ...(body.spec?.broll ?? [])]) { if (m?.url && /^https:/.test(m.url)) local.add(m.url); else if (m?.path && (await mediaFile(m.path))) local.add(m.path); }
     const { spec, seconds, bucket } = exportParams(body, clip, { watermark: false, mediaOk: (p) => local.has(p) });
     return { job: view(await enqueue("export", { findId: f.id, clipId: clip.id, spec, seconds })), charged: 0, wouldCost: CLIP_PRICES_PROPOSAL[bucket] };
   }
@@ -168,6 +177,15 @@ async function api(body) {
     if (!f) throw Object.assign(new Error("NO_UPLOAD"), { status: 404 });
     const r = await py("cards.py", ["text", f]);
     return { text: r.text.slice(0, CLIP_STORY_MAX) };
+  }
+  if (a === "analyze" && body.url) {
+    // a link: its length + title right away (a finished job, like the worker's link analyze)
+    let link;
+    try { link = parseLink(body.url); } catch (e) { throw Object.assign(new Error(e.message), { status: 400 }); }
+    const i = await linkInfo(link).catch(() => null);
+    if (!i?.duration) throw Object.assign(new Error("LINK_UNREADABLE"), { status: 422 });
+    const j = await saveJob({ id: randomUUID(), kind: "analyze", status: "done", progress: 100, params: { url: link.url, provider: link.provider }, result: { duration: i.duration, title: i.title }, created_at: new Date().toISOString(), local: true });
+    return { job: view(j) };
   }
   if (a === "analyze") {
     const src = await uploadPath(body.uploadId);

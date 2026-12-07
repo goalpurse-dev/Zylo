@@ -7,7 +7,7 @@ import { STUDIO_V2_MOCK } from "./studioV2";
 
 // the laptop's renderer: local test mode, or ?mock=1 on localhost (dev builds only; never in production)
 export const LOCAL = LOCAL_TEST || STUDIO_V2_MOCK;
-import { CLIP_DOC_TYPES, CLIP_UPLOAD } from "../data/clipping";
+import { CLIP_DOC_TYPES, CLIP_MEDIA, CLIP_UPLOAD } from "../data/clipping";
 
 const MESSAGES = {
   NO_UPLOAD: "We couldn't find your upload. Please add the file again.",
@@ -21,6 +21,16 @@ const MESSAGES = {
   NO_GAMEPLAY: "No gameplay clips are set up yet.",
   NOT_FOUND: "Clipping Studio isn't open for your account yet.",
   UNKNOWN_TEMPLATE: "Pick a Clipping template first.",
+  YOUTUBE_NOT_SUPPORTED: "YouTube links aren't supported. Upload the video, or use a Twitch, Kick, Google Drive or Dropbox link.",
+  BAD_LINK: "That link doesn't work here. Use a Twitch or Kick VOD, or a Google Drive / Dropbox file link.",
+  LINK_UNREADABLE: "We couldn't open that link. Check it's public (anyone with the link can view) and try again.",
+  RANGE_TOO_SHORT: "Search at least 1 minute of the video.",
+  NO_CLIPS_FOUND: "We couldn't find strong moments in that part. Try a longer part or a different prompt (nothing was charged).",
+  NO_SPEECH_FOUND: "We couldn't hear any talking in that part, so there was nothing to clip (nothing was charged).",
+  FREE_TRY_TAKEN: "Your free search is used up. Pick a plan to find more clips.",
+  CLIP_TOO_SHORT: "Keep at least 3 seconds in the clip.",
+  CLIP_TOO_LONG: "Clips can be up to 90 seconds. Trim it a little.",
+  NO_CLIP: "We couldn't find that clip. Open the folder again.",
 };
 export const friendly = (code, fallback) => MESSAGES[code] ?? (fallback && !/^[A-Z_]+$/.test(fallback) ? fallback : "Something went wrong on our side, try again.");
 
@@ -63,16 +73,17 @@ export function videoSeconds(file) {
   });
 }
 
-/** checks a file before upload: { kind: "video" | "doc" } or throws */
+const IMAGE_RULE = { exts: CLIP_MEDIA.imageExts, maxBytes: CLIP_MEDIA.maxImageBytes };
+/** checks a file before upload: kind "video" | "doc" | "media" (picture) | "any" (picture or video); throws when wrong */
 export function checkFile(file, kind) {
   const ext = String(file.name.split(".").pop() ?? "").toLowerCase();
-  const rule = kind === "video" ? CLIP_UPLOAD : CLIP_DOC_TYPES;
+  const rule = kind === "video" ? CLIP_UPLOAD : kind === "media" ? IMAGE_RULE : kind === "any" ? (IMAGE_RULE.exts.includes(ext) ? IMAGE_RULE : CLIP_UPLOAD) : CLIP_DOC_TYPES;
   if (!rule.exts.includes(ext)) throw problem("BAD_FILE_TYPE");
   if (file.size > rule.maxBytes) throw problem("FILE_TOO_BIG");
   return ext;
 }
 
-/** uploads a file with progress (0..1) -> { uploadId } */
+/** uploads a file with progress (0..1) -> { uploadId, path } (path: for editor media: logo, b-roll, intro, outro) */
 export function uploadClipFile(file, onProgress = () => {}) {
   const put = (url, method, headers = {}) => new Promise((ok, no) => {
     const x = new XMLHttpRequest();
@@ -87,7 +98,7 @@ export function uploadClipFile(file, onProgress = () => {}) {
   return (async () => {
     const u = await clipCall("upload_url", { name: file.name, size: file.size, type: file.type });
     await put(u.signedUrl, "PUT", { "content-type": file.type || "application/octet-stream", "x-upsert": "false" });
-    return { uploadId: u.uploadId };
+    return { uploadId: u.uploadId, path: u.path };
   })();
 }
 

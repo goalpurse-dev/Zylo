@@ -132,7 +132,15 @@ export function defaultSpec({ source, keep, words = [], layout = "fill", facecam
 }
 
 const PATH = /^[\w\-./]{1,300}$/;
-const media = (m) => (m && PATH.test(String(m.path ?? "")) && !String(m.path).includes("..") ? { path: String(m.path) } : null);
+// editor media: the user's own upload (a storage path) or a Quick Generate result (an https link; clipping-api only
+// lets through our own storage hosts, see mediaHostOk)
+const media = (m) => {
+  if (m && PATH.test(String(m.path ?? "")) && !String(m.path).includes("..")) return { path: String(m.path) };
+  if (m && /^https:\/\/[\w.-]+\/[^\s"'<>]{1,600}$/.test(String(m.url ?? ""))) return { url: String(m.url) };
+  return null;
+};
+/** a media link's host is one we trust (our storage + the image / video makers' CDNs) */
+export const mediaHostOk = (url, hosts) => { try { const h = new URL(url).hostname.toLowerCase(); return hosts.some((x) => h === x || h.endsWith(`.${x}`)); } catch { return false; } };
 
 /** cleans a spec from the page (never trust it): every number bounded, unknown things dropped. watermark is set by the server. */
 export function cleanSpec(raw, { source, words: srcWords = null, watermark = false } = {}) {
@@ -170,7 +178,7 @@ export function cleanSpec(raw, { source, words: srcWords = null, watermark = fal
     texts: (Array.isArray(r.texts) ? r.texts : []).slice(0, 12).map((t) => ({ text: str(t?.text, 120), s: num(t?.s, 0, 0, len), e: num(t?.e, len, 0, len), y: num(t?.y, 0.15, 0.05, 0.9), size: num(t?.size, 72, 30, 160), color: hex(t?.color, "#FFFFFF") })).filter((t) => t.text && t.e > t.s),
     hook: { on: h.on === true && !!str(h.text, HOOK_MAX).trim(), text: str(h.text, HOOK_MAX).trim(), seconds: num(h.seconds, 2.5, 1, 5), voice: h.voice ? str(h.voice, 20) : null },
     music: { id: MUSIC.some((x) => x.id === m.id) ? m.id : null, volume: num(m.volume, 15, 0, 60) },
-    broll: (Array.isArray(r.broll) ? r.broll : []).slice(0, 8).map((b) => ({ ...media(b), s: num(b?.s, 0, 0, len), e: num(b?.e, 2, 0, len), kind: b?.kind === "image" ? "image" : "video", fit: b?.fit === "top" ? "top" : "full" })).filter((b) => b.path && b.e - b.s >= 0.3),
+    broll: (Array.isArray(r.broll) ? r.broll : []).slice(0, 8).map((b) => ({ ...media(b), s: num(b?.s, 0, 0, len), e: num(b?.e, 2, 0, len), kind: b?.kind === "image" ? "image" : "video", fit: b?.fit === "top" ? "top" : "full" })).filter((b) => (b.path || b.url) && b.e - b.s >= 0.3),
     logo: media(r.logo) ? { ...media(r.logo), corner: ["tl", "tr", "bl", "br"].includes(r.logo.corner) ? r.logo.corner : "tr" } : null,
     intro: media(r.intro),
     outro: media(r.outro),

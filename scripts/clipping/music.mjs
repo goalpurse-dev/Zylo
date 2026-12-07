@@ -1,5 +1,5 @@
 // Clipping Studio music library: four 60 s loops SYNTHESIZED by ffmpeg (our own sounds: no licence, no download).
-//   node scripts/clipping/music.mjs        -> assets/clipping/music/<id>.m4a (the worker image copies the folder)
+//   node scripts/clipping/music.mjs        -> public/clipping/music/<id>.m4a (the editor previews them; the worker image copies the folder)
 // Ids match MUSIC in supabase/functions/_shared/clipping/spec.js. Replace a file with a better royalty-free track of the
 // same name any time (keep it loopable, about 60 s).
 import { mkdir } from "node:fs/promises";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { FFMPEG, run } from "./render.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-export const MUSIC_DIR = process.env.CLIP_MUSIC_DIR ?? join(root, "assets/clipping/music");
+export const MUSIC_DIR = process.env.CLIP_MUSIC_DIR ?? join(root, "public/clipping/music");
 
 // each: a beat (kick/hat made from sine bursts + noise) and a chord pad; expressions are evaluated per sample
 const kick = (bpm) => `0.9*sin(2*PI*(50+90*exp(-30*mod(t,60/${bpm})))*t)*exp(-9*mod(t,60/${bpm}))`;

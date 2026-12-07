@@ -74,7 +74,7 @@ async function processJob(job) {
       const r = await renderSpec({
         spec: p.spec, sourceFile: clipSource, work, out,
         // the user's own uploads only (logo, b-roll, intro, outro): clipping-api checked the prefix too
-        resolveMedia: async (path) => (String(path).startsWith(`${job.user_id}/uploads/`) ? download(BUCKET, path, join(dir, "media", path.replace(/[^\w.-]+/g, "_"))) : null),
+        resolveMedia: async (path) => (/^https:/.test(path) ? fetchMedia(path, join(dir, "media")) : String(path).startsWith(`${job.user_id}/uploads/`) ? download(BUCKET, path, join(dir, "media", path.replace(/[^\w.-]+/g, "_"))) : null),
         gameplay: async (g, len) => { const pick = pickGameplay(g?.id ?? "random", len, { resolveFile: (x) => join(GP_CACHE, `${x.id}${extname(x.file).toLowerCase()}`) }); if (pick) await gameplayFile(gameplayById(pick.id)); return pick; },
         onStep: (s) => update(job.id, { step: s, progress: steps[s] ?? 50 }),
       });
@@ -116,6 +116,19 @@ async function processJob(job) {
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+}
+
+/** a Quick Generate result (clipping-api allowed its host) -> a local file; 200 MB at most */
+async function fetchMedia(url, dir) {
+  await mkdir(dir, { recursive: true });
+  const r = await fetch(url, { redirect: "follow" });
+  if (!r.ok) return null;
+  const buf = Buffer.from(await r.arrayBuffer());
+  if (buf.length > 200 * 1024 * 1024) return null;
+  const ext = (new URL(url).pathname.match(/\.(png|jpe?g|webp|mp4|mov|webm)$/i)?.[1] ?? (String(r.headers.get("content-type")).includes("video") ? "mp4" : "png")).toLowerCase();
+  const f = join(dir, `m-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`);
+  await writeFile(f, buf);
+  return f;
 }
 
 /** v2: the AI clip finder for one job; clips are uploaded and written to the row as they come (the page shows them) */
