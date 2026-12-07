@@ -2,28 +2,28 @@
 // Files: assets/clipping/gameplay/<file> on the laptop; storage bucket clipping-gameplay/<id>.<ext> for the worker.
 export const GAMEPLAY = Object.freeze([
   {
-    "id": "placeholder-gradients",
-    "label": "Placeholder: Gradients",
-    "file": "placeholder-gradients.mp4",
-    "seconds": 20,
+    "id": "blocky-parkour",
+    "label": "Blocky parkour",
+    "file": "blocky-parkour.mp4",
+    "seconds": 60,
     "hasAudio": false,
-    "thumb": "/clipping/gameplay/placeholder-gradients.jpg"
+    "thumb": "/clipping/gameplay/blocky-parkour.jpg"
   },
   {
-    "id": "placeholder-life",
-    "label": "Placeholder: Life",
-    "file": "placeholder-life.mp4",
-    "seconds": 20,
+    "id": "kinetic-sand-cutting",
+    "label": "Kinetic sand cutting",
+    "file": "kinetic-sand-cutting.mp4",
+    "seconds": 60,
     "hasAudio": false,
-    "thumb": "/clipping/gameplay/placeholder-life.jpg"
+    "thumb": "/clipping/gameplay/kinetic-sand-cutting.jpg"
   },
   {
-    "id": "placeholder-tunnel",
-    "label": "Placeholder: Tunnel",
-    "file": "placeholder-tunnel.mp4",
-    "seconds": 20,
+    "id": "marble-run",
+    "label": "Marble run",
+    "file": "marble-run.mp4",
+    "seconds": 60,
     "hasAudio": false,
-    "thumb": "/clipping/gameplay/placeholder-tunnel.jpg"
+    "thumb": "/clipping/gameplay/marble-run.jpg"
   }
 ]);
 export const gameplayById = (id) => GAMEPLAY.find((g) => g.id === id) ?? null;

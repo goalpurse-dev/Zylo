@@ -125,6 +125,8 @@ async function enqueue(kind, params) {
 }
 
 // ---------------------------------------------------------------- actions
+/** a link that cannot be read is LINK_UNREADABLE, except YouTube refusing: that one is passed on (the page offers the upload) */
+const blockedOrNull = (e) => { if (e?.message === "YOUTUBE_BLOCKED") throw Object.assign(e, { status: 422 }); return null; };
 async function api(body) {
   const a = String(body?.action ?? "");
   if (a === "access") return { clipping: true, local: true };
@@ -132,16 +134,17 @@ async function api(body) {
   if (a === "link_info") {
     let link;
     try { link = parseLink(body.url); } catch (e) { throw Object.assign(new Error(e.message), { status: 400 }); }
-    const i = await linkInfo(link).catch(() => null);
+    const i = await linkInfo(link).catch(blockedOrNull);
     if (!i?.duration) throw Object.assign(new Error("LINK_UNREADABLE"), { status: 422 });
     return { provider: link.provider, duration: i.duration, title: i.title };
   }
   if (a === "find") {
     let duration, source;
+    if (body.rights !== true) throw Object.assign(new Error("RIGHTS_REQUIRED"), { status: 400 });
     if (body.url) {
       let link;
       try { link = parseLink(body.url); } catch (e) { throw Object.assign(new Error(e.message), { status: 400 }); }
-      duration = (await linkInfo(link).catch(() => null))?.duration;
+      duration = (await linkInfo(link).catch(blockedOrNull))?.duration;
       if (!duration) throw Object.assign(new Error("LINK_UNREADABLE"), { status: 422 });
       source = { url: link.url, provider: link.provider };
     } else {
@@ -182,7 +185,7 @@ async function api(body) {
     // a link: its length + title right away (a finished job, like the worker's link analyze)
     let link;
     try { link = parseLink(body.url); } catch (e) { throw Object.assign(new Error(e.message), { status: 400 }); }
-    const i = await linkInfo(link).catch(() => null);
+    const i = await linkInfo(link).catch(blockedOrNull);
     if (!i?.duration) throw Object.assign(new Error("LINK_UNREADABLE"), { status: 422 });
     const j = await saveJob({ id: randomUUID(), kind: "analyze", status: "done", progress: 100, params: { url: link.url, provider: link.provider }, result: { duration: i.duration, title: i.title }, created_at: new Date().toISOString(), local: true });
     return { job: view(j) };

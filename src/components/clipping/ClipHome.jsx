@@ -21,6 +21,8 @@ export default function ClipHome() {
   const [error, setError] = useState(null);
   const [kitOpen, setKitOpen] = useState(false);
   const fileIn = useRef(null);
+  const barRef = useRef(null);
+  const rowRef = useRef(null);
   const tourLink = useTour("link");
   const tourTemplate = useTour("template", ["link"]);
   const replay = useTourReplay();
@@ -35,7 +37,6 @@ export default function ClipHome() {
     const u = url.trim();
     if (!u) { go(); return; }
     const kind = linkKind(u);
-    if (kind === "youtube") { setError(friendly("YOUTUBE_NOT_SUPPORTED")); return; }
     if (!kind) { setError(friendly("BAD_LINK")); return; }
     setPendingSource({ url: u });
     go("find");
@@ -51,8 +52,8 @@ export default function ClipHome() {
 
   return (
     <div className="min-h-full bg-[#0E1015] px-3 pb-16 pt-3 sm:px-5" data-testid="clip-home">
-      {/* THE HERO: pinned, so the input never scrolls away */}
-      <section className="sticky top-0 z-20 mx-auto w-full max-w-[1240px] pt-1">
+      {/* THE HERO: scrolls with the page (nothing on this page covers content) */}
+      <section className="mx-auto w-full max-w-[1240px] pt-1">
         <div className="relative isolate overflow-visible rounded-[40px] bg-[#1A1A1A] px-4 pb-5 pt-6 shadow-[0_-2px_12px_rgba(110,110,110,.08),0_0_12px_rgba(62,62,62,.12)] sm:rounded-[48px] sm:px-8 sm:pt-8">
           <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]" style={{ background: "radial-gradient(60% 85% at 50% 15%, #1C1C1C, rgba(28,28,28,.7) 45%, rgba(28,28,28,.25) 80%, transparent)" }}><Glow strength={0.9} /></div>
           <button type="button" onClick={replay} aria-label="Show the tips again" title="Show the tips again" className="absolute right-5 top-5 grid h-9 w-9 place-items-center rounded-full text-white/45 hover:bg-white/[0.08] hover:text-white"><CircleHelp className="h-5 w-5" /></button>
@@ -61,9 +62,9 @@ export default function ClipHome() {
 
           {/* the input bar */}
           <div className="relative mx-auto mt-5 max-w-[760px]">
-            <div className="flex h-16 items-center gap-2 rounded-[20px] bg-white/[0.08] pl-2 pr-1 transition focus-within:bg-white/[0.11] focus-within:ring-1 focus-within:ring-white/25">
+            <div ref={barRef} className="flex h-16 items-center gap-2 rounded-[20px] bg-white/[0.08] pl-2 pr-1 transition focus-within:bg-white/[0.11] focus-within:ring-1 focus-within:ring-white/25">
               <button type="button" onClick={() => fileIn.current?.click()} aria-label="Upload a video" title="Upload a video" className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-white/70 hover:bg-white/[0.08] hover:text-white"><Plus className="h-5 w-5" /></button>
-              <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && start()} placeholder="Drop a Twitch, Kick or Drive link, or upload" aria-label="Video link"
+              <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && start()} placeholder="Drop a YouTube, Twitch, Kick or Drive link, or upload" aria-label="Video link"
                 onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}
                 className="min-w-0 flex-1 bg-transparent text-[16px] text-white placeholder:text-white/40 focus:outline-none" data-testid="clip-home-input" />
               <button type="button" onClick={start} className="inline-flex h-14 shrink-0 items-center gap-2 rounded-[18px] bg-white px-5 text-[16px] font-medium text-black shadow-[0_1px_3px_rgba(0,0,0,.1)] transition hover:bg-white/90 hover:shadow-[0_0_28px_rgba(190,242,94,.3)] active:scale-[.98] sm:px-6" data-testid="clip-home-start">
@@ -71,7 +72,7 @@ export default function ClipHome() {
               </button>
             </div>
             <input ref={fileIn} type="file" accept={CLIP_UPLOAD.exts.map((e) => `.${e}`).join(",")} className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
-            {tourLink.show && <TipCard title={tourLink.title} step={tourLink.step} of={tourLink.of} onDone={tourLink.finish} side="bottom" align="center">{tourLink.text}</TipCard>}
+            {tourLink.show && <TipCard anchor={barRef} title={tourLink.title} step={tourLink.step} of={tourLink.of} onDone={tourLink.finish} side="bottom">{tourLink.text}</TipCard>}
 
             {/* template chip + sample */}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-1">
@@ -99,8 +100,8 @@ export default function ClipHome() {
           {/* templates */}
           <div className="relative mt-5">
             <h2 className="px-1 pb-3 text-[14px] font-medium text-white/50 sm:px-3">Start with a template</h2>
-            {tourTemplate.show && <TipCard title={tourTemplate.title} step={tourTemplate.step} of={tourTemplate.of} onDone={tourTemplate.finish} side="top" className="left-3">{tourTemplate.text}</TipCard>}
-            <div className="clip-noscroll -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 sm:px-3" data-testid="clip-recipes">
+            {tourTemplate.show && <TipCard anchor={rowRef} title={tourTemplate.title} step={tourTemplate.step} of={tourTemplate.of} onDone={tourTemplate.finish} side="bottom">{tourTemplate.text}</TipCard>}
+            <div ref={rowRef} className="clip-noscroll -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 sm:px-3" data-testid="clip-recipes">
               {RECIPES.map((x) => <RecipeCard key={x.id} r={x} onClick={() => { setRecipe(x.id); go(x.id); }} />)}
             </div>
           </div>

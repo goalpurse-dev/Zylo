@@ -71,7 +71,7 @@ export function imageThumb(file, max = 256) {
 // ------------------------------------------------------------------ TOUR
  
 export const TOUR = Object.freeze([
-  { id: "link", title: "Drop your stream here", text: "Paste a Twitch, Kick, Google Drive or Dropbox link, or upload a video file." },
+  { id: "link", title: "Drop your stream here", text: "Paste a YouTube, Twitch, Kick, Google Drive or Dropbox link, or upload a video file." },
   { id: "template", title: "Pick a template", text: "Find best moments turns a long stream into ranked clips. The others make one video from a clip or a story." },
   { id: "create", title: "Check the cost, then Create", text: "Every line of the price is here before you start. Nothing is charged until you press Create." },
   { id: "edit", title: "Open a clip in the editor", text: "Your clips arrive best first. Press Edit on any clip to change words, layout, captions and more." },
@@ -120,7 +120,7 @@ export const RECIPES = Object.freeze([
   { id: "find", name: "Find best moments", line: "A long stream in, ranked clips out.", badge: "AI", art: null, kind: "find", about: "We listen to the whole video, find the moments people will watch, and turn each one into a captioned 9:16 clip with a virality score." },
   { id: "clipping-cutout", name: "Streamer Cutout", line: "You, cut out over gameplay.", badge: null, art: "/clipping/posters/streamer-cutout.svg", kind: "streamer", about: "Your webcam with the background removed, over full-screen gameplay, with captions." },
   { id: "clipping-split", name: "Streamer Split", line: "Facecam on top, the game below.", badge: null, art: "/clipping/posters/streamer-split.svg", kind: "streamer", about: "Your stream on top, gameplay below, with captions." },
-  { id: "clipping-reddit", name: "Reddit Story", line: "A post read out over gameplay.", badge: null, art: "/clipping/posters/reddit-story.svg", kind: "story", about: "A Reddit-style post card on top, gameplay below, read by a free AI voice, with captions." },
-  { id: "clipping-document", name: "Document Story", line: "Your text scrolls as it's read.", badge: null, art: "/clipping/posters/document-story.svg", kind: "story", about: "Your pasted text or PDF / Word file scrolls on top while it's read out, gameplay below." },
+  { id: "clipping-reddit", name: "Reddit Story", line: "A post read out over gameplay.", badge: null, art: "/clipping/posters/reddit-story.jpg", kind: "story", about: "A Reddit-style post card on top, gameplay below, read by a free AI voice, with captions." },
+  { id: "clipping-document", name: "Document Story", line: "Your text scrolls as it's read.", badge: null, art: "/clipping/posters/document-story.jpg", kind: "story", about: "Your pasted text or PDF / Word file scrolls on top while it's read out, gameplay below." },
 ]);
 export const recipeById = (id) => RECIPES.find((r) => r.id === id) ?? RECIPES[0];

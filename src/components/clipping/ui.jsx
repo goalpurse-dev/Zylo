@@ -2,7 +2,8 @@
 // a near-black page (#0E1015), charcoal content (#1A1A1A), raised panels (#252525) with big radii (56 hero, 28 panels,
 // 20 tiles, 16 inputs/buttons), white primary buttons, quiet 14px/500 labels, and Zyvo green (#BEF25E) where they use a
 // warm glow: the background glow, scores, highlights and active states. Our own components, icons and words.
-import { createElement, useEffect, useRef } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Loader2, X } from "lucide-react";
 
 export const GREEN = "#BEF25E";
@@ -123,28 +124,65 @@ export function Modal({ title, sub, onClose, children, width = 640, className = 
 }
 
 /**
- * A FIRST-VISIT TIP: a small white card next to the thing it explains (their "Got it" popups). Put it inside a
- * `relative` wrapper; side = where the card sits relative to the target. step/of = "2 of 5".
+ * A FIRST-VISIT TIP attached to its target (anchor = a ref to the element it explains). Drawn in a portal at the
+ * target's live position (re-measured every frame while open, so it stays attached on scroll, resize and layout
+ * changes), with a green highlight ring on the target and an arrow pointing at the target's middle. side = the
+ * preferred side; it flips when there is no room. Hidden while the target is off screen.
  */
-export function TipCard({ title, children, onDone, side = "bottom", align = "start", step, of, cta = "Got it", className = "" }) {
-  const pos = { bottom: "top-[calc(100%+12px)]", top: "bottom-[calc(100%+12px)]", left: "right-[calc(100%+12px)] top-0", right: "left-[calc(100%+12px)] top-0" }[side];
-  const al = side === "bottom" || side === "top" ? (align === "end" ? "right-0" : align === "center" ? "left-1/2 -translate-x-1/2" : "left-0") : "";
-  const arrow = { bottom: "-top-1.5 left-6", top: "-bottom-1.5 left-6", left: "-right-1.5 top-5", right: "-left-1.5 top-5" }[side];
-  return (
-    <div role="dialog" aria-label={title} className={`clip-pop absolute z-[80] w-[300px] max-w-[86vw] rounded-[10px] bg-[#FAFAFA] p-3.5 text-left text-[#18181B] shadow-[0_12px_40px_rgba(0,0,0,.45)] ${pos} ${al} ${className}`} data-testid="clip-tip">
-      <span aria-hidden className={`absolute h-3 w-3 rotate-45 bg-[#FAFAFA] ${arrow}`} />
-      <div className="relative">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-[14px] font-semibold leading-5">{title}</p>
-          {step && <span className="shrink-0 rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-semibold text-black/55">{step} of {of}</span>}
-        </div>
-        <div className="mt-1 text-[13px] font-medium leading-[18px] text-black/65">{children}</div>
-        <div className="mt-3 flex items-center justify-between">
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-black/40"><span className="h-1.5 w-1.5 rounded-full bg-[#7FB01F]" />Clipping Studio</span>
-          <button type="button" onClick={onDone} className="h-8 rounded-[6px] bg-[#27272A] px-3 text-[12px] font-medium text-white hover:bg-black">{cta}</button>
+export function TipCard({ anchor, title, children, onDone, side = "bottom", step, of, cta = "Got it", width = 300 }) {
+  const [box, setBox] = useState(null);
+  const card = useRef(null);
+  useEffect(() => {
+    let raf = 0, last = "";
+    const tick = () => {
+      const el = anchor?.current;
+      if (el) {
+        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+        const key = [r.left, r.top, r.width, r.height, innerWidth, innerHeight, card.current?.offsetHeight ?? 0].map((v) => Math.round(v)).join(",");
+        if (key !== last) { last = key; setBox({ left: r.left, top: r.top, width: r.width, height: r.height, radius: cs.borderRadius, ch: card.current?.offsetHeight ?? 150 }); }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [anchor]);
+  if (!box || typeof document === "undefined") return null;
+  const vw = innerWidth, vh = innerHeight, gap = 14, w = Math.min(width, vw - 24), ch = box.ch;
+  const off = box.top + box.height < 0 || box.top > vh || box.left + box.width < 0 || box.left > vw;
+  const room = { bottom: vh - (box.top + box.height), top: box.top, right: vw - (box.left + box.width), left: box.left };
+  const need = { bottom: ch + gap + 8, top: ch + gap + 8, right: w + gap + 8, left: w + gap + 8 };
+  const order = [side, { bottom: "top", top: "bottom", left: "right", right: "left" }[side], "bottom", "top", "right", "left"];
+  const s = order.find((k) => room[k] >= need[k]) ?? side;
+  const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
+  const clampX = (x) => Math.max(12, Math.min(vw - w - 12, x)), clampY = (y) => Math.max(12, Math.min(vh - ch - 12, y));
+  const pos = s === "bottom" ? { left: clampX(cx - w / 2), top: box.top + box.height + gap }
+    : s === "top" ? { left: clampX(cx - w / 2), top: box.top - gap - ch }
+    : s === "right" ? { left: box.left + box.width + gap, top: clampY(cy - ch / 2) }
+    : { left: box.left - gap - w, top: clampY(cy - ch / 2) };
+  // the arrow sits on the card's edge facing the target, lined up with the target's middle
+  const arrow = s === "bottom" || s === "top"
+    ? { left: Math.max(14, Math.min(w - 26, cx - pos.left - 6)), [s === "bottom" ? "top" : "bottom"]: -6 }
+    : { top: Math.max(14, Math.min(ch - 26, cy - pos.top - 6)), [s === "right" ? "left" : "right"]: -6 };
+  return createPortal(
+    <div style={{ visibility: off ? "hidden" : "visible" }}>
+      <div aria-hidden className="pointer-events-none fixed z-[399] transition-[left,top,width,height] duration-100"
+        style={{ left: box.left - 4, top: box.top - 4, width: box.width + 8, height: box.height + 8, borderRadius: `calc(${box.radius || "12px"} + 4px)`, boxShadow: "0 0 0 2px #BEF25E, 0 0 26px 4px rgba(190,242,94,.45)" }} data-testid="clip-tip-highlight" />
+      <div ref={card} role="dialog" aria-label={title} className="clip-pop fixed z-[400] rounded-[10px] bg-[#FAFAFA] p-3.5 text-left text-[#18181B] shadow-[0_12px_40px_rgba(0,0,0,.45)]" style={{ ...pos, width: w }} data-testid="clip-tip" data-side={s}>
+        <span aria-hidden className="absolute h-3 w-3 rotate-45 bg-[#FAFAFA]" style={arrow} />
+        <div className="relative">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[14px] font-semibold leading-5">{title}</p>
+            {step && <span className="shrink-0 rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-semibold text-black/55">{step} of {of}</span>}
+          </div>
+          <div className="mt-1 text-[13px] font-medium leading-[18px] text-black/65">{children}</div>
+          <div className="mt-3 flex items-center justify-between">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-black/40"><span className="h-1.5 w-1.5 rounded-full bg-[#7FB01F]" />Clipping Studio</span>
+            <button type="button" onClick={onDone} className="h-8 rounded-[6px] bg-[#27272A] px-3 text-[12px] font-medium text-white hover:bg-black" data-testid="clip-tip-done">{cta}</button>
+          </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

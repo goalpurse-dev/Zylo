@@ -10,7 +10,7 @@ export const CLIPPING_STUDIO = Object.freeze({
   preview: null, poster: "/clipping/posters/streamer-cutout.svg", sort: 5,
   covers: [
     { src: null, poster: "/clipping/posters/streamer-cutout.svg" },
-    { src: null, poster: "/clipping/posters/reddit-story.svg" },
+    { src: null, poster: "/clipping/posters/reddit-story.jpg" },
     { src: null, poster: "/clipping/posters/streamer-split.svg" },
   ],
   gate: "clipping",
@@ -78,7 +78,7 @@ export const CLIPPING_TEMPLATES = Object.freeze([
   }),
   ({
     ...ROW, id: "clipping-reddit", name: "Reddit Story", category: "stories", kind: "story", sort: 5.3, badge: "NEW",
-    poster: "/clipping/posters/reddit-story.svg", preview: null, examples: [],
+    poster: "/clipping/posters/reddit-story.jpg", preview: null, examples: [],
     options: [...STORY_OPTS],
     direction: "A Reddit-style post card on top, gameplay below, read out by a free AI voice with word-by-word captions.",
     hook: "Paste a story (title on the first line). We read it over gameplay.",
@@ -87,7 +87,7 @@ export const CLIPPING_TEMPLATES = Object.freeze([
   }),
   ({
     ...ROW, id: "clipping-document", name: "Document Story", category: "stories", kind: "story", sort: 5.4, badge: "NEW",
-    poster: "/clipping/posters/document-story.svg", preview: null, examples: [],
+    poster: "/clipping/posters/document-story.jpg", preview: null, examples: [],
     options: [...STORY_OPTS],
     direction: "An uploaded document (PDF, Word, text) or pasted text scrolls on top, gameplay below, read by a free AI voice with captions.",
     hook: "Paste text or drop a PDF / Word file. It scrolls while it's read out.",
@@ -149,7 +149,7 @@ export const CLIP_FIND = Object.freeze({
   maxLinkSeconds: 8 * 3600,        // Twitch / Kick / Drive / Dropbox links
   freeMaxSeconds: 30 * 60,         // the free try: the first search of a never-paid account, up to 30 min searched
   freePerDayDefault: 100,          // free searches across ALL users per day (CLIP_FREE_FINDS_PER_DAY), so it can't drain money
-  links: ["Twitch VOD", "Kick VOD", "Google Drive", "Dropbox"],
+  links: ["YouTube", "Twitch VOD", "Kick VOD", "Google Drive", "Dropbox"],
 });
 export const CLIP_FIND_LENGTHS = Object.freeze([
   { id: "auto", label: "Auto", range: [20, 60] },
@@ -171,7 +171,7 @@ export const CLIPPING_BRIEF = [
   "CLIPPING_JOB {\"template\":\"<id>\",\"length\":<15|30|60|90>,\"captionStyle\":\"<bold|yellow|big>\",\"nameTag\":<\"text\" or null>,\"findMoments\":<true|false>,\"story\":<\"the full story text\" or null>}",
   "The page turns that line into a card with the price: story templates make the video right there; streamer templates open Clipping Studio where they upload the clip. Never make_plan for these templates.",
   "AI CLIP FINDER (the main Clipping feature): finds the best moments of a long stream or video and makes each one a captioned 9:16 clip with a title, a 'why it works' line and a virality score (hook, shareability, story, emotion). Use it when they want clips FROM a stream or long video (\"find the 5 funniest moments in my stream\"), not one of the templates above.",
-  "Sources: an upload (mp4/mov/webm, up to 3 h) or a Twitch VOD, Kick VOD, Google Drive or Dropbox link. NEVER YouTube links (say they need to upload the file). Price: 5 credits per started 30 min searched; the first search of a never-paid account is free up to 30 min. The card shows the exact price; never invent one.",
+  "Sources: an upload (mp4/mov/webm, up to 3 h) or a YouTube, Twitch VOD, Kick VOD, Google Drive or Dropbox link (the user ticks that they own the video or have permission to clip it; if YouTube blocks the download they upload the file instead). Price: 5 credits per started 30 min searched; the first search of a never-paid account is free up to 30 min. The card shows the exact price; never invent one.",
   "Do NOT ask questions first: read what they said (what to look for, how many clips 1-10, clip length auto / 15-30 / 30-60 / 60-90 s, English captions or the spoken language, a link if they pasted one) and answer with one short line, then on its own line (NOT in a code block), exactly:",
   "CLIP_FIND {\"prompt\":\"<what to look for, short, or empty>\",\"count\":<1-10 or null>,\"length\":\"<auto|15-30|30-60|60-90>\",\"link\":<\"https link\" or null>,\"captionsLang\":\"<auto|en>\"}",
   "The page turns it into the finder with those choices filled in: they add the video (or check the link), see the price and start it; the results open as a folder of ranked clips, each with an Edit button (the editor: transcript cutting, layouts, captions, music, hook, b-roll).",

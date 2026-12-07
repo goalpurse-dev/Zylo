@@ -30,6 +30,7 @@ function Folder({ id, job, error, demo = false }) {
   const running = busy(job?.status);
   const name = job?.result?.title || job?.params?.source?.title || job?.params?.source?.name || "Your video";
   useEffect(() => { document.title = `${running ? `${job?.progress ?? 0}% · ` : ""}${name} | Zyvo`; }, [running, job?.progress, name]);
+  const editRef = useRef(null);
   const edit = (c) => { tourEdit.finish(); navigate(`?${demo ? "demo" : "find"}=${id}&edit=${c.id}`); };
 
   return (
@@ -41,18 +42,23 @@ function Folder({ id, job, error, demo = false }) {
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <button type="button" onClick={replay} aria-label="Show the tips again" title="Show the tips again" className="grid h-9 w-9 place-items-center rounded-full text-white/45 hover:bg-white/[0.08] hover:text-white"><CircleHelp className="h-5 w-5" /></button>
           {!demo && job?.status === "done" && job.zip_url && <a href={job.zip_url} download className="inline-flex h-10 items-center gap-2 rounded-[12px] bg-white px-4 text-[14px] font-medium text-black hover:bg-white/90"><Download className="h-4 w-4" />Export all</a>}
-          {demo && <Primary onClick={() => navigate("?new=1&t=find")} icon={Upload} className="!h-10 !rounded-[12px] !px-4 !text-[14px]">Use your own video</Primary>}
+          {demo && <Primary onClick={() => navigate(`?new=1&t=${job?.template ?? "find"}`)} icon={job?.template ? Sparkles : Upload} className="!h-10 !rounded-[12px] !px-4 !text-[14px]">{job?.template ? "Make your own" : "Use your own video"}</Primary>}
         </div>
       </header>
       {job && (
         <p className="px-1 text-[14px] text-white/50">
           {clips.length > 0 && !running ? `${clips.length} ${clips.length === 1 ? "clip" : "clips"} · ` : ""}
-          {job.params?.prompt ? <>looking for “{job.params.prompt}” · </> : null}{fmt(job.params?.seconds ?? 0)} searched
-          {demo && " · open a clip to try the editor, nothing is charged"}
+          {job.params?.prompt ? <>looking for “{job.params.prompt}” · </> : null}{demo && job.template ? `${fmt(job.params?.seconds ?? 0)} long` : `${fmt(job.params?.seconds ?? 0)} searched`}
+          {demo && " · open the clip to try the editor, nothing is charged"}
         </p>
       )}
       <ErrorLine>{error}</ErrorLine>
-      {job?.status === "failed" && <ErrorLine>{friendly(String(job.error ?? "").split(":")[0], "This search didn't finish. Any credits it took are back in your balance.")}</ErrorLine>}
+      {job?.status === "failed" && (String(job.error ?? "").startsWith("YOUTUBE_BLOCKED") ? (
+        <div className="mt-4 rounded-[16px] border border-amber-300/25 bg-amber-300/[0.08] p-4" role="alert" data-testid="clip-folder-blocked">
+          <p className="text-[14px] leading-[21px] text-amber-100">{friendly("YOUTUBE_BLOCKED")}</p>
+          <button type="button" onClick={() => navigate("?new=1&t=find")} className="mt-3 inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-white px-4 text-[14px] font-medium text-black hover:bg-white/90"><Upload className="h-4 w-4" />Upload the file instead</button>
+        </div>
+      ) : <ErrorLine>{friendly(String(job.error ?? "").split(":")[0], "This search didn't finish. Any credits it took are back in your balance.")}</ErrorLine>)}
 
       {!job && !error && <div className="clip-shimmer mt-6 h-[320px] rounded-[28px]" />}
       {running && !showReady && <Progress job={job} onSee={() => setShowReady(true)} />}
@@ -61,10 +67,10 @@ function Folder({ id, job, error, demo = false }) {
           {running && <p className="clip-pulse mt-5 text-[14px] font-medium text-[#BEF25E]">{job.result?.ready ?? clips.length} of {job.result?.total ?? "?"} clips ready · {STAGES[job.step] ?? "Working"} ({job.progress}%)</p>}
           <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-testid="clip-results">
             {clips.map((c, i) => (
-              <ClipCard key={c.id} clip={c} best={i === 0} delay={i * 50} demo={demo} onEdit={() => edit(c)}
-                tip={i === 0 && tourEdit.show ? <TipCard title={tourEdit.title} step={tourEdit.step} of={tourEdit.of} onDone={tourEdit.finish} side="bottom" align="start">{demo ? "This one is a demo: edit it for free to see how the editor works." : tourEdit.text}</TipCard> : null} />
+              <ClipCard key={c.id} clip={c} best={i === 0} delay={i * 50} demo={demo} onEdit={() => edit(c)} editRef={i === 0 ? editRef : null} />
             ))}
           </div>
+          {tourEdit.show && <TipCard anchor={editRef} title={tourEdit.title} step={tourEdit.step} of={tourEdit.of} onDone={tourEdit.finish} side="right">{demo ? "This one is a demo: edit it for free to see how the editor works." : tourEdit.text}</TipCard>}
         </>
       )}
     </div>
@@ -99,7 +105,7 @@ function Progress({ job, onSee }) {
   );
 }
 
-function ClipCard({ clip, best, delay, demo, onEdit, tip }) {
+function ClipCard({ clip, best, delay, demo, onEdit, editRef }) {
   const v = useRef(null);
   return (
     <article className="clip-rise group min-w-0" style={{ animationDelay: `${delay}ms` }} data-testid="clip-card">
@@ -120,9 +126,8 @@ function ClipCard({ clip, best, delay, demo, onEdit, tip }) {
       </div>
       {clip.scores && <div className="mt-3 px-0.5"><ScoreBars scores={clip.scores} /></div>}
       <div className="relative mt-3 flex gap-2">
-        <button type="button" onClick={onEdit} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-white text-[13px] font-medium text-black hover:bg-white/90" data-testid="clip-card-edit"><Pencil className="h-3.5 w-3.5" />Edit</button>
+        <button ref={editRef} type="button" onClick={onEdit} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-white text-[13px] font-medium text-black hover:bg-white/90" data-testid="clip-card-edit"><Pencil className="h-3.5 w-3.5" />Edit</button>
         {!demo && clip.video_url && <a href={clip.video_url} download={`${clip.title || clip.id}.mp4`} aria-label="Download" className="grid h-9 w-10 place-items-center rounded-[10px] bg-white/[0.08] text-white/85 hover:bg-white/[0.14]"><Download className="h-4 w-4" /></a>}
-        {tip}
       </div>
     </article>
   );

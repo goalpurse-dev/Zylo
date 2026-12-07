@@ -155,7 +155,7 @@ def document(job, out, ff):
         cur = target if i == 0 else cur + (target - cur) * 0.12  # smooth scroll
         top = int(cur)
         frame = base[top: top + VH].copy()
-        hy = ly - top
+        hy = int(ly) - top  # (int: the first timeline entry is a float, numpy slices need ints)
         if 0 <= hy < VH - LH and t > 0.3:
             band = frame[max(0, hy - 6): hy + LH - 4, 50: 50 + PW].astype(np.int16)
             band[..., 2] = np.clip(band[..., 2] - 70, 0, 255)  # a soft yellow marker on the line being read

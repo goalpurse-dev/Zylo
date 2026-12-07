@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>clipping loops</title></head>
+<body style="margin:0;background:#000">
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { SCENES, W, H } from "/loops/scenes.js";
+try {
+  const name = new URLSearchParams(location.search).get("scene");
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+  const s = SCENES[name](renderer);
+  window.renderAt = (t) => { s.update(t); renderer.render(s.scene, s.camera); return true; };
+  window.frameData = (q) => renderer.domElement.toDataURL("image/jpeg", q);
+  window.renderAt(0);
+  window.ready = true;
+} catch (e) { window.engineError = String(e?.stack ?? e); }
+</script>
+</body>
+</html>

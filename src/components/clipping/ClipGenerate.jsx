@@ -28,6 +28,9 @@ export default function ClipGenerate({ recipeId }) {
   const [kitId, setKitId] = useState(defaultId ?? null);
   const [price, setPrice] = useState(null);
   const [error, setError] = useState(null);
+  const [blocked, setBlocked] = useState(false); // YouTube refused the download: offer the upload instead
+  const [rights, setRights] = useState(false);   // "I own this video or have permission to clip it"
+  const createRef = useRef(null);
   const [sending, setSending] = useState(false);
   const replay = useTourReplay();
   const tourCreate = useTour("create");
@@ -90,27 +93,27 @@ export default function ClipGenerate({ recipeId }) {
     } catch (e) { setError(e.message); setSrc(null); }
   }
   async function onLink(raw = url) {
-    setError(null);
+    setError(null); setBlocked(false);
     const u = String(raw).trim(), kind = linkKind(u);
-    if (kind === "youtube") { setError(friendly("YOUTUBE_NOT_SUPPORTED")); return; }
     if (!kind) { setError(friendly("BAD_LINK")); return; }
     setPopup(false);
     try { await readSource(() => clipCall("analyze", { url: u }), { kind: "link", name: u, provider: kind }); }
-    catch (e) { setError(friendly(e.code, e.message)); setSrc(null); }
+    catch (e) { setBlocked(e.code === "YOUTUBE_BLOCKED"); setError(friendly(e.code, e.message)); setSrc(null); }
   }
   const create = async () => {
     setError(null);
     if (!isFind) { panel.current?.make(); return; }
     if (!ready) { setPopup(true); return; }
+    if (!rights) { setError("Tick the box to confirm you own this video or have permission to clip it."); return; }
     setSending(true);
     try {
-      const body = { analyzeId: src.analyzeId, prompt, length, captionsLang: lang, range: { start: range[0], end: range[1] }, name: src.name, ...(count ? { count } : {}) };
+      const body = { rights: true, analyzeId: src.analyzeId, prompt, length, captionsLang: lang, range: { start: range[0], end: range[1] }, name: src.name, ...(count ? { count } : {}) };
       if (src.kind === "link") body.url = src.name; else body.uploadId = src.uploadId;
       const { job } = await clipCall("find", body);
       setKitForFind(job.id, kitId);
       tourCreate.finish();
       navigate(`?find=${job.id}`);
-    } catch (e) { setError(friendly(e.code, e.message)); }
+    } catch (e) { setBlocked(e.code === "YOUTUBE_BLOCKED"); setError(friendly(e.code, e.message)); }
     finally { setSending(false); }
   };
 
@@ -132,7 +135,7 @@ export default function ClipGenerate({ recipeId }) {
       { label: "Brand kit captions", value: kitName ? "Free" : "None" },
     ];
   const total = isFind ? (ready ? (free ? 0 : credits) : null) : pstate?.total ?? null;
-  const canCreate = isFind ? ready && !sending : !!pstate?.ready && !pstate?.sending && !pstate?.running;
+  const canCreate = isFind ? ready && rights && !sending : !!pstate?.ready && !pstate?.sending && !pstate?.running;
   const tpl = clippingTemplate(recipe.id);
   const kitObj = kit(kitId);
 
@@ -156,12 +159,11 @@ export default function ClipGenerate({ recipeId }) {
                   <p className="text-[14px] text-white/55">Drop your video here or choose a way to upload</p>
                   <div className="flex h-12 w-full max-w-[480px] items-center gap-2 rounded-[14px] border border-white/10 bg-black/20 pl-4 pr-1" onClick={(e) => e.stopPropagation()}>
                     <Link2 className="h-4 w-4 shrink-0 text-white/45" />
-                    <input ref={linkIn} value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onLink()} placeholder="Drop a Twitch, Kick, Google Drive or Dropbox link" className="min-w-0 flex-1 bg-transparent text-[14px] text-white placeholder:text-white/40 focus:outline-none" aria-label="Video link" />
+                    <input ref={linkIn} value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onLink()} placeholder="Drop a YouTube, Twitch, Kick, Google Drive or Dropbox link" className="min-w-0 flex-1 bg-transparent text-[14px] text-white placeholder:text-white/40 focus:outline-none" aria-label="Video link" />
                     {url.trim() && <button type="button" onClick={() => onLink()} className="h-10 rounded-[11px] bg-white px-3 text-[13px] font-medium text-black">Use link</button>}
                   </div>
                   <div className="flex items-center gap-5 text-[14px] font-medium text-white/80" onClick={(e) => e.stopPropagation()}>
                     <button type="button" onClick={() => fileIn.current?.click()} className="inline-flex items-center gap-1.5 hover:text-white"><CloudUpload className="h-4 w-4" />Upload</button>
-                    <span className="text-white/35">No YouTube links</span>
                   </div>
                 </div>
               ) : (
@@ -208,14 +210,25 @@ export default function ClipGenerate({ recipeId }) {
         {/* RIGHT: summary */}
         <aside className="lg:sticky lg:top-4 lg:self-start" data-testid="clip-gen-summary">
           <Summary lines={lines} total={total} free={isFind && free} balance={price?.balance} local={!!price?.local} />
-          <div className="relative mt-5">
+          {isFind && (
+            <label className="mt-5 flex cursor-pointer items-start gap-2.5 rounded-[12px] bg-white/[0.04] p-3 text-[13px] leading-[18px] text-white/75" data-testid="clip-gen-rights">
+              <input type="checkbox" checked={rights} onChange={(e) => { setRights(e.target.checked); if (e.target.checked) setError(null); }} className="mt-0.5 h-4 w-4 shrink-0 accent-[#BEF25E]" />
+              I own this video or have permission to clip it.
+            </label>
+          )}
+          <div ref={createRef} className="mt-4 rounded-[16px]">
             <Primary onClick={create} disabled={!canCreate && !(isFind && !src)} busy={sending || pstate?.sending} className="w-full !h-12" data-testid="clip-gen-create">
               {isFind && !src ? "Add a video first" : "Create"}
             </Primary>
-            {tourCreate.show && (isFind ? ready : true) && <TipCard title={tourCreate.title} step={tourCreate.step} of={tourCreate.of} onDone={tourCreate.finish} side="bottom" align="end">{tourCreate.text}</TipCard>}
+            {tourCreate.show && <TipCard anchor={createRef} title={tourCreate.title} step={tourCreate.step} of={tourCreate.of} onDone={tourCreate.finish} side="left">{tourCreate.text}</TipCard>}
           </div>
-          <p className="mt-3 px-2 text-center text-[12px] leading-[18px] text-white/40">By continuing, you confirm you have the rights to use this video.</p>
-          <ErrorLine>{error}</ErrorLine>
+          {!isFind && <p className="mt-3 px-2 text-center text-[12px] leading-[18px] text-white/40">By continuing, you confirm you have the rights to use this video.</p>}
+          {blocked ? (
+            <div className="mt-3 rounded-[14px] border border-amber-300/25 bg-amber-300/[0.08] p-3" role="alert" data-testid="clip-gen-blocked">
+              <p className="text-[13px] leading-[19px] text-amber-100">{error}</p>
+              <button type="button" onClick={() => { setBlocked(false); setError(null); fileIn.current?.click(); }} className="mt-2.5 inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-white px-3 text-[13px] font-medium text-black hover:bg-white/90"><CloudUpload className="h-4 w-4" />Upload the file instead</button>
+            </div>
+          ) : <ErrorLine>{error}</ErrorLine>}
         </aside>
       </div>
 
@@ -234,7 +247,7 @@ export default function ClipGenerate({ recipeId }) {
           </div>
           <div className="mt-4 flex h-14 items-center gap-2 rounded-[16px] border border-white/10 bg-black/15 pl-4 pr-1 focus-within:border-white">
             <Link2 className="h-4 w-4 shrink-0 text-white/45" />
-            <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onLink()} placeholder="Drop a Twitch, Kick, Google Drive or Dropbox link" className="min-w-0 flex-1 bg-transparent text-[14px] text-white placeholder:text-white/40 focus:outline-none" aria-label="Video link" data-testid="clip-popup-link" />
+            <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onLink()} placeholder="Drop a YouTube, Twitch, Kick, Google Drive or Dropbox link" className="min-w-0 flex-1 bg-transparent text-[14px] text-white placeholder:text-white/40 focus:outline-none" aria-label="Video link" data-testid="clip-popup-link" />
             <button type="button" onClick={() => onLink()} disabled={!url.trim()} className="h-12 rounded-[12px] bg-white px-4 text-[14px] font-medium text-black disabled:bg-white/10 disabled:text-white/35">Use link</button>
           </div>
           <div className="mt-4 flex items-center gap-6 text-[14px] font-medium text-white/85">
@@ -242,7 +255,7 @@ export default function ClipGenerate({ recipeId }) {
             <button type="button" onClick={() => { setUrl("https://drive.google.com/"); }} className="inline-flex items-center gap-1.5 hover:text-white"><DriveDot />Google Drive</button>
             <button type="button" onClick={() => { setUrl("https://www.dropbox.com/"); }} className="inline-flex items-center gap-1.5 hover:text-white"><DropDot />Dropbox</button>
           </div>
-          <p className="mt-3 text-[12px] text-white/40">{CLIP_FIND.links.join(" · ")} links, or mp4 / mov / webm up to 3 hours. We fetch the sound first, then only the parts we clip. YouTube links aren't supported.</p>
+          <p className="mt-3 text-[12px] text-white/40">{CLIP_FIND.links.join(" · ")} links, or mp4 / mov / webm up to 3 hours. We fetch the sound first, then only the parts we clip.</p>
         </Modal>
       )}
       {howTo && <HowToPrompt onClose={() => setHowTo(false)} onUse={(p) => { setPrompt(p); setHowTo(false); }} />}

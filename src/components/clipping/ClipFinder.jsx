@@ -24,6 +24,7 @@ export default function ClipFinder({ prefill = null, compact = false }) {
   const [lang, setLang] = useState(prefill?.captionsLang === "en" ? "en" : "auto");
   const [range, setRange] = useState([0, 0]);
   const [price, setPrice] = useState(null);
+  const [rights, setRights] = useState(false);
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -64,7 +65,6 @@ export default function ClipFinder({ prefill = null, compact = false }) {
   const onLink = async () => {
     setError(null);
     const kind = linkKind(url);
-    if (kind === "youtube") return setError(friendly("YOUTUBE_NOT_SUPPORTED"));
     if (!kind) return setError(friendly("BAD_LINK"));
     try { await readSource(() => clipCall("analyze", { url: url.trim() }), { kind: "link", name: url.trim(), provider: kind }); }
     catch (e) { setError(friendly(e.code, e.message)); setSrc(null); }
@@ -73,7 +73,7 @@ export default function ClipFinder({ prefill = null, compact = false }) {
     if (!ready) return;
     setSending(true); setError(null);
     try {
-      const body = { analyzeId: src.analyzeId, prompt, length, captionsLang: lang, range: { start: range[0], end: range[1] }, ...(count ? { count } : {}) };
+      const body = { rights: true, analyzeId: src.analyzeId, prompt, length, captionsLang: lang, range: { start: range[0], end: range[1] }, ...(count ? { count } : {}) };
       // the local test server has no analyze jobs for links: it takes the link or upload directly
       if (src.kind === "link") body.url = src.name; else body.uploadId = src.uploadId;
       body.name = src.name;
@@ -123,10 +123,10 @@ export default function ClipFinder({ prefill = null, compact = false }) {
               <div className="mt-3 rounded-[22px] border border-white/[0.08] bg-white/[0.02] p-5">
                 <div className="flex items-center gap-2 rounded-full border border-white/10 bg-black/40 py-1.5 pl-4 pr-1.5 focus-within:border-[#BEF25E]/60">
                   <Link2 className="h-4 w-4 shrink-0 text-white/40" />
-                  <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onLink()} placeholder="https://www.twitch.tv/videos/…" className="min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-white/30 focus:outline-none" aria-label="Video link" />
+                  <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onLink()} placeholder="A YouTube, Twitch, Kick, Drive or Dropbox link" className="min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-white/30 focus:outline-none" aria-label="Video link" />
                   <Ghost onClick={onLink} disabled={!url.trim()} className="!bg-white !text-black">Use link</Ghost>
                 </div>
-                <p className="mt-3 text-[13px] text-white/45">{CLIP_FIND.links.join(" · ")}. We only fetch the sound first, then just the parts we clip. YouTube links aren't supported.</p>
+                <p className="mt-3 text-[13px] text-white/45">{CLIP_FIND.links.join(" · ")}. We only fetch the sound first, then just the parts we clip.</p>
               </div>
             )}
             <input ref={fileIn} type="file" accept={CLIP_UPLOAD.exts.map((e) => `.${e}`).join(",")} className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
@@ -155,7 +155,8 @@ export default function ClipFinder({ prefill = null, compact = false }) {
               <p className="text-[13px] text-white/55">
                 {free ? <><span className="font-bold text-[#BEF25E]">Free try</span> · your first search is on us</> : <><span className="font-bold text-white">{credits} credits</span> · {per30} per 30 min searched{price?.local ? " (local test: not charged)" : ""}</>}
               </p>
-              <Primary onClick={find} disabled={!ready} busy={sending} data-testid="clip-finder-go">Find clips</Primary>
+              <label className="flex cursor-pointer items-center gap-2 text-[13px] text-white/70"><input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="h-4 w-4 accent-[#BEF25E]" />I own this video or have permission to clip it</label>
+              <Primary onClick={find} disabled={!ready || !rights} busy={sending} data-testid="clip-finder-go">Find clips</Primary>
             </div>
           </div>
         </div>

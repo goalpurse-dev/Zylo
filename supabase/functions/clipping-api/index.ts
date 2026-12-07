@@ -174,7 +174,7 @@ Deno.serve(async (req) => {
 
     if (action === "analyze" && body.url) {
       const kind = linkKind(body.url);
-      if (kind === "youtube") return fail(req, "YOUTUBE_NOT_SUPPORTED");
+      // YouTube allowed since 2026-12-07 round 3 (the user confirms the rights before the search; see sources.mjs)
       if (!kind) return fail(req, "BAD_LINK");
       return await start("analyze", { url: String(body.url).trim().slice(0, 500), provider: kind }, 0, "Reading the link");
     }
@@ -210,6 +210,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "find") {
+      if (body.rights !== true) return fail(req, "RIGHTS_REQUIRED"); // "I own this video or have permission to clip it"
       const an = await own(String(body.analyzeId ?? ""));
       if (!an || an.kind !== "analyze" || an.status !== "done") return fail(req, "NO_UPLOAD", 404);
       const isLink = !!an.params?.url;
@@ -218,7 +219,7 @@ Deno.serve(async (req) => {
       const per30 = (await prices()).moments;
       const credits = per30 * Math.max(1, Math.ceil(r.seconds / 1800 - 1e-9));
       const source = isLink ? { url: an.params.url, provider: an.params.provider, title: an.result?.title ?? "" } : { uploadId: an.params.uploadId, path: an.params.path, name: (await ownUpload(an.params.uploadId))?.name ?? "" };
-      const params = { ...r.params, source, seconds: r.seconds, duration: an.result?.duration };
+      const params = { ...r.params, source, seconds: r.seconds, duration: an.result?.duration, rights: { confirmed: true, at: new Date().toISOString() } };
       const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
       const { data: freeState } = await admin.rpc("clip_free_find_status", { p_user: userId, p_cap: FREE_CAP() });
       const free = freeState === "ok" && r.seconds <= CLIP_FIND.freeMaxSeconds + 1;

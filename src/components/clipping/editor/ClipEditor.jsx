@@ -41,7 +41,7 @@ function Loaded({ findId, clipId, job, error, demo = false }) {
       </Frame>
     );
   }
-  return <Editor key={clip.id} findId={findId} clip={clip} demo={demo} />;
+  return <Editor key={clip.id} findId={findId} clip={clip} demo={demo} template={job?.template ?? null} />;
 }
 
 /** the full-screen frame: covers the site's banner and sidebar; a slim icon rail keeps the main places one click away */
@@ -70,7 +70,7 @@ function Frame({ back, children, top = null }) {
   );
 }
 
-function Editor({ findId, clip, demo }) {
+function Editor({ findId, clip, demo, template }) {
   const navigate = useNavigate();
   const { kit } = useBrandKits();
   const brand = demo ? null : kit(kitForFind(findId));
@@ -88,6 +88,7 @@ function Editor({ findId, clip, demo }) {
   const [exp, setExp] = useState(null); // { status, progress, step, url, error }
   const [play, setPlay] = useState({ on: false, muted: false });
   const preview = useRef(null);
+  const exportRef = useRef(null);
   const replay = useTourReplay();
   const tourEdit = useTour("edit");
   const tourExport = useTour("export");
@@ -206,15 +207,15 @@ function Editor({ findId, clip, demo }) {
         <button type="button" onClick={replay} aria-label="Show the tips again" title="Show the tips again" className="grid h-9 w-9 place-items-center rounded-full text-white/45 hover:bg-white/[0.08] hover:text-white"><CircleHelp className="h-[18px] w-[18px]" /></button>
         <button type="button" onClick={undo} disabled={!h.past.length} aria-label="Undo" className="grid h-9 w-9 place-items-center rounded-full text-white/80 hover:bg-white/[0.08] disabled:opacity-30"><Undo2 className="h-4 w-4" /></button>
         <button type="button" onClick={redo} disabled={!h.future.length} aria-label="Redo" className="grid h-9 w-9 place-items-center rounded-full text-white/80 hover:bg-white/[0.08] disabled:opacity-30"><Redo2 className="h-4 w-4" /></button>
-        <div className="relative ml-1">
+        <div ref={exportRef} className="relative ml-1 rounded-[12px]">
           {demo ? (
-            <Primary onClick={() => navigate("?new=1&t=find")} icon={Upload} className="!h-10 !rounded-[12px] !px-4 !text-[14px]" data-testid="clip-editor-export">Use your own video</Primary>
+            <Primary onClick={() => navigate(`?new=1&t=${template ?? "find"}`)} icon={Upload} className="!h-10 !rounded-[12px] !px-4 !text-[14px]" data-testid="clip-editor-export">{template ? "Make your own" : "Use your own video"}</Primary>
           ) : (
             <Primary onClick={doExport} disabled={tooLong || short || exp?.status === "running"} busy={exp?.status === "running"} icon={Download} className="!h-10 !rounded-[12px] !px-4 !text-[14px]" data-testid="clip-editor-export">
               Export{cost != null ? ` · ${cost}` : ""}
             </Primary>
           )}
-          {tourExport.show && !tourEdit.show && <TipCard title={demo ? "Like it? Try your own video" : tourExport.title} step={tourExport.step} of={tourExport.of} onDone={tourExport.finish} side="bottom" align="end">{demo ? "Demo clips are free to edit. Upload your own stream to export clips like this in 1080p." : tourExport.text}</TipCard>}
+          {tourExport.show && !tourEdit.show && <TipCard anchor={exportRef} side="bottom" title={demo ? (template ? "Like it? Make your own" : "Like it? Try your own video") : tourExport.title} step={tourExport.step} of={tourExport.of} onDone={tourExport.finish}>{demo ? (template ? "Demo clips are free to edit. Make your own story like this and export it in 1080p." : "Demo clips are free to edit. Upload your own video to export clips like this in 1080p.") : tourExport.text}</TipCard>}
         </div>
       </div>
     </>

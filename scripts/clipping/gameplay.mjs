@@ -7,7 +7,7 @@
 //      writes the list the site + renderer read (supabase/functions/_shared/clipping/gameplay.js).
 //   3. For the live worker (after the owner's go):  node scripts/clipping/gameplay.mjs --upload  also copies each clip
 //      to the private storage bucket clipping-gameplay/<id>.<ext> (the Fly worker downloads + caches them).
-//   node scripts/clipping/gameplay.mjs --placeholders   makes 3 synthetic clips (ffmpeg patterns, no download).
+//   Our own clips: node scripts/clipping/loops/render.mjs renders the three.js loops (sand, marble run, parkour) here.
 // The video files themselves are NOT committed to git (too big): keep your originals somewhere safe.
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
@@ -22,22 +22,6 @@ const THUMBS = join(root, "public/clipping/gameplay");
 const LIST = join(root, "supabase/functions/_shared/clipping/gameplay.js");
 const idOf = (f) => f.replace(extname(f), "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 const labelOf = (id) => { const s = id.replace(/^placeholder-/, "").replace(/-/g, " "); return (id.startsWith("placeholder-") ? "Placeholder: " : "") + s.charAt(0).toUpperCase() + s.slice(1); };
-
-const PLACEHOLDERS = [
-  ["placeholder-gradients", "gradients=s=540x960:r=30:speed=0.015:n=5:type=radial,hue=H=t*0.6"],
-  ["placeholder-life", "life=s=135x240:r=30:ratio=0.12:mold=8:life_color=#4ade80:death_color=#101425:mold_color=#3b82f6,scale=540:960:flags=neighbor"],
-  ["placeholder-tunnel", "testsrc2=s=540x960:r=30,hue=H=t*1.2:s=1.4,boxblur=2"],
-];
-
-async function placeholders() {
-  await mkdir(GAMEPLAY_DIR, { recursive: true });
-  for (const [id, src] of PLACEHOLDERS) {
-    const out = join(GAMEPLAY_DIR, `${id}.mp4`);
-    if (existsSync(out)) continue;
-    await run(FFMPEG, ["-v", "error", "-y", "-f", "lavfi", "-i", src, "-t", "20", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", out]);
-    console.log("made", out);
-  }
-}
 
 async function scan({ upload = false } = {}) {
   await mkdir(THUMBS, { recursive: true });
@@ -66,6 +50,5 @@ async function scan({ upload = false } = {}) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.includes("--placeholders")) await placeholders();
   await scan({ upload: process.argv.includes("--upload") });
 }
