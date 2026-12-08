@@ -1,9 +1,9 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { Check, Download, FileUp, Loader2, Shuffle, SlidersHorizontal, Sparkles, Upload, X } from "lucide-react";
+import { Check, Download, FileUp, ImagePlus, Loader2, Play, Shuffle, SlidersHorizontal, Sparkles, Upload, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import SignUpOffer from "./SignUpOffer";
 import LimitNotice from "../maestro/LimitNotice";
-import { CAPTION_STYLES, CLIP_LENGTHS, CLIP_PRICES_PROPOSAL, CLIP_STORY_MAX, CLIP_UPLOAD, CUTOUT_POSITIONS, GAMEPLAY, KOKORO_VOICES, SPLIT_RATIOS, defaultClipOptions } from "../../data/clipping";
+import { CAPTION_STYLES, CLIP_PRICES_PROPOSAL, CLIP_STORY_MAX, CLIP_UPLOAD, CUTOUT_POSITIONS, GAMEPLAY, KOKORO_VOICES, REDDIT_DEFAULT_USER, REDDIT_MODES, SPLIT_RATIOS, clipLengthsFor, defaultClipOptions } from "../../data/clipping";
 import { LOCAL, checkFile, clipCall, fmtTime, uploadClipFile, videoSeconds } from "../../lib/clippingApi";
 import { trackCreate } from "./useCatalog";
 
@@ -30,7 +30,12 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   const streamer = t.kind === "streamer";
   const has = (o) => t.options.includes(o);
   const saved = useMemo(() => { try { return JSON.parse(sessionStorage.getItem(key(t.id)) ?? "null"); } catch { return null; } }, [t.id]);
-  const [o, setO] = useState(() => ({ ...defaultClipOptions(t), ...(saved?.options ?? {}), ...(prefill?.options ?? {}) }));
+  const [o, setO] = useState(() => {
+    const d = defaultClipOptions(t), v = { ...d, ...(saved?.options ?? {}), ...(prefill?.options ?? {}) };
+    return clipLengthsFor(t).includes(Number(v.length)) ? v : { ...v, length: d.length };
+  });
+  const [bgUp, setBgUp] = useState(null);         // the user's own background: { name, progress }
+  const [avatarUrl, setAvatarUrl] = useState(null); // a local preview of the user's avatar picture
   const [story, setStory] = useState(prefill?.story ?? saved?.story ?? "");
   const [more, setMore] = useState(false);
   const [error, setError] = useState(null);
@@ -114,6 +119,28 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
       setStory(r.text.slice(0, CLIP_STORY_MAX));
     } catch (e) { fail(e); } finally { setDocBusy(false); }
   };
+  // Reddit Story: the user's own background video (looped + cropped to 9:16 by the renderer) and avatar picture
+  const takeBg = async (file) => {
+    setError(null);
+    if (!user) { setSignIn(true); return; }
+    try {
+      checkFile(file, "video");
+      setBgUp({ name: file.name, progress: 0 });
+      const { uploadId } = await uploadClipFile(file, (p) => setBgUp((u) => (u ? { ...u, progress: p } : u)));
+      setBgUp(null);
+      set({ gameplay: "upload", bgUpload: uploadId, bgName: file.name });
+    } catch (e) { setBgUp(null); fail(e); }
+  };
+  const takeAvatar = async (file) => {
+    setError(null);
+    if (!user) { setSignIn(true); return; }
+    try {
+      checkFile(file, "media");
+      setAvatarUrl(URL.createObjectURL(file));
+      const { uploadId } = await uploadClipFile(file);
+      set({ avatarUpload: uploadId });
+    } catch (e) { setAvatarUrl(null); set({ avatarUpload: null }); fail(e); }
+  };
   const onDrop = (e) => {
     e.preventDefault();
     const f = e.dataTransfer?.files?.[0];
@@ -160,7 +187,8 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   useEffect(() => { onState?.({ each, total, count: pieces.length, length: o.length, ready, sending, running, kind: t.kind, captions: o.captions, local: !!price?.local }); }, [each, total, pieces.length, o.length, ready, sending, running, o.captions, price?.local]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------ the bar's contents
-  const summary = [`${o.length}s`, o.captions ? CAPTION_STYLES.find((c) => c.id === o.captionStyle)?.label : "No captions", o.gameplay === "own" ? "Clip gameplay" : o.gameplay === "random" ? "Random gameplay" : GAMEPLAY.find((g) => g.id === o.gameplay)?.label].filter(Boolean).join(" · ");
+  const summary = [has("redditMode") ? REDDIT_MODES.find((m) => m.id === o.redditMode)?.label : null, lenLabel(o.length), o.captions ? CAPTION_STYLES.find((c) => c.id === o.captionStyle)?.label : "No captions", o.gameplay === "own" ? "Clip gameplay" : o.gameplay === "random" ? "Random gameplay" : o.gameplay === "upload" ? "Your background" : GAMEPLAY.find((g) => g.id === o.gameplay)?.label].filter(Boolean).join(" · ");
+  const askMode = has("redditMode") && o.redditMode === "ask";
   return (
     <div className={bare ? "" : "mt-2 max-h-[52vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]"} data-testid="clipping-panel">
       {streamer ? (
@@ -208,19 +236,19 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
         </>
       ) : (
         <div onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
-          <textarea value={story} rows={4} maxLength={CLIP_STORY_MAX} onChange={(e) => setStory(e.target.value)} placeholder={t.hook}
+          <textarea value={story} rows={4} maxLength={CLIP_STORY_MAX} onChange={(e) => setStory(e.target.value)} placeholder={askMode ? "What's the best advice you ever got?\nThe first answer, on its own line.\nThe second answer.\nThe third answer." : t.hook}
             className="min-h-[96px] w-full resize-y rounded-xl border border-white/10 bg-black/25 p-3 text-[15px] leading-6 text-white placeholder:text-white/45 focus:border-lime-300/40 focus:outline-none" data-testid="clip-story" />
           <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-white/55">
             <button type="button" onClick={() => docIn.current?.click()} className="inline-flex items-center gap-1 rounded-full border border-white/15 px-2.5 py-1 font-semibold text-white/80 hover:border-white/30" data-testid="clip-doc">
               {docBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}{t.id === "clipping-document" ? "Drop or pick a PDF / Word / text file" : "Or pick a text file"}
             </button>
-            <span>{story.trim() ? `${story.trim().split(/\s+/).length} words · about ${Math.round(story.trim().split(/\s+/).length / 2.6)} s read out (we stop at ${o.length} s)` : t.id === "clipping-reddit" ? "Title on the first line, the story below." : "Paste text, or drop a file here."}</span>
+            <span>{story.trim() ? `${story.trim().split(/\s+/).length} words · about ${Math.round(story.trim().split(/\s+/).length / 2.6)} s read out (we stop at ${o.length} s)` : askMode ? "The question on the first line, then one answer per line (read one by one: 1., 2., 3.)." : t.id === "clipping-reddit" ? "Title on the first line, the story below." : "Paste text, or drop a file here."}</span>
           </div>
           <input ref={docIn} type="file" accept={ACCEPT_DOC} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) takeDoc(f); }} />
         </div>
       )}
 
-      {more && <ClipOptions t={t} o={o} set={set} has={has} price={price} />}
+      {more && <ClipOptions t={t} o={o} set={set} has={has} price={price} takeBg={takeBg} bgUp={bgUp} takeAvatar={takeAvatar} avatarUrl={avatarUrl} clearAvatar={() => { setAvatarUrl(null); set({ avatarUpload: null }); }} />}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-[12px] font-semibold text-white/85 hover:bg-white/[0.12]" data-testid="clip-options">
@@ -330,27 +358,39 @@ function Chips({ label, items, value, onPick }) {
   );
 }
 
-function ClipOptions({ t, o, set, has, price }) {
-  const lengths = CLIP_LENGTHS.map((l) => ({ id: l, label: `${l}s`, hint: price?.prices?.[l] ? `${price.prices[l]} credits` : "" }));
-  const tiles = [...(t.id === "clipping-cutout" ? [{ id: "own", label: "From your clip", thumb: null }] : []), { id: "random", label: "Random", thumb: null }, ...GAMEPLAY.map((g) => ({ id: g.id, label: g.label.replace(/^Placeholder: /, ""), thumb: g.thumb }))];
+const lenLabel = (l) => (l >= 120 ? `${l / 60} min` : `${l}s`);
+
+function ClipOptions({ t, o, set, has, price, takeBg, bgUp, takeAvatar, avatarUrl, clearAvatar }) {
+  const lengths = clipLengthsFor(t).map((l) => { const c = price?.prices?.[l] ?? CLIP_PRICES_PROPOSAL[l]; return { id: l, label: lenLabel(l), hint: c ? `${c} credits` : "" }; });
+  const reddit = has("redditMode");
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-white/10 bg-black/25 p-3" data-testid="clip-options-panel">
-      <Chips label="Length" items={lengths} value={o.length} onPick={(v) => set({ length: v })} />
-      {has("gameplay") && (
+      {reddit && (
         <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-white/55">Gameplay</p>
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
-            {tiles.map((g) => (
-              <button key={g.id} type="button" onClick={() => set({ gameplay: g.id })} aria-pressed={o.gameplay === g.id} className={`w-[72px] shrink-0 overflow-hidden rounded-lg border text-left ${o.gameplay === g.id ? "border-lime-300" : "border-white/10 hover:border-white/30"}`}>
-                <div className="flex aspect-[9/16] items-center justify-center bg-white/[0.05]">
-                  {g.thumb ? <img src={g.thumb} alt="" className="h-full w-full object-cover" loading="lazy" /> : g.id === "random" ? <Shuffle className="h-5 w-5 text-white/60" /> : <Upload className="h-5 w-5 text-white/60" />}
-                </div>
-                <p className="truncate px-1 py-0.5 text-[10.5px] font-semibold text-white/80">{g.label}</p>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-white/55">Mode</p>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Mode" data-testid="clip-mode">
+            {REDDIT_MODES.map((m) => (
+              <button key={m.id} type="button" onClick={() => set({ redditMode: m.id })} aria-pressed={o.redditMode === m.id} className={`rounded-xl border px-3 py-2 text-left transition ${o.redditMode === m.id ? "border-lime-300 bg-lime-300/10" : "border-white/10 bg-white/[0.03] hover:border-white/30"}`}>
+                <span className="block text-[13px] font-bold text-white">{m.label}</span>
+                <span className="block text-[11px] leading-4 text-white/55">{m.hint}</span>
               </button>
             ))}
           </div>
         </div>
       )}
+      <Chips label="Length" items={lengths} value={o.length} onPick={(v) => set({ length: v })} />
+      {reddit && (
+        <div className="flex flex-wrap items-center gap-3" data-testid="clip-poster">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Posted by</span>
+          <label className="relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border border-white/15 bg-gradient-to-br from-[#FF8A3D] to-[#FF4F9A]" title="Pick an avatar picture">
+            {avatarUrl ? <img src={avatarUrl} alt="Your avatar" className="h-full w-full object-cover" /> : <ImagePlus className="h-4 w-4 text-white" />}
+            <input type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) takeAvatar(f); }} data-testid="clip-avatar" />
+          </label>
+          <input value={o.username ?? ""} maxLength={24} onChange={(e) => set({ username: e.target.value })} placeholder={REDDIT_DEFAULT_USER} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[13px] text-white placeholder:text-white/35 focus:outline-none" aria-label="Username on the card" data-testid="clip-username" />
+          {avatarUrl && <button type="button" onClick={clearAvatar} className="text-[11px] text-white/55 hover:text-white">Default avatar</button>}
+        </div>
+      )}
+      {has("gameplay") && <BackgroundPicker t={t} o={o} set={set} takeBg={reddit ? takeBg : null} bgUp={bgUp} />}
       {has("captions") && (
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white/80"><input type="checkbox" checked={o.captions} onChange={(e) => set({ captions: e.target.checked })} className="accent-lime-300" />Captions</label>
@@ -383,6 +423,53 @@ function ClipOptions({ t, o, set, has, price }) {
           Find best moments (long uploads){price?.prices?.moments ? <span className="font-normal text-white/50"> · {price.prices.moments} credits</span> : null}
         </label>
       )}
+    </div>
+  );
+}
+
+/** the background picker (owner 2026-12-08): a thumbnail grid of all our loops (hover or tap = a moving preview),
+ *  Random, and for Reddit Story "Upload your own" (looped and cropped to 9:16 automatically) */
+function BackgroundPicker({ t, o, set, takeBg, bgUp }) {
+  const [hot, setHot] = useState(null);
+  const file = useRef(null);
+  const tiles = [
+    ...(t.id === "clipping-cutout" ? [{ id: "own", label: "From your clip" }] : []),
+    { id: "random", label: "Random" },
+    ...GAMEPLAY.map((g) => ({ id: g.id, label: g.label.replace(/^Placeholder: /, ""), thumb: g.thumb, preview: g.preview })),
+  ];
+  const pick = (id) => { set({ gameplay: id }); setHot(id); };
+  return (
+    <div data-testid="clip-backgrounds">
+      <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-white/55">Background</p>
+      <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+        {tiles.map((g) => {
+          const on = o.gameplay === g.id, play = g.preview && (hot === g.id || on);
+          return (
+            <button key={g.id} type="button" onClick={() => pick(g.id)} onMouseEnter={() => setHot(g.id)} onMouseLeave={() => setHot((h) => (h === g.id ? null : h))} aria-pressed={on}
+              className={`group relative overflow-hidden rounded-lg border text-left transition ${on ? "border-lime-300 ring-2 ring-lime-300/40" : "border-white/10 hover:border-white/30"}`} data-testid={`clip-bg-${g.id}`}>
+              <div className="relative flex aspect-[9/16] items-center justify-center bg-white/[0.05]">
+                {g.thumb && <img src={g.thumb} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />}
+                {play && <video src={g.preview} muted loop playsInline autoPlay className="absolute inset-0 h-full w-full object-cover" />}
+                {!g.thumb && (g.id === "random" ? <Shuffle className="h-5 w-5 text-white/60" /> : <Upload className="h-5 w-5 text-white/60" />)}
+                {g.preview && !play && <span className="absolute bottom-1 right-1 grid h-5 w-5 place-items-center rounded-full bg-black/55"><Play className="ml-px h-3 w-3 text-white" /></span>}
+                {on && <span className="absolute left-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-lime-300 text-[#11150D]"><Check className="h-3 w-3" /></span>}
+              </div>
+              <p className="truncate px-1 py-0.5 text-[10.5px] font-semibold text-white/80">{g.label}</p>
+            </button>
+          );
+        })}
+        {takeBg && (
+          <button type="button" onClick={() => (o.bgUpload && o.gameplay !== "upload" ? set({ gameplay: "upload" }) : file.current?.click())} aria-pressed={o.gameplay === "upload"}
+            className={`relative overflow-hidden rounded-lg border border-dashed text-left ${o.gameplay === "upload" ? "border-lime-300 ring-2 ring-lime-300/40" : "border-white/25 hover:border-white/50"}`} data-testid="clip-bg-upload">
+            <div className="flex aspect-[9/16] flex-col items-center justify-center gap-1 bg-white/[0.03] px-1 text-center">
+              {bgUp ? <><Loader2 className="h-5 w-5 animate-spin text-white/70" /><span className="text-[10px] text-white/60">{Math.round(bgUp.progress * 100)}%</span></> : <><Upload className="h-5 w-5 text-lime-300" /><span className="text-[10px] leading-3 text-white/70">{o.bgUpload ? "Change" : "Your own video"}</span></>}
+            </div>
+            <p className="truncate px-1 py-0.5 text-[10.5px] font-semibold text-white/80">{o.bgUpload ? o.bgName ?? "Your video" : "Upload your own"}</p>
+          </button>
+        )}
+      </div>
+      {takeBg && <input ref={file} type="file" accept={ACCEPT_VIDEO} className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) takeBg(f); }} />}
+      {o.gameplay === "upload" && <p className="mt-1 text-[11px] text-white/50">Your video plays behind the story, looped and cropped to 9:16.</p>}
     </div>
   );
 }

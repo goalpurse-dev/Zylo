@@ -13,7 +13,7 @@ import { chromium } from "playwright";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, "../../..");
 const THREE_DIR = join(root, "scripts/blockyWorlds/engine/node_modules/three");
-export const LOOPS = { sand: "kinetic-sand-cutting", marble: "marble-run", parkour: "blocky-parkour" };
+export const LOOPS = { sand: "kinetic-sand-cutting", marble: "marble-run", parkour: "blocky-parkour", fpv: "first-person-parkour" };
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const names = args.filter((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));

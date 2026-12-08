@@ -22,6 +22,14 @@ export const CLIPPING_CATEGORIES = Object.freeze([
 ]);
 
 export const CLIP_LENGTHS = Object.freeze([15, 30, 60, 90]);
+// Reddit Story lengths (owner 2026-12-08): longer videos are what earns on TikTok / YouTube
+export const REDDIT_LENGTHS = Object.freeze([30, 60, 120, 180, 300]);
+export const REDDIT_MODES = Object.freeze([
+  { id: "story", label: "Story", hint: "One post: the title on the card, then the story read out" },
+  { id: "ask", label: "Ask Reddit", hint: "One question on the card, then the answers read one by one (1., 2., 3.)" },
+]);
+export const REDDIT_DEFAULT_USER = "AskTheInternet";
+export const REDDIT_DEFAULT_GAMEPLAY = "first-person-parkour";
 // uploads (v1): our own upload only, never a link we download
 export const CLIP_UPLOAD = Object.freeze({ maxBytes: 1024 * 1024 * 1024, maxSeconds: 30 * 60, types: ["video/mp4", "video/quicktime", "video/webm"], exts: ["mp4", "mov", "webm"] });
 export const CLIP_STORY_MAX = 6000;           // characters of pasted text / extracted document text
@@ -32,6 +40,7 @@ export const CAPTION_STYLES = Object.freeze([
   { id: "bold", label: "Bold white", hint: "White with a black outline" },
   { id: "yellow", label: "Yellow word", hint: "The word being said turns yellow" },
   { id: "big", label: "Big center", hint: "1 to 3 big words in the middle" },
+  { id: "pop", label: "Pop words", hint: "1-2 rounded words in the middle, a colour word every few" },
 ]);
 // the free Kokoro voices offered for stories (all in voices-v1.0.bin)
 export const KOKORO_VOICES = Object.freeze([
@@ -79,9 +88,10 @@ export const CLIPPING_TEMPLATES = Object.freeze([
   ({
     ...ROW, id: "clipping-reddit", name: "Reddit Story", category: "stories", kind: "story", sort: 5.3, badge: "NEW",
     poster: "/clipping/posters/reddit-story.jpg", preview: null, examples: [],
-    options: [...STORY_OPTS],
-    direction: "A Reddit-style post card on top, gameplay below, read out by a free AI voice with word-by-word captions.",
-    hook: "Paste a story (title on the first line). We read it over gameplay.",
+    lengths: [...REDDIT_LENGTHS], defaultLength: 60,
+    options: [...STORY_OPTS, "redditMode", "username", "avatar"],
+    direction: "Full-screen gameplay; the post card pops in while the title is read, then big word-by-word captions. Story mode reads one post, Ask Reddit reads a question and its answers one by one.",
+    hook: "Paste a story or a question with answers. We read it over gameplay.",
     ideas: ["AITA for skipping my sister's wedding?", "My neighbor kept stealing my packages", "TIFU by replying all"],
     included: { voice: true, captions: true, music: false },
   }),
@@ -105,15 +115,27 @@ export function defaultClipOptions(t) {
     findMoments: false, cutoutPosition: "bottom-left", splitRatio: "50", voice: "am_michael", moments: "",
     // Cutout: the stream's own gameplay behind the streamer by default (a library clip is one tap away)
     ...(t?.id === "clipping-cutout" ? { gameplay: "own" } : {}),
+    // Reddit Story v2: 60 s, first-person parkour, pop captions, Story mode, our generic name + avatar
+    ...(t?.id === "clipping-reddit" ? { length: 60, gameplay: REDDIT_DEFAULT_GAMEPLAY, captionStyle: "pop", redditMode: "story", username: REDDIT_DEFAULT_USER, avatarUpload: null, bgUpload: null } : {}),
   };
 }
+export const clipLengthsFor = (t) => (t?.lengths?.length ? t.lengths : CLIP_LENGTHS);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** checks and cleans the options the page sends (unknown = default); never trusts a number blindly */
 export function cleanClipOptions(t, raw = {}) {
   const d = defaultClipOptions(t);
   const o = { ...d };
-  if (CLIP_LENGTHS.includes(Number(raw.length))) o.length = Number(raw.length);
+  if (clipLengthsFor(t).includes(Number(raw.length))) o.length = Number(raw.length);
   if (typeof raw.gameplay === "string" && /^[a-z0-9-]{1,40}$/.test(raw.gameplay)) o.gameplay = raw.gameplay;
+  if (t?.id === "clipping-reddit") {
+    if (REDDIT_MODES.some((m) => m.id === raw.redditMode)) o.redditMode = raw.redditMode;
+    o.username = String(raw.username ?? "").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 24) || REDDIT_DEFAULT_USER;
+    o.avatarUpload = UUID_RE.test(String(raw.avatarUpload ?? "")) ? String(raw.avatarUpload) : null;
+    // "upload" = the user's own background video (looped and cropped to 9:16 by the renderer)
+    o.bgUpload = o.gameplay === "upload" && UUID_RE.test(String(raw.bgUpload ?? "")) ? String(raw.bgUpload) : null;
+    if (o.gameplay === "upload" && !o.bgUpload) o.gameplay = REDDIT_DEFAULT_GAMEPLAY;
+  } else if (o.gameplay === "upload") o.gameplay = d.gameplay;
   o.captions = raw.captions !== false;
   if (CAPTION_STYLES.some((c) => c.id === raw.captionStyle)) o.captionStyle = raw.captionStyle;
   o.nameTag = String(raw.nameTag ?? "").replace(/[<>{}\\]/g, "").trim().slice(0, 40);
@@ -140,7 +162,9 @@ export function cleanBox(raw, w, h) {
 // fallback only). PROPOSAL 2026-12-07, waiting for the owner's OK (docs/clipping-studio.md "Prices").
 // OWNER OK 2026-12-07 (v2): 2 / 3 / 4 / 5 credits for 15 / 30 / 60 / 90 s; the AI clip finder ("find best moments")
 // = 5 credits per STARTED 30 min of searched stream (findPrice).
-export const CLIP_PRICES_PROPOSAL = Object.freeze({ 15: 2, 30: 3, 60: 4, 90: 5, moments: 5 });
+// Reddit Story's long videos (owner 2026-12-08, migration 20261208120000): 2 / 3 / 5 min = 5 / 6 / 7 credits (our rule
+// gives 3 / 4 / 6 from the measured cost; raised so a longer video never costs less than a shorter one)
+export const CLIP_PRICES_PROPOSAL = Object.freeze({ 15: 2, 30: 3, 60: 4, 90: 5, 120: 5, 180: 6, 300: 7, moments: 5 });
 export const findPrice = (seconds, per30 = CLIP_PRICES_PROPOSAL.moments) => per30 * Math.max(1, Math.ceil(Math.max(0, Number(seconds) || 0) / 1800 - 1e-9));
 
 // ---------------------------------------------------------------- v2 AI CLIP FINDER
@@ -164,11 +188,11 @@ export const CLIP_FIND_PROMPT_MAX = 200;
 export const CLIPPING_BRIEF = [
   "CLIPPING STUDIO (owner-only templates; only this account sees them): ids clipping-cutout (Streamer Cutout), clipping-split (Streamer Split), clipping-reddit (Reddit Story), clipping-document (Document Story).",
   "Streamer Cutout: the streamer cut out of their webcam over full-screen gameplay, optional name tag, captions. Streamer Split: stream on top, gameplay below, captions. Both need the user's OWN uploaded clip (mp4/mov/webm, up to 1 GB / 30 min); we never download links (YouTube, TikTok, Twitch): if they paste one, say they need to upload the file.",
-  "Reddit Story: a Reddit-style post card on top, gameplay below, read by a free AI voice, captions. Document Story: their pasted text or uploaded PDF/Word file scrolls on top, gameplay below, read out, captions.",
-  "Ask in ONE short message (skip what they said; each with a default): length 15, 30, 60 or 90 s (default 30); caption style bold / yellow / big (default yellow); for streamer: a name tag like youtube.com/@name (optional) and, for long streams, whether to find the best moments; for Reddit Story: the story text (title on the first line), or offer to write one from their idea (keep it clean, made up, no real private people).",
+  "Reddit Story: full-screen gameplay, the post card shows while the title is read, then big pop captions; two modes: story (one post: the title on the first line, the story below) or ask (an Ask Reddit question on the first line, then one answer per line, read one by one as 1., 2., 3.). Lengths 30 s, 60 s, 2, 3 or 5 min (default 60 s; longer earns more on TikTok / YouTube). Document Story: their pasted text or uploaded PDF/Word file scrolls on top, gameplay below, read out, captions.",
+  "Ask in ONE short message (skip what they said; each with a default): length 15, 30, 60 or 90 s (default 30); caption style bold / yellow / big (default yellow); for streamer: a name tag like youtube.com/@name (optional) and, for long streams, whether to find the best moments; for Reddit Story: story or ask mode and the text, or offer to write one from their idea (keep it clean, made up, no real private people; ask mode: a strong question and 3 to 6 short punchy answers).",
   "Prices per video (keep equal to tool_prices clipping:*): the card shows the exact number; never invent one. Finding the best moments of a long upload costs a little extra; the card shows it.",
   "Then answer with a short summary and, on its own line (NOT in a code block), exactly:",
-  "CLIPPING_JOB {\"template\":\"<id>\",\"length\":<15|30|60|90>,\"captionStyle\":\"<bold|yellow|big>\",\"nameTag\":<\"text\" or null>,\"findMoments\":<true|false>,\"story\":<\"the full story text\" or null>}",
+  "CLIPPING_JOB {\"template\":\"<id>\",\"length\":<15|30|60|90, Reddit Story: 30|60|120|180|300>,\"captionStyle\":\"<bold|yellow|big|pop>\",\"redditMode\":<\"story\"|\"ask\" (Reddit Story only) or null>,\"nameTag\":<\"text\" or null>,\"findMoments\":<true|false>,\"story\":<\"the full story text\" or null>}",
   "The page turns that line into a card with the price: story templates make the video right there; streamer templates open Clipping Studio where they upload the clip. Never make_plan for these templates.",
   "AI CLIP FINDER (the main Clipping feature): finds the best moments of a long stream or video and makes each one a captioned 9:16 clip with a title, a 'why it works' line and a virality score (hook, shareability, story, emotion). Use it when they want clips FROM a stream or long video (\"find the 5 funniest moments in my stream\"), not one of the templates above.",
   "Sources: an upload (mp4/mov/webm, up to 3 h) or a YouTube, Twitch VOD, Kick VOD, Google Drive or Dropbox link (the user ticks that they own the video or have permission to clip it; if YouTube blocks the download they upload the file instead). Price: 5 credits per started 30 min searched; the first search of a never-paid account is free up to 30 min. The card shows the exact price; never invent one.",

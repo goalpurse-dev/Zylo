@@ -43,9 +43,12 @@ export async function renderJob({ job, work, out, gameplayOpts = {}, onStep, bef
   const t = clippingTemplate(job.template);
   const o = cleanClipOptions(t, job.options);
   const wantsLibrary = !(t.id === "clipping-cutout" && o.gameplay === "own");
-  const gameplay = wantsLibrary ? pickGameplay(o.gameplay, Number(job.seconds ?? o.length), gameplayOpts) : null;
+  // Reddit Story: the user's own background video (job.bgFile, found by the caller from options.bgUpload)
+  const own = o.gameplay === "upload" && job.bgFile ? await probe(job.bgFile).then((p) => ({ id: "upload", file: job.bgFile, duration: p.duration, start: 0, hasAudio: false })).catch(() => null) : null;
+  if (o.gameplay === "upload" && !own) throw new Error("BACKGROUND_UNREADABLE");
+  const gameplay = own ?? (wantsLibrary ? pickGameplay(o.gameplay, Number(job.seconds ?? o.length), gameplayOpts) : null);
   if (wantsLibrary && !gameplay) throw new Error("NO_GAMEPLAY: add clips to assets/clipping/gameplay and run node scripts/clipping/gameplay.mjs");
   // (the worker downloads the picked clip here; on the laptop it is already on disk)
-  if (beforeRender) await beforeRender(gameplay ? { ...gameplay, file: gameplayById(gameplay.id)?.file ?? gameplay.file } : null);
+  if (beforeRender && !own) await beforeRender(gameplay ? { ...gameplay, file: gameplayById(gameplay.id)?.file ?? gameplay.file } : null);
   return { ...(await renderClip({ ...job, options: o, gameplay, work, out }, onStep)), gameplay: gameplay?.id ?? "own" };
 }

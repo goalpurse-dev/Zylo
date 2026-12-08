@@ -96,10 +96,20 @@ export function splitCrop(src, box, topH) {
 }
 
 // ---------------------------------------------------------------- story text
-export function splitStory(text, kind) {
+export function splitStory(text, kind, mode = "story") {
   const t = String(text ?? "").replace(/\r/g, "").trim();
   const lines = t.split("\n").map((l) => l.trim()).filter(Boolean);
   let title = "", body = t;
+  // Ask Reddit (owner 2026-12-08): the first line is the question, every next line is one answer (read one by one)
+  if (kind === "clipping-reddit" && mode === "ask" && lines.length > 1) {
+    title = lines[0];
+    const sentences = [], answerStarts = [];
+    const split = (part) => part.split(/(?<=[.!?…])\s+/).map((s) => s.trim()).filter(Boolean);
+    sentences.push(...split(title));
+    const titleCount = sentences.length;
+    for (const a of lines.slice(1)) { answerStarts.push(sentences.length); sentences.push(...split(a.replace(/^\s*\d+[.)]\s*/, ""))); }
+    return { title, body: lines.slice(1).join("\n"), sentences, titleCount, answerStarts };
+  }
   if (kind === "clipping-reddit") {
     title = lines[0] ?? "";
     body = lines.slice(1).join("\n");
@@ -108,14 +118,16 @@ export function splitStory(text, kind) {
     title = lines[0]; body = lines.slice(1).join("\n");
   }
   const sentences = [];
+  let titleCount = 0;
   for (const part of [title, body.replace(/\n+/g, " ")]) {
     for (let s of part.split(/(?<=[.!?…])\s+/)) {
       s = s.trim();
       while (s.length > 220) { const cut = s.lastIndexOf(",", 200) > 60 ? s.lastIndexOf(",", 200) + 1 : s.lastIndexOf(" ", 200); sentences.push(s.slice(0, cut).trim()); s = s.slice(cut).trim(); }
       if (s) sentences.push(s);
     }
+    if (part === title) titleCount = sentences.length;
   }
-  return { title, body, sentences };
+  return { title, body, sentences, titleCount, answerStarts: [] };
 }
 
 // ---------------------------------------------------------------- the render
@@ -209,28 +221,41 @@ async function streamer(job, t, o, work, step) {
 }
 
 async function story(job, t, o, work, step) {
-  const { title, body, sentences } = splitStory(job.story?.text ?? "", t.id);
+  const ask = t.id === "clipping-reddit" && o.redditMode === "ask";
+  const { title, body, sentences, titleCount, answerStarts } = splitStory(job.story?.text ?? "", t.id, ask ? "ask" : "story");
   if (!sentences.length) throw new Error("NO_STORY_TEXT");
   const vjob = join(work, "voice.json"), wav = join(work, "voice.wav");
-  await writeFile(vjob, JSON.stringify({ sentences, voice: o.voice, speed: 1.08, max_seconds: o.length, out: wav }));
+  // Ask Reddit: a short silence before each answer (the big "1." / "2." caption shows in it)
+  const ASK_PAUSE = 0.7;
+  const pauses = Object.fromEntries(answerStarts.map((i) => [i, ASK_PAUSE]));
+  await writeFile(vjob, JSON.stringify({ sentences, voice: o.voice, speed: 1.08, max_seconds: o.length, out: wav, pauses }));
   const voice = await step("voice", () => py("voice.py", [vjob, KOKORO]));
   const seconds = Math.min(o.length, Math.ceil((voice.seconds + 0.5) * 10) / 10);
   const topH = 960, botH = H - topH;
   if (!job.gameplay?.file) throw new Error("NO_GAMEPLAY");
   const inputs = ["-stream_loop", "-1", "-ss", (job.gameplay.start ?? 0).toFixed(2), "-t", seconds.toFixed(3), "-i", job.gameplay.file, "-i", wav];
   const filters = [];
+  let capWords = voice.words, capY = topH + 300, marks = [], cardEnd = 0;
   if (t.id === "clipping-reddit") {
-    const card = join(work, "card.png");
-    const spokenBody = voice.spoken.slice(1).join(" ");
-    await writeFile(join(work, "card.json"), JSON.stringify({ title, body: spokenBody || body }));
-    await step("card", () => py("cards.py", ["reddit", join(work, "card.json"), card]));
-    inputs.push("-loop", "1", "-t", seconds.toFixed(3), "-i", card);
-    // the top: the same gameplay, blurred and dark, with the card in the middle; the bottom: the gameplay
-    filters.push(`[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${FPS},split[g1][g2]`);
-    filters.push(`[g1]crop=${W}:${topH}:0:${Math.round((H - topH) / 2)},gblur=sigma=30,eq=brightness=-0.25[topbg]`);
-    filters.push(`[g2]crop=${W}:${botH}:0:${Math.round((H - botH) / 2)}[bot]`);
-    filters.push(`[topbg][2:v]overlay=(W-w)/2:(H-h)/2:shortest=1[top]`);
-    filters.push(`[top][bot]vstack=inputs=2[v0]`);
+    // v2 (owner 2026-12-08): gameplay FULL SCREEN from the first frame; the post card pops in centred (85% wide) while
+    // the voice reads the title, then pops out; after that only the captions (no card, no body text)
+    const titleWords = sentences.slice(0, titleCount).join(" ").split(/\s+/).filter(Boolean).length;
+    const lastTitle = voice.words[Math.min(titleWords, voice.words.length) - 1];
+    cardEnd = Math.min(seconds - 0.3, Math.max(1.6, (lastTitle?.e ?? 2) + 0.3));
+    const card = join(work, "card.png"), frames = join(work, "card-frames");
+    await writeFile(join(work, "card.json"), JSON.stringify({ title, user: o.username, avatar: job.avatarFile ?? null, width: Math.round(W * 0.85) }));
+    await step("card", async () => {
+      await py("cards.py", ["reddit", join(work, "card.json"), card]);
+      return py("cards.py", ["popframes", card, frames, String(FPS), cardEnd.toFixed(3)]);
+    });
+    inputs.push("-framerate", String(FPS), "-i", join(frames, "f_%04d.png"));
+    filters.push(`[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${FPS}[bg]`);
+    filters.push(`[2:v]format=rgba,setsar=1[card]`);
+    filters.push(`[bg][card]overlay=(W-w)/2:(H-h)/2-60:eof_action=pass:format=auto[v0]`);
+    capWords = voice.words.slice(titleWords);
+    capY = o.captionStyle === "pop" || o.captionStyle === "big" ? H / 2 : 1250;
+    // Ask Reddit: a big "1." / "2." / "3." alone in the pause before each answer
+    marks = answerStarts.map((si, k) => ({ si, k })).filter(({ si }) => si < (voice.starts ?? []).length).map(({ si, k }) => ({ text: `${k + 1}.`, s: Math.max(cardEnd + 0.15, voice.starts[si] - ASK_PAUSE + 0.08), e: voice.starts[si] + 0.02 }));
   } else {
     const doc = join(work, "doc.mp4");
     await writeFile(join(work, "doc.json"), JSON.stringify({ title, body, words: voice.words, seconds, width: W, height: topH }));
@@ -241,16 +266,16 @@ async function story(job, t, o, work, step) {
     filters.push(`[top][bot]vstack=inputs=2[v0]`);
   }
   const assFiles = [];
-  if (o.captions && voice.words.length) {
+  if (o.captions && (capWords.length || marks.length)) {
     const f = join(work, "captions.ass");
-    await writeFile(f, buildAss(voice.words, { style: o.captionStyle, y: topH + 300, end: seconds }));
+    await writeFile(f, buildAss(capWords, { style: o.captionStyle, y: capY, end: seconds, marks }));
     assFiles.push(f);
   }
   const audio = [`[1:a]aresample=48000,apad,volume=1.0[a0]`];
   const gpAudio = o.gameVolume > 0 && job.gameplay?.hasAudio;
   if (gpAudio) audio.push(`[0:a]aresample=48000,volume=${(o.gameVolume / 100).toFixed(2)}[a1]`);
   const out = await finish({ job, inputs, filters, audio, audioLabels: ["[a0]", gpAudio && "[a1]"].filter(Boolean), assFiles, seconds, step, work });
-  return { out, seconds, captions: voice.words.length, voice: { seconds: voice.seconds, sentences: voice.sentences, of: sentences.length } };
+  return { out, seconds, captions: voice.words.length, voice: { seconds: voice.seconds, sentences: voice.sentences, of: sentences.length }, cardEnd, marks };
 }
 
 /** captions + name tag + watermark on [v0], the audio mix, the encode */

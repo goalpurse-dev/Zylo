@@ -15,6 +15,7 @@ export function clippingJobParams(text) {
   if (j.captionStyle) options.captionStyle = String(j.captionStyle);
   if (j.nameTag) options.nameTag = String(j.nameTag);
   if (j.findMoments === true) options.findMoments = true;
+  if (j.redditMode === "ask" || j.redditMode === "story") options.redditMode = j.redditMode;
   return { template: t.id, options, story: t.kind === "story" && j.story ? String(j.story) : null };
 }
 export const withoutClipLine = (text) => String(text ?? "").replace(CLIP_LINE, "").replace(/```\s*```/g, "").trim();

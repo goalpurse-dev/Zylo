@@ -15,6 +15,8 @@ export function ClipStyles() {
   return (
     <style>{`
 @font-face { font-family: "ClipAnton"; src: url("/clipping/fonts/Anton-Regular.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "ClipLilita"; src: url("/clipping/fonts/LilitaOne-Regular.ttf") format("truetype"); font-display: swap; }
+@keyframes clipCapPop { 0% { transform: scale(.78); } 55% { transform: scale(1.1); } 100% { transform: scale(1); } }
 @keyframes clipShimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
 @keyframes clipRise { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: none; } }
 @keyframes clipPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }

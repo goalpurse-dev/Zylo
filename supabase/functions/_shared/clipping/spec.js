@@ -167,7 +167,7 @@ export function cleanSpec(raw, { source, words: srcWords = null, watermark = fal
     title: str(r.title, 120),
     captions: {
       on: c.on !== false,
-      style: ["bold", "yellow", "big"].includes(c.style) ? c.style : "yellow",
+      style: ["bold", "yellow", "big", "pop"].includes(c.style) ? c.style : "yellow",
       size: num(c.size, 1, 0.6, 1.6),
       position: CAPTION_POSITIONS.some((p) => p.id === c.position) ? c.position : "bottom",
       lang: CAPTION_LANGS.some((l) => l.id === c.lang) ? c.lang : "auto",

@@ -16,6 +16,7 @@ const PAGES = [
   { id: "generate", q: "?new=1&t=find&mock=1", closePopup: true },
   { id: "generate-popup", q: "?new=1&t=find&mock=1" },
   { id: "generate-template", q: "?new=1&t=clipping-reddit&mock=1" },
+  { id: "generate-reddit-options", q: "?new=1&t=clipping-reddit&mock=1", click: '[data-testid="clip-options"]', hover: '[data-testid="clip-bg-marble-run"]' },
   { id: "folder-demo", q: `?demo=${DEMO}&mock=1` },
   { id: "editor", q: `?demo=${DEMO}&edit=c1&mock=1`, wait: 2500 },
 ];
@@ -61,6 +62,8 @@ for (const [w, h] of SIZES) {
       await page.goto(BASE + p.q, { waitUntil: "networkidle" });
       await page.waitForTimeout(p.wait ?? 1200);
       if (p.closePopup) { await page.keyboard.press("Escape"); await page.waitForTimeout(300); }
+      if (p.click) { await page.click(p.click); await page.waitForTimeout(500); }
+      if (p.hover) { await page.locator(p.hover).scrollIntoViewIfNeeded(); await page.hover(p.hover); await page.waitForTimeout(900); }
       const fit = await page.evaluate(() => { const s = document.scrollingElement, a = document.getElementById("workspace-scroll"); return { page: s.scrollHeight - s.clientHeight, area: a ? a.scrollHeight - a.clientHeight : null }; });
       await page.screenshot({ path: `${OUT}/${p.id}-${w}x${h}.png` });
       console.log(`${p.id}-${w}x${h}.png  overflow page ${fit.page}px, area ${fit.area}px`);
@@ -74,6 +77,8 @@ for (const [w, h] of SIZES) {
       if (s.q) await page.goto(BASE + s.q, { waitUntil: "networkidle" });
       await page.waitForTimeout(s.wait ?? 1000);
       if (s.closePopup) { await page.keyboard.press("Escape"); await page.waitForTimeout(300); }
+      await page.waitForSelector(s.target, { timeout: 15000 }).catch(() => {}); // (a slow first load is not a failed tip)
+      await page.waitForTimeout(300);
       const name = `tour-${s.step}-${s.id}-${w}x${h}`;
       let m = await measure(page, s.target, s.up);
       await page.screenshot({ path: `${OUT}/${name}.png` });

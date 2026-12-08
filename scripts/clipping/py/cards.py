@@ -1,6 +1,8 @@
 """Clipping Studio: the story pictures (Pillow, free).
   python -E -P cards.py text <file>                          -> {"text": "..."}  (pdf / docx / txt / md)
-  python -E -P cards.py reddit <job.json> <out.png>          -> the Reddit-style post card (an original look, no logos)
+  python -E -P cards.py reddit <job.json> <out.png>          -> the post card (v2 2026-12-08: our own look, no logos)
+      job.json: {"title", "user": "AskTheInternet", "avatar": <image file or null>, "width": 918}
+  python -E -P cards.py popframes <card.png> <dir> <fps> <end s>  -> the card's pop-in / pop-out frames (f_0001.png...)
   python -E -P cards.py document <job.json> <out.mp4> [ffmpeg]
       job.json: {"title", "body", "words": [{"w","s","e"}], "seconds", "width": 1080, "height": 960}
       a white page with the text, scrolling so the line being read stays in view, that line softly highlighted.
@@ -61,48 +63,187 @@ def text_of(path):
     return out.strip()[:6000]
 
 
+def _icons(d, x, y, s):
+    """our own small award icons (drawn shapes, no logos): medal, heart, clover, diamond, flame, crown; s = icon size"""
+    import math
+    r = s / 2
+    out = []
+    # 1 gold medal with a star
+    cx, cy = x + r, y + r
+    d.ellipse((x, y, x + s, y + s), fill=(255, 196, 41, 255))
+    d.ellipse((x + s * 0.14, y + s * 0.14, x + s * 0.86, y + s * 0.86), fill=(255, 221, 92, 255))
+    pts = []
+    for i in range(10):
+        a = -math.pi / 2 + i * math.pi / 5
+        rr = r * (0.5 if i % 2 == 0 else 0.22)
+        pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
+    d.polygon(pts, fill=(255, 255, 255, 255))
+    x += s + s * 0.28
+    # 2 pink heart
+    _heart(d, x, y + s * 0.06, s, (255, 79, 154, 255))
+    x += s + s * 0.28
+    # 3 green clover
+    for dx, dy in ((0.28, 0.06), (0.06, 0.3), (0.5, 0.3), (0.28, 0.52)):
+        d.ellipse((x + s * dx, y + s * dy, x + s * (dx + 0.44), y + s * (dy + 0.44)), fill=(62, 201, 98, 255))
+    d.ellipse((x + s * 0.4, y + s * 0.42, x + s * 0.6, y + s * 0.62), fill=(140, 235, 120, 255))
+    x += s + s * 0.28
+    # 4 blue diamond
+    d.polygon([(x + s * 0.2, y + s * 0.12), (x + s * 0.8, y + s * 0.12), (x + s, y + s * 0.38), (x + r, y + s), (x, y + s * 0.38)], fill=(64, 156, 255, 255))
+    d.polygon([(x + s * 0.2, y + s * 0.12), (x + s * 0.8, y + s * 0.12), (x + s * 0.66, y + s * 0.38), (x + s * 0.34, y + s * 0.38)], fill=(150, 205, 255, 255))
+    x += s + s * 0.28
+    # 5 orange flame
+    d.ellipse((x + s * 0.12, y + s * 0.34, x + s * 0.88, y + s), fill=(255, 122, 41, 255))
+    d.polygon([(x + s * 0.14, y + s * 0.6), (x + s * 0.5, y), (x + s * 0.86, y + s * 0.6)], fill=(255, 122, 41, 255))
+    d.ellipse((x + s * 0.32, y + s * 0.56, x + s * 0.68, y + s * 0.92), fill=(255, 214, 79, 255))
+    x += s + s * 0.28
+    # 6 purple crown
+    d.polygon([(x, y + s * 0.25), (x + s * 0.27, y + s * 0.5), (x + r, y + s * 0.12), (x + s * 0.73, y + s * 0.5), (x + s, y + s * 0.25), (x + s * 0.88, y + s * 0.85), (x + s * 0.12, y + s * 0.85)], fill=(155, 107, 255, 255))
+    d.rectangle((x + s * 0.12, y + s * 0.78, x + s * 0.88, y + s * 0.92), fill=(124, 77, 230, 255))
+    return out
+
+
+def _heart(d, x, y, s, fill):
+    d.ellipse((x, y, x + s * 0.56, y + s * 0.56), fill=fill)
+    d.ellipse((x + s * 0.44, y, x + s, y + s * 0.56), fill=fill)
+    d.polygon([(x + s * 0.025, y + s * 0.37), (x + s * 0.975, y + s * 0.37), (x + s / 2, y + s * 0.95)], fill=fill)
+
+
+def _avatar(path, size):
+    """the user's picture (centre square, round) or our generic one: a soft gradient circle with a person outline"""
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+    if path and os.path.exists(path):
+        try:
+            im = Image.open(path).convert("RGB")
+            m = min(im.size)
+            im = im.crop(((im.width - m) // 2, (im.height - m) // 2, (im.width + m) // 2, (im.height + m) // 2)).resize((size, size), Image.LANCZOS)
+            out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+            out.paste(im, (0, 0), mask)
+            return out
+        except Exception:
+            pass
+    g = np.linspace(0, 1, size)[None, :, None] * 0.6 + np.linspace(0, 1, size)[:, None, None] * 0.4
+    a, b = np.array([255, 138, 61]), np.array([255, 79, 154])
+    rgb = (a * (1 - g) + b * g).astype(np.uint8)
+    im = Image.fromarray(rgb, "RGB").convert("RGBA")
+    d = ImageDraw.Draw(im)
+    w = (255, 255, 255, 255)
+    d.ellipse((size * 0.34, size * 0.2, size * 0.66, size * 0.52), fill=w)
+    d.ellipse((size * 0.18, size * 0.58, size * 0.82, size * 1.18), fill=w)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.paste(im, (0, 0), mask)
+    return out
+
+
 def reddit(job, out):
-    W = 980
-    title, body = job.get("title", "").strip(), job.get("body", "").strip()
-    sub, user = job.get("sub") or "r/stories", job.get("user") or "u/anonymous"
+    """v2 (owner 2026-12-08): the white post card shown while the title is read. Drawn at 2x and scaled down (smooth
+    edges); the PNG includes a soft shadow around the card (pad px each side)."""
+    from PIL import ImageFilter
+    S = 2
+    CW = int(job.get("width", 918))
+    title = re.sub(r"\s+", " ", job.get("title", "")).strip()
+    user = re.sub(r"[^\w .-]", "", str(job.get("user") or "AskTheInternet")).strip()[:24] or "AskTheInternet"
     probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
-    tf, bf, sf = font(50, "Bold"), font(34), font(28, "SemiBold")
-    tl = wrap(probe, title, tf, W - 96)[:5]
-    bl = wrap(probe, body, bf, W - 96)[:4] if body else []
-    H = 150 + len(tl) * 62 + (24 + len(bl) * 46 if bl else 0) + 110
-    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    P = 48 * S
+    inner = CW * S - 2 * P
+    # the title: as big as fits in 3 lines (64 down to 46 px)
+    for size in (66, 62, 58, 54, 50, 46):
+        tf = font(size * S, "ExtraBold")
+        tl = wrap(probe, title, tf, inner)
+        if len(tl) <= 3:
+            break
+    if len(tl) > 3:
+        tl = tl[:3]
+        while tl[2] and probe.textlength(tl[2] + "…", font=tf) > inner:
+            tl[2] = tl[2].rsplit(" ", 1)[0] if " " in tl[2] else tl[2][:-1]
+        tl[2] += "…"
+    lh = int(size * 1.2) * S
+    AV = 108 * S
+    head_h = AV
+    foot_h = 46 * S
+    CH = P + head_h + 34 * S + len(tl) * lh + 30 * S + foot_h + 40 * S
+    pad = 40 * S
+    img = Image.new("RGBA", (CW * S + 2 * pad, CH + 2 * pad), (0, 0, 0, 0))
+    # the soft shadow
+    sh = Image.new("L", img.size, 0)
+    ImageDraw.Draw(sh).rounded_rectangle((pad, pad + 14 * S, pad + CW * S, pad + CH + 14 * S), radius=44 * S, fill=95)
+    sh = sh.filter(ImageFilter.GaussianBlur(20 * S))
+    img.paste(Image.new("RGBA", img.size, (0, 0, 0, 255)), (0, 0), sh)
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((0, 0, W - 1, H - 1), radius=36, fill=(255, 255, 255, 255))
-    # header: a round avatar (simple face, our own drawing), the community and the poster
-    d.ellipse((48, 40, 128, 120), fill=(255, 87, 34, 255))
-    d.ellipse((70, 66, 82, 78), fill=(255, 255, 255, 255))
-    d.ellipse((94, 66, 106, 78), fill=(255, 255, 255, 255))
-    d.arc((70, 74, 106, 104), start=20, end=160, fill=(255, 255, 255, 255), width=5)
-    d.text((148, 44), sub, font=sf, fill=(26, 26, 27, 255))
-    d.text((148, 82), f"{user} · 6h", font=font(26), fill=(120, 124, 126, 255))
-    y = 150
+    d.rounded_rectangle((pad, pad, pad + CW * S, pad + CH), radius=44 * S, fill=(255, 255, 255, 255))
+    x0, y0 = pad + P, pad + P
+    # header: avatar, name + blue verified tick, the award row
+    av = _avatar(job.get("avatar"), AV)
+    img.alpha_composite(av, (x0, y0))
+    nf = font(42 * S, "Bold")
+    nx = x0 + AV + 26 * S
+    d.text((nx, y0 + 6 * S), user, font=nf, fill=(18, 18, 20, 255))
+    tx = nx + int(d.textlength(user, font=nf)) + 14 * S
+    ty, ts_ = y0 + 14 * S, 36 * S
+    d.ellipse((tx, ty, tx + ts_, ty + ts_), fill=(29, 155, 240, 255))
+    d.line([(tx + ts_ * 0.27, ty + ts_ * 0.52), (tx + ts_ * 0.44, ty + ts_ * 0.69), (tx + ts_ * 0.75, ty + ts_ * 0.34)], fill=(255, 255, 255, 255), width=int(5 * S), joint="curve")
+    _icons(d, nx, y0 + 62 * S, 36 * S)
+    # the title
+    y = y0 + head_h + 34 * S
     for line in tl:
-        d.text((48, y), line, font=tf, fill=(26, 26, 27, 255))
-        y += 62
-    if bl:
-        y += 24
-        for i, line in enumerate(bl):
-            # the last line fades to grey (an opaque colour: alpha would punch a see-through hole in the card)
-            col = (60, 60, 62, 255) if i < len(bl) - 1 else (150, 150, 154, 255)
-            d.text((48, y), line + ("…" if i == len(bl) - 1 else ""), font=bf, fill=col)
-            y += 46
-    # the action row: votes, comments, share (plain shapes and numbers)
-    y = H - 82
-    d.rounded_rectangle((48, y, 248, y + 52), radius=26, fill=(237, 239, 241, 255))
-    d.polygon([(78, y + 34), (92, y + 14), (106, y + 34)], fill=(255, 69, 0, 255))
-    d.text((120, y + 9), "12.4k", font=sf, fill=(26, 26, 27, 255))
-    d.rounded_rectangle((268, y, 448, y + 52), radius=26, fill=(237, 239, 241, 255))
-    d.rounded_rectangle((292, y + 14, 322, y + 36), radius=6, outline=(26, 26, 27, 255), width=3)
-    d.text((336, y + 9), "1.8k", font=sf, fill=(26, 26, 27, 255))
-    d.rounded_rectangle((468, y, 608, y + 52), radius=26, fill=(237, 239, 241, 255))
-    d.text((494, y + 9), "Share", font=sf, fill=(26, 26, 27, 255))
+        d.text((x0, y), line, font=tf, fill=(10, 10, 12, 255))
+        y += lh
+    # footer: heart 99+, comment 99+
+    y += 30 * S
+    grey, gf = (120, 124, 130, 255), font(34 * S, "SemiBold")
+    hs = 40 * S
+    hx, hy = x0, y + 3 * S
+    _heart(d, hx, hy, hs, grey)
+    _heart(d, hx + 4 * S, hy + 4.5 * S, hs - 8 * S, (255, 255, 255, 255))
+    d.text((hx + hs + 14 * S, y), "99+", font=gf, fill=grey)
+    cx = hx + hs + 14 * S + int(d.textlength("99+", font=gf)) + 52 * S
+    d.rounded_rectangle((cx, hy, cx + hs, hy + hs * 0.8), radius=int(hs * 0.3), outline=grey, width=int(3.5 * S))
+    d.polygon([(cx + hs * 0.2, hy + hs * 0.72), (cx + hs * 0.44, hy + hs * 0.72), (cx + hs * 0.18, hy + hs * 1.02)], fill=grey)
+    d.text((cx + hs + 14 * S, y), "99+", font=gf, fill=grey)
+    img = img.resize((img.width // S, img.height // S), Image.LANCZOS)
     img.save(out)
-    print(json.dumps({"width": W, "height": H}))
+    print(json.dumps({"width": img.width, "height": img.height, "pad": pad // S, "lines": len(tl)}))
+
+
+def popframes(card, out_dir, fps, end):
+    """the card's pop-in (0-0.28 s: 60% -> 106% -> 100%, fading in) and pop-out (end -> end+0.22 s: 100% -> 70%,
+    fading out) as transparent PNG frames f_0001.png... on a fixed canvas the card's size (ffmpeg overlays them)"""
+    im = Image.open(card).convert("RGBA")
+    os.makedirs(out_dir, exist_ok=True)
+    W, H = im.size
+    n = int(round((end + 0.24) * fps))
+    still = None
+    for i in range(n):
+        t = i / fps
+        if t < 0.18:
+            u = t / 0.18
+            sc, al = 0.6 + (1.06 - 0.6) * (1 - (1 - u) ** 2), min(1.0, t / 0.1)
+        elif t < 0.28:
+            sc, al = 1.06 - 0.06 * (t - 0.18) / 0.1, 1.0
+        elif t < end:
+            sc, al = 1.0, 1.0
+        else:
+            u = min(1.0, (t - end) / 0.22)
+            sc, al = 1.0 - 0.3 * u * u, 1.0 - u
+        path = os.path.join(out_dir, f"f_{i + 1:04d}.png")
+        if sc == 1.0 and al == 1.0:
+            if still is None:
+                still = path
+                im.save(path, compress_level=1)
+            else:
+                import shutil
+                shutil.copyfile(still, path)
+            continue
+        w, h = max(2, int(W * sc)), max(2, int(H * sc))
+        frame = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        small = im.resize((w, h), Image.BILINEAR)
+        if al < 1:
+            a = np.asarray(small).copy()
+            a[..., 3] = (a[..., 3].astype(np.float32) * al).astype(np.uint8)
+            small = Image.fromarray(a, "RGBA")
+        frame.alpha_composite(small, ((W - w) // 2, (H - h) // 2))
+        frame.save(path, compress_level=1)
+    print(json.dumps({"frames": n, "width": W, "height": H}))
 
 
 def document(job, out, ff):
@@ -172,5 +313,7 @@ if __name__ == "__main__":
         print(json.dumps({"text": text_of(sys.argv[2])}))
     elif cmd == "reddit":
         reddit(json.load(open(sys.argv[2], encoding="utf-8")), sys.argv[3])
+    elif cmd == "popframes":
+        popframes(sys.argv[2], sys.argv[3], int(sys.argv[4]), float(sys.argv[5]))
     elif cmd == "document":
         document(json.load(open(sys.argv[2], encoding="utf-8")), sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else "ffmpeg")

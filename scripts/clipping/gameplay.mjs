@@ -7,7 +7,8 @@
 //      writes the list the site + renderer read (supabase/functions/_shared/clipping/gameplay.js).
 //   3. For the live worker (after the owner's go):  node scripts/clipping/gameplay.mjs --upload  also copies each clip
 //      to the private storage bucket clipping-gameplay/<id>.<ext> (the Fly worker downloads + caches them).
-//   Our own clips: node scripts/clipping/loops/render.mjs renders the three.js loops (sand, marble run, parkour) here.
+//   Our own clips: node scripts/clipping/loops/render.mjs renders the three.js loops (sand, marble run, parkour,
+//   first-person parkour) here.
 // The video files themselves are NOT committed to git (too big): keep your originals somewhere safe.
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
@@ -39,7 +40,9 @@ async function scan({ upload = false } = {}) {
     if (!(p.duration > 2)) { console.log("skipped (too short or unreadable):", f); continue; }
     const thumb = join(THUMBS, `${id}.jpg`);
     await run(FFMPEG, ["-v", "error", "-y", "-ss", String(Math.min(2, p.duration / 3)), "-i", join(GAMEPLAY_DIR, f), "-frames:v", "1", "-vf", "scale=270:480:force_original_aspect_ratio=increase,crop=270:480", "-q:v", "4", thumb]);
-    list.push({ id, label: labelOf(id), file: f, seconds: Math.round(p.duration), hasAudio: p.hasAudio, thumb: `/clipping/gameplay/${id}.jpg` });
+    // a small silent preview (6 s, 270x480) for the background picker's hover / tap preview (owner 2026-12-08)
+    await run(FFMPEG, ["-v", "error", "-y", "-ss", String(Math.min(4, p.duration / 4)), "-t", "6", "-i", join(GAMEPLAY_DIR, f), "-an", "-vf", "scale=270:480:force_original_aspect_ratio=increase,crop=270:480,fps=24", "-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-pix_fmt", "yuv420p", "-movflags", "+faststart", join(THUMBS, `${id}.mp4`)]);
+    list.push({ id, label: labelOf(id), file: f, seconds: Math.round(p.duration), hasAudio: p.hasAudio, thumb: `/clipping/gameplay/${id}.jpg`, preview: `/clipping/gameplay/${id}.mp4` });
     if (db) {
       const { error } = await db.storage.from("clipping-gameplay").upload(`${id}${extname(f).toLowerCase()}`, readFileSync(join(GAMEPLAY_DIR, f)), { upsert: true, contentType: "video/mp4" });
       console.log(error ? `upload failed ${f}: ${error.message}` : `uploaded ${f}`);

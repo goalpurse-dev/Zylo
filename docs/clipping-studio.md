@@ -93,6 +93,41 @@ fewer clips per 30 min. The worker writes the real cost to `clip_jobs.cost`.
 Local test of the whole flow: `node scripts/clipping/localServer.mjs` + `http://localhost:5173/create/clipping?mock=1`
 (finder, folder, editor, export: all free, files in `artifacts/clipping/local/`). Free render check: `node scripts/clipping/smoke.mjs`.
 
+## Reddit Story v2 (2026-12-08, owner-only, not deployed)
+
+The reference style, our own design (no Reddit logo):
+- **Layout**: gameplay full screen 9:16 from the first frame. The post card (`cards.py reddit`: white, rounded, soft
+  shadow, round avatar, name + blue tick, a row of our own award icons, the title in big bold black, 2-3 lines,
+  heart 99+ and comment 99+) pops in centred at 85% width while the voice reads the title, then pops out
+  (`cards.py popframes`). After that only captions.
+- **Captions** `pop` (the Reddit default; also in the editor): 1-2 words in the middle, Lilita One (OFL) in normal case,
+  white, thick black outline, light shadow, every third group one word pink / green / yellow, a small pop per group.
+  The looks live in `supabase/functions/_shared/clipping/captionStyle.js` (shared by the renderer and the editor preview;
+  Vite does not watch `scripts/`).
+- **Modes** (Options): Story (title on the first line, the story below) or Ask Reddit (the question on the first line,
+  then one answer per line; a 0.7 s pause and a big yellow "1." / "2." / "3." before each answer).
+- **Posted by**: username (default AskTheInternet) and an avatar picture (default: our generic avatar).
+- **Lengths**: 30 s, 60 s, 2, 3, 5 min. Prices: 3 / 4 / 5 / 6 / 7 credits (migration `20261208120000`).
+- **Backgrounds**: a grid of all loops (hover or tap plays a 6 s preview, `public/clipping/gameplay/<id>.mp4`), Random,
+  and Upload your own (looped and cropped to 9:16; the worker downloads it from the user's own uploads). The default is
+  the new **first-person parkour** loop (`scripts/clipping/loops/scenes.js` fpv: the camera is the player's eyes,
+  light motion blur from 4 sub-frames per frame; `node scripts/clipping/loops/render.mjs fpv`).
+- **Demo**: Ask Reddit, 53 s, on the first-person parkour (`node scripts/clipping/demos.mjs reddit`); the demo clip is
+  the template's own output (captions burned in); the editor copy has the pop captions + the numbers as texts.
+
+**Measured cost** (laptop, Kokoro voice + encode; Fly = 1.5x the laptop time x $0.0000496/s + 2 min boot):
+
+| Length | Laptop | Est. Fly cost | Credits of cost | Rule (3x, up) | Price |
+|---|---|---|---|---|---|
+| 30 s | 39 s | $0.009 | 0.4 | 2 | 3 (shared, approved) |
+| 60 s | ~73 s | $0.011 | 0.6 | 2 | 4 (shared, approved) |
+| 2 min | 141 s | $0.016 | 0.8 | 3 | **5** |
+| 3 min | ~249 s (between 2 and 5 min) | $0.024 | 1.2 | 4 | **6** |
+| 5 min | 465 s | $0.041 | 2.0 | 6 | **7** |
+
+The long ones are raised above the rule so a longer video never costs less than a shorter one. About half the time is
+the free Kokoro voice (CPU), half the encode.
+
 ## Going live (owner)
 
 0. v2: also run `supabase/migrations/20261207210000_clipping_v2.sql`; Supabase secrets `CLIP_FREE_FINDS_PER_DAY`
@@ -100,7 +135,8 @@ Local test of the whole flow: `node scripts/clipping/localServer.mjs` + `http://
    worker calls clipping-api for the "clips ready" email with WORKER_TOKEN; `CLIP_API_URL` / `SUPABASE_ANON_KEY` only
    if the defaults don't fit); rebuild the worker image (adds yt-dlp, Noto fonts).
 
-1. Run `supabase/migrations/20261207180000_clipping_studio.sql` (tables, functions, buckets, prices).
+1. Run `supabase/migrations/20261207180000_clipping_studio.sql` (tables, functions, buckets, prices), then the later
+   Clipping migrations (`20261207210000_clipping_v2.sql`, `20261208120000_clipping_reddit_lengths.sql`).
 2. Fly: `cd scripts/clipping/worker && fly apps create zyvo-clipping`, set secrets `SUPABASE_URL`,
    `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `WORKER_TOKEN`; `node stage.mjs` then `fly deploy`.
 3. Supabase secrets: `CLIP_WORKER_TOKEN` (same as WORKER_TOKEN), optional `CLIP_WORKER_URL`, `CLIP_FLY_MONTHLY_USD` (default 10),

@@ -101,9 +101,11 @@ async function drain() {
           j.result = r;
         } else {
           const source = j.params.uploadId ? await uploadPath(j.params.uploadId) : null;
+          const bgFile = j.params.options?.bgUpload ? await uploadPath(j.params.options.bgUpload) : null;
+          const avatarFile = j.params.options?.avatarUpload ? await uploadPath(j.params.options.avatarUpload) : null;
           const out = join(JOBS, j.id, "video.mp4");
           const steps = { transcribe: 20, matte: 50, voice: 30, card: 60, document: 60, encode: 80 };
-          const r = await renderJob({ job: { ...j.params, source }, work, out, onStep: async (s) => { j.step = s; j.progress = steps[s] ?? j.progress; await saveJob(j); } });
+          const r = await renderJob({ job: { ...j.params, source, bgFile, avatarFile }, work, out, onStep: async (s) => { j.step = s; j.progress = steps[s] ?? j.progress; await saveJob(j); } });
           j.result = r;
         }
         j.status = "done"; j.progress = 100;

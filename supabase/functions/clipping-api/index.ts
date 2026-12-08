@@ -203,7 +203,19 @@ Deno.serve(async (req) => {
       let params: any;
       try { params = renderParams(body, analysis); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
       if (up) params.path = up.path;
+      // Reddit Story: the user's own background video and avatar picture (their own uploads only)
+      if (params.options.bgUpload) {
+        const bg = await ownUpload(params.options.bgUpload);
+        if (!bg || bg.kind !== "video") return fail(req, "NO_BACKGROUND_UPLOAD", 404);
+        params.bgPath = bg.path;
+      }
+      if (params.options.avatarUpload) {
+        const av = await ownUpload(params.options.avatarUpload);
+        if (!av || av.kind !== "media") return fail(req, "NO_AVATAR_UPLOAD", 404);
+        params.avatarPath = av.path;
+      }
       const credits = (await prices())[String(params.options.length)];
+      if (!(credits > 0)) return fail(req, "PRICE_MISSING", 500);
       // never-paid accounts get the small top-left Zyvo badge (the same rule as the free Scary Stories episode)
       const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
       return await start("render", params, credits, `A ${params.options.length} s ${t.name} video`, neverPaid === true);

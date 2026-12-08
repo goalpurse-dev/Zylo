@@ -18,8 +18,20 @@ try {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   document.body.appendChild(renderer.domElement);
   const s = SCENES[name](renderer);
-  window.renderAt = (t) => { s.update(t); renderer.render(s.scene, s.camera); return true; };
-  window.frameData = (q) => renderer.domElement.toDataURL("image/jpeg", q);
+  // light motion blur (scenes with s.blur): the mean of n sub-frames over the shutter, ending at t (still a pure function of t)
+  const acc = document.createElement("canvas"); acc.width = W; acc.height = H;
+  const ax = acc.getContext("2d");
+  window.renderAt = (t) => {
+    if (!s.blur) { s.update(t); renderer.render(s.scene, s.camera); return true; }
+    const { n, shutter } = s.blur;
+    for (let i = 0; i < n; i++) {
+      s.update(t - shutter * (n - 1 - i) / (n - 1)); renderer.render(s.scene, s.camera);
+      ax.globalAlpha = 1 / (i + 1); ax.drawImage(renderer.domElement, 0, 0);
+    }
+    ax.globalAlpha = 1;
+    return true;
+  };
+  window.frameData = (q) => (s.blur ? acc : renderer.domElement).toDataURL("image/jpeg", q);
   window.renderAt(0);
   window.ready = true;
 } catch (e) { window.engineError = String(e?.stack ?? e); }

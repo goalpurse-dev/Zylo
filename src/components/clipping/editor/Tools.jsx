@@ -121,10 +121,10 @@ function CaptionsTool({ spec, set }) {
         <>
           <div>
             <Label>Style</Label>
-            <div className="grid grid-cols-3 gap-2">
-              {[["bold", "Bold white"], ["yellow", "Word pop"], ["big", "Big centre"]].map(([id, label]) => (
+            <div className="grid grid-cols-2 gap-2">
+              {[["bold", "Bold white"], ["yellow", "Word pop"], ["big", "Big centre"], ["pop", "Pop words"]].map(([id, label]) => (
                 <button key={id} type="button" onClick={() => cap({ style: id })} className={`rounded-[14px] border px-2 py-3 text-center transition ${c.style === id ? "border-[#BEF25E] bg-[#BEF25E]/10" : "border-white/[0.08] bg-white/[0.03] hover:border-white/25"}`}>
-                  <span className="block text-[18px] uppercase text-white" style={{ fontFamily: "ClipAnton, Anton, Impact, sans-serif", WebkitTextStroke: "3px #000", paintOrder: "stroke fill" }}>{id === "yellow" ? <>so <span style={{ color: "#FFE500" }}>good</span></> : id === "big" ? "WOW" : "so good"}</span>
+                  {id === "pop" ? <span className="block text-[19px] text-white" style={{ fontFamily: "ClipLilita, 'Lilita One', sans-serif", WebkitTextStroke: "3px #000", paintOrder: "stroke fill" }}>so <span style={{ color: "#FF5FB4" }}>good</span></span> : <span className="block text-[18px] uppercase text-white" style={{ fontFamily: "ClipAnton, Anton, Impact, sans-serif", WebkitTextStroke: "3px #000", paintOrder: "stroke fill" }}>{id === "yellow" ? <>so <span style={{ color: "#FFE500" }}>good</span></> : id === "big" ? "WOW" : "so good"}</span>}
                   <span className="mt-1 block text-[11px] font-semibold text-white/50">{label}</span>
                 </button>
               ))}

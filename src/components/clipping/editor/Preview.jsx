@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react";
 import { layoutLayers, trackedX, toOut, toSource, outLength, wordsOut, CAPTION_POSITIONS, OUT, cleanSections } from "../../../data/clippingRequests";
-import { STYLE, SAFE, groupWords } from "../../../../scripts/clipping/captions.mjs";
+import { STYLE, SAFE, groupWords, popAccent } from "../../../../supabase/functions/_shared/clipping/captionStyle.js";
 import { fmt } from "../ui";
 
 const { width: W, height: H } = OUT;
@@ -22,7 +22,7 @@ const Preview = forwardRef(function Preview({ spec, src, sourceUrl, trackPoints,
   const sections = useMemo(() => cleanSections(spec.sections, len), [spec.sections, len]);
   const words = useMemo(() => wordsOut(spec.words, keep), [spec.words, keep]);
   const st = STYLE[spec.captions.style] ?? STYLE.yellow;
-  const groups = useMemo(() => groupWords(words.map((w) => ({ ...w, w: String(w.w).toUpperCase() })), st.max, st.chars), [words, st]);
+  const groups = useMemo(() => groupWords(words.map((w) => ({ ...w, w: st.upper ? String(w.w).toUpperCase() : String(w.w) })), st.max, st.chars), [words, st]);
   const tRef = useRef(0);
 
   useEffect(() => { const img = new Image(); img.src = gameplayThumb ?? ""; gpImg.current = gameplayThumb ? img : null; }, [gameplayThumb]);
@@ -106,7 +106,9 @@ const Preview = forwardRef(function Preview({ spec, src, sourceUrl, trackPoints,
   // ---- overlays (in 1080x1920 units, scaled by k)
   const g = groups.find((x, i) => t >= x[0].s - 0.02 && t < (groups[i + 1]?.[0]?.s - x.at(-1).e < 0.6 ? groups[i + 1][0].s : x.at(-1).e + 0.25));
   const capY = Math.max(SAFE.topY, Math.min(SAFE.bottomY, CAPTION_POSITIONS.find((p) => p.id === spec.captions.position)?.y ?? 1330));
-  const kws = new Set(spec.captions.keywords.map((x) => String(x).toUpperCase()));
+  const pop = spec.captions.style === "pop";
+  const gi = g ? groups.indexOf(g) : -1, accent = pop && g ? popAccent(g, gi) : null;
+  const kws = new Set(spec.captions.keywords.map((x) => (pop ? String(x).toLowerCase() : String(x).toUpperCase())));
   const fit = g ? Math.max(0.62, Math.min(1, st.chars / g.map((x) => x.w).join(" ").length)) : 1;
   const hookOn = spec.hook.on && t < spec.hook.seconds;
   const broll = spec.broll.find((b) => t >= b.s && t < b.e);
@@ -131,12 +133,15 @@ const Preview = forwardRef(function Preview({ spec, src, sourceUrl, trackPoints,
           </div>
         )}
         {spec.captions.on && g && (
-          <div className="pointer-events-none absolute text-center uppercase" style={{ left: SAFE.left * k, width: (W - SAFE.left - SAFE.right) * k, top: capY * k, transform: `translateY(-50%) scale(${fit})`, fontFamily: "ClipAnton, Anton, Impact, sans-serif", fontSize: st.size * spec.captions.size * k, lineHeight: 1.12, color: "#fff", WebkitTextStroke: `${st.outline * 1.6 * k}px #000`, paintOrder: "stroke fill", letterSpacing: `${1 * k}px` }} data-testid="clip-captions">
-            {g.map((x, i) => {
-              const now = spec.captions.style === "yellow" && t >= x.s - 0.02 && (i === g.length - 1 || t < g[i + 1].s);
-              const kw = kws.has(String(x.w).replace(/[^\p{L}\p{N}']/gu, ""));
-              return <span key={i} style={{ color: now ? "#FFE500" : kw ? spec.captions.keywordColor : "#fff" }}>{x.w}{i < g.length - 1 ? " " : ""}</span>;
-            })}
+          <div key={pop ? gi : undefined} className={`pointer-events-none absolute text-center ${pop ? "" : "uppercase"}`} style={{ left: (pop ? 40 : SAFE.left) * k, width: (pop ? W - 80 : W - SAFE.left - SAFE.right) * k, top: capY * k, transform: `translateY(-50%) scale(${fit})`, fontFamily: pop ? "ClipLilita, 'Lilita One', sans-serif" : "ClipAnton, Anton, Impact, sans-serif", fontSize: st.size * spec.captions.size * k, lineHeight: 1.12, color: "#fff", WebkitTextStroke: `${st.outline * 1.6 * k}px #000`, paintOrder: "stroke fill", letterSpacing: `${1 * k}px`, textShadow: pop ? `0 ${5 * k}px ${4 * k}px rgba(0,0,0,.45)` : undefined }} data-testid="clip-captions">
+            <span style={pop ? { display: "inline-block", animation: "clipCapPop .15s ease-out" } : undefined}>
+              {g.map((x, i) => {
+                const now = spec.captions.style === "yellow" && t >= x.s - 0.02 && (i === g.length - 1 || t < g[i + 1].s);
+                const plain = String(x.w).replace(/[^\p{L}\p{N}']/gu, "");
+                const kw = kws.has(pop ? plain.toLowerCase() : plain);
+                return <span key={i} style={{ color: accent?.index === i ? accent.color : now ? "#FFE500" : kw ? spec.captions.keywordColor : "#fff" }}>{x.w}{i < g.length - 1 ? " " : ""}</span>;
+              })}
+            </span>
           </div>
         )}
         {spec.logo && media[spec.logo.path ?? spec.logo.url] && (
