@@ -25,6 +25,7 @@ import LimitNotice from "../../components/maestro/LimitNotice";
 import { suggestTemplates } from "../../components/maestro/suggest";
 import ScaryNextCard from "../../components/scary/ScaryNextCard";
 import ScaryStartCard from "../../components/scary/ScaryStartCard";
+import PrizeCard from "../../components/rewards/PrizeCard";
 import NightmareWheelCard from "../../components/maestro/NightmareWheelCard";
 import { nightmareWheelParams, withoutJobLine } from "../../lib/nightmareWheel";
 import ClippingCard from "../../components/maestro/ClippingCard";
@@ -91,6 +92,7 @@ function Answer({ m, reveal, onAsk, onShown }) {
           : c.type === "plan_offer" ? <PlanOfferCard key={i} card={c} />
           : c.type === "credits" ? <CreditsCard key={i} card={c} />
           : c.type === "scary" ? <ScaryStartCard key={i} card={c} />
+          : c.type === "prize" ? <div key={i} className="mt-3 max-w-[460px]"><PrizeCard prize={{ id: c.prizeId, prize: c.prize, template: c.template, label: c.label, length: c.length }} compact testid="maestro-prize" /></div>
           : c.type === "limit" ? <LimitNotice key={i} text={c.text} upgradeUrl={c.upgradeUrl} />
           : c.type === "compacted" ? <details key={i} className="mt-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[12.5px] text-white/70" data-testid="maestro-compacted"><summary className="cursor-pointer font-semibold text-white/80">What I kept</summary><p className="mt-1.5 whitespace-pre-wrap">{c.summary}</p></details> : null)}
       </div>

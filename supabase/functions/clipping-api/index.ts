@@ -38,6 +38,7 @@ import { renderParams, findParams, exportParams, linkKind } from "../_shared/cli
 import { mediaHostOk } from "../_shared/clipping/spec.js";
 import { claimEmail, sendClaimedEmail } from "../_shared/userEmail.ts";
 import { APP_URL } from "../_shared/emailRules.js";
+import { PrizeError, attachPrize, releasePrize, takePrize } from "../_shared/wheel/prize.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
@@ -160,16 +161,21 @@ Deno.serve(async (req) => {
       const usd = (data ?? []).reduce((a: number, r: any) => a + Number(r.cost?.machineUsd ?? 0), 0);
       return usd < cap || isOwner;
     };
-    const start = async (kind: string, params: any, credits: number, what: string, watermark = false) => {
-      if (!(await guard())) return fail(req, "BUSY_TRY_LATER", 503);
+    // prize = (owner 2026-12-09) a wheel prize this start already took (takePrize): nothing is charged, the prize
+    // follows the job (made = used, failed = back in the inbox) and goes straight back if the start fails here
+    const start = async (kind: string, params: any, credits: number, what: string, watermark = false, prize: any = null) => {
+      if (prize) credits = 0;
+      if (!(await guard())) { await releasePrize(admin, prize); return fail(req, "BUSY_TRY_LATER", 503); }
       if (credits > 0) { const b = await balanceOf(userId); if (b < credits) return short(req, what, credits, b); }
-      const { data, error } = await admin.rpc("clip_start", { p_user: userId, p_kind: kind, p_params: params, p_credits: credits, p_watermark: watermark });
+      const { data, error } = await admin.rpc("clip_start", { p_user: userId, p_kind: kind, p_params: prize ? { ...params, prizeId: prize.id } : params, p_credits: credits, p_watermark: watermark });
       if (error) {
+        await releasePrize(admin, prize);
         if (/ONE_AT_A_TIME/.test(sqlError(error))) return fail(req, "ONE_AT_A_TIME", 409);
         if (/INSUFFICIENT|credit/i.test(sqlError(error))) return short(req, what, credits, await balanceOf(userId));
         throw new Error(sqlError(error));
       }
-      return ok(req, { job: await view(data), charged: credits, balance: await balanceOf(userId), wake: await wake() });
+      await attachPrize(admin, prize, "clip_jobs", data.id);
+      return ok(req, { job: await view(data), charged: credits, prize: prize ? prize.id : null, balance: await balanceOf(userId), wake: await wake() });
     };
 
     if (action === "access") return ok(req, { clipping: true, clippingStreamer: streamers });
@@ -256,11 +262,18 @@ Deno.serve(async (req) => {
         if (!lg || lg.kind !== "media") return fail(req, "NO_LOGO_UPLOAD", 404);
         params.logoPath = lg.path;
       }
+      // (owner 2026-12-09) a wheel prize: one free video of this template at the prize's length (60 s)
+      let prize: any = null;
+      if (body.prizeId) {
+        try { prize = await takePrize(admin, { user: u.user, owners: OWNERS, testers: TESTERS, prizeId: body.prizeId, template: t.id }); }
+        catch (e) { if (e instanceof PrizeError) return err(req, e.message, e.status, { code: e.code }); throw e; }
+        params.options.length = prize.length_sec;
+      }
       const credits = clipPriceFor(t.id, params.options.length, await prices(), isStoryV2(t.id) ? await storyPrices() : null);
-      if (!(Number(credits) > 0)) return fail(req, "PRICE_MISSING", 500);
+      if (!(Number(credits) > 0)) { await releasePrize(admin, prize); return fail(req, "PRICE_MISSING", 500); }
       // never-paid accounts get the small top-left Zyvo badge (the same rule as the free Scary Stories episode)
       const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
-      return await start("render", params, credits, `A ${params.options.length} s ${t.name} video`, neverPaid === true);
+      return await start("render", params, credits, `A ${params.options.length} s ${t.name} video`, neverPaid === true, prize);
     }
 
     // Reddit Story "Import from link": one request to that one post, nothing else; free

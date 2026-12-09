@@ -5,6 +5,7 @@ import { ImagePlus, Loader2, SlidersHorizontal, Sparkles, X } from "lucide-react
 import SignUpOffer from "./SignUpOffer";
 import ScaryStoryPicker from "./ScaryStoryPicker";
 import { scaryRunPath, startScarySeries, useScaryAccess } from "../../lib/scaryStories";
+import { prizeUsed, usePrizeFor } from "../../lib/wheel";
 import LimitNotice from "../maestro/LimitNotice";
 import { useAuth } from "../../context/AuthContext";
 import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
@@ -161,6 +162,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   // before anything runs, then the episode page (progress, the video, the next-episode popup)
   const scaryAccess = useScaryAccess(Boolean(style?.directMake));
   const makeScary = Boolean(style?.directMake && scaryAccess.allowed);
+  // (owner 2026-12-09) a won wheel prize: episode 1 of a new story is free (the server checks and takes it)
+  const scaryPrize = usePrizeFor("scary-stories", makeScary);
   const startScary = async () => {
     setError(null);
     const picked = scenarios?.find((s) => s.id === scenario);
@@ -168,7 +171,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
     if (!user) { setSignIn(true); return; }
     setBusy("plan");
     try {
-      const { run } = await startScarySeries({ scenario: picked.id, twist, idea: scaryAccess.freeFirst ? "" : idea.trim(), episodes, country: scaryCountry });
+      const { run } = await startScarySeries({ scenario: picked.id, twist, idea: scaryAccess.freeFirst ? "" : idea.trim(), episodes, country: scaryCountry, ...(scaryPrize ? { prizeId: scaryPrize.id } : {}) });
+      if (scaryPrize) prizeUsed();
       trackCreate("scary_started", { style: style.id, story: picked.id, episodes });
       try { sessionStorage.removeItem(stateKey(studioId)); } catch { /* ignore */ }
       navigate(scaryRunPath(run.id));
@@ -179,7 +183,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   };
   const planButton = makeScary ? (
     <button type="button" onClick={startScary} disabled={busy === "plan"} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-rose-500 px-4 py-2.5 text-[14px] font-black text-white shadow-[0_0_24px_rgba(255,60,60,.25)] transition hover:bg-rose-400 active:scale-[.98] disabled:opacity-70" data-testid="make-scary-episode">
-      {busy === "plan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy === "plan" ? "Starting…" : scaryAccess.freeFirst ? (
+      {busy === "plan" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy === "plan" ? "Starting…" : scaryPrize ? <span data-testid="scary-prize-price">Make episode 1 · Prize · Free</span> : scaryAccess.freeFirst ? (
         // (owner 2026-12-03) the free first episode: the price crossed out, 0
         <span data-testid="scary-free-price">Make episode 1 · {scaryAccess.perEpisode != null && <s className="font-bold opacity-60">{scaryAccess.perEpisode}</s>} 0 credits</span>
       ) : `Make episode 1 · ${scaryAccess.perEpisode ?? "…"} credits`}

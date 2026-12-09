@@ -228,6 +228,11 @@ export function toolDefs() {
       },
     },
     {
+      name: "offer_prize",
+      description: "Only when the ACCOUNT line lists WHEEL PRIZES: show the prize card for one of them (its Create now button opens that template's page with the prize applied: the video is free). Nothing is charged here.",
+      input_schema: { type: "object", additionalProperties: false, required: ["prize_id"], properties: { prize_id: { type: "string", description: "a prize_id from the ACCOUNT line" } } },
+    },
+    {
       name: "offer_credits",
       description: "Show the credit packs (real prices) with a Buy button each, for someone whose balance is short. The card shows their balance. Nothing is charged here.",
       input_schema: { type: "object", additionalProperties: false, properties: { needed: { type: "integer", description: "the credits the thing they want costs" } } },
@@ -355,6 +360,13 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
         cards.push({ type: "scary", scenario: story.id, twist, episodes });
         const free = Boolean(ctx.user?.scaryFree);
         return { ok: true, shown: `the Scary Stories card for ${story.title} (${twist === "surprise" ? "Surprise me" : story.twists.find((t) => t.id === twist).label}, ${episodes} episodes) with the Make episode 1 button`, free_first_episode: free, price_per_episode: free ? 0 : SCARY_EPISODE_PRICE, later_episodes: SCARY_EPISODE_PRICE };
+      }
+      if (block.name === "offer_prize") {
+        // (owner 2026-12-09) a wheel prize from the inbox (maestro-api read them: ready, this account's)
+        const p = (ctx.user?.prizes ?? []).find((x) => x.id === String(a.prize_id ?? ""));
+        if (!p) throw new MaestroError("BAD_INPUT", "prize_id: one of the WHEEL PRIZES ids on the ACCOUNT line.");
+        cards.push({ type: "prize", prizeId: p.id, prize: p.prize, template: p.template, label: p.label, length: p.length });
+        return { ok: true, shown: `the prize card "${p.label}" with the Create now button`, price: 0 };
       }
       if (block.name === "offer_credits") {
         const packs = packFacts(ctx.prices);

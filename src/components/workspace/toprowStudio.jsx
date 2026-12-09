@@ -20,6 +20,7 @@ import { createPortal } from "react-dom";
 import { REWARDS_PATH } from "../../lib/rewards";
 import { REWARDS } from "../../../supabase/functions/_shared/rewards/config.js";
 import { SIGNUP_BONUS } from "../../../supabase/functions/_shared/signupBonus.js";
+import WheelTopBar from "../rewards/WheelTopBar.jsx";
 
 // Rewards pays on a paid plan: up to the top video tier, and per friend whose first purchase goes through
 const FREE_CREDITS_LINE = `On any paid plan: up to ${REWARDS.videoTiers.at(-1).credits.toLocaleString("en-US")} credits for a video that gets views, and ${REWARDS.invite.inviterCredits} for each friend who buys. New accounts also get +${SIGNUP_BONUS.credits} credits on a first plan within ${SIGNUP_BONUS.days} days.`;
@@ -230,6 +231,9 @@ export default function TopRow({ onMenuClick, title }) {
                 <span className="hidden sm:inline">Free credits</span>
                 <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-8 w-6 rotate-12 bg-white/25 blur-[2px] transition-all duration-700 group-hover:left-[110%]" />
               </button>}
+
+              {/* (owner 2026-12-09) the wheel: level meter (wide screens) + prize inbox (phone too); REWARDS_ACCESS only, nothing for anyone else */}
+              <WheelTopBar />
 
               {/* Credits: the balance, and + to buy more */}
               <div className="relative">

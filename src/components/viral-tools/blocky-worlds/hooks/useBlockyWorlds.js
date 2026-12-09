@@ -3,6 +3,7 @@ import { BlockyWorldsError, isWorking, worldsCall } from "../api/blockyWorldsApi
 import { clearTownTopic, peekTownTopic } from "../../../../lib/promptHandoff";
 import { warningsOf } from "../../../../lib/townLive";
 import { townChoices, townLengthOf } from "../../../../../supabase/functions/_shared/director/styles.js";
+import { prizeUsed, usePrizeFor } from "../../../../lib/wheel";
 
 /** What a picked idea card puts into the prompt bar. */
 export const ideaText = (card) => card?.opener ?? "";
@@ -25,6 +26,8 @@ function appendIdeas(items, more) {
  */
 export default function useBlockyWorlds({ enabled = true } = {}) {
   const [access, setAccess] = useState(null);
+  // (owner 2026-12-09) a won wheel prize: one free video at the prize's length (the server checks and takes it)
+  const wonPrize = usePrizeFor("in-this-town", enabled);
   const [tab, setTab] = useState("idea"); // "idea" (ideas + your topic) | "own"
   const [mood, setMood] = useState(null);
   const [ideas, setIdeas] = useState(EMPTY_IDEAS);
@@ -285,10 +288,12 @@ export default function useBlockyWorlds({ enabled = true } = {}) {
     if (!draft) return { ok: false };
     if (edited) { const s = await saveEdits(); if (!s.ok) return s; }
     const plan = access?.scenePlan && scenePlan?.draftId === draft.id && !edited ? { scenePlan: { scenes: scenePlan.scenes } } : {};
-    const r = await attempt("starting", () => worldsCall("start", { draftId: draft.id, removeWatermark, ...plan, ...(characters.length ? { characters } : {}), ...flatBody() }));
+    const usePrize = wonPrize && draft.lengthSec === wonPrize.length ? { prizeId: wonPrize.id } : {};
+    const r = await attempt("starting", () => worldsCall("start", { draftId: draft.id, removeWatermark, ...plan, ...(characters.length ? { characters } : {}), ...flatBody(), ...usePrize }));
+    if (r.ok && usePrize.prizeId) prizeUsed();
     if (r.ok) { setRun(r.value); setRecent((list) => [r.value, ...list]); setPaidDrafts((list) => list.filter((x) => x.id !== draft.id)); }
     return r;
-  }, [attempt, draft, edited, saveEdits, removeWatermark, access, scenePlan, characters]);
+  }, [attempt, draft, edited, saveEdits, removeWatermark, access, scenePlan, characters, wonPrize]);
 
   /** "Explain more": the user's long description / full narration, adapted to our rules on the server (adapt.js) */
   const adaptStory = useCallback(async (text) => {
@@ -308,7 +313,7 @@ export default function useBlockyWorlds({ enabled = true } = {}) {
     lengthSec, setLengthSec, draft, lines: edited ?? draft?.lines ?? [], edited: Boolean(edited), editLine, saveEdits,
     busy, pickedId, writeFromIdea, picked, pickIdea, continueStory, takes, tryTake, saveOwn, rewrite, moveToTown, fixOpener, fixPart, removeWatermark, setRemoveWatermark,
     run, recent, warnings, generate, retryRun, rewriteAndRetry, sendEvent, openRun, startOver, fixLines, paidDrafts, openDraft,
-    scenePlan, loadScenePlan, changeScene,
+    scenePlan, loadScenePlan, changeScene, prize: wonPrize,
     characters, setCharacters, adaptStory, readCharacter, setFlat,
   };
 }

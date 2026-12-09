@@ -84,6 +84,16 @@ export function makeScary({ db, wake = async () => {} }) {
       if (!WITNESS_EPISODES.includes(episodes)) throw new ScaryError("BAD_INPUT", "Choose 2 to 5 episodes.");
       const idea = clean(b.idea, IDEA_MAX) || null;
       const country = SCARY_COUNTRIES.some((c) => c.code === b.country) ? b.country : "US";
+      // (owner 2026-12-09) a wheel prize (scary-api took it already: b.prize): episode 1 of a new story, nothing charged
+      if (b.prize && db.startPrize) {
+        const price = await db.price();
+        const series = await db.createSeries({ user_id: userId, scenario: scenario.id, twist, idea, episodes, title: scenario.title, country });
+        try {
+          const run = await db.startPrize(userId, series.id, price);
+          await wake().catch(() => {});
+          return { run, series, price: 0, prize: true };
+        } catch (e) { await db.deleteSeries(series.id).catch(() => {}); throw e; }
+      }
       // the free first episode (never paid, not used): nothing is charged; the server checks it again when it starts
       if (b.free !== false && (await freeStatus(userId)) === "OK") {
         // (owner 2026-12-04) the free episode never takes the user's own idea: it is always a library script (~$0.01)

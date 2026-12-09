@@ -9,6 +9,7 @@ import { requireUser } from "../shared/auth.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2ForGuests, studioV2Testers } from "../_shared/studioV2/access.js";
 import { ScaryError, makeScary } from "../_shared/scary/api.js";
+import { PrizeError, attachPrize, releasePrize, takePrize } from "../_shared/wheel/prize.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
@@ -46,6 +47,12 @@ const db = {
     const { data, error } = await admin.rpc("scary_free_status", { p_user: userId });
     if (error) throw new Error(error.message);
     return String(data);
+  },
+  // (owner 2026-12-09) a wheel prize start: the price is added and taken in one transaction, the run is charged 0
+  async startPrize(userId: string, seriesId: string, price: number) {
+    const { data, error } = await admin.rpc("wheel_scary_start", { p_user: userId, p_series: seriesId, p_credits: price, p_env: ENV });
+    if (error) throw new Error(error.message);
+    return { id: data.id, episode: data.episode, status: data.status };
   },
   async startFree(userId: string, seriesId: string, dailyCap: number) {
     const { data, error } = await admin.rpc("scary_start_free", { p_user: userId, p_series: seriesId, p_daily_cap: dailyCap, p_env: ENV });
@@ -108,9 +115,19 @@ Deno.serve(async (req) => {
   const allowed = studioV2Allowed({ mode: Deno.env.get("SCARY_STORIES_ACCESS"), user: u, owners: OWNERS, testers: TESTERS });
   if (body?.action === "access" && !allowed) return ok(req, { allowed: false });
   if (!allowed) return new Response(JSON.stringify(STUDIO_V2_CLOSED), { status: 404, headers: { ...cors(req), "content-type": "application/json" } });
+  // (owner 2026-12-09) a wheel prize for a NEW story's episode 1 (REWARDS_ACCESS): taken here, follows the run
+  let prize: any = null;
   try {
-    return ok(req, await scary.handle(u.id, body));
+    if (body?.action === "start" && body?.prizeId && !body?.seriesId) {
+      prize = await takePrize(admin, { user: u, owners: OWNERS, testers: TESTERS, prizeId: body.prizeId, template: "scary-stories" });
+    }
+    // `prize` is only ever set here (a prize this request took): a `prize` sent by the caller is thrown away
+    const out = await scary.handle(u.id, { ...(body ?? {}), prize: Boolean(prize) });
+    if (prize) await attachPrize(admin, prize, "scary_runs", out?.run?.id);
+    return ok(req, out);
   } catch (e: any) {
+    await releasePrize(admin, prize);
+    if (e instanceof PrizeError) return err(req, e.message, e.status, { code: e.code });
     if (e instanceof ScaryError) return err(req, e.message, e.status, { code: e.code, ...e.extra });
     console.error("[scary-api]", e?.message ?? e);
     return err(req, "Something went wrong, try again in a minute.", 500, { code: "SERVER" });

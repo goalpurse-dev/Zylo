@@ -25,7 +25,9 @@ export default function ScriptStep({ flow, onGenerate, notice, onBack, made = fa
   const [rewriting, setRewriting] = useState(false);
   const [note, setNote] = useState("");
   const check = draft.check, problems = flow.edited ? [] : check.problems;
-  const price = access?.prices?.[flow.lengthSec];
+  // (owner 2026-12-09) a won wheel prize covers a script of the prize's length
+  const prizeHere = flow.prize && flow.lengthSec === flow.prize.length;
+  const price = prizeHere ? "Prize · Free" : access?.prices?.[flow.lengthSec];
   // where each problem sits (the server's problemSpots): shown next to its part, with Fix it for just that part
   const spots = flow.edited ? [] : check.spots ?? problemSpots({ lines: draft.lines }, problems);
   const spotsOf = (part) => spots.filter((x) => x.part === part && x.fix !== "rewrite");

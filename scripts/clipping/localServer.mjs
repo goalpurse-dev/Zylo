@@ -26,6 +26,7 @@ import { importRedditPost } from "../../supabase/functions/_shared/clipping/redd
 import { writeRequest, readWrite, REDDIT_IDEA_MAX } from "../../supabase/functions/_shared/clipping/redditWrite.js";
 import { probe } from "./render.mjs";
 import { GAMEPLAY } from "../../supabase/functions/_shared/clipping/gameplay.js";
+import { wheelApi, wheelAttachPrize, wheelReleasePrize, wheelSpend, wheelTakePrize } from "../rewards/mockWheel.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const HOME = join(root, "artifacts/clipping/local");
@@ -77,6 +78,7 @@ function mockCharge(acct, credits, what) {
   if (!acct) return 0;
   if (acct.balance < credits) throw Object.assign(new Error(`${what} costs ${credits} credits and you have ${acct.balance}.`), { status: 402, code: "INSUFFICIENT_CREDITS", price: credits, balance: acct.balance, buy_url: "/billing" });
   acct.balance -= credits;
+  wheelSpend(Object.keys(MOCK).find((k) => MOCK[k] === acct), credits); // (rewards wheel) spent credits fill the level meter
   return credits;
 }
 
@@ -161,6 +163,8 @@ async function enqueue(kind, params, extra = {}) {
 const blockedOrNull = (e) => { if (e?.message === "YOUTUBE_BLOCKED") throw Object.assign(e, { status: 422 }); return null; };
 async function api(body) {
   const a = String(body?.action ?? "");
+  // (owner 2026-12-09) the rewards wheel (scripts/rewards/mockWheel.mjs)
+  if (a.startsWith("wheel_")) return wheelApi(a.slice(6), body, { loadJob });
   // (round 7) a mock normal user (?mockuser=new|paid) is not let into the streamer tools, like CLIPPING_STREAMER_ACCESS=owner
   const streamers = !mockOf(body);
   if (a === "access") return { clipping: true, clippingStreamer: streamers, local: true };
@@ -286,12 +290,16 @@ async function api(body) {
     // the same check as clipping-api (supabase/functions/_shared/clipping/requests.js)
     const params = { ...renderParams(body, analysis), watermark: false };
     const m = mockOf(body);
+    // (rewards wheel) a won prize: this template, its length, nothing charged; used when the job is done, back if it fails
+    const prize = body.prizeId ? wheelTakePrize(body.mockUser, String(body.prizeId), t.id) : null;
+    if (prize) params.options.length = prize.length_sec;
     let charged = 0, j = null;
-    {
-      charged = mockCharge(m, clipPriceFor(t.id, params.options.length), `A ${params.options.length} s ${t.name} video`);
-      j = await enqueue("render", params, { credits_charged: charged, mockUser: m ? body.mockUser : null, watermark: m?.neverPaid === true });
-    }
-    return { job: view(j), charged, balance: m?.balance ?? null };
+    try {
+      charged = prize ? 0 : mockCharge(m, clipPriceFor(t.id, params.options.length), `A ${params.options.length} s ${t.name} video`);
+      j = await enqueue("render", prize ? { ...params, prizeId: prize.id } : params, { credits_charged: charged, mockUser: m ? body.mockUser : null, watermark: m?.neverPaid === true });
+    } catch (e) { wheelReleasePrize(prize); throw e; }
+    wheelAttachPrize(prize, j.id);
+    return { job: view(j), charged, balance: m?.balance ?? null, prize: prize ? { id: prize.id } : null };
   }
   throw Object.assign(new Error("UNKNOWN_ACTION"), { status: 400 });
 }

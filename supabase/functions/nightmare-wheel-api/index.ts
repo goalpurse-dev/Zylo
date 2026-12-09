@@ -17,6 +17,7 @@ import { requireUser } from "../shared/auth.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
 import { NW_HIDDEN } from "../_shared/director/styles.js";
+import { PrizeError, attachPrize, releasePrize, takePrize } from "../_shared/wheel/prize.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
@@ -77,7 +78,7 @@ Deno.serve(async (req) => {
     const own = async (id: string) => (await admin.from("nw_jobs").select("*").eq("id", id).eq("user_id", userId).maybeSingle()).data;
 
     if (body?.action === "start") {
-      const length = LENGTHS.includes(Number(body.length)) ? Number(body.length) : 60;
+      let length = LENGTHS.includes(Number(body.length)) ? Number(body.length) : 60;
       const params = {
         nightmare: clean(body.nightmare || "spin", 40), savior: clean(body.savior || "spin", 40), room: clean(body.room || "auto", 40),
         length, situation: clean(body.situation, 400) || null, narrator: "kokoro", // (round 6, owner) the only story narrator
@@ -88,11 +89,20 @@ Deno.serve(async (req) => {
       // one running job per account at a time (checked again inside nw_start)
       const { count } = await admin.from("nw_jobs").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", ["queued_stills", "writing", "queued_final", "rendering"]);
       if ((count ?? 0) > 0) return err(req, "ONE_AT_A_TIME", 409);
-      const price = (await prices())[length as 60 | 90 | 120];
+      // (owner 2026-12-09) a wheel prize (REWARDS_ACCESS): one free video at the prize's length (60 s), nothing charged;
+      // it follows the job (done = used, failed = back in the inbox) and never uses the free first short
+      let prize: any = null;
+      if (body.prizeId) {
+        try { prize = await takePrize(admin, { user: u.user, owners: OWNERS, testers: TESTERS, prizeId: body.prizeId, template: "nightmare-wheel" }); }
+        catch (e) { if (e instanceof PrizeError) return err(req, e.code, e.status, { code: e.code, message: e.message }); throw e; }
+        length = prize.length_sec;
+        params.length = length;
+      }
+      const price = prize ? 0 : (await prices())[length as 60 | 90 | 120];
       // (owner 2026-12-07) the free first short: 60 s, once per account, the first 300 in total
-      const free = length === 60 && (await freeState(userId)).eligible;
+      const free = !prize && length === 60 && (await freeState(userId)).eligible;
       const balance = await balanceOf(userId);
-      if (!free && balance < price) return short(req, `A ${length} s Nightmare Wheel video`, price, balance);
+      if (!free && balance < price) { await releasePrize(admin, prize); return short(req, `A ${length} s Nightmare Wheel video`, price, balance); }
       // (round 6) Fly money guard: this month's machine dollars (logged on every job) stay under NW_FLY_MONTHLY_USD
       // (default $10 of the $40/month Fly budget); over it, new jobs wait until next month (owner jobs always run)
       const cap = Number(Deno.env.get("NW_FLY_MONTHLY_USD") ?? "10");
@@ -100,7 +110,7 @@ Deno.serve(async (req) => {
       const { data: spent } = await admin.from("nw_jobs").select("cost").gte("created_at", monthStart).limit(5000);
       const flyUsd = (spent ?? []).reduce((a: number, r: { cost?: Record<string, number> }) => a + Number(r.cost?.stillsServer ?? 0) + Number(r.cost?.finalServer ?? 0), 0);
       const isOwner = OWNERS.includes(String(u.user.email ?? "").toLowerCase());
-      if (flyUsd >= cap && !isOwner) return err(req, "BUSY_TRY_LATER", 503);
+      if (flyUsd >= cap && !isOwner) { await releasePrize(admin, prize); return err(req, "BUSY_TRY_LATER", 503); }
       // charged here (deduct_credits refuses a short balance); a failed job is refunded by the nw_jobs trigger
       if (free) {
         // (owner 2026-12-07) a free short gets a premade story from the pool (no writer call): the one that fits the

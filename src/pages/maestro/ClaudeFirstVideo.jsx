@@ -9,6 +9,8 @@ import { MAESTRO_PATH } from "../../data/styles";
 import { claudeFirstVideoPrompt, ELEVENLABS_TTS, TOWN_FINISH_ESTIMATE, TOWN_KIT_PATH } from "../../lib/claudeFirstVideo";
 import { peekPendingPrompt } from "../../lib/pendingPrompt";
 import { CONNECTOR_MOCK, connector } from "../../lib/zyvoConnector";
+import OnboardingSpin from "../../components/rewards/OnboardingSpin";
+import { useOnboardingSpin } from "../../lib/onboardingSpin";
 
 const VIDEO_SCOPES = ["videos", "spend"];
 
@@ -26,6 +28,10 @@ function SetupStep({ number, title, highlighted = false, children }) {
 
 export default function ClaudeFirstVideo() {
   const { user } = useAuth();
+  // (owner 2026-12-09) the onboarding step after the survey: while REWARDS_ACCESS lets the account in, the welcome spin
+  // ("You have earned a spin!") comes first, then its prize. Everyone else (and while the answer loads) sees this page as before.
+  const spin = useOnboardingSpin();
+  if (spin !== "off" && spin !== "loading") return <OnboardingSpin state={spin} />;
   return <FirstVideoStep key={user.id} />;
 }
 

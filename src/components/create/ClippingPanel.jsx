@@ -14,6 +14,7 @@ import { kitBrand } from "../../lib/clipStudio";
 import { ShowcaseVideo } from "../clipping/ui";
 import { CaptionSample, PopIn } from "../clipping/media";
 import VoicePicker from "../clipping/VoicePicker";
+import { prizeUsed } from "../../lib/wheel";
 
 /**
  * CLIPPING STUDIO inside the shared prompt bar (owner 2026-12-07): the same bar, different contents.
@@ -30,7 +31,7 @@ const ACCEPT_VIDEO = CLIP_UPLOAD.exts.map((e) => `.${e}`).join(",");
 const ACCEPT_DOC = ".pdf,.docx,.txt,.md";
 const key = (t) => `zyvo:clipping:${t}`;
 
-const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null, bare = false, onState, brand = null }, ref) {
+const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null, bare = false, onState, brand = null, prize = null }, ref) {
   const auth = useAuth() ?? {};
   // the laptop renderer (local test / ?mock=1) needs no account
   const user = auth.user ?? (LOCAL ? { id: "local" } : null);
@@ -42,6 +43,8 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
     const d = defaultClipOptions(t), v = { ...d, ...(saved?.options ?? {}), ...(prefill?.options ?? {}) };
     return clipLengthsFor(t).includes(Number(v.length)) ? v : { ...v, length: d.length };
   });
+  // a WON PRIZE (rewards wheel): the video is the prize's length and free; the server checks and takes it at start
+  useEffect(() => { if (prize?.length && o.length !== prize.length) setO((v) => ({ ...v, length: prize.length })); }, [prize?.length, o.length]);
   const [bgUp, setBgUp] = useState(null);         // the user's own background: { name, progress }
   const [avatarUrl, setAvatarUrl] = useState(null); // a local preview of the user's avatar picture
   const [story, setStory] = useState(prefill?.story ?? saved?.story ?? "");
@@ -192,7 +195,7 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   const pieces = streamer
     ? (moments.length ? picked.map((i) => moments[i]).filter(Boolean).map((m) => ({ start: m.start, seconds: Math.min(o.length, m.end - m.start), title: m.title })) : [{ start, seconds: o.length }])
     : [{}];
-  const each = clipPriceFor(t.id, o.length, price?.prices, price?.storyPrices);
+  const each = prize ? 0 : clipPriceFor(t.id, o.length, price?.prices, price?.storyPrices);
   const total = each * pieces.length;
   const ask = isReddit && o.redditMode === "ask";
   const redditText = isV2 ? composeStory({ mode: ask ? "ask" : "story", title: rd.title, body: rd.body, answers: rd.answers }) : "";
@@ -216,11 +219,13 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
         const body = streamer
           ? { template: t.id, options: o, uploadId: upload.uploadId, analyzeId: analysis.id, box, start: p.start, seconds: p.seconds }
           : { template: t.id, options: isV2 && brand ? { ...o, brand: kitBrand(brand) } : o, story: { text: isV2 ? redditText : story.trim() } };
+        if (prize && !streamer && !made.length) body.prizeId = prize.id;
         const r = await clipCall("render", body);
         made.push({ ...r.job, title: p.title ?? null });
       }
       setJobs((all) => [...made, ...all]);
-      trackCreate("clipping_render", { style: t.id, length: o.length, count: made.length });
+      trackCreate("clipping_render", { style: t.id, length: o.length, count: made.length, prize: prize ? 1 : 0 });
+      if (prize) prizeUsed();
       clipCall("price").then(setPrice).catch(() => {});
     } catch (e) { fail(e); } finally { setSending(false); }
   };
@@ -228,7 +233,7 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   const makeRef = useRef(make); makeRef.current = make;
   useImperativeHandle(ref, () => ({ make: () => makeRef.current(), takeFile: (f) => (streamer ? takeVideo(f) : takeDoc(f)) }));
   // (r8) + the options the page's example video follows (mode, card, layout, background) and whether it's the user's own voice
-  useEffect(() => { onState?.({ each, total, count: pieces.length, length: o.length, ready, sending, running, kind: t.kind, captions: o.captions, local: !!price?.local, ownVoice: Boolean(o.voiceUpload), opts: { redditMode: o.redditMode, cardStyle: o.cardStyle, docLayout: o.docLayout, gameplay: o.gameplay } }); }, [each, total, pieces.length, o.length, ready, sending, running, o.captions, price?.local, o.voiceUpload, o.redditMode, o.cardStyle, o.docLayout, o.gameplay]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onState?.({ prize: !!prize, each, total, count: pieces.length, length: o.length, ready, sending, running, kind: t.kind, captions: o.captions, local: !!price?.local, ownVoice: Boolean(o.voiceUpload), opts: { redditMode: o.redditMode, cardStyle: o.cardStyle, docLayout: o.docLayout, gameplay: o.gameplay } }); }, [each, total, pieces.length, o.length, ready, sending, running, o.captions, price?.local, o.voiceUpload, o.redditMode, o.cardStyle, o.docLayout, o.gameplay, prize]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------ the bar's contents
   const summary = [has("redditMode") ? REDDIT_MODES.find((m) => m.id === o.redditMode)?.label : null, lenLabel(o.length), o.captions ? CAPTION_STYLES.find((c) => c.id === o.captionStyle)?.label : "No captions", o.gameplay === "own" ? "Clip gameplay" : o.gameplay === "random" ? "Random gameplay" : o.gameplay === "upload" ? "Your background" : GAMEPLAY.find((g) => g.id === o.gameplay)?.label].filter(Boolean).join(" · ");
@@ -303,7 +308,7 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
         </div>
       )}
 
-      {more && <ClipOptions t={t} o={o} set={set} has={has} price={price} takeBg={takeBg} bgUp={bgUp} takeAvatar={takeAvatar} avatarUrl={avatarUrl} clearAvatar={() => { setAvatarUrl(null); set({ avatarUpload: null }); }} title={rd.title} />}
+      {more && <ClipOptions t={t} o={o} set={set} has={has} price={price} takeBg={takeBg} bgUp={bgUp} takeAvatar={takeAvatar} avatarUrl={avatarUrl} clearAvatar={() => { setAvatarUrl(null); set({ avatarUpload: null }); }} title={rd.title} prize={prize} />}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className={`inline-flex h-10 min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-medium shadow-[0_1px_2px_rgba(0,0,0,.25)] transition active:scale-[.97] ${more ? "border-white/45 bg-white/[0.16] text-white" : "border-white/[0.13] bg-white/[0.07] text-white/85 hover:border-white/30 hover:bg-white/[0.12] hover:text-white"}`} data-testid="clip-options">
@@ -430,8 +435,8 @@ function Chips({ label, items, value, onPick }) {
 
 const lenLabel = (l) => (l >= 120 ? `${l / 60} min` : `${l}s`);
 
-function ClipOptions({ t, o, set, has, price, takeBg, bgUp, takeAvatar, avatarUrl, clearAvatar, title }) {
-  const lengths = clipLengthsFor(t).map((l) => { const c = clipPriceFor(t.id, l, price?.prices, price?.storyPrices); return { id: l, label: lenLabel(l), hint: c ? `${c} credits` : "" }; });
+function ClipOptions({ t, o, set, has, price, takeBg, bgUp, takeAvatar, avatarUrl, clearAvatar, title, prize = null }) {
+  const lengths = (prize ? [prize.length] : clipLengthsFor(t)).map((l) => { const c = clipPriceFor(t.id, l, price?.prices, price?.storyPrices); return { id: l, label: lenLabel(l), hint: prize ? "Prize · Free" : c ? `${c} credits` : "" }; });
   const reddit = has("redditMode"), docV2 = has("docLayout");
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-white/10 bg-black/25 p-3" data-testid="clip-options-panel">
