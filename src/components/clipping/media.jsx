@@ -144,6 +144,10 @@ export function TipAnim({ id }) {
     const text = "twitch.tv/videos/2041".slice(0, Math.min(21, i * 5));
     return <div ref={box} className={W} aria-hidden><div className="flex h-full items-center gap-1.5 rounded-[6px] bg-white/10 px-2"><span className="min-w-0 flex-1 truncate font-mono text-[10px] text-white/85">{text}<span className="clip-pulse">|</span></span><span className={`rounded-[5px] px-1.5 py-1 text-[9px] font-semibold transition ${i >= 5 ? "scale-95 bg-[#BEF25E] text-black" : "bg-white text-black"}`}>Start</span></div></div>;
   }
+  if (id === "story") {
+    const text = "My neighbor kept stealing my packages, so I set a trap…".slice(0, Math.min(56, i * 11));
+    return <div ref={box} className={W} aria-hidden><div className="h-full rounded-[6px] bg-white/10 px-2 py-1.5"><span className="block text-[9px] font-semibold text-white/50">Your story</span><span className="block truncate text-[10px] text-white/85">{text}<span className="clip-pulse">|</span></span></div></div>;
+  }
   if (id === "template") {
     const at = i % 3;
     return <div ref={box} className={`${W} flex items-center gap-1.5`} aria-hidden>{[0, 1, 2].map((k) => <span key={k} className={`h-full flex-1 overflow-hidden rounded-[5px] ring-2 transition ${k === at ? "ring-[#BEF25E]" : "ring-transparent opacity-60"}`}><img src={loop(k).thumb} alt="" className="h-full w-full object-cover" /></span>)}</div>;

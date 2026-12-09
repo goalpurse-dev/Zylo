@@ -18,6 +18,7 @@ import { RecipeArt } from "./ClipHome";
 import { NotifyButton, SoonBadge, SoonPopup } from "./ComingSoon";
 import { ErrorLine, Glow, MenuOption, Modal, Panel, PillButton, Popover, Primary, Tile, TipCard, fmt, usePopover } from "./ui";
 import { ExampleVideo, FindExample, TipAnim } from "./media";
+import MakingVideo from "./MakingVideo";
 
 const LENGTHS = [{ id: "auto", label: "Auto (20–60 s)" }, { id: "15-30", label: "15–30 s" }, { id: "30-60", label: "30–60 s" }, { id: "60-90", label: "60–90 s" }];
 const COUNTS = [{ id: null, label: "Auto" }, { id: 3, label: "3 clips" }, { id: 5, label: "5 clips" }, { id: 10, label: "10 clips" }];
@@ -40,7 +41,10 @@ export default function ClipGenerate({ recipeId }) {
   const createRef = useRef(null);
   const [sending, setSending] = useState(false);
   const replay = useTourReplay();
-  const tourCreate = useTour("create");
+  // (owner 2026-12-09) story accounts: "Write or paste your story here" first, then the cost + Create tip
+  const tourStory = useTour("story");
+  const tourCreate = useTour("create", ["story"]);
+  const storyRef = useRef(null);
   // ---- the finder's source
   const [src, setSrc] = useState(null);   // { kind, name, progress, analyzeId, duration, title, state, thumb, uploadId }
   const [url, setUrl] = useState("");
@@ -158,6 +162,9 @@ export default function ClipGenerate({ recipeId }) {
   const createLabel = isFind && !src ? "Add a video first" : `Create · ${total === 0 ? "Free" : `${total} credits`}`;
   const canCreate = isFind ? ready && rights && !sending : !!pstate?.ready && !pstate?.sending && !pstate?.running;
   const kitObj = kit(kitId);
+  // the video just made (ClippingPanel's focus): shown big where the example was; "Make another" brings the example back
+  const making = !isFind ? pstate?.focus ?? null : null;
+  const another = () => panel.current?.clearFocus?.();
 
   return (
     <div className="flex min-h-full flex-col bg-[#0E1015]" data-testid="clip-generate">
@@ -184,7 +191,7 @@ export default function ClipGenerate({ recipeId }) {
               </div>
             </Panel>
           )}
-          {!isFind && <div className="xl:hidden"><ExampleVideo template={recipe.id} opts={pstate?.opts} compact /></div>}
+          {!isFind && <div className="xl:hidden">{making ? <MakingVideo job={making} onAnother={another} compact /> : <ExampleVideo template={recipe.id} opts={pstate?.opts} compact />}</div>}
           {isFind && (
             <Panel className="relative overflow-hidden p-3 sm:p-4">
               {!src ? (
@@ -234,14 +241,15 @@ export default function ClipGenerate({ recipeId }) {
                 </div>
               </div>
             ) : (
-              <div className="mt-6">
+              <div ref={storyRef} className="relative mt-6 rounded-[14px]">
+                {tourStory.show && !isFind && <TipCard anchor={storyRef} title={tourStory.title} step={tourStory.step} of={tourStory.of} onDone={tourStory.finish} side="right" media={<TipAnim id="story" />}>{tourStory.text}</TipCard>}
                 <ClippingPanel key={`${recipe.id}-${kitId ?? "none"}`} ref={panel} style={tpl} bare prize={prize} onState={setPstate} brand={kitObj} prefill={kitObj ? { options: { captionStyle: kitObj.captions.style } } : null} />
               </div>
             )}
           </Panel>
         </div>
 
-        {!isFind && <aside className="hidden xl:sticky xl:top-4 xl:block xl:self-start" data-testid="clip-gen-example-col"><ExampleVideo template={recipe.id} opts={pstate?.opts} /></aside>}
+        {!isFind && <aside className="hidden xl:sticky xl:top-4 xl:block xl:self-start" data-testid="clip-gen-example-col">{making ? <MakingVideo job={making} onAnother={another} /> : <ExampleVideo template={recipe.id} opts={pstate?.opts} />}</aside>}
         {/* RIGHT: summary */}
         <aside className="lg:sticky lg:top-4 lg:self-start" data-testid="clip-gen-summary">
           <Summary lines={lines} total={total} note={totalNote} balance={price?.balance} local={!!price?.local} />
@@ -252,7 +260,7 @@ export default function ClipGenerate({ recipeId }) {
             </label>
           )}
           <div ref={createRef} className="mt-4 rounded-[16px]">
-            <Primary onClick={create} disabled={!canCreate && !(isFind && !src)} busy={sending || pstate?.sending} className="w-full !h-12" data-testid="clip-gen-create">
+            <Primary onClick={create} disabled={!canCreate && !(isFind && !src)} busy={sending || pstate?.sending || pstate?.shortening} className="w-full !h-12" data-testid="clip-gen-create">
               {createLabel}
             </Primary>
             {tourCreate.show && <TipCard anchor={createRef} title={tourCreate.title} step={tourCreate.step} of={tourCreate.of} onDone={tourCreate.finish} side="left" media={<TipAnim id="create" />}>{tourCreate.text}</TipCard>}

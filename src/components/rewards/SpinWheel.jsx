@@ -1,15 +1,17 @@
 // THE WHEEL (owner 2026-12-09): big, glossy, satisfying. The SERVER decides the prize (wheel-api spin: a secure roll,
 // kept once per earned spin); this only shows it. Spin: a small wind-up, a fast start, a long slow stop with a tick (and
-// a tiny vibration on phones) at every peg, then the near-miss ending: the pointer seems to stop on the slice before,
-// waits, and creeps one tick over into the real prize. Confetti and the prize card follow (the parent draws the card).
+// a tiny vibration on phones) at every peg, ONE smooth slow-down that never stops and starts again (owner 2026-12-09:
+// a stop on the grand prize followed by a jump felt like a scam). Most spins land cleanly inside the prize slice. About
+// 1 in 4 (half of the Reddit wins: Reddit's slice sits right after the grand prize) the slow-down crawls across the
+// grand prize and creeps the last few degrees over the line into Reddit, all in the same motion. Confetti and the prize
+// card follow (the parent draws the card).
 // The odds are real and one tap away ("i").
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Info, X } from "lucide-react";
 import { PRIZES, oddsText, prizeById } from "../../../supabase/functions/_shared/wheel/config.js";
 
 // 15 slices clockwise from the top. The wheel turns clockwise, so the pointer meets them in falling order (1, 0, 14,
-// ...). Each prize's landing slice sits right after a "bigger" one (the near-miss): reddit 14 after the gold 0,
-// document 9 after Nightmare 10, scary 5 after 6, nightmare 10 after 11, the grand prize 0 after 1.
+// ...). Reddit's landing slice 14 comes right after the gold 0 (the only near-miss, see above).
 const LAYOUT = ["town", "reddit", "document", "reddit", "document", "scary", "reddit", "document", "reddit", "document", "nightmare", "document", "reddit", "document", "reddit"];
 const LAND = { reddit: 14, document: 9, scary: 5, nightmare: 10, town: 0 };
 const N = LAYOUT.length, W = 360 / N;
@@ -113,6 +115,14 @@ function WheelFace() {
 
 // ---------------------------------------------------------------- the spin
 const easeOut = (t) => 1 - Math.pow(1 - t, 4.2);
+const easeOutLong = (t) => 1 - Math.pow(1 - t, 5.2); // a longer crawl at the end (the near-miss)
+/** where on the prize's slice the pointer ends (wheel position, degrees) and whether it crawls past the grand prize */
+function landing(id, rand = Math.random) {
+  const land = LAND[id] ?? LAND.reddit;
+  // near-miss: Reddit only (its slice follows the grand prize), half the time = about 1 in 4 spins overall
+  if (id === "reddit" && rand() < 0.5) return { phi: 360 - W * (0.1 + 0.08 * rand()), near: true };
+  return { phi: land * W + W * (0.3 + 0.4 * rand()), near: false };
+}
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 /** the final wheel angle (clockwise degrees) that puts the pointer at wheel position phi */
 const angleFor = (phi) => (((360 - phi) % 360) + 360) % 360;
@@ -142,7 +152,6 @@ export default function SpinWheel({ onSpin, onWon, size = 420, label = "Spin the
     const step = (now) => { const t = Math.min(1, (now - t0) / ms); setAngle(from + (to - from) * ease(t)); if (t < 1) raf.current = requestAnimationFrame(step); else done(); };
     raf.current = requestAnimationFrame(step);
   });
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const spin = async () => {
     if (phase !== "idle" || disabled) return;
@@ -154,15 +163,12 @@ export default function SpinWheel({ onSpin, onWon, size = 420, label = "Spin the
     let prize;
     try { prize = await ask; } catch (e) { setErr(e?.message && !/^[A-Z_]+$/.test(e.message) ? e.message : "The wheel didn't answer. Try again."); await tween(rotRef.current, start, 300, easeInOut); setPhase("idle"); return; }
     const def = prizeById(prize?.prize) ?? PRIZES[0];
-    const land = LAND[def.id];
-    // the pre-stop: just inside the slice BEFORE the prize (land + 1), then the creep over the line into the prize
-    const prePhi = (land + 1) * W + W * 0.14, endPhi = (land + 1) * W - W * 0.3;
+    // one smooth slow-down straight to the end point: no stop, no second move
+    const { phi, near } = landing(def.id);
     const from = rotRef.current;
     const base = from + (reduced ? 2 : 7) * 360;
-    const pre = base + ((angleFor(prePhi) - (base % 360)) + 360) % 360;
-    await tween(from, pre, reduced ? 1600 : 6200, easeOut);
-    await wait(reduced ? 150 : 520);
-    await tween(pre, pre + (angleFor(endPhi) - angleFor(prePhi) + 360) % 360, reduced ? 250 : 760, easeInOut);
+    const end = base + ((angleFor(phi) - (base % 360)) + 360) % 360;
+    await tween(from, end, reduced ? 1800 : near ? 7600 : 6400, near && !reduced ? easeOutLong : easeOut);
     buzz([30, 40, 70]); fanfare(def.grand);
     setWon(prize); setPhase("won");
     onWon?.(prize);

@@ -27,11 +27,15 @@ export function ClipStyles() {
 .clip-pop { animation: clipPop .18s cubic-bezier(.2,.8,.2,1) both; }
 .clip-shimmer { background: linear-gradient(90deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.1) 50%, rgba(255,255,255,.04) 100%); background-size: 200% 100%; animation: clipShimmer 1.6s linear infinite; }
 .clip-pulse { animation: clipPulse 1.8s ease-in-out infinite; }
+@keyframes clipSweep { 0% { top: 100%; } 100% { top: -50%; } }
+@keyframes clipDots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+.clip-making-sweep { animation: clipSweep 2.6s ease-in-out infinite; }
+.clip-dots::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: clipDots 1.6s steps(1) infinite; }
 .clip-noise { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E"); }
 .clip-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.14) transparent; }
 .clip-scroll::-webkit-scrollbar { width: 8px; height: 8px; } .clip-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 99px; }
 .clip-noscroll { scrollbar-width: none; } .clip-noscroll::-webkit-scrollbar { display: none; }
-@media (prefers-reduced-motion: reduce) { .clip-rise, .clip-pop, .clip-shimmer, .clip-pulse, .clip-glow { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .clip-rise, .clip-pop, .clip-shimmer, .clip-pulse, .clip-glow, .clip-making-sweep, .clip-dots::after { animation: none !important; } }
 `}</style>
   );
 }
@@ -242,17 +246,54 @@ export const MenuOption = ({ active = false, onClick, children, role = "menuitem
  * changes), with a green highlight ring on the target and an arrow pointing at the target's middle. side = the
  * preferred side; it flips when there is no room. Hidden while the target is off screen.
  */
+// (owner 2026-12-09) the ring and the tip stay locked to the PART of the target you can really see: every frame, the
+// target's box is cut by each scrolling parent and by any fixed / sticky bar on top of it (the site's top bar, banner,
+// sidebar, phone bottom bar). Both stay inside that area, so they never draw over those bars; when the target is
+// scrolled out of it they hide, and they come back when it scrolls back in.
+function visibleArea(el, own) {
+  const r = el.getBoundingClientRect();
+  let c = { l: 0, t: 0, r: innerWidth, b: innerHeight };
+  for (let n = el.parentElement; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+    const cs = getComputedStyle(n);
+    if (/(auto|scroll|hidden|clip)/.test(cs.overflowX + cs.overflowY)) { const q = n.getBoundingClientRect(); c = { l: Math.max(c.l, q.left), t: Math.max(c.t, q.top), r: Math.min(c.r, q.right), b: Math.min(c.b, q.bottom) }; }
+  }
+  // a fixed / sticky thing (not the target, not inside it, not our own tip) at this point: its box
+  const coverAt = (x, y) => {
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return null;
+    for (const hit of document.elementsFromPoint(x, y)) {
+      if (own?.contains(hit)) continue;
+      if (el.contains(hit) || hit.contains(el)) return null;
+      for (let n = hit; n && n !== document.body; n = n.parentElement) {
+        if (n.contains(el)) return null;
+        const pos = getComputedStyle(n).position;
+        if (pos === "fixed" || pos === "sticky") return n.getBoundingClientRect();
+      }
+      return null;
+    }
+    return null;
+  };
+  const cx = Math.min(Math.max(r.left + r.width / 2, c.l + 1), c.r - 1), cy = Math.min(Math.max(r.top + r.height / 2, c.t + 1), c.b - 1);
+  const top = coverAt(cx, Math.max(r.top, c.t) + 2); if (top) c.t = Math.max(c.t, top.bottom);
+  const left = coverAt(Math.max(r.left, c.l) + 2, cy); if (left) c.l = Math.max(c.l, left.right);
+  const bottom = coverAt(cx, Math.min(r.bottom, c.b) - 2); if (bottom) c.b = Math.min(c.b, bottom.top);
+  const v = { left: Math.max(r.left, c.l), top: Math.max(r.top, c.t), right: Math.min(r.right, c.r), bottom: Math.min(r.bottom, c.b) };
+  return { r, c, v: { left: v.left, top: v.top, width: Math.max(0, v.right - v.left), height: Math.max(0, v.bottom - v.top) } };
+}
+
 export function TipCard({ anchor, title, children, onDone, side = "bottom", step, of, cta = "Got it", width = 300, media = null }) {
   const [box, setBox] = useState(null);
   const card = useRef(null);
+  const wrap = useRef(null);
   useEffect(() => {
     let raf = 0, last = "";
     const tick = () => {
       const el = anchor?.current;
       if (el) {
-        const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
-        const key = [r.left, r.top, r.width, r.height, innerWidth, innerHeight, card.current?.offsetHeight ?? 0].map((v) => Math.round(v)).join(",");
-        if (key !== last) { last = key; setBox({ left: r.left, top: r.top, width: r.width, height: r.height, radius: cs.borderRadius, ch: card.current?.offsetHeight ?? 150 }); }
+        const { r, c, v } = visibleArea(el, wrap.current);
+        const cs = getComputedStyle(el);
+        const ch = card.current?.offsetHeight ?? 150;
+        const key = [v.left, v.top, v.width, v.height, c.l, c.t, c.r, c.b, ch].map((n) => Math.round(n)).join(",");
+        if (key !== last) { last = key; setBox({ ...v, fullH: r.height, clip: c, radius: cs.borderRadius, ch }); }
       }
       raf = requestAnimationFrame(tick);
     };
@@ -260,26 +301,30 @@ export function TipCard({ anchor, title, children, onDone, side = "bottom", step
     return () => cancelAnimationFrame(raf);
   }, [anchor]);
   if (!box || typeof document === "undefined") return null;
-  const vw = innerWidth, vh = innerHeight, gap = 14, w = Math.min(width, vw - 24), ch = box.ch;
-  const off = box.top + box.height < 0 || box.top > vh || box.left + box.width < 0 || box.left > vw;
-  const room = { bottom: vh - (box.top + box.height), top: box.top, right: vw - (box.left + box.width), left: box.left };
+  const k = box.clip, gap = 14, w = Math.min(width, k.r - k.l - 24), ch = box.ch;
+  // hidden while too little of the target is in view (under half of it, or under 60 px of a tall one)
+  const off = box.height < Math.min(60, box.fullH * 0.5) || box.width < 28 || w < 160;
+  const room = { bottom: k.b - (box.top + box.height), top: box.top - k.t, right: k.r - (box.left + box.width), left: box.left - k.l };
   const need = { bottom: ch + gap + 8, top: ch + gap + 8, right: w + gap + 8, left: w + gap + 8 };
   const order = [side, { bottom: "top", top: "bottom", left: "right", right: "left" }[side], "bottom", "top", "right", "left"];
-  const s = order.find((k) => room[k] >= need[k]) ?? side;
+  const s = order.find((q) => room[q] >= need[q]) ?? side;
   const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
-  const clampX = (x) => Math.max(12, Math.min(vw - w - 12, x)), clampY = (y) => Math.max(12, Math.min(vh - ch - 12, y));
-  const pos = s === "bottom" ? { left: clampX(cx - w / 2), top: box.top + box.height + gap }
-    : s === "top" ? { left: clampX(cx - w / 2), top: box.top - gap - ch }
-    : s === "right" ? { left: box.left + box.width + gap, top: clampY(cy - ch / 2) }
-    : { left: box.left - gap - w, top: clampY(cy - ch / 2) };
+  const clampX = (x) => Math.max(k.l + 12, Math.min(k.r - w - 12, x)), clampY = (y) => Math.max(k.t + 12, Math.min(k.b - ch - 12, y));
+  const pos = s === "bottom" ? { left: clampX(cx - w / 2), top: clampY(box.top + box.height + gap) }
+    : s === "top" ? { left: clampX(cx - w / 2), top: clampY(box.top - gap - ch) }
+    : s === "right" ? { left: Math.min(box.left + box.width + gap, k.r - w - 12), top: clampY(cy - ch / 2) }
+    : { left: Math.max(box.left - gap - w, k.l + 12), top: clampY(cy - ch / 2) };
   // the arrow sits on the card's edge facing the target, lined up with the target's middle
   const arrow = s === "bottom" || s === "top"
     ? { left: Math.max(14, Math.min(w - 26, cx - pos.left - 6)), [s === "bottom" ? "top" : "bottom"]: -6 }
     : { top: Math.max(14, Math.min(ch - 26, cy - pos.top - 6)), [s === "right" ? "left" : "right"]: -6 };
   return createPortal(
-    <div style={{ visibility: off ? "hidden" : "visible" }}>
-      <div aria-hidden className="pointer-events-none fixed z-[399] transition-[left,top,width,height] duration-100"
-        style={{ left: box.left - 4, top: box.top - 4, width: box.width + 8, height: box.height + 8, borderRadius: `calc(${box.radius || "12px"} + 4px)`, boxShadow: "0 0 0 2px #BEF25E, 0 0 26px 4px rgba(190,242,94,.45)" }} data-testid="clip-tip-highlight" />
+    <div ref={wrap} style={{ visibility: off ? "hidden" : "visible" }} data-testid="clip-tip-wrap" data-off={off ? "1" : "0"}>
+      {/* the ring (and its glow) is cut to the visible area: never over the top bar or the sidebar */}
+      <div aria-hidden className="pointer-events-none fixed z-[399] overflow-hidden" style={{ left: k.l, top: k.t, width: Math.max(0, k.r - k.l), height: Math.max(0, k.b - k.t) }}>
+        <div className="absolute"
+          style={{ left: box.left - k.l - 4, top: box.top - k.t - 4, width: box.width + 8, height: box.height + 8, borderRadius: `calc(${box.radius || "12px"} + 4px)`, boxShadow: "0 0 0 2px #BEF25E, 0 0 26px 4px rgba(190,242,94,.45)" }} data-testid="clip-tip-highlight" />
+      </div>
       <div ref={card} role="dialog" aria-label={title} className="clip-pop fixed z-[400] rounded-[10px] bg-[#FAFAFA] p-3.5 text-left text-[#18181B] shadow-[0_12px_40px_rgba(0,0,0,.45)]" style={{ ...pos, width: w }} data-testid="clip-tip" data-side={s}>
         <span aria-hidden className="absolute h-3 w-3 rotate-45 bg-[#FAFAFA]" style={arrow} />
         <div className="relative">

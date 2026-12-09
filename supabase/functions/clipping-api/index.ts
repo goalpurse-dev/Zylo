@@ -12,7 +12,10 @@
 //   analyze { url }            -> job: a Twitch / Kick / Drive / Dropbox link's length + title (the worker reads it; no YouTube)
 //   find { analyzeId, range?, prompt?, length?, captionsLang? } -> job: the AI clip finder (5 credits per started 30 min;
 //                                 the first search of a never-paid account is free on up to 30 min, CLIP_FREE_FINDS_PER_DAY cap)
-//   finds                      -> the account's searches (folders of ranked clips, signed links)
+//   finds { kinds? }           -> the account's searches (folders of ranked clips, signed links); kinds (owner 2026-12-09):
+//                                 any of find | render | export (default find) = every Clipping video for the home + Library
+//   shorten { mode, title, body, answers, seconds } -> { body, answers, left }: "Shorten to fit", one Haiku call, free,
+//                                 SHORTEN_PER_DAY per account (owners unlimited), logged in clip_writes (mode 'shorten')
 //   export { findId, clipId, spec } -> job: one clip rendered from the editor's spec (priced by its length)
 //   worker_done { id }         -> (the worker, with CLIP_WORKER_TOKEN) emails the user that their clips are ready
 // round 6 (owner 2026-12-09), Reddit Story inputs:
@@ -32,7 +35,7 @@ import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
 import { CLIP_AUDIO, CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, CLIP_STORY_PRICES, clipPriceFor, clippingTemplate, isStoryV2 } from "../_shared/clipping/config.js";
 import { importRedditPost } from "../_shared/clipping/redditImport.js";
-import { writeRequest, readWrite, REDDIT_IDEA_MAX, REDDIT_WRITES_PER_DAY } from "../_shared/clipping/redditWrite.js";
+import { writeRequest, readWrite, REDDIT_IDEA_MAX, REDDIT_WRITES_PER_DAY, shortenToFit, SHORTEN_PER_DAY } from "../_shared/clipping/redditWrite.js";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { renderParams, findParams, exportParams, linkKind } from "../_shared/clipping/requests.js";
 import { mediaHostOk } from "../_shared/clipping/spec.js";
@@ -290,7 +293,7 @@ Deno.serve(async (req) => {
       if (idea.length < 3 || idea.length > REDDIT_IDEA_MAX) return fail(req, "BAD_IDEA");
       const mode = ["ask", "doc"].includes(body.mode) ? body.mode : "story";
       const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-      const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since);
+      const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).in("mode", ["story", "ask", "doc"]).gte("created_at", since);
       if ((count ?? 0) >= REDDIT_WRITES_PER_DAY && !isOwner) return fail(req, "WRITE_LIMIT", 429);
       let r;
       try {
@@ -302,6 +305,30 @@ Deno.serve(async (req) => {
       }
       await admin.from("clip_writes").insert({ user_id: userId, mode, ok: true, usd: r.usd });
       return ok(req, { title: r.title, body: r.body, answers: r.answers, left: isOwner ? null : Math.max(0, REDDIT_WRITES_PER_DAY - (count ?? 0) - 1) });
+    }
+
+    // "Shorten to fit" (owner 2026-12-09): a story too long for its length is rewritten to fit, never cut off. Free.
+    if (action === "shorten") {
+      const mode = ["ask", "doc"].includes(body.mode) ? body.mode : "story";
+      const seconds = Number(body.seconds);
+      if (!(seconds >= 15 && seconds <= 300)) return fail(req, "BAD_LENGTH");
+      const answers = Array.isArray(body.answers) ? body.answers.slice(0, 8).map((a: unknown) => String(a ?? "").slice(0, 2000)) : [];
+      const text = mode === "ask" ? answers.join(" ") : String(body.body ?? "");
+      if (text.trim().length < 20 || text.length > CLIP_STORY_MAX) return fail(req, "BAD_STORY");
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("mode", "shorten").gte("created_at", since);
+      if ((count ?? 0) >= SHORTEN_PER_DAY && !isOwner) return fail(req, "SHORTEN_LIMIT", 429);
+      let r;
+      try {
+        const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
+        // up to 3 passes, each on the last result, until it fits
+        r = await shortenToFit((req: any) => ai.messages.create(req), { mode, title: String(body.title ?? ""), body: String(body.body ?? ""), answers, seconds });
+      } catch {
+        await admin.from("clip_writes").insert({ user_id: userId, mode: "shorten", ok: false, usd: 0 });
+        return fail(req, "SHORTEN_FAILED", 422);
+      }
+      await admin.from("clip_writes").insert({ user_id: userId, mode: "shorten", ok: true, usd: r.usd });
+      return ok(req, { body: r.body, answers: r.answers, left: isOwner ? null : Math.max(0, SHORTEN_PER_DAY - (count ?? 0) - 1) });
     }
 
     if (action === "find") {
@@ -330,7 +357,8 @@ Deno.serve(async (req) => {
       return ok(req, { job: await view(data), charged: free ? 0 : credits, free, balance: await balanceOf(userId), wake: await wake() });
     }
     if (action === "finds") {
-      const { data } = await admin.from("clip_jobs").select("*").eq("user_id", userId).eq("kind", "find").order("created_at", { ascending: false }).limit(30);
+      const kinds = Array.isArray(body.kinds) ? body.kinds.filter((k: string) => ["find", "render", "export"].includes(k)) : [];
+      const { data } = await admin.from("clip_jobs").select("*").eq("user_id", userId).in("kind", kinds.length ? kinds : ["find"]).order("created_at", { ascending: false }).limit(kinds.length > 1 ? 60 : 30);
       return ok(req, { jobs: await Promise.all((data ?? []).map(view)) });
     }
     // (round 7 fix) downloading a finished video is free (it was paid for when made); an export after editing: the FIRST

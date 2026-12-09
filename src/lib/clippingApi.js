@@ -41,6 +41,9 @@ const MESSAGES = {
   WRITE_FAILED: "We couldn't write that one. Try a different idea, or write it yourself.",
   WRITE_REFUSED: "We can't write a story about that. Try a different idea.",
   WRITE_LIMIT: "That's all the stories we can write for you today. Write or paste one yourself.",
+  SHORTEN_FAILED: "We couldn't shorten that one. Cut it down a little yourself, or pick a longer length.",
+  SHORTEN_LIMIT: "That's all the shortening we can do for you today. Cut it down yourself, or pick a longer length.",
+  BAD_STORY: "Write a little more first: the story needs at least a sentence.",
   NO_VOICE_UPLOAD: "We couldn't find your voiceover. Please add the file again.",
   NO_SPEECH_IN_VOICE: "We couldn't hear any talking in your voiceover.",
 };

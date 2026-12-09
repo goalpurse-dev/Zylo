@@ -15,6 +15,7 @@ import { ShowcaseVideo } from "../clipping/ui";
 import { CaptionSample, PopIn } from "../clipping/media";
 import VoicePicker from "../clipping/VoicePicker";
 import { prizeUsed } from "../../lib/wheel";
+import { SPOKEN_WPS } from "../../../supabase/functions/_shared/clipping/redditWrite.js";
 
 /**
  * CLIPPING STUDIO inside the shared prompt bar (owner 2026-12-07): the same bar, different contents.
@@ -66,12 +67,15 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   const [picked, setPicked] = useState([]);       // moment indexes
   const [start, setStart] = useState(0);
   const [jobs, setJobs] = useState(() => saved?.jobs ?? []); // render jobs (objects from the API)
+  // (owner 2026-12-09) the video just made: the generate page shows it big (progress, then the video) in the preview's place
+  const [focusId, setFocusId] = useState(() => saved?.focus ?? null);
+  const [shortening, setShortening] = useState(false);
   const [sending, setSending] = useState(false);
   const [docBusy, setDocBusy] = useState(false);
   const fileIn = useRef(null), docIn = useRef(null);
   const set = (patch) => setO((x) => ({ ...x, ...patch }));
 
-  useEffect(() => { try { sessionStorage.setItem(key(t.id), JSON.stringify({ options: o, story, reddit: isV2 ? rd : undefined, jobs: jobs.slice(0, 6) })); } catch { /* private mode */ } }, [t.id, o, story, rd, jobs]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { try { sessionStorage.setItem(key(t.id), JSON.stringify({ options: o, story, reddit: isV2 ? rd : undefined, jobs: jobs.slice(0, 6), focus: focusId })); } catch { /* private mode */ } }, [t.id, o, story, rd, jobs, focusId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user) clipCall("price").then(setPrice).catch(() => setPrice(null)); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const fail = (e) => { setError(e.message); setBuy(e.buy ?? null); };
 
@@ -203,6 +207,22 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
     : o.voiceUpload ? null : ask ? (!(rd.answers ?? []).some((a) => a.trim()) ? "Add at least one answer." : null) : rd.body.trim().length < 20 ? "Write a little more: the story needs at least a sentence." : null;
   const ready = streamer ? Boolean(upload?.uploadId && result && (t.id !== "clipping-cutout" || box) && pieces.length) : isV2 ? !redditMissing : story.trim().length >= 20;
   const running = jobs.some((j) => busyStatus(j.status));
+  // (owner 2026-12-09) a story is never cut off: about how long it reads out, and the length that would hold it
+  const secondsOf = (text) => Math.round(cleanForVoice(text, { clean: o.cleanLanguage !== false }).split(/\s+/).filter(Boolean).length / SPOKEN_WPS);
+  const estSec = isV2 && !o.voiceUpload && !redditMissing ? secondsOf(redditText) : 0;
+  const tooLong = estSec > o.length;
+  const fitLen = tooLong ? clipLengthsFor(t).find((l) => l >= estSec) ?? null : null;
+  const fitPrice = fitLen ? clipPriceFor(t.id, fitLen, price?.prices, price?.storyPrices) : null;
+  const shorten = async () => {
+    if (!user) { setSignIn(true); return null; }
+    setError(null); setBuy(null); setShortening(true);
+    try {
+      const r = await clipCall("shorten", { mode: ask ? "ask" : isDoc ? "doc" : "story", title: rd.title, body: rd.body, answers: rd.answers, seconds: o.length });
+      const next = ask ? { answers: r.answers } : { body: r.body };
+      setRd(next);
+      return composeStory({ mode: ask ? "ask" : "story", title: rd.title, body: next.body ?? rd.body, answers: next.answers ?? rd.answers });
+    } catch (e) { fail(e); return null; } finally { setShortening(false); }
+  };
 
   const make = async () => {
     setError(null); setBuy(null);
@@ -212,18 +232,27 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
     if (t.id === "clipping-cutout" && !box) { setError("Draw the box around your webcam first."); return; }
     if (isV2 && redditMissing) { setError(redditMissing); return; }
     if (!streamer && !isV2 && story.trim().length < 20) { setError("Write a little more: the story needs at least a sentence."); return; }
+    let text = isV2 ? redditText : story.trim();
+    if (isV2 && tooLong) {
+      // a prize video has one length: shorten it for them; otherwise they choose (a longer length or Shorten to fit)
+      if (!prize) { setError(`Your story is about ${estSec} s, longer than ${secText(o.length)}. Pick a longer length, or press Shorten to fit.`); return; }
+      text = await shorten();
+      if (!text) return;
+      if (secondsOf(text) > o.length) { setError("It's still a little long. Press Shorten to fit once more, or cut a few lines yourself."); return; }
+    }
     setSending(true);
     try {
       const made = [];
       for (const p of pieces) {
         const body = streamer
           ? { template: t.id, options: o, uploadId: upload.uploadId, analyzeId: analysis.id, box, start: p.start, seconds: p.seconds }
-          : { template: t.id, options: isV2 && brand ? { ...o, brand: kitBrand(brand) } : o, story: { text: isV2 ? redditText : story.trim() } };
+          : { template: t.id, options: isV2 && brand ? { ...o, brand: kitBrand(brand) } : o, story: { text } };
         if (prize && !streamer && !made.length) body.prizeId = prize.id;
         const r = await clipCall("render", body);
         made.push({ ...r.job, title: p.title ?? null });
       }
       setJobs((all) => [...made, ...all]);
+      setFocusId(made[0]?.id ?? null);
       trackCreate("clipping_render", { style: t.id, length: o.length, count: made.length, prize: prize ? 1 : 0 });
       if (prize) prizeUsed();
       clipCall("price").then(setPrice).catch(() => {});
@@ -231,14 +260,31 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   };
 
   const makeRef = useRef(make); makeRef.current = make;
-  useImperativeHandle(ref, () => ({ make: () => makeRef.current(), takeFile: (f) => (streamer ? takeVideo(f) : takeDoc(f)) }));
+  useImperativeHandle(ref, () => ({ make: () => makeRef.current(), takeFile: (f) => (streamer ? takeVideo(f) : takeDoc(f)), clearFocus: () => setFocusId(null) }));
   // (r8) + the options the page's example video follows (mode, card, layout, background) and whether it's the user's own voice
-  useEffect(() => { onState?.({ prize: !!prize, each, total, count: pieces.length, length: o.length, ready, sending, running, kind: t.kind, captions: o.captions, local: !!price?.local, ownVoice: Boolean(o.voiceUpload), opts: { redditMode: o.redditMode, cardStyle: o.cardStyle, docLayout: o.docLayout, gameplay: o.gameplay } }); }, [each, total, pieces.length, o.length, ready, sending, running, o.captions, price?.local, o.voiceUpload, o.redditMode, o.cardStyle, o.docLayout, o.gameplay, prize]); // eslint-disable-line react-hooks/exhaustive-deps
+  const focus = focusId ? jobs.find((j) => j.id === focusId) ?? null : null;
+  useEffect(() => { onState?.({ focus, shortening, prize: !!prize, each, total, count: pieces.length, length: o.length, ready, sending, running, kind: t.kind, captions: o.captions, local: !!price?.local, ownVoice: Boolean(o.voiceUpload), opts: { redditMode: o.redditMode, cardStyle: o.cardStyle, docLayout: o.docLayout, gameplay: o.gameplay } }); }, [each, total, pieces.length, o.length, ready, sending, running, o.captions, price?.local, o.voiceUpload, o.redditMode, o.cardStyle, o.docLayout, o.gameplay, prize, focus, shortening]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------ the bar's contents
   const summary = [has("redditMode") ? REDDIT_MODES.find((m) => m.id === o.redditMode)?.label : null, lenLabel(o.length), o.captions ? CAPTION_STYLES.find((c) => c.id === o.captionStyle)?.label : "No captions", o.gameplay === "own" ? "Clip gameplay" : o.gameplay === "random" ? "Random gameplay" : o.gameplay === "upload" ? "Your background" : GAMEPLAY.find((g) => g.id === o.gameplay)?.label].filter(Boolean).join(" · ");
   const askMode = has("redditMode") && o.redditMode === "ask";
   const spokenWords = isV2 && !o.voiceUpload ? cleanForVoice(redditText, { clean: o.cleanLanguage !== false }).split(/\s+/).filter(Boolean).length : 0;
+  const tooLongBox = tooLong && (
+    <div className="mt-2 rounded-xl border border-amber-300/25 bg-amber-300/[0.07] p-3" role="status" data-testid="clip-too-long">
+      <p className="text-[13.5px] leading-5 text-amber-100">
+        {prize ? `Your story is about ${estSec} s. Your prize video is ${secText(o.length)}, so shorten it to fit (Create does it for you).`
+          : fitLen ? `Your story is about ${estSec} s. Pick ${secText(fitLen)}, or shorten it to fit ${secText(o.length)}.`
+          : `Your story is about ${estSec} s, longer than the longest video. Shorten it to fit ${secText(o.length)}.`}
+      </p>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {!prize && fitLen && <button type="button" onClick={() => { set({ length: fitLen }); setError(null); }} className="h-9 rounded-[10px] bg-white px-3 text-[13px] font-semibold text-black hover:bg-white/90" data-testid="clip-use-longer">Use {secText(fitLen)}{fitPrice ? ` (${fitPrice} credits)` : ""}</button>}
+        <button type="button" onClick={() => shorten()} disabled={shortening || sending} className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-white/[0.1] px-3 text-[13px] font-semibold text-white hover:bg-white/[0.16] disabled:opacity-60" data-testid="clip-shorten">
+          {shortening ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}{shortening ? "Shortening…" : "Shorten to fit"}
+        </button>
+      </div>
+      <p className="mt-1.5 text-[11.5px] text-white/45">Shortening is free and keeps your ending. We never cut a story off.</p>
+    </div>
+  );
   return (
     <div className={bare ? "" : "mt-2 max-h-[52vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]"} data-testid="clipping-panel">
       {streamer ? (
@@ -288,11 +334,12 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
         <div onDragOver={isDoc ? (e) => e.preventDefault() : undefined} onDrop={isDoc ? onDrop : undefined}>
           <RedditInputs kind={isDoc ? "doc" : "reddit"} onDoc={takeDoc} docBusy={docBusy} o={o} set={set} rd={rd} setRd={setRd} onVoice={takeVoice} voiceUp={voiceUp} onError={(m) => { setError(m); setBuy(null); }} needUser={() => { if (!user) { setSignIn(true); return false; } return true; }} />
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[12px] text-white/55">
-            {!o.voiceUpload && <span data-testid="reddit-readout">{spokenWords ? `${spokenWords} words · about ${Math.round(spokenWords / 2.6)} s read out (we stop at ${lenLabel(o.length)})` : askMode ? "The question is read first, then each answer with a big 1., 2., 3." : isDoc ? "The title is read first, then your text." : "The title is read first, then the story."}</span>}
+            {!o.voiceUpload && <span data-testid="reddit-readout">{spokenWords ? `${spokenWords} words · about ${Math.round(spokenWords / SPOKEN_WPS)} s read out · your video is ${secText(o.length)}` : askMode ? "The question is read first, then each answer with a big 1., 2., 3." : isDoc ? "The title is read first, then your text." : "The title is read first, then the story."}</span>}
             <label className="inline-flex items-center gap-1.5 font-semibold text-white/75" title="Swaps swear words for TikTok-safe ones (the card and the voice)">
               <input type="checkbox" checked={o.cleanLanguage !== false} onChange={(e) => set({ cleanLanguage: e.target.checked })} className="accent-lime-300" data-testid="reddit-clean" />Clean language
             </label>
           </div>
+          {tooLongBox}
         </div>
       ) : (
         <div onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
@@ -434,6 +481,7 @@ function Chips({ label, items, value, onPick }) {
 }
 
 const lenLabel = (l) => (l >= 120 ? `${l / 60} min` : `${l}s`);
+const secText = (l) => (l >= 120 ? `${l / 60} min` : `${l} s`);
 
 function ClipOptions({ t, o, set, has, price, takeBg, bgUp, takeAvatar, avatarUrl, clearAvatar, title, prize = null }) {
   const lengths = (prize ? [prize.length] : clipLengthsFor(t)).map((l) => { const c = clipPriceFor(t.id, l, price?.prices, price?.storyPrices); return { id: l, label: lenLabel(l), hint: prize ? "Prize · Free" : c ? `${c} credits` : "" }; });

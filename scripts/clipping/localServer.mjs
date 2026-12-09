@@ -23,7 +23,7 @@ import { CLIP_DOC_TYPES, CLIP_PRICES_PROPOSAL, CLIP_STORY_PRICES, clipPriceFor, 
 import { renderParams, findParams, exportParams } from "../../supabase/functions/_shared/clipping/requests.js";
 import { CLIP_FIND, CLIP_MEDIA, CLIP_AUDIO } from "../../supabase/functions/_shared/clipping/config.js";
 import { importRedditPost } from "../../supabase/functions/_shared/clipping/redditImport.js";
-import { writeRequest, readWrite, REDDIT_IDEA_MAX } from "../../supabase/functions/_shared/clipping/redditWrite.js";
+import { writeRequest, readWrite, REDDIT_IDEA_MAX, shortenToFit } from "../../supabase/functions/_shared/clipping/redditWrite.js";
 import { probe } from "./render.mjs";
 import { GAMEPLAY } from "../../supabase/functions/_shared/clipping/gameplay.js";
 import { wheelApi, wheelAttachPrize, wheelReleasePrize, wheelSpend, wheelTakePrize } from "../rewards/mockWheel.mjs";
@@ -200,7 +200,10 @@ async function api(body) {
   }
   if (a === "finds") {
     const ids = existsSync(JOBS) ? await readdir(JOBS) : [];
-    const jobs = (await Promise.all(ids.map(loadJob))).filter((j) => j?.kind === "find").sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, 30);
+    // (owner 2026-12-09) kinds: any of find | render | export (default find), like clipping-api
+    const kinds = Array.isArray(body.kinds) ? body.kinds.filter((k) => ["find", "render", "export"].includes(k)) : [];
+    const want = new Set(kinds.length ? kinds : ["find"]);
+    const jobs = (await Promise.all(ids.map(loadJob))).filter((j) => want.has(j?.kind)).sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, want.size > 1 ? 60 : 30);
     return { jobs: jobs.map(view) };
   }
   // (round 7 fix) the first export of each clip is free, later ones cost the price by length (failed ones don't count)
@@ -257,6 +260,22 @@ async function api(body) {
     catch (e) { throw Object.assign(new Error(e.message === "WRITE_REFUSED" ? "WRITE_REFUSED" : "WRITE_FAILED"), { status: 422 }); }
     log("reddit_write", mode, `$${r.usd}`);
     return { title: r.title, body: r.body, answers: r.answers, usd: r.usd, left: null };
+  }
+  // "Shorten to fit" (owner 2026-12-09): one real Claude Haiku call (~$0.002, key from .env.local); free for the user
+  if (a === "shorten") {
+    const mode = ["ask", "doc"].includes(body.mode) ? body.mode : "story";
+    const seconds = Number(body.seconds);
+    if (!(seconds >= 15 && seconds <= 300)) throw Object.assign(new Error("BAD_LENGTH"), { status: 400 });
+    if (!KEY) throw Object.assign(new Error("SHORTEN_FAILED"), { status: 503 });
+    const { default: Anthropic } = await import("@anthropic-ai/sdk");
+    let r;
+    try {
+      const ai = new Anthropic({ apiKey: KEY });
+      r = await shortenToFit((req) => ai.messages.create(req), { mode, title: body.title, body: body.body, answers: body.answers, seconds });
+    }
+    catch { throw Object.assign(new Error("SHORTEN_FAILED"), { status: 422 }); }
+    log("shorten", mode, `${r.usd}`);
+    return { body: r.body, answers: r.answers, usd: r.usd, left: null };
   }
   if (a === "doctext") {
     const f = await uploadPath(body.uploadId);

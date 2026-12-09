@@ -12,6 +12,55 @@ import { worldsCall } from "../viral-tools/blocky-worlds/api/blockyWorldsApi";
 import { chatOfDraft } from "../../lib/maestro";
 import { titleFilename } from "../../lib/townLive";
 import { reviewPath } from "../maestro/TownReviewReminder";
+import { clipCall } from "../../lib/clippingApi";
+import { scaryList, scaryStatus } from "../../lib/scaryStories";
+import { call as nwCall } from "../../lib/nightmareWheelApi";
+
+// (owner 2026-12-09) Clipping Studio, Scary Stories and Nightmare Wheel videos in the Library, each with its own tag and
+// chip. Their lists come from each studio's own API (an account without access gets nothing back, quietly).
+const CLIP_TAG = { "clipping-reddit": "Reddit Story", "clipping-document": "Document Story", "clipping-cutout": "Streamer Cutout", "clipping-split": "Streamer Split" };
+const clipBase = "/create/clipping";
+function clipRows(jobs) {
+  const rows = [];
+  for (const j of jobs ?? []) {
+    if (!j?.id || j.status === "failed") continue;
+    const done = j.status === "done";
+    if (j.kind === "render") {
+      const c = j.result?.clips?.[0];
+      rows.push({ id: `clip:${j.id}`, shelf: done ? ["clipping", "finished"] : ["clipping"], kind: "video", tag: CLIP_TAG[j.params?.template] ?? "Clipping",
+        url: done ? j.video_url ?? null : null, poster: c?.thumb_url ?? null, at: j.created_at, state: done ? "done" : "making",
+        title: j.result?.title || String(j.params?.story?.text ?? "").split("\n")[0].slice(0, 90) || "Story video",
+        edit: done && c ? `${clipBase}?find=${j.id}&edit=${c.id}` : null, ...(done ? {} : { to: `${clipBase}?new=1&t=${encodeURIComponent(j.params?.template ?? "clipping-reddit")}` }) });
+    } else if (j.kind === "find") {
+      if (!done) { rows.push({ id: `clipf:${j.id}`, shelf: ["clipping"], kind: "video", tag: "Finder clips", url: null, title: j.params?.source?.title || j.params?.source?.name || "Finding your clips", at: j.created_at, state: "making", to: `${clipBase}?find=${j.id}` }); continue; }
+      for (const c of j.result?.clips ?? []) {
+        rows.push({ id: `clipf:${j.id}:${c.id}`, shelf: ["clipping"], kind: "video", tag: "Finder clip", url: c.video_url ?? null, poster: c.thumb_url ?? null,
+          title: c.title || "Clip", sub: c.score != null ? `Score ${c.score} · ${when(j.created_at)}` : null, at: j.created_at, state: "done", edit: `${clipBase}?find=${j.id}&edit=${c.id}` });
+      }
+    } else if (j.kind === "export") {
+      rows.push({ id: `clipx:${j.id}`, shelf: done ? ["clipping", "finished"] : ["clipping"], kind: "video", tag: "Edited clip", url: done ? j.video_url ?? null : null,
+        title: "Edited clip", at: j.created_at, state: done ? "done" : "making", edit: j.params?.findId && j.params?.clipId ? `${clipBase}?find=${j.params.findId}&edit=${j.params.clipId}` : null,
+        ...(done ? {} : { to: j.params?.findId && j.params?.clipId ? `${clipBase}?find=${j.params.findId}&edit=${j.params.clipId}` : clipBase }) });
+    }
+  }
+  return rows;
+}
+function scaryRows(series) {
+  return (series ?? []).flatMap((sr) => (sr.scary_runs ?? []).filter((r) => r?.id && r.status !== "failed").map((r) => ({
+    id: `scary:${r.id}`, shelf: r.status === "done" ? ["scary", "finished"] : ["scary"], kind: "video", tag: "Scary Story", tint: "scary", url: null,
+    title: `${sr.title || "Scary Story"}${(sr.episodes ?? 1) > 1 ? ` · Episode ${r.episode}` : ""}`, at: sr.created_at, state: r.status === "done" ? "done" : "making",
+    fetch: () => scaryStatus(r.id).then((x) => x?.video ?? null), ...(r.status === "done" ? {} : { to: `/create/scary/${r.id}` }),
+  })));
+}
+const nwName = (v) => String(v ?? "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+function nwRows(jobs) {
+  return (jobs ?? []).filter((j) => j?.id && j.status !== "failed").map((j) => {
+    const who = j.pick?.nightmare ?? (j.params?.nightmare !== "spin" ? j.params?.nightmare : null);
+    return { id: `nw:${j.id}`, shelf: j.status === "done" ? ["nightmare", "finished"] : ["nightmare"], kind: "video", tag: "Nightmare Wheel", tint: "nightmare", url: null,
+      title: who ? `Nightmare Wheel · ${nwName(who)}` : "Nightmare Wheel short", at: j.created_at, state: j.status === "done" ? "done" : "making",
+      fetch: () => nwCall("status", { id: j.id }).then((x) => x?.job?.video_url ?? null), ...(j.status === "done" ? {} : { to: "/create/nightmare-wheel" }) };
+  });
+}
 
 /** which plan (director draft) a video came from: the chat's own record on this device, else the same title */
 function planOf(run, drafts) {
@@ -39,6 +88,9 @@ const SHELVES = [
   { id: "video", label: "Clips" },
   { id: "image", label: "Images" },
   { id: "long", label: "Long Form" },
+  { id: "clipping", label: "Clipping" },
+  { id: "scary", label: "Scary Stories" },
+  { id: "nightmare", label: "Nightmare Wheel" },
   { id: "plan", label: "Plans" },
 ];
 const when = (iso) => {
@@ -58,13 +110,16 @@ async function loadAll(userId) {
     ];
   }
   const base = () => supabase.from("jobs").select("id, created_at, status, result_url, prompt, type, tool_key, input").eq("user_id", userId);
-  const [videos, images, making, lf, drafts, town] = await Promise.all([
+  const [videos, images, making, lf, drafts, town, clips, scary, nw] = await Promise.all([
     base().eq("type", "video").eq("status", "succeeded").not("result_url", "is", null).order("created_at", { ascending: false }).limit(60),
     base().eq("type", "image").eq("status", "succeeded").is("settings->>long_form_internal", null).not("result_url", "is", null).order("created_at", { ascending: false }).limit(60),
     base().in("status", ["queued", "running", "processing"]).is("settings->>long_form_internal", null).gte("created_at", new Date(Date.now() - 86_400_000).toISOString()).order("created_at", { ascending: false }).limit(12),
     supabase.functions.invoke("long-form-render", { body: { action: "list_done" } }).catch(() => null),
     listDrafts().then((r) => r.drafts ?? []).catch(() => []),
     worldsCall("list", {}).then((r) => r?.runs ?? []).catch(() => []),
+    clipCall("finds", { kinds: ["find", "render", "export"] }).then((r) => r?.jobs ?? []).catch(() => []),
+    scaryList().then((r) => r?.series ?? []).catch(() => []),
+    nwCall("list").then((r) => r?.jobs ?? []).catch(() => []),
   ]);
   const title = (j, fb) => String(j.input?.subject ?? j.prompt ?? fb).slice(0, 90);
   const townItems = townRows(town, drafts), madePlans = new Set(townItems.map((t) => t.planId).filter(Boolean));
@@ -74,6 +129,9 @@ async function loadAll(userId) {
     ...(images.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: ["image"], kind: "image", url: j.result_url, title: title(j, "Image"), at: j.created_at, state: "done" })),
     ...((lf?.data?.videos ?? []).map((v) => ({ id: `lf:${v.id}`, shelf: ["long", "finished"], kind: "video", url: v.videoUrl, poster: null, title: `${v.title} · ${v.resolution}`, at: v.finishedAt, state: "done" }))),
     ...townItems,
+    ...clipRows(clips),
+    ...scaryRows(scary),
+    ...nwRows(nw),
     // a plan that became a video is that video now (never a "Plan" next to it)
     ...drafts.filter((d) => !madePlans.has(d.id)).map(planRow),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
@@ -87,7 +145,8 @@ function Media({ item, className, controls = false }) {
   if (item.kind === "video" && item.url) return <video src={item.url} poster={item.poster ?? undefined} className={className} muted={!controls} controls={controls} autoPlay={controls} playsInline preload="metadata" />;
   if (item.poster) return <img src={item.poster} alt="" className={className} loading="lazy" />;
   const Icon = item.kind === "plan" ? FileText : item.kind === "image" ? ImageIcon : Clapperboard;
-  return <span className={`${className} grid place-items-center bg-gradient-to-br from-white/[0.06] to-white/[0.02]`}><Icon className="h-6 w-6 text-white/35" /></span>;
+  const tint = item.tint === "scary" ? "from-[#7F0D1F]/70 to-black" : item.tint === "nightmare" ? "from-[#5B1FC4]/60 to-black" : "from-white/[0.06] to-white/[0.02]";
+  return <span className={`${className} grid place-items-center bg-gradient-to-br ${tint}`}><Icon className="h-6 w-6 text-white/35" /></span>;
 }
 
 /** the redesigned Creations (Library): everything you made, on shelves, with a big viewer */
@@ -110,7 +169,15 @@ export default function LibraryV2() {
   const counts = useMemo(() => Object.fromEntries(SHELVES.map((s) => [s.id, (items ?? []).filter((it) => s.id === "all" || it.shelf.includes(s.id)).length])), [items]);
   const shown = (items ?? []).filter((it) => shelf === "all" || it.shelf.includes(shelf));
 
-  const openItem = (it) => (it.to ? navigate(it.to) : it.state === "done" ? setOpen(it) : null);
+  const [fetching, setFetching] = useState(null);
+  // Scary / Nightmare Wheel videos get their (signed, short-lived) link when opened
+  const openItem = async (it) => {
+    if (it.to) { navigate(it.to); return; }
+    if (it.state !== "done") return;
+    if (it.url || !it.fetch) { setOpen(it); return; }
+    setFetching(it.id);
+    try { const url = await it.fetch(); if (url) setOpen({ ...it, url }); } catch { /* stays closed */ } finally { setFetching(null); }
+  };
 
   return (
     <div className="relative isolate min-h-full overflow-x-clip">
@@ -120,7 +187,7 @@ export default function LibraryV2() {
         <h1 className="mt-1 text-[34px] font-black uppercase leading-[1.02] tracking-[-0.03em] text-white sm:text-[54px]">Your <Lime>creations</Lime></h1>
         <div className="mt-5 flex items-start gap-3 rounded-2xl border border-lime-300/25 bg-gradient-to-r from-lime-300/[0.08] to-lime-300/[0.02] px-4 py-3 text-[14px] text-white/85">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-lime-300" />
-          <p>Everything you make in every studio shows up here: <span className="font-bold text-white">plans, images, clips, finished videos and long videos</span>. Tap one to watch it or download it.</p>
+          <p>Everything you make in every studio shows up here: <span className="font-bold text-white">plans, images, clips, finished videos, long videos, Clipping, Scary Stories and Nightmare Wheel</span>. Tap one to watch it or download it.</p>
         </div>
 
         <div className="mt-5 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Shelves">
@@ -157,8 +224,9 @@ export default function LibraryV2() {
                 <button type="button" onClick={() => openItem(it)} className="group block w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.03] text-left transition hover:border-lime-300/40 hover:shadow-[0_0_30px_rgba(190,242,100,.10)]">
                   <div className="relative aspect-[4/5] w-full overflow-hidden bg-black">
                     <Media item={it} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]" />
+                    {fetching === it.id && <span className="absolute inset-0 grid place-items-center bg-black/40"><Loader2 className="h-5 w-5 animate-spin text-lime-300" /></span>}
                     {it.state === "making" && <span className="absolute inset-0 grid place-items-center bg-black/55"><span className="inline-flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1 text-[12px] font-bold text-amber-200"><Loader2 className="h-3.5 w-3.5 animate-spin" />Making…</span></span>}
-                    <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10.5px] font-bold text-white backdrop-blur">{it.kind === "plan" ? "Plan" : it.kind === "image" ? "Image" : it.shelf.includes("long") ? "Long Form" : it.shelf.includes("finished") ? "Video" : "Clip"}</span>
+                    <span className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-[10.5px] font-bold text-white backdrop-blur">{it.tag ?? (it.kind === "plan" ? "Plan" : it.kind === "image" ? "Image" : it.shelf.includes("long") ? "Long Form" : it.shelf.includes("finished") ? "Video" : "Clip")}</span>
                   </div>
                   <div className="px-3 py-2.5">
                     <p className="truncate text-[13.5px] font-bold text-white">{it.title}</p>
@@ -183,6 +251,7 @@ export default function LibraryV2() {
             <div className="flex flex-wrap gap-2 p-3">
               <button type="button" onClick={() => saveMediaToDevice({ url: open.download ?? open.url, filename: open.town ? titleFilename(open.title) : open.kind === "image" ? "zyvo-image.png" : "zyvo-video.mp4", title: open.title }).catch(() => window.open(open.download ?? open.url, "_blank"))}
                 className="inline-flex items-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14px] font-black text-[#11150D]"><Download className="h-4 w-4" />Download</button>
+              {open.edit && <button type="button" onClick={() => navigate(open.edit)} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-[14px] font-bold text-white" data-testid="library-open-editor"><Wand2 className="h-4 w-4" />Open in editor</button>}
               {open.town && open.planId && (
                 <button type="button" onClick={async () => { let chatId = null; try { chatId = (await chatOfDraft(open.planId))?.chatId ?? null; } catch { /* none */ } navigate(chatId ? maestroChatPath(chatId) : directorPath(open.planId)); }}
                   className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-[14px] font-bold text-white" data-testid="library-open-chat">Open its chat</button>

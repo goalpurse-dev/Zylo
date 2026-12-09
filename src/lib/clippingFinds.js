@@ -36,9 +36,11 @@ export function useFind(id) {
 }
 
 /** the account's searches, newest first */
-export function useFinds(enabled = true) {
+// kinds (owner 2026-12-09): ["find", "render"] = every Clipping video (searches + story videos), newest first
+export function useFinds(enabled = true, kinds = null) {
   const [jobs, setJobs] = useState(null);
-  const load = useCallback(() => clipCall("finds").then((r) => setJobs(r.jobs ?? [])).catch(() => setJobs([])), []);
+  const want = kinds ? kinds.join(",") : "";
+  const load = useCallback(() => clipCall("finds", want ? { kinds: want.split(",") } : {}).then((r) => setJobs(r.jobs ?? [])).catch(() => setJobs([])), [want]);
   useEffect(() => {
     if (!enabled) return undefined;
     load();
@@ -56,4 +58,9 @@ export const STAGES = {
   ranking: "Picking the best moments",
   clips: "Making your clips",
   zip: "Packing your clips",
+  // story videos (owner 2026-12-09)
+  voice: "Recording the voice",
+  card: "Drawing the post",
+  document: "Laying out the page",
+  encode: "Putting it together",
 };
