@@ -201,6 +201,13 @@ Demos: `reddit` (Ask Reddit, modern card) and `reddit-classic` (Story, classic c
 
 ## GO-LIVE CHECKLIST (owner, in this order)
 
+**Status 2026-12-09: steps 1-5 DONE on production, access owner-only.** Migrations run (add-only, checked first),
+secrets set (`CLIP_WORKER_TOKEN` also in `.env.local`, never printed), clipping-api + maestro-api deployed from a clean
+HEAD export (verified by download + diff), Fly app `zyvo-clipping` (personal org, fra, performance-4x, scale to zero:
+stops ~90 s after its last job), gameplay + showcase uploaded. Live smoke: `node scripts/clipping/smokeLive.mjs <email>`
+(one real 30 s Reddit Story, 3 credits): done in 54 s, cost row $0.0025 (job time; boot + idle add ~$0.005).
+First try failed at encode (Debian ffmpeg 5.1 channel layout, fixed 144b51f73, refunded). Steps 6-7 wait for the owner.
+
 1. **Database**: in the Supabase SQL editor run, one after the other:
    `20261207180000_clipping_studio.sql`, `20261207210000_clipping_v2.sql`, `20261208120000_clipping_reddit_lengths.sql`,
    `20261209120000_clipping_reddit_inputs.sql` (all in `supabase/migrations/`).
