@@ -17,7 +17,8 @@ cpSync(join(root, "scripts/clipping"), join(stage, "app/scripts/clipping"), { re
 mkdirSync(join(stage, "app/supabase/functions/_shared"), { recursive: true });
 cpSync(join(root, "supabase/functions/_shared/clipping"), join(stage, "app/supabase/functions/_shared/clipping"), { recursive: true });
 mkdirSync(join(stage, "app/render-worker/assets/fonts"), { recursive: true });
-for (const f of ["Anton-Regular.ttf", "Inter-Variable.ttf"]) cpSync(join(root, "render-worker/assets/fonts", f), join(stage, "app/render-worker/assets/fonts", f));
+// (Lilita One: the Pop words captions, the story default)
+for (const f of ["Anton-Regular.ttf", "Inter-Variable.ttf", "LilitaOne-Regular.ttf"]) cpSync(join(root, "render-worker/assets/fonts", f), join(stage, "app/render-worker/assets/fonts", f));
 mkdirSync(join(stage, "app/scripts/horror-template/assets"), { recursive: true });
 cpSync(join(root, "scripts/horror-template/assets/made-with-zyvo.png"), join(stage, "app/scripts/horror-template/assets/made-with-zyvo.png"));
 // the music library (synthesized: scripts/clipping/music.mjs)
