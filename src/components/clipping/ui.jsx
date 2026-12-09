@@ -2,9 +2,9 @@
 // a near-black page (#0E1015), charcoal content (#1A1A1A), raised panels (#252525) with big radii (56 hero, 28 panels,
 // 20 tiles, 16 inputs/buttons), white primary buttons, quiet 14px/500 labels, and Zyvo green (#BEF25E) where they use a
 // warm glow: the background glow, scores, highlights and active states. Our own components, icons and words.
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, X } from "lucide-react";
+import { ChevronDown, Loader2, X } from "lucide-react";
 
 export const GREEN = "#BEF25E";
  
@@ -22,6 +22,7 @@ export function ClipStyles() {
 @keyframes clipPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @keyframes clipGlow { 0%, 100% { opacity: .75; transform: translate3d(-50%, 0, 0) scale(1); } 50% { opacity: 1; transform: translate3d(-50%, -2%, 0) scale(1.06); } }
 @keyframes clipPop { from { opacity: 0; transform: translateY(4px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes clipCardPop { 0% { opacity: 0; transform: scale(.55); } 60% { opacity: 1; transform: scale(1.06); } 100% { opacity: 1; transform: scale(1); } }
 .clip-rise { animation: clipRise .45s cubic-bezier(.2,.8,.2,1) both; }
 .clip-pop { animation: clipPop .18s cubic-bezier(.2,.8,.2,1) both; }
 .clip-shimmer { background: linear-gradient(90deg, rgba(255,255,255,.04) 0%, rgba(255,255,255,.1) 50%, rgba(255,255,255,.04) 100%); background-size: 200% 100%; animation: clipShimmer 1.6s linear infinite; }
@@ -104,26 +105,136 @@ export const Toggle = ({ on, onChange, label }) => (
   </button>
 );
 
-/** a dialog: dark (#262626), radius 24, black 80% overlay; Esc / outside click closes */
-export function Modal({ title, sub, onClose, children, width = 640, className = "" }) {
+/**
+ * a dialog: dark (#262626), radius 24, black 80% overlay; Esc / outside click closes.
+ * (r8) drawn in a portal on top of everything, centred and never taller than the screen: the title stays at the top, the
+ * body scrolls inside, `footer` (the main buttons) stays at the bottom. On a phone it is a sheet from the bottom.
+ */
+export function Modal({ title, sub, onClose, children, footer = null, width = 640, className = "" }) {
   const box = useRef(null);
   useEffect(() => {
     const k = (e) => { if (e.key === "Escape") onClose?.(); };
     window.addEventListener("keydown", k);
-    box.current?.querySelector("input,textarea,button")?.focus?.();
-    return () => window.removeEventListener("keydown", k);
+    closePopovers();
+    box.current?.querySelector("input,textarea,button:not([aria-label=Close])")?.focus?.({ preventScroll: true });
+    const html = document.documentElement, was = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", k); html.style.overflow = was; };
   }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-[90] grid place-items-center bg-black/80 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }} role="presentation">
-      <div ref={box} role="dialog" aria-modal="true" aria-label={title} className={`clip-pop relative max-h-[92vh] w-full overflow-y-auto rounded-[24px] border border-[#27272A] bg-[#262626] p-6 pt-8 shadow-2xl clip-scroll ${className}`} style={{ maxWidth: width }}>
-        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full text-white/55 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
-        {title && <h2 className="pr-8 text-[18px] font-semibold leading-[22px] text-white">{title}</h2>}
-        {sub && <p className="mt-2 text-[14px] leading-[22px] text-white/50">{sub}</p>}
-        <div className={title || sub ? "mt-5" : ""}>{children}</div>
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div className="fixed inset-0 z-[500] flex items-end justify-center bg-black/80 sm:items-center sm:p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }} role="presentation" data-testid="clip-modal-backdrop">
+      <div ref={box} role="dialog" aria-modal="true" aria-label={title} className={`clip-pop relative flex max-h-[calc(100dvh-10px)] w-full flex-col overflow-hidden rounded-t-[24px] border border-[#27272A] bg-[#262626] shadow-2xl sm:max-h-[calc(100dvh-32px)] sm:rounded-[24px] ${className}`} style={{ maxWidth: width }} data-testid="clip-modal">
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full text-white/55 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
+        {(title || sub) && (
+          <div className="shrink-0 px-5 pb-4 pt-6 sm:px-6 sm:pt-7">
+            {title && <h2 className="pr-9 text-[18px] font-semibold leading-[22px] text-white">{title}</h2>}
+            {sub && <p className="mt-1.5 pr-4 text-[14px] leading-[21px] text-white/50">{sub}</p>}
+          </div>
+        )}
+        <div className={`clip-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 ${footer ? "pb-4" : "pb-6"} ${title || sub ? "" : "pt-8"}`} data-testid="clip-modal-body">{children}</div>
+        {footer && <div className="shrink-0 border-t border-white/[0.07] bg-[#262626] px-5 py-3.5 sm:px-6">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
+
+// ------------------------------------------------------------------ DROPDOWNS (r8)
+// Every Clipping dropdown / popup menu: drawn in a portal ON TOP of everything (never under a card), placed under its
+// button (or above when there's no room), only ONE open at a time (opening one closes the others), closed by a click
+// outside it or Esc.
+const POP_EVENT = "zyvo:clip-popover";
+let popSeq = 0;
+/** close every open Clipping dropdown (a dialog opening does this) */
+// eslint-disable-next-line react-refresh/only-export-components
+export const closePopovers = () => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(POP_EVENT, { detail: 0 })); };
+/** [open, setOpen(bool), toggle()] for one dropdown; opening it closes all the others */
+// eslint-disable-next-line react-refresh/only-export-components
+export function usePopover() {
+  const [id] = useState(() => ++popSeq);
+  const [open, setOpenState] = useState(false);
+  useEffect(() => {
+    const f = (e) => { if (e.detail !== id) setOpenState(false); };
+    window.addEventListener(POP_EVENT, f);
+    return () => window.removeEventListener(POP_EVENT, f);
+  }, [id]);
+  const setOpen = useCallback((v) => {
+    if (v) window.dispatchEvent(new CustomEvent(POP_EVENT, { detail: id }));
+    setOpenState(Boolean(v));
+  }, [id]);
+  const toggle = useCallback(() => setOpenState((o) => { if (!o) queueMicrotask(() => window.dispatchEvent(new CustomEvent(POP_EVENT, { detail: id }))); return !o; }), [id]);
+  return [open, setOpen, toggle];
+}
+/** the dropdown panel itself (anchor = a ref to its button) */
+export function Popover({ anchor, open, onClose, children, align = "start", width, minWidth, className = "", role = "menu", testid }) {
+  const box = useRef(null);
+  const [pos, setPos] = useState(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return undefined; }
+    const onClose = () => closeRef.current?.();
+    let raf = 0, last = "";
+    const place = () => {
+      const a = anchor?.current;
+      if (a && box.current) {
+        const r = a.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+        const w = box.current.offsetWidth, h = box.current.scrollHeight;
+        const left = Math.max(8, Math.min(vw - w - 8, align === "end" ? r.right - w : r.left));
+        const below = vh - r.bottom - 16, above = r.top - 16;
+        const up = h > below && above > below;
+        const maxH = Math.max(140, up ? above : below);
+        const top = up ? Math.max(8, r.top - 8 - Math.min(h, maxH)) : r.bottom + 8;
+        const key = [left, top, maxH, r.width].map(Math.round).join(",");
+        if (key !== last) { last = key; setPos({ left, top, maxH, aw: r.width }); }
+        // the button scrolled off screen: close
+        if (r.bottom < 0 || r.top > vh) onClose?.();
+      }
+      raf = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(raf);
+  }, [open, anchor, align]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const onClose = () => closeRef.current?.();
+    const down = (e) => { if (box.current?.contains(e.target) || anchor?.current?.contains(e.target)) return; onClose(); };
+    const key = (e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); anchor?.current?.focus?.({ preventScroll: true }); } };
+    document.addEventListener("pointerdown", down, true);
+    window.addEventListener("keydown", key, true);
+    return () => { document.removeEventListener("pointerdown", down, true); window.removeEventListener("keydown", key, true); };
+  }, [open, anchor]);
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(
+    <div ref={box} role={role} className={`clip-pop clip-scroll fixed z-[450] overflow-y-auto overscroll-contain rounded-[16px] border border-white/10 bg-[#1F1F1F] p-1.5 shadow-[0_18px_50px_rgba(0,0,0,.6)] ${className}`}
+      style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999, maxHeight: pos?.maxH, width, minWidth: minWidth === "anchor" ? pos?.aw : minWidth, visibility: pos ? "visible" : "hidden" }} data-testid={testid}>
+      {children}
+    </div>,
+    document.body,
+  );
+}
+/** a dropdown's button as a real button: a pill with a background, a border, hover + pressed states and a chevron */
+export const PillButton = forwardRef(function PillButton({ label, value, open = false, icon = null, className = "", children, ...p }, ref) {
+  const Icon = icon;
+  return (
+    <button ref={ref} type="button" aria-expanded={open} aria-haspopup="true" {...p}
+      className={`inline-flex h-10 min-w-0 max-w-full shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[14px] font-medium shadow-[0_1px_2px_rgba(0,0,0,.25)] transition active:scale-[.97] ${open ? "border-white/45 bg-white/[0.16] text-white" : "border-white/[0.13] bg-white/[0.07] text-white/85 hover:border-white/30 hover:bg-white/[0.12] hover:text-white"} ${className}`}>
+      {Icon && <Icon className="h-4 w-4 shrink-0 text-white/70" />}
+      {label && <span className="shrink-0 text-white/55">{label}</span>}
+      {value != null && <span className="min-w-0 truncate text-white">{value}</span>}
+      {children}
+      <ChevronDown className={`h-4 w-4 shrink-0 text-white/60 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+    </button>
+  );
+});
+/** a dropdown option row (check on the chosen one) */
+export const MenuOption = ({ active = false, onClick, children, role = "menuitemradio", className = "" }) => (
+  <button type="button" role={role} aria-checked={role === "menuitemradio" ? active : undefined} aria-selected={role === "option" ? active : undefined} onClick={onClick}
+    className={`flex w-full items-center justify-between gap-3 rounded-[10px] px-3 py-2.5 text-left text-[14px] transition ${active ? "bg-white/[0.06] text-white" : "text-white/85 hover:bg-white/[0.06]"} ${className}`}>
+    <span className="min-w-0 flex-1">{children}</span>{active && <svg width="16" height="16" viewBox="0 0 24 24" className="shrink-0" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#BEF25E" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>}
+  </button>
+);
 
 /**
  * A FIRST-VISIT TIP attached to its target (anchor = a ref to the element it explains). Drawn in a portal at the
@@ -131,7 +242,7 @@ export function Modal({ title, sub, onClose, children, width = 640, className = 
  * changes), with a green highlight ring on the target and an arrow pointing at the target's middle. side = the
  * preferred side; it flips when there is no room. Hidden while the target is off screen.
  */
-export function TipCard({ anchor, title, children, onDone, side = "bottom", step, of, cta = "Got it", width = 300 }) {
+export function TipCard({ anchor, title, children, onDone, side = "bottom", step, of, cta = "Got it", width = 300, media = null }) {
   const [box, setBox] = useState(null);
   const card = useRef(null);
   useEffect(() => {
@@ -176,6 +287,7 @@ export function TipCard({ anchor, title, children, onDone, side = "bottom", step
             <p className="text-[14px] font-semibold leading-5">{title}</p>
             {step && <span className="shrink-0 rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-semibold text-black/55">{step} of {of}</span>}
           </div>
+          {media && <div className="mt-2" data-testid="clip-tip-media">{media}</div>}
           <div className="mt-1 text-[13px] font-medium leading-[18px] text-black/65">{children}</div>
           <div className="mt-3 flex items-center justify-between">
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-black/40"><span className="h-1.5 w-1.5 rounded-full bg-[#7FB01F]" />Clipping Studio</span>
@@ -230,34 +342,61 @@ export const ErrorLine = ({ children }) => (children ? <p role="alert" className
 // eslint-disable-next-line react-refresh/only-export-components
 export const fmt = (s) => { const t = Math.max(0, Math.floor(Number(s) || 0)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
 
+// ------------------------------------------------------------------ VIDEOS (r8: videos everywhere, still fast)
+// At most MAX videos play at once (3 on a phone / tablet, 6 on a computer); the rest show their poster until a slot frees.
+const isTouch = () => typeof window !== "undefined" && !window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
+const slots = { max: 0, playing: new Set(), waiting: new Set() };
+const maxPlaying = () => (slots.max ||= isTouch() ? 3 : 6);
+const takeSlot = (k) => { if (slots.playing.has(k)) return true; if (slots.playing.size >= maxPlaying()) { slots.waiting.add(k); return false; } slots.playing.add(k); slots.waiting.delete(k); return true; };
+const freeSlot = (k) => { slots.waiting.delete(k); if (!slots.playing.delete(k)) return; const next = slots.waiting.values().next().value; if (next) next(); };
+const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+/** true while this element is (mostly) on screen */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOnScreen(ref, threshold = 0.35) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!ref.current || typeof IntersectionObserver === "undefined") { setOn(true); return undefined; }
+    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { threshold });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [ref, threshold]);
+  return on;
+}
+
 /**
- * A showcase example (round 7, light on phones): the poster first; the 12 s cut (no sound, ~0.5 MB) loads and plays only
- * while `active` (the card is hovered) on a computer, or while it is on screen on a phone / tablet. Never preloaded.
+ * A showcase example (light): the poster first; the short muted cut loads (preload none) and plays only while on screen,
+ * and on a computer only while hovered unless `auto` (template cards, examples, background tiles). Shares the play slots.
+ * sound: play `soundSrc` (the version with sound) with sound on instead, after the user asked for it.
  */
-export function ShowcaseVideo({ poster, src, active = false, className = "", fit = "cover" }) {
+export function ShowcaseVideo({ poster, src, active = false, auto = false, className = "", fit = "cover", soundSrc = null, sound = false, children = null, testid }) {
   const box = useRef(null);
   const vid = useRef(null);
-  const [onScreen, setOnScreen] = useState(false);
-  const [touch] = useState(() => typeof window !== "undefined" && !window.matchMedia?.("(hover: hover) and (pointer: fine)").matches);
+  const onScreen = useOnScreen(box);
+  const [touch] = useState(isTouch);
+  const [slot, setSlot] = useState(false);
+  const want = Boolean(src) && onScreen && (auto || touch || active) && !reduced();
   useEffect(() => {
-    if (!box.current || typeof IntersectionObserver === "undefined") return undefined;
-    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.5 });
-    io.observe(box.current);
-    return () => io.disconnect();
-  }, []);
-  const play = Boolean(src) && onScreen && (touch || active);
+    if (!want) { setSlot(false); return undefined; }
+    const retry = () => setSlot(takeSlot(retry));
+    retry();
+    return () => freeSlot(retry);
+  }, [want]);
+  const play = (want && slot) || (sound && onScreen);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => { if (play) setLoaded(true); }, [play]);
+  const url = sound && soundSrc ? soundSrc : src;
   useEffect(() => {
     const v = vid.current;
     if (!v) return;
+    v.muted = !sound;
     if (play) v.play?.().catch(() => {}); else v.pause?.();
-  }, [play, loaded]);
+  }, [play, loaded, url, sound]);
   const fitCls = fit === "contain" ? "object-contain" : "object-cover";
   return (
-    <span ref={box} className={`relative block overflow-hidden bg-black ${className}`}>
+    <span ref={box} className={`relative block overflow-hidden bg-black ${className}`} data-testid={testid} data-playing={play ? "true" : "false"}>
       {poster && <img src={poster} alt="" loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full ${fitCls}`} />}
-      {loaded && <video ref={vid} src={src} muted loop playsInline preload="none" className={`absolute inset-0 h-full w-full ${fitCls} transition-opacity duration-300 ${play ? "opacity-100" : "opacity-0"}`} />}
+      {loaded && <video ref={vid} key={url} src={url} muted={!sound} loop playsInline preload="none" className={`absolute inset-0 h-full w-full ${fitCls} transition-opacity duration-300 ${play ? "opacity-100" : "opacity-0"}`} />}
+      {children}
     </span>
   );
 }

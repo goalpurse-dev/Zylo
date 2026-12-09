@@ -25,8 +25,12 @@ export const assColor = (hex) => (/^#?[0-9a-f]{6}$/i.test(String(hex ?? "")) ? `
 // options (the editor's caption panel): scale (1 = default size), keywords (words drawn in keywordColor),
 // highlight (the "yellow" style's current-word colour); colours are ASS &HBBGGRR (see assColor)
 // marks: big extra captions [{ text, s, e }] shown alone (Ask Reddit's "1.", "2.", "3." before each answer)
-export function buildAss(words, { style = "yellow", y = 1400, width = 1080, height = 1920, offset = 0, end = Infinity, scale = 1, keywords = [], keywordColor = GREEN, highlight = YELLOW, marks = [] } = {}) {
+// accent: (r8, the brand kit's colour, "#RRGGBB") the "yellow" style's current word, the pop style's colour word, and for
+// bold / big the longest word of every third group (the pop rule), so the kit's colour always shows
+export function buildAss(words, { style = "yellow", y = 1400, width = 1080, height = 1920, offset = 0, end = Infinity, scale = 1, keywords = [], keywordColor = GREEN, highlight = YELLOW, marks = [], accent = null } = {}) {
   const st = STYLE[style] ?? STYLE.yellow;
+  const acc = assColor(accent);
+  if (acc) { highlight = acc; keywordColor = acc; }
   const list = words.map((w) => ({ w: clean(st.upper ? String(w.w).toUpperCase() : w.w), s: w.s - offset, e: w.e - offset })).filter((w) => w.w && w.e > 0 && w.s < end);
   const groups = groupWords(list, st.max, st.chars);
   // the centre of the safe area (left of TikTok's button rail), never below the description block
@@ -61,13 +65,15 @@ export function buildAss(words, { style = "yellow", y = 1400, width = 1080, heig
       });
     } else if (style === "pop") {
       const pop = `{${pos}${sc(g, 78)}\\t(0,80,${sc(g, 110)})\\t(80,150,${sc(g)})}`;
-      const acc = popAccent(g, gi);
-      ev.push(`Dialogue: 0,${ts(gs)},${ts(ge)},Cap,,0,0,0,,${pop}${g.map((x, xi) => word(x, acc?.index === xi ? assColor(acc.color) : null)).join(" ")}`);
+      const pa = popAccent(g, gi);
+      ev.push(`Dialogue: 0,${ts(gs)},${ts(ge)},Cap,,0,0,0,,${pop}${g.map((x, xi) => word(x, pa?.index === xi ? acc ?? assColor(pa.color) : null)).join(" ")}`);
     } else if (style === "big") {
       const pop = `{${pos}${sc(g, 70)}\\t(0,90,${sc(g, 108)})\\t(90,160,${sc(g)})}`;
-      ev.push(`Dialogue: 0,${ts(gs)},${ts(ge)},Cap,,0,0,0,,${pop}${g.map((x) => word(x)).join(" ")}`);
+      const pa = acc ? popAccent(g, gi) : null;
+      ev.push(`Dialogue: 0,${ts(gs)},${ts(ge)},Cap,,0,0,0,,${pop}${g.map((x, xi) => word(x, pa?.index === xi ? acc : null)).join(" ")}`);
     } else {
-      ev.push(`Dialogue: 0,${ts(gs)},${ts(ge)},Cap,,0,0,0,,{${pos}${sc(g)}}${g.map((x) => word(x)).join(" ")}`);
+      const pa = acc ? popAccent(g, gi) : null;
+      ev.push(`Dialogue: 0,${ts(gs)},${ts(ge)},Cap,,0,0,0,,{${pos}${sc(g)}}${g.map((x, xi) => word(x, pa?.index === xi ? acc : null)).join(" ")}`);
     }
   });
   for (const m of marks) {

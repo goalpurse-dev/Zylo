@@ -4,9 +4,9 @@
 // without scrolling at 1366x768.
 // Round 7: when the streamer templates are off for this account (CLIPPING_STREAMER_ACCESS, the launch), the hero shows
 // the two story templates as big playing examples instead of the link bar; examples come from the showcase registry.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Check, ChevronDown, CircleHelp, FolderOpen, Palette, Plus, Scissors, Sparkles, Wand2 } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, CircleHelp, FolderOpen, Palette, Plus, Scissors, Sparkles, Wand2 } from "lucide-react";
 import { CLIP_UPLOAD } from "../../data/clipping";
 import { linkKind } from "../../data/clippingRequests";
 import { checkFile, friendly } from "../../lib/clippingApi";
@@ -14,15 +14,20 @@ import { busy, STAGES, useFinds } from "../../lib/clippingFinds";
 import { emptyKit, recipeById, setPendingSource, useDemos, useRecipes, useTour, useTourReplay } from "../../lib/clipStudio";
 import { showcaseFiles } from "../../../supabase/functions/_shared/clipping/showcase.js";
 import { BrandKitModal } from "./BrandKit";
-import { ErrorLine, Glow, ShowcaseVideo, TipCard } from "./ui";
+import { ErrorLine, Glow, MenuOption, PillButton, Popover, ShowcaseVideo, TipCard, usePopover } from "./ui";
+import { ExampleVideo, TipAnim } from "./media";
 
 export default function ClipHome() {
   const navigate = useNavigate();
   const [url, setUrl] = useState("");
   const recipes = useRecipes();
   const streamers = recipes.some((x) => x.kind !== "story");
-  const [recipe, setRecipe] = useState(() => recipes[0]?.id ?? "find");
-  const [menu, setMenu] = useState(false);
+  // (r8) the default template: Reddit Story for normal accounts (the streamer ones are hidden for them); the owner keeps
+  // the finder first
+  const [recipe, setRecipe] = useState(() => (streamers ? recipes[0]?.id : recipes.find((x) => x.id === "clipping-reddit")?.id ?? recipes[0]?.id) ?? "clipping-reddit");
+  const [menu, setMenu, toggleMenu] = usePopover();
+  const tplBtn = useRef(null);
+  const inputRef = useRef(null);
   const [error, setError] = useState(null);
   const [kitOpen, setKitOpen] = useState(false);
   const fileIn = useRef(null);
@@ -70,7 +75,7 @@ export default function ClipHome() {
               <p className="mx-auto mt-2 max-w-[520px] text-center text-[14px] text-white/55">Paste a story, type an idea or drop a document. We read it out over gameplay with big captions.</p>
               <div ref={rowRef} className="relative mx-auto mt-5 grid max-w-[620px] grid-cols-2 gap-3 sm:gap-5" data-testid="clip-recipes">
                 {recipes.map((x) => <StoryPick key={x.id} r={x} onClick={() => go(x.id)} />)}
-                {tourTemplate.show && <TipCard anchor={rowRef} title={tourTemplate.title} step={tourTemplate.step} of={tourTemplate.of} onDone={tourTemplate.finish} side="bottom">{tourTemplate.text}</TipCard>}
+                {tourTemplate.show && <TipCard anchor={rowRef} title={tourTemplate.title} step={tourTemplate.step} of={tourTemplate.of} onDone={tourTemplate.finish} side="bottom" media={<TipAnim id="template" />}>{tourTemplate.text}</TipCard>}
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                 <button type="button" onClick={() => sample && navigate(`?demo=${sample.id}`)} disabled={!sample} className="text-[14px] font-medium text-white/70 hover:text-white disabled:opacity-40" data-testid="clip-home-sample">Try a sample project</button>
@@ -82,35 +87,27 @@ export default function ClipHome() {
           {/* the input bar */}
           {streamers && <>
           <div className="relative mx-auto mt-5 max-w-[760px]">
-            <div ref={barRef} className="flex h-16 items-center gap-2 rounded-[20px] bg-white/[0.08] pl-2 pr-1 transition focus-within:bg-white/[0.11] focus-within:ring-1 focus-within:ring-white/25">
-              <button type="button" onClick={() => fileIn.current?.click()} aria-label="Upload a video" title="Upload a video" className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-white/70 hover:bg-white/[0.08] hover:text-white"><Plus className="h-5 w-5" /></button>
-              <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && start()} placeholder="Drop a YouTube, Twitch, Kick or Drive link, or upload" aria-label="Video link"
-                onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}
-                className="min-w-0 flex-1 bg-transparent text-[16px] text-white placeholder:text-white/40 focus:outline-none" data-testid="clip-home-input" />
+            {/* (r8) the text wraps and the box grows to 4 lines (then scrolls inside); it never runs under the button */}
+            <div ref={barRef} className="flex min-h-16 items-end gap-2 rounded-[20px] bg-white/[0.08] py-1 pl-2 pr-1 transition focus-within:bg-white/[0.11] focus-within:ring-1 focus-within:ring-white/25">
+              <button type="button" onClick={() => fileIn.current?.click()} aria-label="Upload a video" title="Upload a video" className="mb-1 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-white/70 hover:bg-white/[0.08] hover:text-white"><Plus className="h-5 w-5" /></button>
+              <GrowInput inputRef={inputRef} value={url} onChange={setUrl} onEnter={start} onFile={onFile} placeholder="Drop a YouTube, Twitch, Kick or Drive link, or upload" />
               <button type="button" onClick={start} className="inline-flex h-14 shrink-0 items-center gap-2 rounded-[18px] bg-white px-5 text-[16px] font-medium text-black shadow-[0_1px_3px_rgba(0,0,0,.1)] transition hover:bg-white/90 hover:shadow-[0_0_28px_rgba(190,242,94,.3)] active:scale-[.98] sm:px-6" data-testid="clip-home-start">
                 <span className="hidden sm:inline">Start creating</span><span className="sm:hidden">Start</span>
               </button>
             </div>
             <input ref={fileIn} type="file" accept={CLIP_UPLOAD.exts.map((e) => `.${e}`).join(",")} className="hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
-            {tourLink.show && <TipCard anchor={barRef} title={tourLink.title} step={tourLink.step} of={tourLink.of} onDone={tourLink.finish} side="bottom">{tourLink.text}</TipCard>}
+            {tourLink.show && <TipCard anchor={barRef} title={tourLink.title} step={tourLink.step} of={tourLink.of} onDone={tourLink.finish} side="bottom" media={<TipAnim id="link" />}>{tourLink.text}</TipCard>}
 
             {/* template chip + sample */}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 px-1">
-              <div className="relative">
-                <button type="button" onClick={() => setMenu((m) => !m)} aria-expanded={menu} className="inline-flex h-8 items-center gap-1 rounded-[10px] bg-white/[0.08] pl-3 pr-2 text-[14px] font-medium text-white/55 hover:bg-white/[0.12]" data-testid="clip-home-template">
-                  Template <span className="text-white">{r.name}</span><ChevronDown className="h-4 w-4" />
-                </button>
-                {menu && (
-                  <div className="clip-pop absolute left-0 top-10 z-30 w-[280px] rounded-[16px] border border-white/10 bg-[#1F1F1F] p-1.5 shadow-2xl" role="menu">
-                    {recipes.map((x) => (
-                      <button key={x.id} type="button" role="menuitemradio" aria-checked={x.id === recipe} onClick={() => { setRecipe(x.id); setMenu(false); }} className="flex w-full items-center justify-between gap-2 rounded-[10px] px-3 py-2.5 text-left hover:bg-white/[0.06]">
-                        <span><span className="block text-[14px] font-medium text-white">{x.name}</span><span className="block text-[12px] text-white/45">{x.line}</span></span>
-                        {x.id === recipe && <Check className="h-4 w-4 shrink-0 text-[#BEF25E]" />}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <PillButton ref={tplBtn} label="Template" value={r.name} open={menu} onClick={toggleMenu} className="!h-9" data-testid="clip-home-template" />
+              <Popover anchor={tplBtn} open={menu} onClose={() => setMenu(false)} width={320} testid="clip-home-template-menu">
+                {recipes.map((x) => (
+                  <MenuOption key={x.id} active={x.id === recipe} onClick={() => { setRecipe(x.id); setMenu(false); }} className="!py-1.5 !pl-1.5">
+                    <span className="flex items-center gap-3"><RecipeArt r={x} size={48} auto /><span className="min-w-0"><span className="block text-[14px] font-medium text-white">{x.name}</span><span className="block text-[12px] text-white/45">{x.line}</span></span></span>
+                  </MenuOption>
+                ))}
+              </Popover>
               <button type="button" onClick={() => sample && navigate(`?demo=${sample.id}`)} disabled={!sample} className="text-[14px] font-medium text-white/70 hover:text-white disabled:opacity-40" data-testid="clip-home-sample">Try a sample project</button>
               <button type="button" onClick={() => setKitOpen(true)} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-white/70 hover:text-white"><Palette className="h-4 w-4" />Brand kit</button>
             </div>
@@ -120,20 +117,22 @@ export default function ClipHome() {
           {/* templates */}
           <div className="relative mt-5">
             <h2 className="px-1 pb-3 text-[14px] font-medium text-white/50 sm:px-3">Start with a template</h2>
-            {tourTemplate.show && <TipCard anchor={rowRef} title={tourTemplate.title} step={tourTemplate.step} of={tourTemplate.of} onDone={tourTemplate.finish} side="bottom">{tourTemplate.text}</TipCard>}
-            <div ref={rowRef} className="clip-noscroll -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 sm:px-3" data-testid="clip-recipes">
+            {tourTemplate.show && <TipCard anchor={rowRef} title={tourTemplate.title} step={tourTemplate.step} of={tourTemplate.of} onDone={tourTemplate.finish} side="bottom" media={<TipAnim id="template" />}>{tourTemplate.text}</TipCard>}
+            <ScrollRow rowRef={rowRef} testid="clip-recipes" className="gap-3 px-1 pb-1 sm:px-3">
               {recipes.map((x) => <RecipeCard key={x.id} r={x} onClick={() => { setRecipe(x.id); go(x.id); }} />)}
-            </div>
+            </ScrollRow>
           </div>
           </>}
         </div>
       </section>
 
       <div className="mx-auto mt-8 w-full max-w-[1240px] space-y-9 px-1 sm:px-4">
-        {jobs?.length > 0 && (
+        {jobs?.length > 0 ? (
           <Row title="Your projects">
             {jobs.slice(0, 8).map((j) => <ProjectCard key={j.id} job={j} onOpen={() => navigate(`?find=${j.id}`)} />)}
           </Row>
+        ) : jobs && (
+          <EmptyProjects template={streamers ? "clipping-reddit" : recipe} onMake={() => go(streamers ? recipe : "clipping-reddit")} streamers={streamers} />
         )}
         <Row title="Start from a demo project" sub="Free: open a clip in the editor and play with it before you upload anything.">
           {demos === null ? [0, 1, 2].map((i) => <div key={i} className="clip-shimmer h-[180px] w-[300px] shrink-0 rounded-[24px] sm:w-[340px]" />)
@@ -157,16 +156,95 @@ export default function ClipHome() {
 const Row = ({ title, sub, children }) => (
   <section>
     <div className="mb-3 flex items-baseline gap-3"><h2 className="text-[16px] font-medium text-white">{title}</h2>{sub && <p className="hidden text-[13px] text-white/45 sm:block">{sub}</p>}</div>
-    <div className="clip-noscroll -mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-2">{children}</div>
+    <ScrollRow className="gap-4 px-1 pb-2">{children}</ScrollRow>
   </section>
 );
+
+/** "Your projects" with nothing in it yet: an example of what they'll make, and "Make your first one" */
+function EmptyProjects({ template, onMake, streamers }) {
+  return (
+    <section data-testid="clip-projects-empty">
+      <h2 className="mb-3 text-[16px] font-medium text-white">Your projects</h2>
+      <div className="flex items-center gap-4 rounded-[24px] border border-dashed border-white/[0.14] bg-white/[0.03] p-3 pr-5 sm:gap-6 sm:p-4">
+        <ExampleVideo template={template} opts={{}} compact className="min-w-0 flex-1 sm:flex-none" />
+        <div className="hidden min-w-0 flex-1 sm:block">
+          <p className="text-[16px] font-medium text-white">Nothing here yet</p>
+          <p className="mt-1 text-[14px] leading-[20px] text-white/50">{streamers ? "Drop a stream link above, or make a story video like this one." : "Make a video like this one: paste a story or type an idea, we do the rest."}</p>
+        </div>
+        <button type="button" onClick={onMake} className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[14px] bg-white px-4 text-[14px] font-medium text-black transition hover:bg-white/90 active:scale-[.98]" data-testid="clip-projects-make">Make your first one<ArrowRight className="h-4 w-4" /></button>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * (r8) a sideways row of cards: snaps to cards, smooth; a mouse wheel moves it one card at a time while it can still move
+ * (then the page scrolls again); small left / right arrows on a computer; swipe on a phone.
+ */
+function ScrollRow({ children, className = "", rowRef = null, testid }) {
+  const own = useRef(null);
+  const ref = rowRef ?? own;
+  const [edge, setEdge] = useState({ l: false, r: false });
+  const update = useCallback(() => { const e = ref.current; if (e) setEdge({ l: e.scrollLeft > 4, r: e.scrollLeft + e.clientWidth < e.scrollWidth - 4 }); }, [ref]);
+  const step = useCallback(() => { const e = ref.current, c = e?.firstElementChild; return c ? c.getBoundingClientRect().width + parseFloat(getComputedStyle(e).columnGap || "12") : 280; }, [ref]);
+  useLayoutEffect(() => {
+    const e = ref.current;
+    if (!e) return undefined;
+    update();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    ro?.observe(e);
+    let lock = 0;
+    const wheel = (ev) => {
+      if (Math.abs(ev.deltaX) >= Math.abs(ev.deltaY) || ev.ctrlKey) return; // a trackpad's sideways swipe: the browser does it
+      if (e.scrollWidth <= e.clientWidth + 2) return;
+      const dir = Math.sign(ev.deltaY);
+      if ((dir < 0 && e.scrollLeft <= 2) || (dir > 0 && e.scrollLeft + e.clientWidth >= e.scrollWidth - 2)) return; // at the end: the page scrolls
+      ev.preventDefault();
+      const now = Date.now();
+      if (now < lock) return;
+      lock = now + 280;
+      e.scrollBy({ left: dir * step(), behavior: "smooth" });
+    };
+    e.addEventListener("wheel", wheel, { passive: false });
+    e.addEventListener("scroll", update, { passive: true });
+    return () => { ro?.disconnect(); e.removeEventListener("wheel", wheel); e.removeEventListener("scroll", update); };
+  }, [ref, update, step]);
+  const go = (d) => ref.current?.scrollBy({ left: d * Math.max(step(), ref.current.clientWidth * 0.75), behavior: "smooth" });
+  return (
+    <div className="group/row relative">
+      <div ref={ref} className={`clip-noscroll -mx-1 flex snap-x snap-mandatory scroll-px-1 overflow-x-auto scroll-smooth overscroll-x-contain ${className}`} data-testid={testid}>{children}</div>
+      {[["l", -1, "left-0 -translate-x-1/3"], ["r", 1, "right-0 translate-x-1/3"]].map(([k, d, pos]) => (
+        <button key={k} type="button" onClick={() => go(d)} aria-label={d < 0 ? "Scroll left" : "Scroll right"} tabIndex={edge[k] ? 0 : -1}
+          className={`absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-[#1F1F1F]/95 text-white shadow-[0_4px_16px_rgba(0,0,0,.5)] backdrop-blur transition hover:bg-[#2A2A2A] active:scale-95 [@media(hover:hover)]:grid ${pos} ${edge[k] ? "opacity-100" : "pointer-events-none opacity-0"}`} data-testid={`clip-row-${k}`}>{d < 0 ? <ChevronLeft className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</button>
+      ))}
+    </div>
+  );
+}
+
+/** (r8) the link box: wraps and grows up to 4 lines, then scrolls inside; Enter starts, Shift+Enter is a new line */
+function GrowInput({ inputRef, value, onChange, onEnter, onFile, placeholder }) {
+  useLayoutEffect(() => {
+    const t = inputRef.current;
+    if (!t) return;
+    t.style.height = "auto";
+    const line = parseFloat(getComputedStyle(t).lineHeight) || 24;
+    t.style.height = `${Math.min(t.scrollHeight, line * 4 + 16)}px`;
+    t.style.overflowY = t.scrollHeight > line * 4 + 16 ? "auto" : "hidden";
+  }, [value, inputRef]);
+  return (
+    <textarea ref={inputRef} rows={1} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label="Video link"
+      onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); onEnter(); } }}
+      onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files?.[0]); }}
+      className="clip-scroll mb-1 min-w-0 flex-1 resize-none self-center break-all bg-transparent py-2 text-[16px] leading-6 text-white placeholder:text-white/40 focus:outline-none" data-testid="clip-home-input" />
+  );
+}
 
 /** a template card: art left, name + one line, "Try it" on hover */
 function RecipeCard({ r, onClick }) {
   const [hover, setHover] = useState(false);
   return (
     <button type="button" onClick={onClick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="group relative flex h-[100px] w-[260px] shrink-0 snap-start items-center gap-4 rounded-[24px] bg-white/[0.05] p-1 pr-4 text-left shadow-[inset_0_2px_20px_rgba(68,68,68,.3)] transition-colors hover:bg-white/[0.1]" data-testid={`clip-recipe-${r.id}`}>
-      <RecipeArt r={r} active={hover} />
+      <RecipeArt r={r} active={hover} auto />
       <span className="min-w-0 flex-1">
         <span className="block text-[14px] font-medium text-white">{r.name}</span>
         <span className="mt-0.5 line-clamp-2 block text-[13px] leading-[18px] text-white/50">{r.line}</span>
@@ -177,8 +255,8 @@ function RecipeCard({ r, onClick }) {
   );
 }
 /** the template's little picture (the finder gets a drawn one: a long strip turning into scored clips) */
-export function RecipeArt({ r, size = 92, active = false }) {
-  if (r.preview) return <span style={{ width: size, height: size }} className="shrink-0"><ShowcaseVideo poster={r.art} src={r.preview} active={active} className="h-full w-full rounded-[20px]" /></span>;
+export function RecipeArt({ r, size = 92, active = false, auto = false }) {
+  if (r.preview) return <span style={{ width: size, height: size }} className="shrink-0"><ShowcaseVideo poster={r.art ?? r.thumb} src={r.preview} active={active} auto={auto} className={`h-full w-full ${size < 60 ? "rounded-[12px]" : "rounded-[20px]"}`} /></span>;
   if (r.art) return <img src={r.art} alt="" className="shrink-0 rounded-[20px] object-cover" style={{ width: size, height: size }} />;
   return (
     <span className="relative grid shrink-0 place-items-center overflow-hidden rounded-[20px] bg-[radial-gradient(circle_at_50%_120%,rgba(190,242,94,.35),transparent_60%),#151515]" style={{ width: size, height: size }} aria-hidden>
@@ -200,7 +278,7 @@ function StoryPick({ r, onClick }) {
   const [hover, setHover] = useState(false);
   return (
     <button type="button" onClick={onClick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="group flex min-w-0 flex-col overflow-hidden rounded-[24px] bg-white/[0.05] p-1.5 text-left shadow-[inset_0_2px_20px_rgba(68,68,68,.3)] transition-colors hover:bg-white/[0.1]" data-testid={`clip-recipe-${r.id}`}>
-      <ShowcaseVideo poster={r.art} src={r.preview} active={hover} className="aspect-[9/16] max-h-[340px] w-full rounded-[18px]" />
+      <ShowcaseVideo poster={r.art} src={r.preview} active={hover} auto className="aspect-[9/16] max-h-[340px] w-full rounded-[18px]" />
       <span className="flex min-w-0 flex-1 flex-col px-2 pb-2 pt-3">
         <span className="text-[15px] font-semibold text-white sm:text-[17px]">{r.name}</span>
         <span className="mt-0.5 line-clamp-2 text-[12.5px] leading-[17px] text-white/55 sm:text-[13px]">{r.line}</span>

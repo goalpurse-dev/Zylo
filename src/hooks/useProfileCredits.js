@@ -65,15 +65,23 @@ export function useProfileCredits() {
     let pollTimer = null;
     let uid = null;
 
+    let retryTimer = null, tries = 0, known = false;
     const fetchCredits = async () => {
       if (!uid || !mounted) return;
       const { data } = await supabase
         .from("profiles")
         .select("credit_balance")
         .eq("id", uid)
-        .single();
+        .maybeSingle();
       if (mounted && data?.credit_balance != null) {
+        known = true;
         applyServerBalance(data.credit_balance);
+      } else if (mounted && !known && tries < 6) {
+        // (2026-12-09) the first read right after a page load can come back empty (the session token is not on the
+        // client yet): the bar showed 0 for ~10 s. Try again soon instead of waiting for the poll.
+        tries++;
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(fetchCredits, 400 * tries);
       }
     };
 
@@ -108,9 +116,19 @@ export function useProfileCredits() {
 
       document.addEventListener("visibilitychange", onVisibility);
     })();
+    // the session arriving (or refreshing) after the first read: read again at once
+    const { data: authSub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!mounted || !session?.user?.id) return;
+      if (event === "SIGNED_IN" || event === "INITIAL_SESSION" || event === "TOKEN_REFRESHED") {
+        if (!uid) uid = session.user.id;
+        if (uid === session.user.id) fetchCredits();
+      }
+    });
 
     return () => {
       mounted = false;
+      clearTimeout(retryTimer);
+      authSub?.subscription?.unsubscribe?.();
       if (channel) supabase.removeChannel(channel);
       if (pollTimer) clearInterval(pollTimer);
       document.removeEventListener("visibilitychange", onVisibility);

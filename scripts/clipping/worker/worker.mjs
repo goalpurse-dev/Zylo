@@ -98,9 +98,9 @@ async function processJob(job) {
       const steps = { transcribe: 20, matte: 45, voice: 30, card: 60, document: 60, encode: 80 };
       // Reddit Story: the user's own background video / avatar picture / voiceover (paths checked by clipping-api: their own uploads)
       const own = (k) => (p[k] && String(p[k]).startsWith(`${job.user_id}/uploads/`) ? download(BUCKET, p[k], join(dir, `${k}${extname(p[k])}`)) : null);
-      const bgFile = await own("bgPath"), avatarFile = await own("avatarPath"), voiceFile = await own("voicePath");
+      const bgFile = await own("bgPath"), avatarFile = await own("avatarPath"), voiceFile = await own("voicePath"), logoFile = await own("logoPath");
       const r = await renderJob({
-        job: { ...p, source, bgFile, avatarFile, voiceFile, watermark: job.watermark === true, editorOut: join(dir, "editor-source.mp4") }, work, out,
+        job: { ...p, source, bgFile, avatarFile, voiceFile, logoFile, watermark: job.watermark === true, editorOut: join(dir, "editor-source.mp4") }, work, out,
         gameplayOpts: { resolveFile: (g) => join(GP_CACHE, `${g.id}${extname(g.file).toLowerCase()}`) },
         beforeRender: async (g) => { if (g) await gameplayFile(g); },
         onStep: (s) => update(job.id, { step: s, progress: steps[s] ?? 50 }),

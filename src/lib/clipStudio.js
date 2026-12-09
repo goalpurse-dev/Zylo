@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { useAuth } from "../context/AuthContext";
 import { useClippingAccess } from "./clippingAccess";
 import { SHOWCASE_DEMOS_URL, showcaseFiles, showcaseVideos } from "../../supabase/functions/_shared/clipping/showcase.js";
+import { GAMEPLAY } from "../data/clipping";
 
 // a demo project's media come from the showcase (the bucket live, the laptop copies in a dev build)
 const withMedia = (d) => {
@@ -61,6 +62,17 @@ export function applyKit(spec, kit) {
     outro: kit.outro?.path ? { path: kit.outro.path } : spec.outro,
     captions: { ...spec.captions, ...(kit.captions ?? {}), keywords: spec.captions.keywords, lang: spec.captions.lang, on: true },
   };
+}
+/**
+ * (r8) a kit as a story video's `brand` option (Reddit / Document Story renders): the logo's upload id, its corner, and the
+ * caption size, position and colour (the caption style goes in captionStyle). null = no kit.
+ */
+export function kitBrand(kit) {
+  if (!kit) return null;
+  const uuid = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i;
+  const logoUpload = kit.logo ? kit.logo.uploadId ?? uuid.exec(String(kit.logo.path ?? ""))?.[1] ?? null : null;
+  const c = kit.captions ?? KIT_CAPTIONS;
+  return { logoUpload, corner: kit.corner ?? "tr", scale: Number(c.size) || 1, position: c.position ?? "bottom", accent: c.keywordColor ?? null };
 }
 /** preview urls of a kit's files (logo picture saved as a small data url; videos have no device preview) */
 export const kitMedia = (kit) => (kit?.logo?.path && kit.logo.thumb ? { [kit.logo.path]: kit.logo.thumb } : {});
@@ -135,10 +147,12 @@ export function useDemos() {
 // find = the AI clip finder; the others are the Clipping templates (ClippingPanel makes them)
  
 const show = (id) => showcaseVideos(id)[0] ?? null;
+// (r8) the streamer templates have no showcase yet (owner-only): their card plays one of our gameplay loops
+const loop = (id) => GAMEPLAY.find((g) => g.id === id) ?? GAMEPLAY[0];
 export const RECIPES = Object.freeze([
-  { id: "find", name: "Find best moments", line: "A long stream in, ranked clips out.", badge: "AI", art: null, kind: "find", about: "We listen to the whole video, find the moments people will watch, and turn each one into a captioned 9:16 clip with a virality score." },
-  { id: "clipping-cutout", name: "Streamer Cutout", line: "You, cut out over gameplay.", badge: null, art: "/clipping/posters/streamer-cutout.svg", kind: "streamer", about: "Your webcam with the background removed, over full-screen gameplay, with captions." },
-  { id: "clipping-split", name: "Streamer Split", line: "Facecam on top, the game below.", badge: null, art: "/clipping/posters/streamer-split.svg", kind: "streamer", about: "Your stream on top, gameplay below, with captions." },
+  { id: "find", name: "Find best moments", line: "A long stream in, ranked clips out.", badge: "AI", art: null, thumb: loop("city-runner").thumb, preview: loop("city-runner").preview, kind: "find", about: "We listen to the whole video, find the moments people will watch, and turn each one into a captioned 9:16 clip with a virality score." },
+  { id: "clipping-cutout", name: "Streamer Cutout", line: "You, cut out over gameplay.", badge: null, art: "/clipping/posters/streamer-cutout.svg", preview: loop("first-person-parkour").preview, kind: "streamer", about: "Your webcam with the background removed, over full-screen gameplay, with captions." },
+  { id: "clipping-split", name: "Streamer Split", line: "Facecam on top, the game below.", badge: null, art: "/clipping/posters/streamer-split.svg", preview: loop("lava-cave-parkour").preview, kind: "streamer", about: "Your stream on top, gameplay below, with captions." },
   { id: "clipping-reddit", name: "Reddit Story", line: "A post read out over gameplay.", badge: null, art: show("clipping-reddit")?.poster, preview: show("clipping-reddit")?.src, kind: "story", about: "A Reddit-style post card on top, gameplay below, read by a free AI voice, with captions." },
   { id: "clipping-document", name: "Document Story", line: "Your text or file, read out over gameplay.", badge: null, art: show("clipping-document")?.poster, preview: show("clipping-document")?.src, kind: "story", about: "Your pasted text or PDF / Word file is read out: as a scrolling page over gameplay, or full screen with big captions." },
 ]);

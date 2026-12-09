@@ -7,7 +7,8 @@ import { GAMEPLAY } from "../../../data/clipping";
 import { clipCall, friendly, LOCAL } from "../../../lib/clippingApi";
 import { useFind, waitJob, STAGES } from "../../../lib/clippingFinds";
 import { applyKit, kitForFind, kitMedia, useBrandKits, useTour, useTourReplay } from "../../../lib/clipStudio";
-import { ClipStyles, ErrorLine, Glow, Panel, Primary, ScoreNum, TipCard, fmt } from "../ui";
+import { ClipStyles, ErrorLine, Glow, Panel, Popover, Primary, ScoreNum, TipCard, fmt, usePopover } from "../ui";
+import { TipAnim } from "../media";
 import Preview from "./Preview";
 import Transcript from "./Transcript";
 import Timeline from "./Timeline";
@@ -81,7 +82,8 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
   const [, bump] = useState(0);
   const [now, setNow] = useState(0);
   const [tool, setTool] = useState(() => (typeof window !== "undefined" && window.innerWidth >= 1280 ? "captions" : null));
-  const [layoutOpen, setLayoutOpen] = useState(false);
+  const [layoutOpen, setLayoutOpen, toggleLayout] = usePopover();
+  const layoutBtn = useRef(null);
   const [picked, setPicked] = useState(null); // a section the person chose (else: the one under the playhead)
   const [media, setMedia] = useState(() => kitMedia(brand));
   const [prices, setPrices] = useState(null);
@@ -140,7 +142,7 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [undo, redo]);
+  }, [undo, redo, setLayoutOpen]);
 
   const seek = (t) => preview.current?.seek(t);
   const onTrim = (tr) => { const t2 = { s: +tr.s.toFixed(2), e: +tr.e.toFixed(2) }; commit(withKeep(spec.words, t2), t2); };
@@ -195,17 +197,12 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
         <span className="px-2.5 py-1 font-medium text-white/85">9:16</span>
         <span className="h-4 w-px bg-white/15" />
         <div className="relative">
-          <button type="button" onClick={() => setLayoutOpen((o) => !o)} aria-expanded={layoutOpen} className={`inline-flex items-center gap-1 rounded-[9px] px-2.5 py-1 transition ${layoutOpen ? "bg-white/[0.12] text-white" : "text-white/70 hover:bg-white/[0.08] hover:text-white"}`} data-testid="clip-editor-layout">
+          <button ref={layoutBtn} type="button" onClick={toggleLayout} aria-expanded={layoutOpen} className={`inline-flex items-center gap-1 rounded-[9px] px-2.5 py-1 transition ${layoutOpen ? "bg-white/[0.12] text-white" : "text-white/70 hover:bg-white/[0.08] hover:text-white"}`} data-testid="clip-editor-layout">
             Layout: <span className="font-medium text-white">{layoutLabel}</span><ChevronDown className="h-3.5 w-3.5" />
           </button>
-          {layoutOpen && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={() => setLayoutOpen(false)} />
-              <div className="clip-pop clip-scroll absolute left-1/2 top-10 z-40 max-h-[calc(100vh-90px)] w-[360px] -translate-x-1/2 overflow-y-auto rounded-[20px] border border-white/10 bg-[#1F1F1F] p-4 shadow-2xl">
-                <Tools tool="layout" {...toolProps} />
-              </div>
-            </>
-          )}
+          <Popover anchor={layoutBtn} open={layoutOpen} onClose={() => setLayoutOpen(false)} width={360} className="!rounded-[20px] !p-4" testid="clip-editor-layout-menu">
+            <Tools tool="layout" {...toolProps} />
+          </Popover>
         </div>
         <span className="h-4 w-px bg-white/15" />
         <button type="button" onClick={() => set({ track: !spec.track })} aria-pressed={spec.track} className="rounded-[9px] px-2.5 py-1 text-white/70 hover:bg-white/[0.08] hover:text-white" title="Keep the person centred in Fill">
@@ -230,7 +227,7 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
             </Primary>
             )
           )}
-          {tourExport.show && !tourEdit.show && <TipCard anchor={exportRef} side="bottom" title={demo ? (template ? "Like it? Make your own" : "Like it? Try your own video") : tourExport.title} step={tourExport.step} of={tourExport.of} onDone={tourExport.finish}>{demo ? (template ? "Demo clips are free to edit. Make your own story like this and export it in 1080p." : "Demo clips are free to edit. Upload your own video to export clips like this in 1080p.") : tourExport.text}</TipCard>}
+          {tourExport.show && !tourEdit.show && <TipCard anchor={exportRef} side="bottom" title={demo ? (template ? "Like it? Make your own" : "Like it? Try your own video") : tourExport.title} step={tourExport.step} of={tourExport.of} onDone={tourExport.finish} media={<TipAnim id="export" />}>{demo ? (template ? "Demo clips are free to edit. Make your own story like this and export it in 1080p." : "Demo clips are free to edit. Upload your own video to export clips like this in 1080p.") : tourExport.text}</TipCard>}
         </div>
       </div>
     </>

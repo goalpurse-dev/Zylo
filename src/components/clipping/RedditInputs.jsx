@@ -9,6 +9,9 @@ import { clipCall } from "../../lib/clippingApi";
 // story box or an answer list, and three helpers: Import from link (one post, free), Write it for me (one cheap
 // Haiku call, free), Use my own voice (an mp3 / wav / m4a; captions come from it, the length follows it).
 // round 7: Document Story uses the same bar (kind "doc"): no mode / link import; "Upload PDF / Word" instead.
+// (owner 2026-12-09, r8) Import from link is HIDDEN: Reddit blocks the fetch every time. The code stays; turn it back on
+// with VITE_CLIP_REDDIT_IMPORT=on in the site env (and a deploy).
+export const REDDIT_IMPORT_ON = import.meta.env?.VITE_CLIP_REDDIT_IMPORT === "on";
 const field = "w-full rounded-xl border border-white/10 bg-black/25 text-white placeholder:text-white/40 focus:border-lime-300/40 focus:outline-none";
 const pill = "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-semibold transition";
 
@@ -61,7 +64,7 @@ export default function RedditInputs({ kind = "reddit", o, set, rd, setRd, onVoi
           {docBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}Upload PDF / Word
           <input type="file" accept=".pdf,.docx,.txt,.md" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onDoc?.(f); }} data-testid="clip-doc-file" />
         </label>}
-        {!doc && <button type="button" onClick={() => setTool(tool === "link" ? null : "link")} aria-pressed={tool === "link"} className={`${pill} ${tool === "link" ? "border-lime-300/60 text-lime-200" : "border-white/15 text-white/80 hover:border-white/30"}`} data-testid="reddit-import-open"><Link2 className="h-3.5 w-3.5" />Import from link</button>}
+        {!doc && REDDIT_IMPORT_ON && <button type="button" onClick={() => setTool(tool === "link" ? null : "link")} aria-pressed={tool === "link"} className={`${pill} ${tool === "link" ? "border-lime-300/60 text-lime-200" : "border-white/15 text-white/80 hover:border-white/30"}`} data-testid="reddit-import-open"><Link2 className="h-3.5 w-3.5" />Import from link</button>}
         <button type="button" onClick={() => setTool(tool === "write" ? null : "write")} aria-pressed={tool === "write"} className={`${pill} ${tool === "write" ? "border-lime-300/60 text-lime-200" : "border-white/15 text-white/80 hover:border-white/30"}`} data-testid="reddit-write-open"><Sparkles className="h-3.5 w-3.5" />Write it for me</button>
         <label className={`${pill} cursor-pointer ${o.voiceUpload ? "border-lime-300/60 text-lime-200" : "border-white/15 text-white/80 hover:border-white/30"}`} data-testid="reddit-voice-open">
           {voiceUp ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mic className="h-3.5 w-3.5" />}{voiceUp ? `Uploading ${Math.round((voiceUp.progress ?? 0) * 100)}%` : "Use my own voice"}
@@ -69,7 +72,7 @@ export default function RedditInputs({ kind = "reddit", o, set, rd, setRd, onVoi
         </label>
       </div>
 
-      {tool === "link" && (
+      {REDDIT_IMPORT_ON && tool === "link" && (
         <div className="flex gap-2">
           <input value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && link.trim()) importLink(); }} placeholder="Paste a Reddit post link (reddit.com/r/…/comments/…)" className={`${field} px-3 py-2 text-[14px]`} data-testid="reddit-import-url" />
           <button type="button" disabled={!link.trim() || busy === "link"} onClick={importLink} className="shrink-0 rounded-xl bg-white/[0.1] px-3 text-[13px] font-bold text-white hover:bg-white/[0.16] disabled:opacity-50" data-testid="reddit-import-go">{busy === "link" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Load"}</button>

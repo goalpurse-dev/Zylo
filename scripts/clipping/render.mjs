@@ -336,32 +336,45 @@ async function story(job, t, o, work, step) {
   if (v2) {
     capWords = voice.words.slice(titleWords);
     capY = docPage ? topH + (botH / 2) : o.captionStyle === "pop" || o.captionStyle === "big" ? H / 2 : 1250;
+    // (r8) the brand kit's caption position (buildAss keeps it inside TikTok's safe area)
+    const at = o.brand?.position;
+    if (at) capY = docPage ? topH + botH * ({ top: 0.28, middle: 0.5, bottom: 0.72 }[at]) : { top: 560, middle: H / 2, bottom: 1400 }[at];
   }
   // Ask Reddit: a big "1." / "2." / "3." alone in the pause before each answer
   if (ask && !ownVoice) marks = answerStarts.map((si, k) => ({ si, k })).filter(({ si }) => si < (voice.starts ?? []).length).map(({ si, k }) => ({ text: `${k + 1}.`, s: Math.max(cardEnd + 0.15, voice.starts[si] - ASK_PAUSE + 0.08), e: voice.starts[si] + 0.02 }));
   const assFiles = [];
   if (o.captions && (capWords.length || marks.length)) {
     const f = join(work, "captions.ass");
-    await writeFile(f, buildAss(capWords, { style: o.captionStyle, y: capY, end: seconds, marks }));
+    await writeFile(f, buildAss(capWords, { style: o.captionStyle, y: capY, end: seconds, marks, scale: o.brand?.scale ?? 1, accent: o.brand?.accent ?? null }));
     assFiles.push(f);
   }
   const audio = [`[1:a]aresample=48000,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,apad,volume=1.0[a0]`];
   const gpAudio = o.gameVolume > 0 && job.gameplay?.hasAudio;
   if (gpAudio) audio.push(`[0:a]aresample=48000,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=${(o.gameVolume / 100).toFixed(2)}[a1]`);
-  const out = await finish({ job, inputs, filters, audio, audioLabels: ["[a0]", gpAudio && "[a1]"].filter(Boolean), assFiles, seconds, step, work });
+  const logo = job.logoFile && existsSync(job.logoFile) ? { file: job.logoFile, corner: o.brand?.corner ?? "tr" } : null;
+  const out = await finish({ job, inputs, filters, audio, audioLabels: ["[a0]", gpAudio && "[a1]"].filter(Boolean), assFiles, seconds, step, work, logo });
   // round 7: what the editor needs to open this video (a caption-free copy is written next to it when job.editorOut is set)
   const editor = job.editorOut && v2 ? { file: job.editorOut, duration: seconds, words: capWords.map(({ w, s: ws, e }) => ({ w, s: ws, e })), marks: marks.map(({ text, s: ms, e }) => ({ text, s: ms, e })), captionStyle: o.captionStyle, docPage } : null;
   return { out, seconds, captions: voice.words.length, voice: { seconds: voice.seconds, sentences: voice.sentences, of: sentences.length }, cardEnd, marks, editor };
 }
 
 /** captions + name tag + watermark on [v0], the audio mix, the encode */
-async function finish({ job, inputs, filters, audio, audioLabels, assFiles, seconds, step, work }) {
+async function finish({ job, inputs, filters, audio, audioLabels, assFiles, seconds, step, work, logo = null }) {
   let v = "[v0]";
   // round 7: story videos also write the editor's source in the same pass: no captions, no watermark, 720x1280
   const ed = job.editorOut ?? null;
   if (ed) { filters.push(`[v0]split=2[vfin][ved]`, `[ved]scale=720:1280,format=yuv420p[vedo]`); v = "[vfin]"; }
   const esc = (p) => p.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
   assFiles.forEach((f, i) => { filters.push(`${v}subtitles='${esc(f)}':fontsdir='${esc(FONTS)}'[s${i}]`); v = `[s${i}]`; });
+  // (r8) the brand kit's logo: the same size and corners as the editor's export (spec.mjs)
+  if (logo) {
+    const idx = inputs.filter((x) => x === "-i").length;
+    inputs.push("-loop", "1", "-t", seconds.toFixed(3), "-i", logo.file);
+    const pos = { tl: "60:180", tr: "W-w-200:180", bl: "60:H-h-420", br: "W-w-200:H-h-420" }[logo.corner] ?? "W-w-200:180";
+    filters.push(`[${idx}:v]scale=170:-1,format=rgba[lg]`);
+    filters.push(`${v}[lg]overlay=${pos}[vlg]`);
+    v = "[vlg]";
+  }
   if (job.watermark && existsSync(WATERMARK.file)) {
     const idx = inputs.filter((x) => x === "-i").length;
     inputs.push("-i", WATERMARK.file);

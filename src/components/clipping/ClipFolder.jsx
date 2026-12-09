@@ -5,7 +5,8 @@ import { STAGES, busy, useFind, useFinds } from "../../lib/clippingFinds";
 import { studioPath } from "../../data/styles";
 import { friendly } from "../../lib/clippingApi";
 import { useTour, useTourReplay } from "../../lib/clipStudio";
-import { ErrorLine, Glow, Panel, Primary, ScoreBars, ScoreNum, TipCard, fmt } from "./ui";
+import { ErrorLine, Glow, Panel, Primary, ScoreBars, ScoreNum, ShowcaseVideo, TipCard, fmt } from "./ui";
+import { TipAnim } from "./media";
 
 /**
  * ONE FOLDER OF CLIPS (UI round 2, 2026-12-07): the progress screen while the search runs, then the clips best first,
@@ -62,7 +63,11 @@ function Folder({ id, job, error, demo = false }) {
 
       {!job && !error && <div className="clip-shimmer mt-6 h-[320px] rounded-[28px]" />}
       {running && !showReady && <Progress job={job} onSee={() => setShowReady(true)} />}
-      {(!running || showReady) && clips.length > 0 && (
+      {demo && clips.length === 1 && (
+        <DemoView clip={clips[0]} onEdit={() => edit(clips[0])} editRef={editRef} />
+      )}
+      {demo && clips.length === 1 && tourEdit.show && <TipCard anchor={editRef} title={tourEdit.title} step={tourEdit.step} of={tourEdit.of} onDone={tourEdit.finish} side="bottom" media={<TipAnim id="edit" />}>This one is a demo: edit it for free to see how the editor works.</TipCard>}
+      {(!running || showReady) && clips.length > 0 && !(demo && clips.length === 1) && (
         <>
           {running && <p className="clip-pulse mt-5 text-[14px] font-medium text-[#BEF25E]">{job.result?.ready ?? clips.length} of {job.result?.total ?? "?"} clips ready · {STAGES[job.step] ?? "Working"} ({job.progress}%)</p>}
           <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-testid="clip-results">
@@ -70,10 +75,40 @@ function Folder({ id, job, error, demo = false }) {
               <ClipCard key={c.id} clip={c} best={i === 0} delay={i * 50} demo={demo} onEdit={() => edit(c)} editRef={i === 0 ? editRef : null} />
             ))}
           </div>
-          {tourEdit.show && <TipCard anchor={editRef} title={tourEdit.title} step={tourEdit.step} of={tourEdit.of} onDone={tourEdit.finish} side="right">{demo ? "This one is a demo: edit it for free to see how the editor works." : tourEdit.text}</TipCard>}
+          {tourEdit.show && <TipCard anchor={editRef} title={tourEdit.title} step={tourEdit.step} of={tourEdit.of} onDone={tourEdit.finish} side="right" media={<TipAnim id="edit" />}>{demo ? "This one is a demo: edit it for free to see how the editor works." : tourEdit.text}</TipCard>}
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * (r8) a demo project (one clip): everything on one screen without scrolling. A smaller video with the score, title,
+ * why and the Hook / Share / Story / Emotion grades NEXT to it on a computer (below it on a phone, compact); Edit always shows.
+ */
+function DemoView({ clip, onEdit, editRef }) {
+  const [sound, setSound] = useState(false);
+  return (
+    <section className="clip-rise mt-3 flex flex-col items-center gap-4 lg:mt-5 lg:flex-row lg:items-start lg:justify-center lg:gap-10" data-testid="clip-demo-view">
+      <button type="button" onClick={() => setSound((s) => !s)} aria-label={sound ? "Mute" : "Play with sound"} className="relative shrink-0 overflow-hidden rounded-[20px] ring-1 ring-white/10">
+        <ShowcaseVideo poster={clip.thumb_url} src={clip.video_url} soundSrc={clip.video_url} sound={sound} auto className="aspect-[9/16] h-[clamp(240px,calc(100dvh-400px),330px)] lg:h-[clamp(320px,calc(100dvh-230px),600px)]" testid="clip-demo-video" />
+        <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/65 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">{sound ? "Sound on" : "Tap for sound"}</span>
+        <span className="absolute left-2.5 top-2.5 rounded-[8px] bg-black/70 px-2 py-0.5 text-[12px] font-medium tabular-nums text-white">{fmt(clip.seconds)}</span>
+      </button>
+      <div className="w-full max-w-[420px] lg:pt-2">
+        <div className="flex items-start gap-3">
+          <div className="shrink-0 text-center"><ScoreNum score={clip.score} className="!text-[30px] lg:!text-[40px]" /><p className="text-[11px] leading-none text-white/40">/100</p></div>
+          <div className="min-w-0">
+            <h2 className="line-clamp-2 text-[15px] font-medium leading-[20px] text-white lg:text-[18px] lg:leading-[24px]">{clip.title}</h2>
+            <p className="mt-1 hidden text-[13px] leading-[18px] text-white/50 sm:line-clamp-3 lg:block">{clip.why}</p>
+          </div>
+        </div>
+        {clip.scores && <div className="mt-3 lg:mt-5"><ScoreBars scores={clip.scores} /></div>}
+        <div className="mt-4 flex gap-2 lg:mt-6">
+          <button ref={editRef} type="button" onClick={onEdit} className="inline-flex h-11 flex-1 items-center justify-center gap-1.5 rounded-[12px] bg-white text-[14px] font-semibold text-black transition hover:bg-white/90 active:scale-[.98]" data-testid="clip-card-edit"><Pencil className="h-4 w-4" />Edit this demo · free</button>
+        </div>
+      </div>
+    </section>
   );
 }
 

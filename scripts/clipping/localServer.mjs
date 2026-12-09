@@ -123,10 +123,11 @@ async function drain() {
           const bgFile = j.params.options?.bgUpload ? await uploadPath(j.params.options.bgUpload) : null;
           const avatarFile = j.params.options?.avatarUpload ? await uploadPath(j.params.options.avatarUpload) : null;
           const voiceFile = j.params.options?.voiceUpload ? await uploadPath(j.params.options.voiceUpload) : null;
+          const logoFile = j.params.options?.brand?.logoUpload ? await uploadPath(j.params.options.brand.logoUpload) : null;
           const out = join(JOBS, j.id, "video.mp4");
           const steps = { transcribe: 20, matte: 50, voice: 30, card: 60, document: 60, encode: 80 };
           const editorOut = join(JOBS, j.id, "editor-source.mp4");
-          const r = await renderJob({ job: { ...j.params, source, bgFile, avatarFile, voiceFile, watermark: j.watermark === true, editorOut }, work, out, onStep: async (s) => { j.step = s; j.progress = steps[s] ?? j.progress; await saveJob(j); } });
+          const r = await renderJob({ job: { ...j.params, source, bgFile, avatarFile, voiceFile, logoFile, watermark: j.watermark === true, editorOut }, work, out, onStep: async (s) => { j.step = s; j.progress = steps[s] ?? j.progress; await saveJob(j); } });
           j.result = r;
           // round 7: story videos open in the editor (the same files the Fly worker uploads)
           const clip = r.editor && existsSync(editorOut) ? storyEditorClip({ result: r, title: String(j.params.story?.text ?? "").split("\n")[0], watermark: j.watermark === true }) : null;

@@ -234,6 +234,12 @@ Deno.serve(async (req) => {
         if (!vo || vo.kind !== "audio") return fail(req, "NO_VOICE_UPLOAD", 404);
         params.voicePath = vo.path;
       }
+      // (r8) the brand kit's logo on a story video: their own picture upload
+      if (params.options.brand?.logoUpload) {
+        const lg = await ownUpload(params.options.brand.logoUpload);
+        if (!lg || lg.kind !== "media") return fail(req, "NO_LOGO_UPLOAD", 404);
+        params.logoPath = lg.path;
+      }
       const credits = (await prices())[String(params.options.length)];
       if (!(credits > 0)) return fail(req, "PRICE_MISSING", 500);
       // never-paid accounts get the small top-left Zyvo badge (the same rule as the free Scary Stories episode)

@@ -4,8 +4,8 @@
 // the total and Create. /create/clipping?new=1&t=<template id>
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Check, ChevronDown, CircleHelp, CloudUpload, Info, LayoutGrid, Link2, Lightbulb, X, Zap } from "lucide-react";
-import { CLIP_FIND, CLIP_FIND_CHIPS, CLIP_FIND_PROMPT_MAX, CLIP_UPLOAD, findPrice } from "../../data/clipping";
+import { ArrowLeft, ChevronDown, CircleHelp, CloudUpload, Info, LayoutGrid, Link2, Lightbulb, X, Zap } from "lucide-react";
+import { CLIP_FIND, CLIP_FIND_CHIPS, CLIP_FIND_PROMPT_MAX, CLIP_PRICES_PROPOSAL, CLIP_UPLOAD, defaultClipOptions, findPrice } from "../../data/clipping";
 import { linkKind } from "../../data/clippingRequests";
 import { LOCAL, checkFile, clipCall, friendly, uploadClipFile } from "../../lib/clippingApi";
 import { waitJob } from "../../lib/clippingFinds";
@@ -14,10 +14,12 @@ import { clippingTemplate } from "../../data/clipping";
 import ClippingPanel from "../create/ClippingPanel";
 import { BrandKitTile } from "./BrandKit";
 import { RecipeArt } from "./ClipHome";
-import { ErrorLine, Glow, Modal, Panel, Primary, Tile, TipCard, fmt } from "./ui";
+import { ErrorLine, Glow, MenuOption, Modal, Panel, PillButton, Popover, Primary, Tile, TipCard, fmt, usePopover } from "./ui";
+import { ExampleVideo, FindExample, TipAnim } from "./media";
 
 const LENGTHS = [{ id: "auto", label: "Auto (20–60 s)" }, { id: "15-30", label: "15–30 s" }, { id: "30-60", label: "30–60 s" }, { id: "60-90", label: "60–90 s" }];
 const COUNTS = [{ id: null, label: "Auto" }, { id: 3, label: "3 clips" }, { id: 5, label: "5 clips" }, { id: 10, label: "10 clips" }];
+const lenText = (l) => (l >= 120 ? `${l / 60} min` : `${l} s`);
 const ACCEPT = CLIP_UPLOAD.exts.map((e) => `.${e}`).join(",");
 
 export default function ClipGenerate({ recipeId }) {
@@ -121,24 +123,33 @@ export default function ClipGenerate({ recipeId }) {
 
   // ---- the Summary's lines
   const kitName = kit(kitId)?.name;
+  const tpl = clippingTemplate(recipe.id);
+  // (r8) the Summary always shows real numbers, live: each line's credits (or Included / Free) and the Total
+  const freeTry = !!price?.free?.find;
+  const storyLen = pstate?.length ?? (tpl ? defaultClipOptions(tpl).length : 30);
+  const storyEach = pstate?.each ?? price?.prices?.[storyLen] ?? CLIP_PRICES_PROPOSAL[storyLen] ?? 3;
+  const storyCount = pstate?.count ?? 1;
   const lines = isFind
     ? [
-      { label: "Video processing", info: `${per30} credits per started 30 min searched`, value: !ready ? "–" : free ? "Free try" : `${credits} credits`, zap: ready && !free },
-      { label: "Finding moments (AI)", value: ready ? "Free" : "–" },
-      { label: "Captions", value: ready ? "Free" : "–" },
-      { label: "Titles + virality scores", value: ready ? "Free" : "–" },
-      { label: "Brand kit", value: kitName ? "Free" : "None" },
+      ready
+        ? { label: `Video processing · ${fmt(searched)}`, info: `${per30} credits per started 30 min searched`, value: free ? "Free try" : `${credits} credits`, zap: !free }
+        : { label: "Video processing", info: `${per30} credits per started 30 min searched`, value: freeTry ? "Free try (30 min)" : `${per30} credits / 30 min`, zap: !freeTry },
+      { label: "Finding moments (AI)", value: "Included" },
+      { label: "Captions", value: "Included" },
+      { label: "Titles + virality scores", value: "Included" },
+      { label: "Brand kit", value: kitName ? "Free" : "Not used" },
     ]
     : [
-      { label: `Video · ${pstate?.length ?? 30} s${pstate?.count > 1 ? ` × ${pstate.count}` : ""}`, value: pstate ? `${pstate.total} credits` : "–", zap: true },
-      { label: "Captions", value: pstate?.captions === false ? "Off" : "Free" },
-      ...(recipe.kind === "story" ? [{ label: "AI voice", value: "Free" }] : []),
-      { label: "Gameplay", value: "Free" },
-      { label: "Brand kit captions", value: kitName ? "Free" : "None" },
+      { label: `Video · ${lenText(storyLen)}${storyCount > 1 ? ` × ${storyCount}` : ""}`, value: `${storyEach * storyCount} credits`, zap: true, testid: "clip-gen-line-video" },
+      { label: "Captions", value: pstate?.captions === false ? "Off" : "Included" },
+      ...(recipe.kind === "story" ? [{ label: pstate?.ownVoice ? "Your voice" : "AI voice", value: "Free" }, { label: recipe.id === "clipping-document" ? "Page card" : "Start card", value: "Included" }] : []),
+      { label: "Background", value: "Included" },
+      { label: "Brand kit", value: kitName ? "Free" : "Not used" },
     ];
-  const total = isFind ? (ready ? (free ? 0 : credits) : null) : pstate?.total ?? null;
+  const total = isFind ? (ready ? (free ? 0 : credits) : freeTry ? 0 : per30) : storyEach * storyCount;
+  const totalNote = isFind && !ready ? (freeTry ? "for up to 30 min" : "per 30 min searched") : null;
+  const createLabel = isFind && !src ? "Add a video first" : `Create · ${total === 0 ? "Free" : `${total} credits`}`;
   const canCreate = isFind ? ready && rights && !sending : !!pstate?.ready && !pstate?.sending && !pstate?.running;
-  const tpl = clippingTemplate(recipe.id);
   const kitObj = kit(kitId);
 
   return (
@@ -150,9 +161,23 @@ export default function ClipGenerate({ recipeId }) {
         <button type="button" onClick={replay} aria-label="Show the tips again" title="Show the tips again" className="ml-auto grid h-9 w-9 place-items-center rounded-full text-white/45 hover:bg-white/[0.08] hover:text-white"><CircleHelp className="h-5 w-5" /></button>
       </header>
 
-      <div className="mx-auto grid w-full max-w-[1160px] flex-1 gap-6 px-3 pb-10 sm:px-6 lg:grid-cols-[minmax(0,760px)_340px] lg:gap-12">
+      {/* (r8) story templates on a wide screen: form | the example ("This is what you'll get") | Summary, all in view */}
+      <div className={`mx-auto grid w-full flex-1 gap-6 px-3 pb-10 sm:px-6 lg:grid-cols-[minmax(0,760px)_340px] lg:gap-12 ${isFind ? "max-w-[1160px]" : "max-w-[1300px] xl:grid-cols-[minmax(0,1fr)_minmax(200px,250px)_300px] xl:gap-8"}`}>
         {/* LEFT: settings */}
         <div className="min-w-0 space-y-3">
+          {isFind && (
+            <Panel className="relative overflow-hidden p-4 sm:p-5" data-testid="clip-find-intro">
+              <Glow strength={0.6} />
+              <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 sm:max-w-[300px]">
+                  <h2 className="text-[18px] font-semibold leading-6 text-white">Drop a long stream, get ranked clips</h2>
+                  <p className="mt-1.5 text-[14px] leading-[20px] text-white/55">We listen to the whole video, pick the moments people will watch, and cut each one into a captioned 9:16 clip with a virality score. Best first.</p>
+                </div>
+                <FindExample className="sm:shrink-0" />
+              </div>
+            </Panel>
+          )}
+          {!isFind && <div className="xl:hidden"><ExampleVideo template={recipe.id} opts={pstate?.opts} compact /></div>}
           {isFind && (
             <Panel className="relative overflow-hidden p-3 sm:p-4">
               {!src ? (
@@ -203,15 +228,16 @@ export default function ClipGenerate({ recipeId }) {
               </div>
             ) : (
               <div className="mt-6">
-                <ClippingPanel key={`${recipe.id}-${kitId ?? "none"}`} ref={panel} style={tpl} bare onState={setPstate} prefill={kitObj ? { options: { captionStyle: kitObj.captions.style } } : null} />
+                <ClippingPanel key={`${recipe.id}-${kitId ?? "none"}`} ref={panel} style={tpl} bare onState={setPstate} brand={kitObj} prefill={kitObj ? { options: { captionStyle: kitObj.captions.style } } : null} />
               </div>
             )}
           </Panel>
         </div>
 
+        {!isFind && <aside className="hidden xl:sticky xl:top-4 xl:block xl:self-start" data-testid="clip-gen-example-col"><ExampleVideo template={recipe.id} opts={pstate?.opts} /></aside>}
         {/* RIGHT: summary */}
         <aside className="lg:sticky lg:top-4 lg:self-start" data-testid="clip-gen-summary">
-          <Summary lines={lines} total={total} free={isFind && free} balance={price?.balance} local={!!price?.local} />
+          <Summary lines={lines} total={total} note={totalNote} balance={price?.balance} local={!!price?.local} />
           {isFind && (
             <label className="mt-5 flex cursor-pointer items-start gap-2.5 rounded-[12px] bg-white/[0.04] p-3 text-[13px] leading-[18px] text-white/75" data-testid="clip-gen-rights">
               <input type="checkbox" checked={rights} onChange={(e) => { setRights(e.target.checked); if (e.target.checked) setError(null); }} className="mt-0.5 h-4 w-4 shrink-0 accent-[#BEF25E]" />
@@ -220,9 +246,9 @@ export default function ClipGenerate({ recipeId }) {
           )}
           <div ref={createRef} className="mt-4 rounded-[16px]">
             <Primary onClick={create} disabled={!canCreate && !(isFind && !src)} busy={sending || pstate?.sending} className="w-full !h-12" data-testid="clip-gen-create">
-              {isFind && !src ? "Add a video first" : "Create"}
+              {createLabel}
             </Primary>
-            {tourCreate.show && <TipCard anchor={createRef} title={tourCreate.title} step={tourCreate.step} of={tourCreate.of} onDone={tourCreate.finish} side="left">{tourCreate.text}</TipCard>}
+            {tourCreate.show && <TipCard anchor={createRef} title={tourCreate.title} step={tourCreate.step} of={tourCreate.of} onDone={tourCreate.finish} side="left" media={<TipAnim id="create" />}>{tourCreate.text}</TipCard>}
           </div>
           {!isFind && <p className="mt-3 px-2 text-center text-[12px] leading-[18px] text-white/40">By continuing, you confirm you have the rights to use this video.</p>}
           {blocked ? (
@@ -303,68 +329,59 @@ function SourceCard({ src, range, setRange, onRemove, saved }) {
 }
 
 function TemplateTile({ recipe, recipes, onPick }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen, toggle] = usePopover();
+  const btn = useRef(null);
   return (
     <div className="relative min-w-0">
-      <Tile as="button" type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-[76px] w-full min-w-0 items-center justify-between gap-3 py-2 pl-4 pr-3 text-left transition hover:bg-white/[0.1]" data-testid="clip-gen-template">
-        <span className="flex min-w-0 items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-sky-400/15 text-sky-300"><LayoutGrid className="h-5 w-5" /></span><span className="text-[15px] font-medium text-white">Template</span></span>
-        <span className="flex min-w-0 items-center gap-1 text-[14px] text-white/60"><span className="truncate">{recipe.name}</span><ChevronDown className="h-4 w-4 shrink-0" /></span>
+      <Tile as="button" ref={btn} type="button" onClick={toggle} aria-expanded={open} className="flex h-[76px] w-full min-w-0 items-center justify-between gap-3 py-2 pl-4 pr-3 text-left transition hover:bg-white/[0.1]" data-testid="clip-gen-template">
+        <span className="flex min-w-0 items-center gap-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] bg-sky-400/15 text-sky-300"><LayoutGrid className="h-5 w-5" /></span>
+          <span className="min-w-0"><span className="block text-[12px] text-white/50">Template</span><span className="block truncate text-[15px] font-medium text-white">{recipe.name}</span></span></span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-white/60 transition ${open ? "rotate-180" : ""}`} />
       </Tile>
-      {open && (
-        <div className="clip-pop absolute left-0 top-[calc(100%+8px)] z-30 w-[min(100%,360px)] rounded-[16px] border border-white/10 bg-[#1F1F1F] p-1.5 shadow-2xl" role="menu">
-          {recipes.map((x) => (
-            <button key={x.id} type="button" role="menuitemradio" aria-checked={x.id === recipe.id} onClick={() => { setOpen(false); onPick(x.id); }} className="flex w-full items-center gap-3 rounded-[12px] p-1.5 pr-3 text-left hover:bg-white/[0.06]">
-              <RecipeArt r={x} size={44} />
-              <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium text-white">{x.name}</span><span className="block truncate text-[12px] text-white/45">{x.line}</span></span>
-              {x.id === recipe.id && <Check className="h-4 w-4 shrink-0 text-[#BEF25E]" />}
-            </button>
-          ))}
-        </div>
-      )}
+      <Popover anchor={btn} open={open} onClose={() => setOpen(false)} width={340} testid="clip-gen-template-menu">
+        {recipes.map((x) => (
+          <MenuOption key={x.id} active={x.id === recipe.id} onClick={() => { setOpen(false); onPick(x.id); }} className="!py-1.5 !pl-1.5">
+            <span className="flex items-center gap-3"><RecipeArt r={x} size={48} auto /><span className="min-w-0"><span className="block text-[14px] font-medium text-white">{x.name}</span><span className="block truncate text-[12px] text-white/45">{x.line}</span></span></span>
+          </MenuOption>
+        ))}
+      </Popover>
     </div>
   );
 }
 
 /** "Clip length: Auto ▾" style inline picker */
 function Picker({ label, value, options, onChange, testid }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen, toggle] = usePopover();
+  const btn = useRef(null);
   const cur = options.find((o) => o.id === value) ?? options[0];
-  useEffect(() => { if (!open) return undefined; const c = () => setOpen(false); window.addEventListener("click", c); return () => window.removeEventListener("click", c); }, [open]);
   return (
-    <div className="relative" onClick={(e) => e.stopPropagation()}>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="inline-flex items-center gap-1 text-[14px] text-white/55 hover:text-white" data-testid={testid}>
-        {label}: <span className="text-white/90">{cur.label}</span><ChevronDown className="h-4 w-4" />
-      </button>
-      {open && (
-        <div className="clip-pop absolute left-0 top-8 z-30 w-[200px] rounded-[14px] border border-white/10 bg-[#1F1F1F] p-1.5 shadow-2xl" role="listbox">
-          {options.map((o) => (
-            <button key={String(o.id)} type="button" role="option" aria-selected={o.id === value} onClick={() => { onChange(o.id); setOpen(false); }} className="flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-[14px] text-white/85 hover:bg-white/[0.06]">
-              {o.label}{o.id === value && <Check className="h-4 w-4 text-[#BEF25E]" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <>
+      <PillButton ref={btn} label={label} value={cur.label} open={open} onClick={toggle} data-testid={testid} />
+      <Popover anchor={btn} open={open} onClose={() => setOpen(false)} minWidth="anchor" role="listbox" testid={testid ? `${testid}-menu` : undefined}>
+        {options.map((o) => <MenuOption key={String(o.id)} role="option" active={o.id === value} onClick={() => { onChange(o.id); setOpen(false); }}>{o.label}</MenuOption>)}
+      </Popover>
+    </>
   );
 }
 
-function Summary({ lines, total, free, balance, local }) {
+function Summary({ lines, total, note, balance, local }) {
   return (
     <div>
       <h2 className="text-[16px] font-medium text-white">Summary</h2>
       <dl className="mt-4 space-y-3 text-[14px]">
         {lines.map((l) => (
-          <div key={l.label} className="flex items-center justify-between gap-3">
+          <div key={l.label} className="flex items-center justify-between gap-3" data-testid={l.testid}>
             <dt className="flex items-center gap-1 text-white/50">{l.label}{l.info && <span title={l.info} className="cursor-help"><Info className="h-3.5 w-3.5" /></span>}</dt>
-            <dd className={`flex items-center gap-1 tabular-nums ${l.value === "Free" || l.value === "Free try" ? "text-[#BEF25E]" : "text-white"}`}>{l.zap && l.value !== "–" && <Zap className="h-3.5 w-3.5 fill-[#BEF25E] text-[#BEF25E]" />}{l.value}</dd>
+            <dd className={`flex shrink-0 items-center gap-1 tabular-nums ${/^Free/.test(l.value) ? "text-[#BEF25E]" : /^(Included|Off|Not used)$/.test(l.value) ? "text-white/70" : "text-white"}`}>{l.zap && <Zap className="h-3.5 w-3.5 fill-[#BEF25E] text-[#BEF25E]" />}{l.value}</dd>
           </div>
         ))}
       </dl>
       <div className="my-4 h-px bg-white/10" />
       <div className="flex items-center justify-between text-[15px]">
         <span className="font-medium text-white">Total</span>
-        <span className="flex items-center gap-1 font-semibold tabular-nums text-white" data-testid="clip-gen-total">{total == null ? "–" : free ? <span className="text-[#BEF25E]">Free</span> : <><Zap className="h-4 w-4 fill-[#BEF25E] text-[#BEF25E]" />{total} credits</>}</span>
+        <span className="flex items-center gap-1 font-semibold tabular-nums text-white" data-testid="clip-gen-total">{total === 0 ? <span className="text-[#BEF25E]">Free</span> : <><Zap className="h-4 w-4 fill-[#BEF25E] text-[#BEF25E]" />{total} credits</>}</span>
       </div>
+      {note && <p className="mt-1 text-right text-[12px] text-white/45">{note}</p>}
       {(balance != null || local) && <p className="mt-2 text-right text-[12px] text-white/40">{local ? "Local test: nothing is charged" : `You have ${balance} credits`}</p>}
     </div>
   );

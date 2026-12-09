@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Download, FileUp, ImagePlus, Loader2, Play, Shuffle, SlidersHorizontal, Sparkles, Upload, X } from "lucide-react";
+import { Check, ChevronDown, Download, FileUp, ImagePlus, Loader2, Shuffle, SlidersHorizontal, Sparkles, Upload, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import SignUpOffer from "./SignUpOffer";
 import LimitNotice from "../maestro/LimitNotice";
@@ -10,6 +10,9 @@ import { cleanForVoice, composeStory, splitComposed } from "../../../supabase/fu
 import RedditInputs from "../clipping/RedditInputs";
 import RedditCard, { DocCard } from "../clipping/RedditCard";
 import { trackCreate } from "./useCatalog";
+import { kitBrand } from "../../lib/clipStudio";
+import { ShowcaseVideo } from "../clipping/ui";
+import { CaptionSample, PopIn } from "../clipping/media";
 
 /**
  * CLIPPING STUDIO inside the shared prompt bar (owner 2026-12-07): the same bar, different contents.
@@ -26,7 +29,7 @@ const ACCEPT_VIDEO = CLIP_UPLOAD.exts.map((e) => `.${e}`).join(",");
 const ACCEPT_DOC = ".pdf,.docx,.txt,.md";
 const key = (t) => `zyvo:clipping:${t}`;
 
-const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null, bare = false, onState }, ref) {
+const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null, bare = false, onState, brand = null }, ref) {
   const auth = useAuth() ?? {};
   // the laptop renderer (local test / ?mock=1) needs no account
   const user = auth.user ?? (LOCAL ? { id: "local" } : null);
@@ -211,7 +214,7 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
       for (const p of pieces) {
         const body = streamer
           ? { template: t.id, options: o, uploadId: upload.uploadId, analyzeId: analysis.id, box, start: p.start, seconds: p.seconds }
-          : { template: t.id, options: o, story: { text: isV2 ? redditText : story.trim() } };
+          : { template: t.id, options: isV2 && brand ? { ...o, brand: kitBrand(brand) } : o, story: { text: isV2 ? redditText : story.trim() } };
         const r = await clipCall("render", body);
         made.push({ ...r.job, title: p.title ?? null });
       }
@@ -223,7 +226,8 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
 
   const makeRef = useRef(make); makeRef.current = make;
   useImperativeHandle(ref, () => ({ make: () => makeRef.current(), takeFile: (f) => (streamer ? takeVideo(f) : takeDoc(f)) }));
-  useEffect(() => { onState?.({ each, total, count: pieces.length, length: o.length, ready, sending, running, kind: t.kind, captions: o.captions, local: !!price?.local }); }, [each, total, pieces.length, o.length, ready, sending, running, o.captions, price?.local]); // eslint-disable-line react-hooks/exhaustive-deps
+  // (r8) + the options the page's example video follows (mode, card, layout, background) and whether it's the user's own voice
+  useEffect(() => { onState?.({ each, total, count: pieces.length, length: o.length, ready, sending, running, kind: t.kind, captions: o.captions, local: !!price?.local, ownVoice: Boolean(o.voiceUpload), opts: { redditMode: o.redditMode, cardStyle: o.cardStyle, docLayout: o.docLayout, gameplay: o.gameplay } }); }, [each, total, pieces.length, o.length, ready, sending, running, o.captions, price?.local, o.voiceUpload, o.redditMode, o.cardStyle, o.docLayout, o.gameplay]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ------------------------------------------------------------ the bar's contents
   const summary = [has("redditMode") ? REDDIT_MODES.find((m) => m.id === o.redditMode)?.label : null, lenLabel(o.length), o.captions ? CAPTION_STYLES.find((c) => c.id === o.captionStyle)?.label : "No captions", o.gameplay === "own" ? "Clip gameplay" : o.gameplay === "random" ? "Random gameplay" : o.gameplay === "upload" ? "Your background" : GAMEPLAY.find((g) => g.id === o.gameplay)?.label].filter(Boolean).join(" · ");
@@ -301,8 +305,8 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
       {more && <ClipOptions t={t} o={o} set={set} has={has} price={price} takeBg={takeBg} bgUp={bgUp} takeAvatar={takeAvatar} avatarUrl={avatarUrl} clearAvatar={() => { setAvatarUrl(null); set({ avatarUpload: null }); }} title={rd.title} />}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-[12px] font-semibold text-white/85 hover:bg-white/[0.12]" data-testid="clip-options">
-          <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" /><span className="shrink-0">{more ? "Hide options" : "Options"}</span><span className="min-w-0 truncate text-white/55">· {summary}</span>
+        <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className={`inline-flex h-10 min-w-0 max-w-full items-center gap-1.5 rounded-full border px-3.5 text-[13.5px] font-medium shadow-[0_1px_2px_rgba(0,0,0,.25)] transition active:scale-[.97] ${more ? "border-white/45 bg-white/[0.16] text-white" : "border-white/[0.13] bg-white/[0.07] text-white/85 hover:border-white/30 hover:bg-white/[0.12] hover:text-white"}`} data-testid="clip-options">
+          <SlidersHorizontal className="h-4 w-4 shrink-0 text-white/70" /><span className="shrink-0">{more ? "Hide options" : "Options"}</span><span className="min-w-0 truncate text-white/55">· {summary}</span><ChevronDown className={`h-4 w-4 shrink-0 text-white/60 transition-transform duration-200 ${more ? "rotate-180" : ""}`} />
         </button>
         <div className="ml-auto flex items-center gap-3">
           {price?.local && !bare && <span className="text-[12px] text-amber-200/80">Local test: not charged</span>}
@@ -397,6 +401,21 @@ function MomentList({ moments, picked, onPick, length }) {
   );
 }
 
+/** (r8) each caption style as a short animated sample */
+function CaptionPicker({ value, onPick }) {
+  return (
+    <div className="grid w-full grid-cols-4 gap-2" role="radiogroup" aria-label="Caption style" data-testid="clip-caption-styles">
+      {CAPTION_STYLES.map((c) => (
+        <button key={c.id} type="button" role="radio" aria-checked={value === c.id} onClick={() => onPick(c.id)} title={c.hint}
+          className={`overflow-hidden rounded-xl border text-left transition active:scale-[.98] ${value === c.id ? "border-lime-300 ring-2 ring-lime-300/40" : "border-white/10 hover:border-white/30"}`} data-testid={`clip-caption-${c.id}`}>
+          <CaptionSample style={c.id} className="h-[58px] w-full" />
+          <span className="block truncate px-1.5 py-1 text-[11px] font-semibold text-white/80">{c.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function Chips({ label, items, value, onPick }) {
   return (
     <div className="flex flex-wrap items-center gap-1" role="group" aria-label={label}>
@@ -422,7 +441,7 @@ function ClipOptions({ t, o, set, has, price, takeBg, bgUp, takeAvatar, avatarUr
       {has("captions") && (
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white/80"><input type="checkbox" checked={o.captions} onChange={(e) => set({ captions: e.target.checked })} className="accent-lime-300" />Captions</label>
-          {o.captions && <Chips label="" items={CAPTION_STYLES} value={o.captionStyle} onPick={(v) => set({ captionStyle: v })} />}
+          {o.captions && <CaptionPicker value={o.captionStyle} onPick={(v) => set({ captionStyle: v })} />}
         </div>
       )}
       {has("nameTag") && (
@@ -461,7 +480,20 @@ function CardOptions({ o, set, title, takeAvatar, avatarUrl, clearAvatar }) {
   return (
     <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]" data-testid="clip-poster">
       <div className="min-w-0 space-y-2.5">
-        <Chips label="Start card" items={REDDIT_CARD_STYLES} value={o.cardStyle ?? "modern"} onPick={(v) => set({ cardStyle: v })} />
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-white/55">Start card</p>
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Start card" data-testid="clip-card-styles">
+            {REDDIT_CARD_STYLES.map((c) => (
+              <button key={c.id} type="button" role="radio" aria-checked={(o.cardStyle ?? "modern") === c.id} onClick={() => set({ cardStyle: c.id })} title={c.hint}
+                className={`overflow-hidden rounded-xl border text-left transition active:scale-[.98] ${(o.cardStyle ?? "modern") === c.id ? "border-lime-300 ring-2 ring-lime-300/40" : "border-white/10 hover:border-white/30"}`} data-testid={`clip-card-${c.id}`}>
+                <span className="relative block h-[92px] overflow-hidden bg-[url('/clipping/gameplay/first-person-parkour.jpg')] bg-cover bg-center">
+                  <PopIn every={2600} replayKey={c.id} className="absolute inset-x-2 top-2.5"><span className="pointer-events-none block origin-top-left scale-[.62]" style={{ width: "161%" }}><RedditCard title={title || "AITA for eating my roommate's labelled egg?"} user={o.username} style={c.id} avatar={o.avatar} avatarUrl={avatarUrl} clean={o.cleanLanguage !== false} /></span></PopIn>
+                </span>
+                <span className="block px-2 py-1 text-[11.5px] font-semibold text-white/85">{c.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="flex items-center gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Name</span>
           <input value={o.username ?? ""} maxLength={24} onChange={(e) => set({ username: e.target.value })} placeholder={REDDIT_DEFAULT_USER} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[13px] text-white placeholder:text-white/35 focus:outline-none" aria-label="Username on the card" data-testid="clip-username" />
@@ -484,7 +516,7 @@ function CardOptions({ o, set, title, takeAvatar, avatarUrl, clearAvatar }) {
       </div>
       <div className="rounded-xl bg-[linear-gradient(160deg,#3b6b3a,#1f3550)] p-3">
         <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-white/60">Preview</p>
-        <RedditCard title={title} user={o.username} style={o.cardStyle ?? "modern"} avatar={o.avatar} avatarUrl={avatarUrl} clean={o.cleanLanguage !== false} />
+        <PopIn every={3200} replayKey={`${o.cardStyle}-${o.avatar}`}><RedditCard title={title} user={o.username} style={o.cardStyle ?? "modern"} avatar={o.avatar} avatarUrl={avatarUrl} clean={o.cleanLanguage !== false} /></PopIn>
       </div>
     </div>
   );
@@ -540,10 +572,9 @@ function BackgroundPicker({ t, o, set, takeBg, bgUp }) {
             <button key={g.id} type="button" onClick={() => pick(g.id)} onMouseEnter={() => setHot(g.id)} onMouseLeave={() => setHot((h) => (h === g.id ? null : h))} aria-pressed={on}
               className={`group relative overflow-hidden rounded-lg border text-left transition ${on ? "border-lime-300 ring-2 ring-lime-300/40" : "border-white/10 hover:border-white/30"}`} data-testid={`clip-bg-${g.id}`}>
               <div className="relative flex aspect-[9/16] items-center justify-center bg-white/[0.05]">
-                {g.thumb && <img src={g.thumb} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />}
-                {play && <video src={g.preview} muted loop playsInline autoPlay className="absolute inset-0 h-full w-full object-cover" />}
+                {g.preview ? <ShowcaseVideo poster={g.thumb} src={g.preview} auto active={play} className="absolute inset-0 h-full w-full" testid={`clip-bg-video-${g.id}`} />
+                  : g.thumb && <img src={g.thumb} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />}
                 {!g.thumb && (g.id === "random" ? <Shuffle className="h-5 w-5 text-white/60" /> : <Upload className="h-5 w-5 text-white/60" />)}
-                {g.preview && !play && <span className="absolute bottom-1 right-1 grid h-5 w-5 place-items-center rounded-full bg-black/55"><Play className="ml-px h-3 w-3 text-white" /></span>}
                 {on && <span className="absolute left-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-lime-300 text-[#11150D]"><Check className="h-3 w-3" /></span>}
               </div>
               <p className="truncate px-1 py-0.5 text-[10.5px] font-semibold text-white/80">{g.label}</p>

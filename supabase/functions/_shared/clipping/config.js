@@ -184,6 +184,7 @@ export function cleanClipOptions(t, raw = {}) {
     // "upload" = the user's own background video (looped and cropped to 9:16 by the renderer)
     o.bgUpload = o.gameplay === "upload" && UUID_RE.test(String(raw.bgUpload ?? "")) ? String(raw.bgUpload) : null;
     if (o.gameplay === "upload" && !o.bgUpload) o.gameplay = REDDIT_DEFAULT_GAMEPLAY;
+    o.brand = cleanBrand(raw.brand);
   } else if (o.gameplay === "upload") o.gameplay = d.gameplay;
   o.captions = raw.captions !== false;
   if (CAPTION_STYLES.some((c) => c.id === raw.captionStyle)) o.captionStyle = raw.captionStyle;
@@ -196,6 +197,24 @@ export function cleanClipOptions(t, raw = {}) {
   if (KOKORO_VOICES.some((v) => v.id === raw.voice)) o.voice = raw.voice;
   o.moments = String(raw.moments ?? "").replace(/[<>]/g, "").trim().slice(0, 200);
   return o;
+}
+
+/**
+ * (owner 2026-12-09, r8) the brand kit on a story video: the logo (the user's own picture upload, one corner), the caption
+ * size, position and accent colour. null = no kit. The caption STYLE itself is the normal captionStyle option.
+ */
+export const BRAND_CORNERS = Object.freeze(["tl", "tr", "bl", "br"]);
+export const BRAND_POSITIONS = Object.freeze(["top", "middle", "bottom"]);
+export function cleanBrand(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const scale = Number(raw.scale);
+  return {
+    logoUpload: UUID_RE.test(String(raw.logoUpload ?? "")) ? String(raw.logoUpload) : null,
+    corner: BRAND_CORNERS.includes(raw.corner) ? raw.corner : "tr",
+    scale: Number.isFinite(scale) ? Math.round(Math.max(0.6, Math.min(1.6, scale)) * 100) / 100 : 1,
+    position: BRAND_POSITIONS.includes(raw.position) ? raw.position : null,
+    accent: /^#[0-9a-f]{6}$/i.test(String(raw.accent ?? "")) ? String(raw.accent).toUpperCase() : null,
+  };
 }
 
 /** a facecam box in source pixels, clamped inside the frame (null = none) */
