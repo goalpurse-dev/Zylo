@@ -214,9 +214,9 @@ async function streamer(job, t, o, work, step) {
   }
   // audio: the clip's own sound, plus the gameplay's (quiet) if asked
   const audio = [];
-  if (src.hasAudio) audio.push(`[0:a]aresample=48000,volume=1.0[a0]`);
+  if (src.hasAudio) audio.push(`[0:a]aresample=48000,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=1.0[a0]`);
   const gpAudio = gpIndex != null && o.gameVolume > 0 && job.gameplay?.hasAudio;
-  if (gpAudio) audio.push(`[${gpIndex}:a]aresample=48000,volume=${(o.gameVolume / 100).toFixed(2)}[a1]`);
+  if (gpAudio) audio.push(`[${gpIndex}:a]aresample=48000,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=${(o.gameVolume / 100).toFixed(2)}[a1]`);
   const out = await finish({ job, inputs, filters, audio, audioLabels: [src.hasAudio && "[a0]", gpAudio && "[a1]"].filter(Boolean), assFiles, seconds, step, work });
   return { out, seconds, captions, mask: job._mask ?? null, source: { width: src.width, height: src.height, duration: src.duration } };
 }
@@ -345,9 +345,9 @@ async function story(job, t, o, work, step) {
     await writeFile(f, buildAss(capWords, { style: o.captionStyle, y: capY, end: seconds, marks }));
     assFiles.push(f);
   }
-  const audio = [`[1:a]aresample=48000,apad,volume=1.0[a0]`];
+  const audio = [`[1:a]aresample=48000,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,apad,volume=1.0[a0]`];
   const gpAudio = o.gameVolume > 0 && job.gameplay?.hasAudio;
-  if (gpAudio) audio.push(`[0:a]aresample=48000,volume=${(o.gameVolume / 100).toFixed(2)}[a1]`);
+  if (gpAudio) audio.push(`[0:a]aresample=48000,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo,volume=${(o.gameVolume / 100).toFixed(2)}[a1]`);
   const out = await finish({ job, inputs, filters, audio, audioLabels: ["[a0]", gpAudio && "[a1]"].filter(Boolean), assFiles, seconds, step, work });
   // round 7: what the editor needs to open this video (a caption-free copy is written next to it when job.editorOut is set)
   const editor = job.editorOut && v2 ? { file: job.editorOut, duration: seconds, words: capWords.map(({ w, s: ws, e }) => ({ w, s: ws, e })), marks: marks.map(({ text, s: ms, e }) => ({ text, s: ms, e })), captionStyle: o.captionStyle, docPage } : null;
@@ -374,7 +374,8 @@ async function finish({ job, inputs, filters, audio, audioLabels, assFiles, seco
   if (audioLabels.length) {
     filters.push(...audio);
     // v2: the gameplay ducks under the voice (sidechain), then the whole mix is levelled to about -14 LUFS (TikTok/Shorts)
-    const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000";
+    // (launch fix 2026-12-09) the pinned format: Debian's ffmpeg 5.1 on Fly cannot pick a channel layout for the editor-copy asplit otherwise
+    const LEVEL = "loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo";
     if (audioLabels.length > 1) {
       const [voice, ...rest] = audioLabels;
       filters.push(`${voice}asplit=2[vmain][vkey]`);

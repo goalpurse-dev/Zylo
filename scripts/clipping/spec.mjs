@@ -316,7 +316,7 @@ export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = a
     G.push(`[am][mduck]amix=inputs=2:duration=first:normalize=0[amix]`);
     a = "[amix]";
   }
-  G.push(`${a}loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[aout]`);
+  G.push(`${a}loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000,aformat=sample_fmts=fltp:sample_rates=48000:channel_layouts=stereo[aout]`);
   const hasEnds = spec.intro || spec.outro;
   const main = hasEnds ? join(work, "main.mp4") : out;
   await mkdir(join(main, ".."), { recursive: true });
