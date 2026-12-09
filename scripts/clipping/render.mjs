@@ -13,7 +13,8 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildAss, nameTagAss } from "./captions.mjs";
-import { clippingTemplate, cleanClipOptions } from "../../supabase/functions/_shared/clipping/config.js";
+import { clippingTemplate, cleanClipOptions, redditAvatarFor, REDDIT_AVATARS, REDDIT_COMMUNITY, CLIP_AUDIO } from "../../supabase/functions/_shared/clipping/config.js";
+import { cleanForVoice, cleanTitle } from "../../supabase/functions/_shared/clipping/storyClean.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -220,17 +221,65 @@ async function streamer(job, t, o, work, step) {
   return { out, seconds, captions, mask: job._mask ?? null, source: { width: src.width, height: src.height, duration: src.duration } };
 }
 
+/** the Reddit text the voice reads: title and story (or each answer) cleaned on their own, so the line structure
+ *  (title on line 1, one answer per line) survives the cleaning */
+export function redditVoiceText(text, ask, clean) {
+  const lines = String(text ?? "").replace(/\r/g, "").trim().split("\n");
+  const title = cleanForVoice(lines.shift() ?? "", { clean }).replace(/\n+/g, " ");
+  if (ask) return [title, ...lines.map((l) => cleanForVoice(l.replace(/^\s*\d+[.)]\s*/, ""), { clean }).replace(/\n+/g, " ")).filter(Boolean)].join("\n");
+  const body = cleanForVoice(lines.join("\n"), { clean }).replace(/\n+/g, " ");
+  return [title, body].filter(Boolean).join("\n");
+}
+
+/** own voice: how many of the heard words are the title (the title's last word matched near where it should end);
+ *  0 = not found (the card then stays for about 2.5 s) */
+export function titleWordsHeard(title, words) {
+  const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
+  const tw = String(title).split(/\s+/).map(norm).filter(Boolean);
+  if (!tw.length || !words?.length) return 0;
+  const heard = words.map((w) => norm(w.w));
+  let best = 0, bestScore = 0;
+  for (let n = Math.max(1, tw.length - 4); n <= Math.min(heard.length, tw.length + 4); n++) {
+    const got = new Set(heard.slice(0, n));
+    const hit = tw.filter((x) => got.has(x)).length / tw.length;
+    const score = hit - Math.abs(n - tw.length) * 0.02 + (heard[n - 1] === tw.at(-1) ? 0.15 : 0);
+    if (score > bestScore) { bestScore = score; best = n; }
+  }
+  return bestScore >= 0.6 ? best : 0;
+}
+
 async function story(job, t, o, work, step) {
-  const ask = t.id === "clipping-reddit" && o.redditMode === "ask";
-  const { title, body, sentences, titleCount, answerStarts } = splitStory(job.story?.text ?? "", t.id, ask ? "ask" : "story");
-  if (!sentences.length) throw new Error("NO_STORY_TEXT");
-  const vjob = join(work, "voice.json"), wav = join(work, "voice.wav");
+  const isReddit = t.id === "clipping-reddit";
+  const ask = isReddit && o.redditMode === "ask";
+  const raw = String(job.story?.text ?? "");
+  // round 6 (owner 2026-12-09): Reddit text is cleaned before the voice (EDIT / TL;DR / links / markdown out,
+  // abbreviations spelled out, swears swapped when "Clean language" is on); the card keeps the title as written
+  const cardTitle = isReddit ? cleanTitle(raw.replace(/\r/g, "").trim().split("\n")[0] ?? "", { clean: o.cleanLanguage !== false }) : null;
+  const spoken = isReddit ? redditVoiceText(raw, ask, o.cleanLanguage !== false) : raw;
+  const { title: splitTitle, body, sentences, titleCount, answerStarts } = splitStory(spoken, t.id, ask ? "ask" : "story");
+  const title = cardTitle || splitTitle;
+  const ownVoice = isReddit && job.voiceFile;
+  if (!sentences.length && !ownVoice) throw new Error("NO_STORY_TEXT");
+  const vjob = join(work, "voice.json");
+  let wav = join(work, "voice.wav");
   // Ask Reddit: a short silence before each answer (the big "1." / "2." caption shows in it)
   const ASK_PAUSE = 0.7;
-  const pauses = Object.fromEntries(answerStarts.map((i) => [i, ASK_PAUSE]));
-  await writeFile(vjob, JSON.stringify({ sentences, voice: o.voice, speed: 1.08, max_seconds: o.length, out: wav, pauses }));
-  const voice = await step("voice", () => py("voice.py", [vjob, KOKORO]));
-  const seconds = Math.min(o.length, Math.ceil((voice.seconds + 0.5) * 10) / 10);
+  let voice;
+  if (ownVoice) {
+    // "Use my own voice": the user's recording is the voice track, captions come from it (faster-whisper, free),
+    // and the video is as long as the recording (up to CLIP_AUDIO.maxSeconds)
+    const f = join(work, "own-voice.json");
+    const asr = await step("transcribe", () => py("transcribe.py", [job.voiceFile, f, "small", "0", "0"]).then(async () => JSON.parse(await readFile(f, "utf8"))));
+    if (!asr.words?.length) throw new Error("NO_SPEECH_IN_VOICE");
+    wav = job.voiceFile;
+    voice = { seconds: Math.min(CLIP_AUDIO.maxSeconds, asr.duration ?? asr.words.at(-1).e), words: asr.words, sentences: asr.segments?.length ?? 0, starts: [] };
+  } else {
+    const pauses = Object.fromEntries(answerStarts.map((i) => [i, ASK_PAUSE]));
+    await writeFile(vjob, JSON.stringify({ sentences, voice: o.voice, speed: 1.08, max_seconds: o.length, out: wav, pauses }));
+    voice = await step("voice", () => py("voice.py", [vjob, KOKORO]));
+  }
+  // own voice: the page picks the smallest paid length that holds the recording; never longer than what was paid
+  const seconds = Math.min(o.length, Math.ceil((voice.seconds + (ownVoice ? 0.4 : 0.5)) * 10) / 10);
   const topH = 960, botH = H - topH;
   if (!job.gameplay?.file) throw new Error("NO_GAMEPLAY");
   const inputs = ["-stream_loop", "-1", "-ss", (job.gameplay.start ?? 0).toFixed(2), "-t", seconds.toFixed(3), "-i", job.gameplay.file, "-i", wav];
@@ -239,11 +288,16 @@ async function story(job, t, o, work, step) {
   if (t.id === "clipping-reddit") {
     // v2 (owner 2026-12-08): gameplay FULL SCREEN from the first frame; the post card pops in centred (85% wide) while
     // the voice reads the title, then pops out; after that only the captions (no card, no body text)
-    const titleWords = sentences.slice(0, titleCount).join(" ").split(/\s+/).filter(Boolean).length;
+    const titleWords = ownVoice ? titleWordsHeard(spoken.split("\n")[0] ?? "", voice.words) : sentences.slice(0, titleCount).join(" ").split(/\s+/).filter(Boolean).length;
     const lastTitle = voice.words[Math.min(titleWords, voice.words.length) - 1];
-    cardEnd = Math.min(seconds - 0.3, Math.max(1.6, (lastTitle?.e ?? 2) + 0.3));
+    cardEnd = Math.min(seconds - 0.3, Math.max(1.6, (titleWords ? lastTitle?.e ?? 2 : 2.2) + 0.3));
     const card = join(work, "card.png"), frames = join(work, "card-frames");
-    await writeFile(join(work, "card.json"), JSON.stringify({ title, user: o.username, avatar: job.avatarFile ?? null, width: Math.round(W * 0.85) }));
+    // v3 (owner 2026-12-09): two looks (modern / classic), our cartoon avatars ("random" = one picked per video),
+    // our glossy awards, 88% wide; an uploaded picture wins over the picked avatar
+    const artDir = process.env.CLIP_CARD_ART ?? join(root, "public/clipping/card");
+    const avatarId = REDDIT_AVATARS.some((a) => a.id === o.avatar) ? o.avatar : redditAvatarFor(job.id ?? title);
+    const avatar = job.avatarFile ?? join(artDir, "avatars", `${avatarId}.png`);
+    await writeFile(join(work, "card.json"), JSON.stringify({ title, user: o.username, avatar, style: o.cardStyle === "classic" ? "classic" : "modern", community: REDDIT_COMMUNITY, art: artDir, width: Math.round(W * 0.88) }));
     await step("card", async () => {
       await py("cards.py", ["reddit", join(work, "card.json"), card]);
       return py("cards.py", ["popframes", card, frames, String(FPS), cardEnd.toFixed(3)]);
@@ -255,7 +309,7 @@ async function story(job, t, o, work, step) {
     capWords = voice.words.slice(titleWords);
     capY = o.captionStyle === "pop" || o.captionStyle === "big" ? H / 2 : 1250;
     // Ask Reddit: a big "1." / "2." / "3." alone in the pause before each answer
-    marks = answerStarts.map((si, k) => ({ si, k })).filter(({ si }) => si < (voice.starts ?? []).length).map(({ si, k }) => ({ text: `${k + 1}.`, s: Math.max(cardEnd + 0.15, voice.starts[si] - ASK_PAUSE + 0.08), e: voice.starts[si] + 0.02 }));
+    if (!ownVoice) marks = answerStarts.map((si, k) => ({ si, k })).filter(({ si }) => si < (voice.starts ?? []).length).map(({ si, k }) => ({ text: `${k + 1}.`, s: Math.max(cardEnd + 0.15, voice.starts[si] - ASK_PAUSE + 0.08), e: voice.starts[si] + 0.02 }));
   } else {
     const doc = join(work, "doc.mp4");
     await writeFile(join(work, "doc.json"), JSON.stringify({ title, body, words: voice.words, seconds, width: W, height: topH }));

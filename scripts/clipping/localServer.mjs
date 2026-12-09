@@ -2,7 +2,8 @@
 // (scripts/dev/localTest.mjs). Runs the real render pipeline ON THIS LAPTOP: uploads, jobs and videos are files in
 // artifacts/clipping/local/ (never the live database, never live storage, no credits charged). The only paid call is
 // "Find best moments" (one Claude Haiku call, ~$0.001-0.002, key from .env.local). Same actions as clipping-api:
-//   POST /api { action: "access" | "price" | "analyze" | "render" | "status" | "list" | "doctext" , ... }
+//   POST /api { action: "access" | "price" | "analyze" | "render" | "status" | "list" | "doctext"
+//               | "reddit_import" { url } | "reddit_write" { idea, mode, length } , ... }   (round 6, owner 2026-12-09)
 //   POST /upload?name=<file>   (the raw file as the body; up to 1 GB)  -> { uploadId, name, bytes }
 //   GET  /files/<path>          (job files: previews, videos; Range supported)
 // One job runs at a time (like one Fly machine); the rest wait in line.
@@ -19,7 +20,9 @@ import { parseLink, linkInfo } from "./sources.mjs";
 import { py } from "./render.mjs";
 import { CLIP_DOC_TYPES, CLIP_PRICES_PROPOSAL, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../../supabase/functions/_shared/clipping/config.js";
 import { renderParams, findParams, exportParams } from "../../supabase/functions/_shared/clipping/requests.js";
-import { CLIP_FIND, CLIP_MEDIA } from "../../supabase/functions/_shared/clipping/config.js";
+import { CLIP_FIND, CLIP_MEDIA, CLIP_AUDIO } from "../../supabase/functions/_shared/clipping/config.js";
+import { importRedditPost } from "../../supabase/functions/_shared/clipping/redditImport.js";
+import { writeRequest, readWrite, REDDIT_IDEA_MAX } from "../../supabase/functions/_shared/clipping/redditWrite.js";
 import { probe } from "./render.mjs";
 import { GAMEPLAY } from "../../supabase/functions/_shared/clipping/gameplay.js";
 
@@ -103,9 +106,10 @@ async function drain() {
           const source = j.params.uploadId ? await uploadPath(j.params.uploadId) : null;
           const bgFile = j.params.options?.bgUpload ? await uploadPath(j.params.options.bgUpload) : null;
           const avatarFile = j.params.options?.avatarUpload ? await uploadPath(j.params.options.avatarUpload) : null;
+          const voiceFile = j.params.options?.voiceUpload ? await uploadPath(j.params.options.voiceUpload) : null;
           const out = join(JOBS, j.id, "video.mp4");
           const steps = { transcribe: 20, matte: 50, voice: 30, card: 60, document: 60, encode: 80 };
-          const r = await renderJob({ job: { ...j.params, source, bgFile, avatarFile }, work, out, onStep: async (s) => { j.step = s; j.progress = steps[s] ?? j.progress; await saveJob(j); } });
+          const r = await renderJob({ job: { ...j.params, source, bgFile, avatarFile, voiceFile }, work, out, onStep: async (s) => { j.step = s; j.progress = steps[s] ?? j.progress; await saveJob(j); } });
           j.result = r;
         }
         j.status = "done"; j.progress = 100;
@@ -177,6 +181,26 @@ async function api(body) {
     const jobs = (await Promise.all(ids.map(loadJob))).filter(Boolean).sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, 20);
     return { jobs: jobs.map(view) };
   }
+  // Reddit Story "Import from link": one request to that one post (no crawling); free
+  if (a === "reddit_import") {
+    try { return { post: await importRedditPost(String(body.url ?? "")) }; } catch (e) {
+      const code = ["BAD_REDDIT_LINK", "REDDIT_NSFW"].includes(e.message) ? e.message : "REDDIT_LINK_FAILED";
+      throw Object.assign(new Error(code), { status: code === "BAD_REDDIT_LINK" ? 400 : 422 });
+    }
+  }
+  // Reddit Story "Write it for me": one Claude Haiku call (~$0.002, key from .env.local); free for the user
+  if (a === "reddit_write") {
+    const idea = String(body.idea ?? "").trim();
+    if (idea.length < 3 || idea.length > REDDIT_IDEA_MAX) throw Object.assign(new Error("BAD_IDEA"), { status: 400 });
+    if (!KEY) throw Object.assign(new Error("WRITE_FAILED"), { status: 503 });
+    const mode = body.mode === "ask" ? "ask" : "story";
+    const { default: Anthropic } = await import("@anthropic-ai/sdk");
+    let r;
+    try { r = readWrite(await new Anthropic({ apiKey: KEY }).messages.create(writeRequest(idea, mode, Number(body.length) || 60)), mode); }
+    catch (e) { throw Object.assign(new Error(e.message === "WRITE_REFUSED" ? "WRITE_REFUSED" : "WRITE_FAILED"), { status: 422 }); }
+    log("reddit_write", mode, `$${r.usd}`);
+    return { title: r.title, body: r.body, answers: r.answers, usd: r.usd, left: null };
+  }
   if (a === "doctext") {
     const f = await uploadPath(body.uploadId);
     if (!f) throw Object.assign(new Error("NO_UPLOAD"), { status: 404 });
@@ -221,9 +245,9 @@ http.createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/upload") {
       const name = String(url.searchParams.get("name") ?? "file");
       const ext = extname(name).slice(1).toLowerCase();
-      const isVideo = CLIP_UPLOAD.exts.includes(ext), isDoc = CLIP_DOC_TYPES.exts.includes(ext), isImage = CLIP_MEDIA.imageExts.includes(ext);
-      if (!isVideo && !isDoc && !isImage) return fail(res, 400, "BAD_FILE_TYPE");
-      const max = isVideo ? CLIP_UPLOAD.maxBytes : isImage ? CLIP_MEDIA.maxImageBytes : CLIP_DOC_TYPES.maxBytes;
+      const isVideo = CLIP_UPLOAD.exts.includes(ext), isDoc = CLIP_DOC_TYPES.exts.includes(ext), isImage = CLIP_MEDIA.imageExts.includes(ext), isAudio = CLIP_AUDIO.exts.includes(ext);
+      if (!isVideo && !isDoc && !isImage && !isAudio) return fail(res, 400, "BAD_FILE_TYPE");
+      const max = isVideo ? CLIP_UPLOAD.maxBytes : isImage ? CLIP_MEDIA.maxImageBytes : isAudio ? CLIP_AUDIO.maxBytes : CLIP_DOC_TYPES.maxBytes;
       if (Number(req.headers["content-length"] ?? 0) > max) return fail(res, 413, "FILE_TOO_BIG");
       const id = randomUUID(), dir = join(UPLOADS, id);
       await mkdir(dir, { recursive: true });

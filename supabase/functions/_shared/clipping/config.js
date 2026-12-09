@@ -29,6 +29,17 @@ export const REDDIT_MODES = Object.freeze([
   { id: "ask", label: "Ask Reddit", hint: "One question on the card, then the answers read one by one (1., 2., 3.)" },
 ]);
 export const REDDIT_DEFAULT_USER = "AskTheInternet";
+// the start card (owner 2026-12-09): two looks, our own art (no Reddit logo); 20 cartoon avatars made by us
+// (scripts/clipping/cardArt.mjs -> public/clipping/card/avatars/<id>.png), "random" = one picked per video
+export const REDDIT_CARD_STYLES = Object.freeze([
+  { id: "modern", label: "Modern card", hint: "Avatar, name with a blue tick, awards, the title" },
+  { id: "classic", label: "Classic post", hint: "Community, posted by, the title, upvotes and comments" },
+]);
+export const REDDIT_COMMUNITY = "AskTheInternet";
+export const REDDIT_AVATARS = Object.freeze(["Sunny", "Milo", "Juniper", "Rex", "Ivy", "Kai", "Luna", "Otis", "Pip", "Nova", "Bruno", "Zara", "Fox", "Panda", "Frog", "Robo", "Alien", "Cat", "Pup", "Owl"].map((label, i) => ({ id: `a${String(i + 1).padStart(2, "0")}`, label, file: `/clipping/card/avatars/a${String(i + 1).padStart(2, "0")}.png` })));
+export const redditAvatarFor = (seed) => { let h = 2166136261; for (const c of String(seed ?? "")) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return REDDIT_AVATARS[(h >>> 0) % REDDIT_AVATARS.length].id; };
+// "Use my own voice": an uploaded voiceover; captions come from it (faster-whisper, free), the length follows it
+export const CLIP_AUDIO = Object.freeze({ exts: ["mp3", "wav", "m4a"], maxBytes: 60 * 1024 * 1024, maxSeconds: 300 });
 export const REDDIT_DEFAULT_GAMEPLAY = "first-person-parkour";
 // uploads (v1): our own upload only, never a link we download
 export const CLIP_UPLOAD = Object.freeze({ maxBytes: 1024 * 1024 * 1024, maxSeconds: 30 * 60, types: ["video/mp4", "video/quicktime", "video/webm"], exts: ["mp4", "mov", "webm"] });
@@ -89,7 +100,7 @@ export const CLIPPING_TEMPLATES = Object.freeze([
     ...ROW, id: "clipping-reddit", name: "Reddit Story", category: "stories", kind: "story", sort: 5.3, badge: "NEW",
     poster: "/clipping/posters/reddit-story.jpg", preview: null, examples: [],
     lengths: [...REDDIT_LENGTHS], defaultLength: 60,
-    options: [...STORY_OPTS, "redditMode", "username", "avatar"],
+    options: [...STORY_OPTS, "redditMode", "username", "avatar", "cardStyle", "cleanLanguage", "ownVoice"],
     direction: "Full-screen gameplay; the post card pops in while the title is read, then big word-by-word captions. Story mode reads one post, Ask Reddit reads a question and its answers one by one.",
     hook: "Paste a story or a question with answers. We read it over gameplay.",
     ideas: ["AITA for skipping my sister's wedding?", "My neighbor kept stealing my packages", "TIFU by replying all"],
@@ -116,7 +127,7 @@ export function defaultClipOptions(t) {
     // Cutout: the stream's own gameplay behind the streamer by default (a library clip is one tap away)
     ...(t?.id === "clipping-cutout" ? { gameplay: "own" } : {}),
     // Reddit Story v2: 60 s, first-person parkour, pop captions, Story mode, our generic name + avatar
-    ...(t?.id === "clipping-reddit" ? { length: 60, gameplay: REDDIT_DEFAULT_GAMEPLAY, captionStyle: "pop", redditMode: "story", username: REDDIT_DEFAULT_USER, avatarUpload: null, bgUpload: null } : {}),
+    ...(t?.id === "clipping-reddit" ? { length: 60, gameplay: REDDIT_DEFAULT_GAMEPLAY, captionStyle: "pop", redditMode: "story", username: REDDIT_DEFAULT_USER, avatarUpload: null, bgUpload: null, cardStyle: "modern", avatar: "random", cleanLanguage: true, voiceUpload: null } : {}),
   };
 }
 export const clipLengthsFor = (t) => (t?.lengths?.length ? t.lengths : CLIP_LENGTHS);
@@ -132,6 +143,10 @@ export function cleanClipOptions(t, raw = {}) {
     if (REDDIT_MODES.some((m) => m.id === raw.redditMode)) o.redditMode = raw.redditMode;
     o.username = String(raw.username ?? "").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 24) || REDDIT_DEFAULT_USER;
     o.avatarUpload = UUID_RE.test(String(raw.avatarUpload ?? "")) ? String(raw.avatarUpload) : null;
+    if (REDDIT_CARD_STYLES.some((c) => c.id === raw.cardStyle)) o.cardStyle = raw.cardStyle;
+    o.avatar = REDDIT_AVATARS.some((a) => a.id === raw.avatar) ? raw.avatar : "random";
+    o.cleanLanguage = raw.cleanLanguage !== false;
+    o.voiceUpload = UUID_RE.test(String(raw.voiceUpload ?? "")) ? String(raw.voiceUpload) : null;
     // "upload" = the user's own background video (looped and cropped to 9:16 by the renderer)
     o.bgUpload = o.gameplay === "upload" && UUID_RE.test(String(raw.bgUpload ?? "")) ? String(raw.bgUpload) : null;
     if (o.gameplay === "upload" && !o.bgUpload) o.gameplay = REDDIT_DEFAULT_GAMEPLAY;

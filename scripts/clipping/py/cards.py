@@ -135,91 +135,242 @@ def _avatar(path, size):
     return out
 
 
-def reddit(job, out):
-    """v2 (owner 2026-12-08): the white post card shown while the title is read. Drawn at 2x and scaled down (smooth
-    edges); the PNG includes a soft shadow around the card (pad px each side)."""
+def _font_fit(draw, text, inner, sizes, weight, max_lines):
+    """the biggest size whose wrapped title fits in max_lines (else the smallest, cut with an ellipsis)"""
+    for size in sizes:
+        f = font(size, weight)
+        lines = wrap(draw, text, f, inner)
+        if len(lines) <= max_lines:
+            return size, f, lines
+    lines = lines[:max_lines]
+    while lines[-1] and draw.textlength(lines[-1] + "…", font=f) > inner:
+        lines[-1] = lines[-1].rsplit(" ", 1)[0] if " " in lines[-1] else lines[-1][:-1]
+    lines[-1] += "…"
+    return size, f, lines
+
+
+def _round_pic(path, size, ring=0, ring_color=(255, 255, 255, 255)):
+    """a picture cut into a circle (centre square), with an optional ring; our generic avatar if the file is missing"""
+    pic = None
+    if path and os.path.exists(path):
+        try:
+            im = Image.open(path).convert("RGBA")
+            m = min(im.size)
+            pic = im.crop(((im.width - m) // 2, (im.height - m) // 2, (im.width + m) // 2, (im.height + m) // 2)).resize((size, size), Image.LANCZOS)
+        except Exception:
+            pic = None
+    if pic is None:
+        return _avatar(None, size)
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.paste(pic, (0, 0), mask)
+    if ring:
+        ImageDraw.Draw(out).ellipse((ring / 2, ring / 2, size - 1 - ring / 2, size - 1 - ring / 2), outline=ring_color, width=int(ring))
+    return out
+
+
+def _heart_pts(x, y, s, steps=64):
+    """a smooth heart (the classic curve) in a box of size s"""
+    import math
+    pts = []
+    for i in range(steps):
+        t = i / steps * 2 * math.pi
+        hx = 16 * math.sin(t) ** 3
+        hy = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((x + s / 2 + hx * s / 34, y + s * 0.46 - hy * s / 34))
+    return pts
+
+
+def _icon(d, kind, x, y, s, color, width):
+    """thin outline icons for the card's footer: heart, comment, share, up, down"""
+    if kind == "heart":
+        pts = _heart_pts(x, y, s)
+        d.line(pts + [pts[0]], fill=color, width=width, joint="curve")
+    elif kind == "comment":
+        d.rounded_rectangle((x, y + s * 0.06, x + s, y + s * 0.78), radius=int(s * 0.32), outline=color, width=width)
+        d.line([(x + s * 0.26, y + s * 0.76), (x + s * 0.16, y + s * 0.98), (x + s * 0.46, y + s * 0.77)], fill=color, width=width, joint="curve")
+    elif kind == "share":
+        d.line([(x + s * 0.5, y + s * 0.62), (x + s * 0.5, y + s * 0.04)], fill=color, width=width)
+        d.line([(x + s * 0.26, y + s * 0.26), (x + s * 0.5, y + s * 0.03), (x + s * 0.74, y + s * 0.26)], fill=color, width=width, joint="curve")
+        d.line([(x + s * 0.12, y + s * 0.46), (x + s * 0.12, y + s * 0.92), (x + s * 0.88, y + s * 0.92), (x + s * 0.88, y + s * 0.46)], fill=color, width=width, joint="curve")
+    elif kind in ("up", "down"):
+        k = 1 if kind == "up" else -1
+        cy = y + s / 2
+        pts = [(x + s / 2, cy - k * s * 0.48), (x + s * 0.96, cy - k * s * 0.02), (x + s * 0.68, cy - k * s * 0.02), (x + s * 0.68, cy + k * s * 0.46), (x + s * 0.32, cy + k * s * 0.46), (x + s * 0.32, cy - k * s * 0.02), (x + s * 0.04, cy - k * s * 0.02)]
+        if isinstance(color, tuple) and len(color) == 2:   # (fill, outline)
+            d.polygon(pts, fill=color[0])
+            d.line(pts + [pts[0]], fill=color[1], width=width, joint="curve")
+        else:
+            d.line(pts + [pts[0]], fill=color, width=width, joint="curve")
+
+
+def _tick(d, x, y, s):
+    """the blue verified badge (a soft scalloped circle) with a white check"""
+    import math
+    pts = []
+    for i in range(48):
+        a = i / 48 * 2 * math.pi
+        r = s / 2 * (0.9 + 0.08 * math.cos(a * 8))
+        pts.append((x + s / 2 + r * math.cos(a), y + s / 2 + r * math.sin(a)))
+    d.polygon(pts, fill=(29, 155, 240, 255))
+    d.line([(x + s * 0.29, y + s * 0.52), (x + s * 0.44, y + s * 0.66), (x + s * 0.72, y + s * 0.36)], fill=(255, 255, 255, 255), width=max(2, int(s * 0.13)), joint="curve")
+
+
+def _shadow_card(cw, ch, pad, radius, S):
+    """the transparent canvas with a real soft drop shadow (a wide soft one + a tight contact one)"""
     from PIL import ImageFilter
+    img = Image.new("RGBA", (cw + 2 * pad, ch + 2 * pad), (0, 0, 0, 0))
+    for blur, dy, alpha in ((26 * S, 18 * S, 110), (6 * S, 4 * S, 60)):
+        sh = Image.new("L", img.size, 0)
+        ImageDraw.Draw(sh).rounded_rectangle((pad, pad + dy, pad + cw, pad + ch + dy), radius=radius, fill=alpha)
+        sh = sh.filter(ImageFilter.GaussianBlur(blur))
+        img.paste(Image.new("RGBA", img.size, (0, 0, 0, 255)), (0, 0), sh)
+    ImageDraw.Draw(img).rounded_rectangle((pad, pad, pad + cw, pad + ch), radius=radius, fill=(255, 255, 255, 255))
+    return img
+
+
+def reddit(job, out):
+    """v3 (owner 2026-12-09): the start card, drawn at 2x and scaled down. Two looks:
+      modern  : avatar, bold name + blue tick + grey "· 4h", a row of our glossy award icons, the title big and tight,
+                a thin heart 99+ / comment 99+ / share footer
+      classic : our round community icon, "r/AskTheInternet", "Posted by u/name · 4h", the title, an upvote arrow with
+                a score, comments, share (our own icons, no logo)
+    job: {"title", "user", "avatar": file|null, "style": "modern"|"classic", "width": 950, "art": <public/clipping/card dir>}
+    The card's height fits the text; the PNG includes the soft shadow (pad px each side)."""
     S = 2
-    CW = int(job.get("width", 918))
-    title = re.sub(r"\s+", " ", job.get("title", "")).strip()
+    style = job.get("style") or "modern"
+    CW = int(job.get("width", 950)) * S
+    art = job.get("art") or ""
+    title = re.sub(r"\s+", " ", job.get("title", "")).strip() or "Untitled"
     user = re.sub(r"[^\w .-]", "", str(job.get("user") or "AskTheInternet")).strip()[:24] or "AskTheInternet"
+    community = re.sub(r"[^\w]", "", str(job.get("community") or "AskTheInternet"))[:21] or "AskTheInternet"
     probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
-    P = 48 * S
-    inner = CW * S - 2 * P
-    # the title: as big as fits in 3 lines (64 down to 46 px)
-    for size in (66, 62, 58, 54, 50, 46):
-        tf = font(size * S, "ExtraBold")
-        tl = wrap(probe, title, tf, inner)
-        if len(tl) <= 3:
-            break
-    if len(tl) > 3:
-        tl = tl[:3]
-        while tl[2] and probe.textlength(tl[2] + "…", font=tf) > inner:
-            tl[2] = tl[2].rsplit(" ", 1)[0] if " " in tl[2] else tl[2][:-1]
-        tl[2] += "…"
-    lh = int(size * 1.2) * S
-    AV = 108 * S
-    head_h = AV
-    foot_h = 46 * S
-    CH = P + head_h + 34 * S + len(tl) * lh + 30 * S + foot_h + 40 * S
-    pad = 40 * S
-    img = Image.new("RGBA", (CW * S + 2 * pad, CH + 2 * pad), (0, 0, 0, 0))
-    # the soft shadow
-    sh = Image.new("L", img.size, 0)
-    ImageDraw.Draw(sh).rounded_rectangle((pad, pad + 14 * S, pad + CW * S, pad + CH + 14 * S), radius=44 * S, fill=95)
-    sh = sh.filter(ImageFilter.GaussianBlur(20 * S))
-    img.paste(Image.new("RGBA", img.size, (0, 0, 0, 255)), (0, 0), sh)
+    P = 34 * S
+    inner = CW - 2 * P
+    ink, grey = (15, 20, 25, 255), (108, 114, 124, 255)
+    pad = 48 * S
+    if style == "classic":
+        size, tf, tl = _font_fit(probe, title, inner, [s * S for s in (52, 49, 46, 43, 40)], "Bold", 4)
+        lh = int(size * 1.17)
+        AV = 64 * S
+        head_h = AV
+        foot_h = 52 * S
+        CH = P + head_h + 22 * S + len(tl) * lh + 6 * S + 24 * S + foot_h + P
+        radius = 22 * S
+    else:
+        size, tf, tl = _font_fit(probe, title, inner, [s * S for s in (58, 55, 52, 49, 46, 43)], "ExtraBold", 4)
+        lh = int(size * 1.13)
+        AV = 92 * S
+        head_h = AV
+        foot_h = 40 * S
+        CH = P + head_h + 22 * S + len(tl) * lh + 4 * S + 22 * S + foot_h + P - 6 * S
+        radius = 30 * S
+    img = _shadow_card(CW, CH, pad, radius, S)
     d = ImageDraw.Draw(img)
-    d.rounded_rectangle((pad, pad, pad + CW * S, pad + CH), radius=44 * S, fill=(255, 255, 255, 255))
     x0, y0 = pad + P, pad + P
-    # header: avatar, name + blue verified tick, the award row
-    av = _avatar(job.get("avatar"), AV)
-    img.alpha_composite(av, (x0, y0))
-    nf = font(42 * S, "Bold")
-    nx = x0 + AV + 26 * S
-    d.text((nx, y0 + 6 * S), user, font=nf, fill=(18, 18, 20, 255))
-    tx = nx + int(d.textlength(user, font=nf)) + 14 * S
-    ty, ts_ = y0 + 14 * S, 36 * S
-    d.ellipse((tx, ty, tx + ts_, ty + ts_), fill=(29, 155, 240, 255))
-    d.line([(tx + ts_ * 0.27, ty + ts_ * 0.52), (tx + ts_ * 0.44, ty + ts_ * 0.69), (tx + ts_ * 0.75, ty + ts_ * 0.34)], fill=(255, 255, 255, 255), width=int(5 * S), joint="curve")
-    _icons(d, nx, y0 + 62 * S, 36 * S)
-    # the title
-    y = y0 + head_h + 34 * S
-    for line in tl:
-        d.text((x0, y), line, font=tf, fill=(10, 10, 12, 255))
-        y += lh
-    # footer: heart 99+, comment 99+
-    y += 30 * S
-    grey, gf = (120, 124, 130, 255), font(34 * S, "SemiBold")
-    hs = 40 * S
-    hx, hy = x0, y + 3 * S
-    _heart(d, hx, hy, hs, grey)
-    _heart(d, hx + 4 * S, hy + 4.5 * S, hs - 8 * S, (255, 255, 255, 255))
-    d.text((hx + hs + 14 * S, y), "99+", font=gf, fill=grey)
-    cx = hx + hs + 14 * S + int(d.textlength("99+", font=gf)) + 52 * S
-    d.rounded_rectangle((cx, hy, cx + hs, hy + hs * 0.8), radius=int(hs * 0.3), outline=grey, width=int(3.5 * S))
-    d.polygon([(cx + hs * 0.2, hy + hs * 0.72), (cx + hs * 0.44, hy + hs * 0.72), (cx + hs * 0.18, hy + hs * 1.02)], fill=grey)
-    d.text((cx + hs + 14 * S, y), "99+", font=gf, fill=grey)
+    if style == "classic":
+        icon = _round_pic(os.path.join(art, "community.png"), AV)
+        img.alpha_composite(icon, (x0, y0))
+        cf, pf = font(31 * S, "Bold"), font(26 * S, "Regular")
+        nx = x0 + AV + 18 * S
+        d.text((nx, y0 + 1 * S), f"r/{community}", font=cf, fill=ink)
+        d.text((nx, y0 + 36 * S), f"Posted by u/{user} · 4h", font=pf, fill=grey)
+        # a small "Join" pill on the right, like a real feed
+        jf = font(25 * S, "Bold")
+        jw = int(d.textlength("Join", font=jf)) + 36 * S
+        jx = pad + CW - P - jw
+        d.rounded_rectangle((jx, y0 + 10 * S, jx + jw, y0 + 54 * S), radius=22 * S, fill=(46, 125, 209, 255))
+        d.text((jx + 18 * S, y0 + 16 * S), "Join", font=jf, fill=(255, 255, 255, 255))
+        y = y0 + head_h + 22 * S
+        for line in tl:
+            d.text((x0, y), line, font=tf, fill=ink)
+            y += lh
+        y += 6 * S + 24 * S
+        # footer pills: votes, comments, share
+        bf = font(28 * S, "Bold")
+        pill = (238, 240, 243, 255)
+        ph, ic = 52 * S, 28 * S
+        score = "12.4k"
+        w1 = ic + 12 * S + int(d.textlength(score, font=bf)) + 12 * S + ic + 36 * S
+        d.rounded_rectangle((x0, y, x0 + w1, y + ph), radius=ph // 2, fill=pill)
+        _icon(d, "up", x0 + 18 * S, y + (ph - ic) // 2, ic, ((255, 95, 61, 255), (214, 60, 30, 255)), int(2.6 * S))
+        tx = x0 + 18 * S + ic + 12 * S
+        d.text((tx, y + 9 * S), score, font=bf, fill=ink)
+        _icon(d, "down", tx + int(d.textlength(score, font=bf)) + 12 * S, y + (ph - ic) // 2, ic, grey, int(2.6 * S))
+        x2 = x0 + w1 + 14 * S
+        ctext = "1.2k"
+        w2 = ic + 12 * S + int(d.textlength(ctext, font=bf)) + 36 * S
+        d.rounded_rectangle((x2, y, x2 + w2, y + ph), radius=ph // 2, fill=pill)
+        _icon(d, "comment", x2 + 18 * S, y + (ph - ic) // 2, ic, (60, 64, 72, 255), int(2.6 * S))
+        d.text((x2 + 18 * S + ic + 12 * S, y + 9 * S), ctext, font=bf, fill=ink)
+        x3 = x2 + w2 + 14 * S
+        w3 = ic + 12 * S + int(d.textlength("Share", font=bf)) + 36 * S
+        d.rounded_rectangle((x3, y, x3 + w3, y + ph), radius=ph // 2, fill=pill)
+        _icon(d, "share", x3 + 18 * S, y + (ph - ic) // 2, ic, (60, 64, 72, 255), int(2.6 * S))
+        d.text((x3 + 18 * S + ic + 12 * S, y + 9 * S), "Share", font=bf, fill=ink)
+    else:
+        av = _round_pic(job.get("avatar"), AV)
+        img.alpha_composite(av, (x0, y0))
+        nf, tf2 = font(36 * S, "Bold"), font(31 * S, "Medium")
+        nx = x0 + AV + 20 * S
+        d.text((nx, y0 + 2 * S), user, font=nf, fill=ink)
+        tx = nx + int(d.textlength(user, font=nf)) + 10 * S
+        _tick(d, tx, y0 + 8 * S, 32 * S)
+        d.text((tx + 32 * S + 10 * S, y0 + 5 * S), "· 4h", font=tf2, fill=grey)
+        # the award row: our glossy icons
+        ax, ay, asz = nx, y0 + 50 * S, 36 * S
+        names = ["medal", "heart", "trophy", "rocket", "gem", "star", "crown", "flame", "bolt", "clover"]
+        for n in names:
+            if ax + asz > pad + CW - P:
+                break
+            p = os.path.join(art, "awards", f"{n}.png")
+            if os.path.exists(p):
+                ic = Image.open(p).convert("RGBA").resize((asz, asz), Image.LANCZOS)
+                img.alpha_composite(ic, (int(ax), int(ay)))
+            ax += asz + 5 * S
+        y = y0 + head_h + 22 * S
+        for line in tl:
+            d.text((x0, y - int(size * 0.06)), line, font=tf, fill=ink)
+            y += lh
+        y += 4 * S + 22 * S
+        ff = font(29 * S, "SemiBold")
+        ic = 34 * S
+        _icon(d, "heart", x0, y + 2 * S, ic, grey, int(2.6 * S))
+        d.text((x0 + ic + 10 * S, y + 1 * S), "99+", font=ff, fill=grey)
+        cx = x0 + ic + 10 * S + int(d.textlength("99+", font=ff)) + 40 * S
+        _icon(d, "comment", cx, y + 2 * S, ic, grey, int(2.6 * S))
+        d.text((cx + ic + 10 * S, y + 1 * S), "99+", font=ff, fill=grey)
+        sw = int(d.textlength("Share", font=ff))
+        sx = pad + CW - P - sw - ic - 10 * S
+        _icon(d, "share", sx, y + 1 * S, ic, grey, int(2.6 * S))
+        d.text((sx + ic + 10 * S, y + 1 * S), "Share", font=ff, fill=grey)
     img = img.resize((img.width // S, img.height // S), Image.LANCZOS)
     img.save(out)
-    print(json.dumps({"width": img.width, "height": img.height, "pad": pad // S, "lines": len(tl)}))
+    print(json.dumps({"width": img.width, "height": img.height, "pad": pad // S, "lines": len(tl), "style": style}))
 
 
 def popframes(card, out_dir, fps, end):
-    """the card's pop-in (0-0.28 s: 60% -> 106% -> 100%, fading in) and pop-out (end -> end+0.22 s: 100% -> 70%,
-    fading out) as transparent PNG frames f_0001.png... on a fixed canvas the card's size (ffmpeg overlays them)"""
+    """the card's pop-in with a small bounce (0-0.38 s: 55% -> 108% -> 97% -> 100%, fading in over 0.1 s) and pop-out
+    (end -> end+0.22 s: 100% -> 70%, fading out) as transparent PNG frames f_0001.png... on a fixed canvas the card's
+    size (ffmpeg overlays them)"""
     im = Image.open(card).convert("RGBA")
     os.makedirs(out_dir, exist_ok=True)
     W, H = im.size
     n = int(round((end + 0.24) * fps))
     still = None
+    ease = lambda u: 1 - (1 - u) ** 3
     for i in range(n):
         t = i / fps
-        if t < 0.18:
-            u = t / 0.18
-            sc, al = 0.6 + (1.06 - 0.6) * (1 - (1 - u) ** 2), min(1.0, t / 0.1)
+        if t < 0.16:
+            u = t / 0.16
+            sc, al = 0.55 + (1.08 - 0.55) * ease(u), min(1.0, t / 0.1)
         elif t < 0.28:
-            sc, al = 1.06 - 0.06 * (t - 0.18) / 0.1, 1.0
+            u = (t - 0.16) / 0.12
+            sc, al = 1.08 - 0.11 * ease(u), 1.0
+        elif t < 0.38:
+            u = (t - 0.28) / 0.1
+            sc, al = 0.97 + 0.03 * ease(u), 1.0
         elif t < end:
             sc, al = 1.0, 1.0
         else:
@@ -234,9 +385,14 @@ def popframes(card, out_dir, fps, end):
                 import shutil
                 shutil.copyfile(still, path)
             continue
-        w, h = max(2, int(W * sc)), max(2, int(H * sc))
         frame = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        small = im.resize((w, h), Image.BILINEAR)
+        w, h = max(2, int(W * min(sc, 1.0))), max(2, int(H * min(sc, 1.0)))
+        if sc > 1.0:  # bigger than the canvas: scale up and crop the middle (the shadow pad keeps the card inside)
+            big = im.resize((int(W * sc), int(H * sc)), Image.BILINEAR)
+            ox, oy = (big.width - W) // 2, (big.height - H) // 2
+            small, w, h = big.crop((ox, oy, ox + W, oy + H)), W, H
+        else:
+            small = im.resize((w, h), Image.BILINEAR)
         if al < 1:
             a = np.asarray(small).copy()
             a[..., 3] = (a[..., 3].astype(np.float32) * al).astype(np.uint8)

@@ -15,6 +15,12 @@
 //   finds                      -> the account's searches (folders of ranked clips, signed links)
 //   export { findId, clipId, spec } -> job: one clip rendered from the editor's spec (priced by its length)
 //   worker_done { id }         -> (the worker, with CLIP_WORKER_TOKEN) emails the user that their clips are ready
+// round 6 (owner 2026-12-09), Reddit Story inputs:
+//   reddit_import { url }      -> { post: { title, body, answers, subreddit } }: ONE request to that one public post
+//                                 (no crawling, free); a blocked / failed read is REDDIT_LINK_FAILED (422)
+//   reddit_write { idea, mode, length } -> { title, body, answers, left }: one Claude Haiku call (~$0.002), free for
+//                                 the user, REDDIT_WRITES_PER_DAY per account (owners unlimited), logged in clip_writes
+//   upload_url also takes a voiceover (mp3 / wav / m4a -> kind 'audio'); render's options.voiceUpload -> params.voicePath
 // A job that fails is refunded by the clip_jobs trigger. The worker (Fly app zyvo-clipping) is woken with
 // CLIP_WORKER_TOKEN at CLIP_WORKER_URL. Money guard: this month's logged machine dollars stay under
 // CLIP_FLY_MONTHLY_USD (default $10; owner jobs always run). Deploy with verify_jwt on.
@@ -24,7 +30,10 @@ import { cors, ok, err } from "../shared/cors.ts";
 import { requireUser } from "../shared/auth.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
-import { CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../_shared/clipping/config.js";
+import { CLIP_AUDIO, CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../_shared/clipping/config.js";
+import { importRedditPost } from "../_shared/clipping/redditImport.js";
+import { writeRequest, readWrite, REDDIT_IDEA_MAX, REDDIT_WRITES_PER_DAY } from "../_shared/clipping/redditWrite.js";
+import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { renderParams, findParams, exportParams, linkKind } from "../_shared/clipping/requests.js";
 import { mediaHostOk } from "../_shared/clipping/spec.js";
 import { claimEmail, sendClaimedEmail } from "../_shared/userEmail.ts";
@@ -161,14 +170,14 @@ Deno.serve(async (req) => {
     if (action === "upload_url") {
       const name = String(body.name ?? "").slice(0, 200);
       const ext = String(name.split(".").pop() ?? "").toLowerCase();
-      const video = CLIP_UPLOAD.exts.includes(ext), doc = CLIP_DOC_TYPES.exts.includes(ext), image = CLIP_MEDIA.imageExts.includes(ext);
-      if (!video && !doc && !image) return fail(req, "BAD_FILE_TYPE");
-      if (Number(body.size) > (video ? CLIP_UPLOAD.maxBytes : image ? CLIP_MEDIA.maxImageBytes : CLIP_DOC_TYPES.maxBytes)) return fail(req, "FILE_TOO_BIG", 413);
+      const video = CLIP_UPLOAD.exts.includes(ext), doc = CLIP_DOC_TYPES.exts.includes(ext), image = CLIP_MEDIA.imageExts.includes(ext), audio = CLIP_AUDIO.exts.includes(ext);
+      if (!video && !doc && !image && !audio) return fail(req, "BAD_FILE_TYPE");
+      if (Number(body.size) > (video ? CLIP_UPLOAD.maxBytes : image ? CLIP_MEDIA.maxImageBytes : audio ? CLIP_AUDIO.maxBytes : CLIP_DOC_TYPES.maxBytes)) return fail(req, "FILE_TOO_BIG", 413);
       const id = crypto.randomUUID();
       const path = `${userId}/uploads/${id}/source.${ext}`;
       const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path);
       if (error) throw new Error(error.message);
-      await admin.from("clip_uploads").insert({ id, user_id: userId, path, name, bytes: Number(body.size) || null, kind: video ? "video" : image ? "media" : "doc" });
+      await admin.from("clip_uploads").insert({ id, user_id: userId, path, name, bytes: Number(body.size) || null, kind: video ? "video" : image ? "media" : audio ? "audio" : "doc" });
       return ok(req, { uploadId: id, signedUrl: data.signedUrl, path });
     }
 
@@ -214,11 +223,44 @@ Deno.serve(async (req) => {
         if (!av || av.kind !== "media") return fail(req, "NO_AVATAR_UPLOAD", 404);
         params.avatarPath = av.path;
       }
+      if (params.options.voiceUpload) {
+        const vo = await ownUpload(params.options.voiceUpload);
+        if (!vo || vo.kind !== "audio") return fail(req, "NO_VOICE_UPLOAD", 404);
+        params.voicePath = vo.path;
+      }
       const credits = (await prices())[String(params.options.length)];
       if (!(credits > 0)) return fail(req, "PRICE_MISSING", 500);
       // never-paid accounts get the small top-left Zyvo badge (the same rule as the free Scary Stories episode)
       const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
       return await start("render", params, credits, `A ${params.options.length} s ${t.name} video`, neverPaid === true);
+    }
+
+    // Reddit Story "Import from link": one request to that one post, nothing else; free
+    if (action === "reddit_import") {
+      try { return ok(req, { post: await importRedditPost(String(body.url ?? "").slice(0, 500)) }); } catch (e) {
+        const code = ["BAD_REDDIT_LINK", "REDDIT_NSFW"].includes((e as Error).message) ? (e as Error).message : "REDDIT_LINK_FAILED";
+        return fail(req, code, code === "BAD_REDDIT_LINK" ? 400 : 422);
+      }
+    }
+
+    // Reddit Story "Write it for me": one Haiku call, free, capped per account per day (owners unlimited)
+    if (action === "reddit_write") {
+      const idea = String(body.idea ?? "").trim();
+      if (idea.length < 3 || idea.length > REDDIT_IDEA_MAX) return fail(req, "BAD_IDEA");
+      const mode = body.mode === "ask" ? "ask" : "story";
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since);
+      if ((count ?? 0) >= REDDIT_WRITES_PER_DAY && !isOwner) return fail(req, "WRITE_LIMIT", 429);
+      let r;
+      try {
+        const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
+        r = readWrite(await ai.messages.create(writeRequest(idea, mode, Number(body.length) || 60) as any), mode);
+      } catch (e) {
+        await admin.from("clip_writes").insert({ user_id: userId, mode, ok: false, usd: 0 });
+        return fail(req, (e as Error).message === "WRITE_REFUSED" ? "WRITE_REFUSED" : "WRITE_FAILED", 422);
+      }
+      await admin.from("clip_writes").insert({ user_id: userId, mode, ok: true, usd: r.usd });
+      return ok(req, { title: r.title, body: r.body, answers: r.answers, left: isOwner ? null : Math.max(0, REDDIT_WRITES_PER_DAY - (count ?? 0) - 1) });
     }
 
     if (action === "find") {

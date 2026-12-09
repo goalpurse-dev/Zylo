@@ -7,7 +7,7 @@ import { STUDIO_V2_MOCK } from "./studioV2";
 
 // the laptop's renderer: local test mode, or ?mock=1 on localhost (dev builds only; never in production)
 export const LOCAL = LOCAL_TEST || STUDIO_V2_MOCK;
-import { CLIP_DOC_TYPES, CLIP_MEDIA, CLIP_UPLOAD } from "../data/clipping";
+import { CLIP_AUDIO, CLIP_DOC_TYPES, CLIP_MEDIA, CLIP_UPLOAD } from "../data/clipping";
 
 const MESSAGES = {
   NO_UPLOAD: "We couldn't find your upload. Please add the file again.",
@@ -33,6 +33,16 @@ const MESSAGES = {
   CLIP_TOO_SHORT: "Keep at least 3 seconds in the clip.",
   CLIP_TOO_LONG: "Clips can be up to 90 seconds. Trim it a little.",
   NO_CLIP: "We couldn't find that clip. Open the folder again.",
+  // Reddit Story inputs (round 6)
+  REDDIT_LINK_FAILED: "Couldn't load that link, paste the text instead.",
+  BAD_REDDIT_LINK: "That isn't a Reddit post link. Paste the text instead.",
+  REDDIT_NSFW: "That post is marked 18+, so we can't use it. Paste a different story.",
+  BAD_IDEA: "Type a short idea first (a few words is enough).",
+  WRITE_FAILED: "We couldn't write that one. Try a different idea, or write it yourself.",
+  WRITE_REFUSED: "We can't write a story about that. Try a different idea.",
+  WRITE_LIMIT: "That's all the stories we can write for you today. Write or paste one yourself.",
+  NO_VOICE_UPLOAD: "We couldn't find your voiceover. Please add the file again.",
+  NO_SPEECH_IN_VOICE: "We couldn't hear any talking in your voiceover.",
 };
 export const friendly = (code, fallback) => MESSAGES[code] ?? (fallback && !/^[A-Z_]+$/.test(fallback) ? fallback : "Something went wrong on our side, try again.");
 
@@ -76,13 +86,26 @@ export function videoSeconds(file) {
 }
 
 const IMAGE_RULE = { exts: CLIP_MEDIA.imageExts, maxBytes: CLIP_MEDIA.maxImageBytes };
-/** checks a file before upload: kind "video" | "doc" | "media" (picture) | "any" (picture or video); throws when wrong */
+/** checks a file before upload: kind "video" | "doc" | "media" (picture) | "audio" (voiceover) | "any" (picture or video); throws when wrong */
 export function checkFile(file, kind) {
   const ext = String(file.name.split(".").pop() ?? "").toLowerCase();
-  const rule = kind === "video" ? CLIP_UPLOAD : kind === "media" ? IMAGE_RULE : kind === "any" ? (IMAGE_RULE.exts.includes(ext) ? IMAGE_RULE : CLIP_UPLOAD) : CLIP_DOC_TYPES;
+  const rule = kind === "video" ? CLIP_UPLOAD : kind === "media" ? IMAGE_RULE : kind === "audio" ? CLIP_AUDIO : kind === "any" ? (IMAGE_RULE.exts.includes(ext) ? IMAGE_RULE : CLIP_UPLOAD) : CLIP_DOC_TYPES;
   if (!rule.exts.includes(ext)) throw problem("BAD_FILE_TYPE");
   if (file.size > rule.maxBytes) throw problem("FILE_TOO_BIG");
   return ext;
+}
+
+/** the length of an audio file in the browser (null if the browser can't read it) */
+export function audioSeconds(file) {
+  return new Promise((ok) => {
+    const a = document.createElement("audio");
+    const url = URL.createObjectURL(file);
+    const done = (s) => { URL.revokeObjectURL(url); ok(s); };
+    a.preload = "metadata";
+    a.onloadedmetadata = () => done(Number.isFinite(a.duration) ? a.duration : null);
+    a.onerror = () => done(null);
+    a.src = url;
+  });
 }
 
 /** uploads a file with progress (0..1) -> { uploadId, path } (path: for editor media: logo, b-roll, intro, outro) */

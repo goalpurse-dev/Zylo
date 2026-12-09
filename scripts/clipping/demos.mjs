@@ -28,13 +28,26 @@ export const STORIES = [
   {
     // v2 (owner 2026-12-08): the new Reddit Story style, Ask Reddit mode: full-screen first-person parkour, the post
     // card while the question is read, then pop captions with a big "1." / "2." / "3." before each answer
-    id: "reddit", template: "clipping-reddit", gameplay: "first-person-parkour", voice: "am_adam", mode: "ask",
+    // round 6 (owner 2026-12-09): the new modern start card (our avatar, blue tick, glossy awards)
+    id: "reddit", template: "clipping-reddit", gameplay: "first-person-parkour", voice: "am_adam", mode: "ask", cardStyle: "modern", avatar: "a03", username: "quietlyjudging",
     title: "Ask Reddit: instantly lost respect",
     clipTitle: "The smallest thing that made you lose all respect",
     text: `What's the smallest thing someone did that made you instantly lose respect for them?
 My boss took credit for my project in front of the whole company. He talked about it for ten minutes like it was his own baby. Then the CEO asked him one simple question about how it actually worked, and he slowly turned around and stared at me. I just smiled, leaned back in my chair, and said, go ahead, tell them.
 A guy on a first date snapped his fingers at the waiter all night long. He sent his steak back twice and called her sweetheart every single time she came over. When the bill finally came, he asked if we could split it. I left the waiter a fifty percent tip, put on my coat, and left him the rest.
 My roommate ate my leftovers, then wrote my name on the empty container and put it back in the fridge, like I would think I did it myself. When I asked him about it, he told me I must be sleep eating. He moved out a month later. I did not help him pack.`,
+  },
+  {
+    // round 6 (owner 2026-12-09): the "Classic post" start card, Story mode (an AITA post: the title says AITA, the
+    // voice says "Am I the jerk"), first-person parkour
+    id: "reddit-classic", template: "clipping-reddit", gameplay: "first-person-parkour", voice: "af_heart", mode: "story", cardStyle: "classic", username: "eggs_are_mine", noPoster: true,
+    title: "Reddit Story: the labelled eggs",
+    clipTitle: "My roommate labels every single egg",
+    text: `AITA for eating one of my roommate's labelled eggs?
+I came home from a long shift and wanted scrambled eggs. I opened the fridge and every single egg had a tiny label on it. Every one said MARCUS. Except one. That one said DEREK, with a little smiley face. I'm Derek.
+So I ate my egg. Then I ate one of his, because I was starving and he owes me twenty dollars anyway.
+The next morning there was a note on the fridge. It was an invoice. One egg, two dollars, plus a five dollar late fee for not asking first. TBH I laughed so hard I almost dropped my coffee.
+So I paid him. In eggs. I bought a carton, labelled every single one DEREK, and put them right next to his. Now we have a fridge that looks like a tiny election, and neither of us will eat the other one's eggs.`,
   },
   {
     id: "document", template: "clipping-document", gameplay: "ball-drop", voice: "bm_george",
@@ -63,7 +76,7 @@ for (const d of STORIES) {
   console.log(`${d.id}: rendering the story…`);
   const story = join(work, "story.mp4");
   const v2 = d.template === "clipping-reddit";
-  const options = { length: 60, captionStyle: v2 ? "pop" : "yellow", captions: false, gameplay: d.gameplay, voice: d.voice, gameVolume: 0, ...(v2 ? { redditMode: d.mode ?? "story" } : {}) };
+  const options = { length: 60, captionStyle: v2 ? "pop" : "yellow", captions: false, gameplay: d.gameplay, voice: d.voice, gameVolume: 0, ...(v2 ? { redditMode: d.mode ?? "story", cardStyle: d.cardStyle ?? "modern", avatar: d.avatar ?? "random", username: d.username ?? "", cleanLanguage: true } : {}) };
   const t0 = Date.now();
   const made = await renderJob({ job: { template: d.template, options, story: { text: d.text }, watermark: false, seconds: 60 }, work: join(work, "render"), out: story, onStep: () => {} });
   console.log(`${d.id}: story rendered in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
@@ -96,6 +109,7 @@ for (const d of STORIES) {
   await run(FFMPEG, ["-v", "error", "-y", "-ss", v2 ? "1.6" : "4", "-i", clipOut, "-frames:v", "1", "-vf", "scale=360:-2", "-q:v", "4", join(dir, "thumb-1.jpg")]);
   // the template card picture: a frame from the middle of the render (card / page on top, gameplay below)
   await mkdir(POSTERS, { recursive: true });
+  if (!d.noPoster)
   // (v2 Reddit: the card on the gameplay, at 1.6 s, from the finished clip)
   await run(FFMPEG, ["-v", "error", "-y", "-ss", v2 ? "1.6" : "9", "-i", v2 ? full : story, "-frames:v", "1", "-vf", "scale=300:-2,crop=300:300:0:(ih-300)/2-20", "-q:v", "3", join(POSTERS, `${d.template.replace("clipping-", "")}-story.jpg`)]);
   const url = (f) => `/clipping/demos/${d.id}/${f}`;

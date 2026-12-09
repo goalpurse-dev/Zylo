@@ -145,6 +145,37 @@ picker (files moved to `artifacts/clipping/retired-loops/`; the scene code stays
 Reddit pop captions are 12% smaller (148 px). The Reddit demo runs on the new first-person parkour, the Document demo
 on the ball drop.
 
+## Reddit Story round 6: start card + ways to give the story (2026-12-09, owner-only, not deployed)
+
+**Start card** (`scripts/clipping/py/cards.py reddit`, preview `src/components/clipping/RedditCard.jsx`), 88% wide,
+height fits the title (up to 4 lines, the biggest size that fits), radius 30 / 22, a wide soft shadow + a contact
+shadow, pop-in with a bounce (55% -> 108% -> 97% -> 100% in 0.38 s). Two looks (`options.cardStyle`):
+- `modern`: our avatar, bold name + blue tick + grey "· 4h", 10 glossy award icons, ExtraBold title, thin heart / comment "99+" and share.
+- `classic`: our community icon, "r/AskTheInternet", "Posted by u/name · 4h", Join pill, the title, an upvote "12.4k" / downvote / "1.2k" comments / Share row.
+Art is ours (`node scripts/clipping/cardArt.mjs` -> `public/clipping/card/`: 20 avatars a01-a20, 10 awards, the community
+icon; no Reddit logo). `options.avatar` = an id or `random` (picked per video from the job id); an uploaded picture wins.
+
+**Prompt bar** (`src/components/clipping/RedditInputs.jsx`): Story / Ask Reddit toggle, Title (required, 120 max with a
+counter; the card, read out first), the story box or an answer list (add / remove / move, up to 10). The page sends
+`composeStory()` (title on line 1) so the renderer did not change shape.
+- Import from link: `reddit_import { url }`, ONE request to that post's JSON page (`_shared/clipping/redditImport.js`), 18+ posts refused,
+  any failure -> "Couldn't load that link, paste the text instead". **Reddit blocks unsigned script reads (403 / block page, seen 2026-12-09
+  from the laptop), so today it nearly always shows that message.** To make it load: a Reddit API app (owner registers it and accepts
+  Reddit's API terms), then the same one request with an app token.
+- Write it for me: `reddit_write { idea, mode, length }`, one Claude Haiku call (`_shared/clipping/redditWrite.js`; measured $0.0003),
+  free, 25 per account per day (owners unlimited), logged in `clip_writes`.
+- Use my own voice: mp3 / wav / m4a (60 MB, 5 min), upload kind `audio`, `options.voiceUpload` -> `params.voicePath` -> `job.voiceFile`.
+  The page sets the length to the smallest paid length that holds it; the renderer transcribes it (faster-whisper), uses it as the
+  voice track, finds where the title ends (`titleWordsHeard`; else the card stays ~2.5 s), never longer than what was paid.
+- Cleaning (`_shared/clipping/storyClean.js`): EDIT / ETA / TL;DR paragraphs out, UPDATE label out, links / markdown / r/ u/ out,
+  "(25F)" -> "25 female", ~90 abbreviations spelled out (AITA -> "Am I the jerk", BF, GF, MIL, SIL, TBH, ...; the card keeps
+  "AITA"), "Clean language" (on by default) swaps swears for TikTok-safe words.
+
+Going live adds: run `supabase/migrations/20261209120000_clipping_reddit_inputs.sql`, rebuild the worker image (copies
+`public/clipping/card`), deploy `clipping-api`.
+
+Demos: `reddit` (Ask Reddit, modern card) and `reddit-classic` (Story, classic card), both on first-person parkour.
+
 ## Going live (owner)
 
 0. v2: also run `supabase/migrations/20261207210000_clipping_v2.sql`; Supabase secrets `CLIP_FREE_FINDS_PER_DAY`
@@ -153,7 +184,7 @@ on the ball drop.
    if the defaults don't fit); rebuild the worker image (adds yt-dlp, Noto fonts).
 
 1. Run `supabase/migrations/20261207180000_clipping_studio.sql` (tables, functions, buckets, prices), then the later
-   Clipping migrations (`20261207210000_clipping_v2.sql`, `20261208120000_clipping_reddit_lengths.sql`).
+   Clipping migrations (`20261207210000_clipping_v2.sql`, `20261208120000_clipping_reddit_lengths.sql`, `20261209120000_clipping_reddit_inputs.sql`).
 2. Fly: `cd scripts/clipping/worker && fly apps create zyvo-clipping`, set secrets `SUPABASE_URL`,
    `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `WORKER_TOKEN`; `node stage.mjs` then `fly deploy`.
 3. Supabase secrets: `CLIP_WORKER_TOKEN` (same as WORKER_TOKEN), optional `CLIP_WORKER_URL`, `CLIP_FLY_MONTHLY_USD` (default 10),

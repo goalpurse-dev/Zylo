@@ -23,6 +23,7 @@ cpSync(join(root, "scripts/horror-template/assets/made-with-zyvo.png"), join(sta
 // the music library (synthesized: scripts/clipping/music.mjs)
 mkdirSync(join(stage, "app/public/clipping"), { recursive: true });
 cpSync(join(root, "public/clipping/music"), join(stage, "app/public/clipping/music"), { recursive: true });
+cpSync(join(root, "public/clipping/card"), join(stage, "app/public/clipping/card"), { recursive: true, filter: (f) => !f.endsWith(".svg") }); // round 6: start-card avatars, awards, community icon
 mkdirSync(join(stage, "models"), { recursive: true });
 for (const f of ["kokoro-v1.0.onnx", "voices-v1.0.bin"]) cpSync(join(models, f), join(stage, "models", f));
 cpSync(join(here, "Dockerfile"), join(stage, "Dockerfile"));

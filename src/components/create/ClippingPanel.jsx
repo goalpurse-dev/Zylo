@@ -3,8 +3,11 @@ import { Check, Download, FileUp, ImagePlus, Loader2, Play, Shuffle, SlidersHori
 import { useAuth } from "../../context/AuthContext";
 import SignUpOffer from "./SignUpOffer";
 import LimitNotice from "../maestro/LimitNotice";
-import { CAPTION_STYLES, CLIP_PRICES_PROPOSAL, CLIP_STORY_MAX, CLIP_UPLOAD, CUTOUT_POSITIONS, GAMEPLAY, KOKORO_VOICES, REDDIT_DEFAULT_USER, REDDIT_MODES, SPLIT_RATIOS, clipLengthsFor, defaultClipOptions } from "../../data/clipping";
-import { LOCAL, checkFile, clipCall, fmtTime, uploadClipFile, videoSeconds } from "../../lib/clippingApi";
+import { CAPTION_STYLES, CLIP_AUDIO, CLIP_PRICES_PROPOSAL, CLIP_STORY_MAX, CLIP_UPLOAD, CUTOUT_POSITIONS, GAMEPLAY, KOKORO_VOICES, REDDIT_AVATARS, REDDIT_CARD_STYLES, REDDIT_DEFAULT_USER, REDDIT_LENGTHS, REDDIT_MODES, SPLIT_RATIOS, clipLengthsFor, defaultClipOptions } from "../../data/clipping";
+import { LOCAL, audioSeconds, checkFile, clipCall, fmtTime, uploadClipFile, videoSeconds } from "../../lib/clippingApi";
+import { cleanForVoice, composeStory, splitComposed } from "../../../supabase/functions/_shared/clipping/storyClean.js";
+import RedditInputs from "../clipping/RedditInputs";
+import RedditCard from "../clipping/RedditCard";
 import { trackCreate } from "./useCatalog";
 
 /**
@@ -37,6 +40,11 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   const [bgUp, setBgUp] = useState(null);         // the user's own background: { name, progress }
   const [avatarUrl, setAvatarUrl] = useState(null); // a local preview of the user's avatar picture
   const [story, setStory] = useState(prefill?.story ?? saved?.story ?? "");
+  // Reddit Story (round 6): Title + story or answers kept apart; the renderer gets them composed (title on line 1)
+  const isReddit = t.id === "clipping-reddit";
+  const [rd, setRdState] = useState(() => (prefill?.story != null ? splitComposed(prefill.story, o.redditMode) : saved?.reddit ?? splitComposed(saved?.story ?? "", saved?.options?.redditMode)));
+  const setRd = (patch) => setRdState((x) => ({ ...x, ...patch }));
+  const [voiceUp, setVoiceUp] = useState(null);   // the user's voiceover while it uploads: { name, progress }
   const [more, setMore] = useState(false);
   const [error, setError] = useState(null);
   const [buy, setBuy] = useState(null);
@@ -53,7 +61,7 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   const fileIn = useRef(null), docIn = useRef(null);
   const set = (patch) => setO((x) => ({ ...x, ...patch }));
 
-  useEffect(() => { try { sessionStorage.setItem(key(t.id), JSON.stringify({ options: o, story, jobs: jobs.slice(0, 6) })); } catch { /* private mode */ } }, [t.id, o, story, jobs]);
+  useEffect(() => { try { sessionStorage.setItem(key(t.id), JSON.stringify({ options: o, story, reddit: isReddit ? rd : undefined, jobs: jobs.slice(0, 6) })); } catch { /* private mode */ } }, [t.id, o, story, rd, jobs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user) clipCall("price").then(setPrice).catch(() => setPrice(null)); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const fail = (e) => { setError(e.message); setBuy(e.buy ?? null); };
 
@@ -141,6 +149,20 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
       set({ avatarUpload: uploadId });
     } catch (e) { setAvatarUrl(null); set({ avatarUpload: null }); fail(e); }
   };
+  // "Use my own voice": the video is as long as the recording (the smallest length that holds it)
+  const takeVoice = async (file) => {
+    setError(null);
+    if (!user) { setSignIn(true); return; }
+    try {
+      checkFile(file, "audio");
+      const seconds = await audioSeconds(file);
+      if (seconds != null && seconds > CLIP_AUDIO.maxSeconds + 1) { setError("That voiceover is too long (up to 5 minutes)."); return; }
+      setVoiceUp({ name: file.name, progress: 0 });
+      const { uploadId } = await uploadClipFile(file, (p) => setVoiceUp((u) => (u ? { ...u, progress: p } : u)));
+      const fit = seconds ? REDDIT_LENGTHS.find((l) => l >= seconds + 0.5) ?? REDDIT_LENGTHS.at(-1) : o.length;
+      set({ voiceUpload: uploadId, voiceName: file.name, voiceSeconds: seconds, length: fit });
+    } catch (e) { fail(e); } finally { setVoiceUp(null); }
+  };
   const onDrop = (e) => {
     e.preventDefault();
     const f = e.dataTransfer?.files?.[0];
@@ -156,7 +178,11 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
     : [{}];
   const each = price?.prices?.[o.length] ?? CLIP_PRICES_PROPOSAL[o.length];
   const total = each * pieces.length;
-  const ready = streamer ? Boolean(upload?.uploadId && result && (t.id !== "clipping-cutout" || box) && pieces.length) : story.trim().length >= 20;
+  const ask = isReddit && o.redditMode === "ask";
+  const redditText = isReddit ? composeStory({ mode: ask ? "ask" : "story", title: rd.title, body: rd.body, answers: rd.answers }) : "";
+  const redditMissing = !isReddit ? null : !rd.title.trim() ? "Add a title first: it's the start card and is read out first."
+    : o.voiceUpload ? null : ask ? (!(rd.answers ?? []).some((a) => a.trim()) ? "Add at least one answer." : null) : rd.body.trim().length < 20 ? "Write a little more: the story needs at least a sentence." : null;
+  const ready = streamer ? Boolean(upload?.uploadId && result && (t.id !== "clipping-cutout" || box) && pieces.length) : isReddit ? !redditMissing : story.trim().length >= 20;
   const running = jobs.some((j) => busyStatus(j.status));
 
   const make = async () => {
@@ -165,14 +191,15 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
     if (streamer && !upload?.uploadId) { setError("Upload your clip first."); return; }
     if (streamer && !result) { setError("We're still looking at your clip, one moment."); return; }
     if (t.id === "clipping-cutout" && !box) { setError("Draw the box around your webcam first."); return; }
-    if (!streamer && story.trim().length < 20) { setError("Write a little more: the story needs at least a sentence."); return; }
+    if (isReddit && redditMissing) { setError(redditMissing); return; }
+    if (!streamer && !isReddit && story.trim().length < 20) { setError("Write a little more: the story needs at least a sentence."); return; }
     setSending(true);
     try {
       const made = [];
       for (const p of pieces) {
         const body = streamer
           ? { template: t.id, options: o, uploadId: upload.uploadId, analyzeId: analysis.id, box, start: p.start, seconds: p.seconds }
-          : { template: t.id, options: o, story: { text: story.trim() } };
+          : { template: t.id, options: o, story: { text: isReddit ? redditText : story.trim() } };
         const r = await clipCall("render", body);
         made.push({ ...r.job, title: p.title ?? null });
       }
@@ -189,6 +216,7 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   // ------------------------------------------------------------ the bar's contents
   const summary = [has("redditMode") ? REDDIT_MODES.find((m) => m.id === o.redditMode)?.label : null, lenLabel(o.length), o.captions ? CAPTION_STYLES.find((c) => c.id === o.captionStyle)?.label : "No captions", o.gameplay === "own" ? "Clip gameplay" : o.gameplay === "random" ? "Random gameplay" : o.gameplay === "upload" ? "Your background" : GAMEPLAY.find((g) => g.id === o.gameplay)?.label].filter(Boolean).join(" · ");
   const askMode = has("redditMode") && o.redditMode === "ask";
+  const spokenWords = isReddit && !o.voiceUpload ? cleanForVoice(redditText, { clean: o.cleanLanguage !== false }).split(/\s+/).filter(Boolean).length : 0;
   return (
     <div className={bare ? "" : "mt-2 max-h-[52vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]"} data-testid="clipping-panel">
       {streamer ? (
@@ -234,6 +262,16 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
             </div>
           )}
         </>
+      ) : isReddit ? (
+        <div>
+          <RedditInputs o={o} set={set} rd={rd} setRd={setRd} onVoice={takeVoice} voiceUp={voiceUp} onError={(m) => { setError(m); setBuy(null); }} needUser={() => { if (!user) { setSignIn(true); return false; } return true; }} />
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[12px] text-white/55">
+            {!o.voiceUpload && <span data-testid="reddit-readout">{spokenWords ? `${spokenWords} words · about ${Math.round(spokenWords / 2.6)} s read out (we stop at ${lenLabel(o.length)})` : askMode ? "The question is read first, then each answer with a big 1., 2., 3." : "The title is read first, then the story."}</span>}
+            <label className="inline-flex items-center gap-1.5 font-semibold text-white/75" title="Swaps swear words for TikTok-safe ones (the card and the voice)">
+              <input type="checkbox" checked={o.cleanLanguage !== false} onChange={(e) => set({ cleanLanguage: e.target.checked })} className="accent-lime-300" data-testid="reddit-clean" />Clean language
+            </label>
+          </div>
+        </div>
       ) : (
         <div onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
           <textarea value={story} rows={4} maxLength={CLIP_STORY_MAX} onChange={(e) => setStory(e.target.value)} placeholder={askMode ? "What's the best advice you ever got?\nThe first answer, on its own line.\nThe second answer.\nThe third answer." : t.hook}
@@ -248,7 +286,7 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
         </div>
       )}
 
-      {more && <ClipOptions t={t} o={o} set={set} has={has} price={price} takeBg={takeBg} bgUp={bgUp} takeAvatar={takeAvatar} avatarUrl={avatarUrl} clearAvatar={() => { setAvatarUrl(null); set({ avatarUpload: null }); }} />}
+      {more && <ClipOptions t={t} o={o} set={set} has={has} price={price} takeBg={takeBg} bgUp={bgUp} takeAvatar={takeAvatar} avatarUrl={avatarUrl} clearAvatar={() => { setAvatarUrl(null); set({ avatarUpload: null }); }} title={rd.title} />}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-[12px] font-semibold text-white/85 hover:bg-white/[0.12]" data-testid="clip-options">
@@ -360,36 +398,13 @@ function Chips({ label, items, value, onPick }) {
 
 const lenLabel = (l) => (l >= 120 ? `${l / 60} min` : `${l}s`);
 
-function ClipOptions({ t, o, set, has, price, takeBg, bgUp, takeAvatar, avatarUrl, clearAvatar }) {
+function ClipOptions({ t, o, set, has, price, takeBg, bgUp, takeAvatar, avatarUrl, clearAvatar, title }) {
   const lengths = clipLengthsFor(t).map((l) => { const c = price?.prices?.[l] ?? CLIP_PRICES_PROPOSAL[l]; return { id: l, label: lenLabel(l), hint: c ? `${c} credits` : "" }; });
   const reddit = has("redditMode");
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-white/10 bg-black/25 p-3" data-testid="clip-options-panel">
-      {reddit && (
-        <div>
-          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-white/55">Mode</p>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Mode" data-testid="clip-mode">
-            {REDDIT_MODES.map((m) => (
-              <button key={m.id} type="button" onClick={() => set({ redditMode: m.id })} aria-pressed={o.redditMode === m.id} className={`rounded-xl border px-3 py-2 text-left transition ${o.redditMode === m.id ? "border-lime-300 bg-lime-300/10" : "border-white/10 bg-white/[0.03] hover:border-white/30"}`}>
-                <span className="block text-[13px] font-bold text-white">{m.label}</span>
-                <span className="block text-[11px] leading-4 text-white/55">{m.hint}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
       <Chips label="Length" items={lengths} value={o.length} onPick={(v) => set({ length: v })} />
-      {reddit && (
-        <div className="flex flex-wrap items-center gap-3" data-testid="clip-poster">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Posted by</span>
-          <label className="relative grid h-10 w-10 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-full border border-white/15 bg-gradient-to-br from-[#FF8A3D] to-[#FF4F9A]" title="Pick an avatar picture">
-            {avatarUrl ? <img src={avatarUrl} alt="Your avatar" className="h-full w-full object-cover" /> : <ImagePlus className="h-4 w-4 text-white" />}
-            <input type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) takeAvatar(f); }} data-testid="clip-avatar" />
-          </label>
-          <input value={o.username ?? ""} maxLength={24} onChange={(e) => set({ username: e.target.value })} placeholder={REDDIT_DEFAULT_USER} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[13px] text-white placeholder:text-white/35 focus:outline-none" aria-label="Username on the card" data-testid="clip-username" />
-          {avatarUrl && <button type="button" onClick={clearAvatar} className="text-[11px] text-white/55 hover:text-white">Default avatar</button>}
-        </div>
-      )}
+      {reddit && <CardOptions o={o} set={set} title={title} takeAvatar={takeAvatar} avatarUrl={avatarUrl} clearAvatar={clearAvatar} />}
       {has("gameplay") && <BackgroundPicker t={t} o={o} set={set} takeBg={reddit ? takeBg : null} bgUp={bgUp} />}
       {has("captions") && (
         <div className="flex flex-wrap items-center gap-2">
@@ -423,6 +438,41 @@ function ClipOptions({ t, o, set, has, price, takeBg, bgUp, takeAvatar, avatarUr
           Find best moments (long uploads){price?.prices?.moments ? <span className="font-normal text-white/50"> · {price.prices.moments} credits</span> : null}
         </label>
       )}
+    </div>
+  );
+}
+
+/** the start card (owner 2026-12-09): the look, the avatar (20 of ours, Random, or your own picture), the name, and a
+ *  live preview that follows the title as it is typed */
+function CardOptions({ o, set, title, takeAvatar, avatarUrl, clearAvatar }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]" data-testid="clip-poster">
+      <div className="min-w-0 space-y-2.5">
+        <Chips label="Start card" items={REDDIT_CARD_STYLES} value={o.cardStyle ?? "modern"} onPick={(v) => set({ cardStyle: v })} />
+        <div className="flex items-center gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-white/55">Name</span>
+          <input value={o.username ?? ""} maxLength={24} onChange={(e) => set({ username: e.target.value })} placeholder={REDDIT_DEFAULT_USER} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[13px] text-white placeholder:text-white/35 focus:outline-none" aria-label="Username on the card" data-testid="clip-username" />
+        </div>
+        <div className={o.cardStyle === "classic" ? "opacity-50" : ""}>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-white/55">Avatar{o.cardStyle === "classic" ? " (the modern card shows it)" : ""}</p>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Avatar" data-testid="clip-avatars">
+            <button type="button" onClick={() => { clearAvatar(); set({ avatar: "random" }); }} aria-pressed={!avatarUrl && o.avatar === "random"} title="A different one each video"
+              className={`grid h-9 w-9 place-items-center rounded-full border text-[10px] font-bold ${!avatarUrl && o.avatar === "random" ? "border-lime-300 bg-lime-300/15 text-lime-200" : "border-white/15 text-white/70 hover:border-white/35"}`}><Shuffle className="h-3.5 w-3.5" /></button>
+            {REDDIT_AVATARS.map((a) => (
+              <button key={a.id} type="button" onClick={() => { clearAvatar(); set({ avatar: a.id }); }} aria-pressed={!avatarUrl && o.avatar === a.id} title={a.label}
+                className={`h-9 w-9 overflow-hidden rounded-full border-2 transition ${!avatarUrl && o.avatar === a.id ? "border-lime-300" : "border-transparent hover:border-white/40"}`}><img src={a.file} alt={a.label} className="h-full w-full" loading="lazy" /></button>
+            ))}
+            <label className={`relative grid h-9 w-9 cursor-pointer place-items-center overflow-hidden rounded-full border ${avatarUrl ? "border-2 border-lime-300" : "border-dashed border-white/30 hover:border-white/60"}`} title="Upload your own picture">
+              {avatarUrl ? <img src={avatarUrl} alt="Your avatar" className="h-full w-full object-cover" /> : <ImagePlus className="h-3.5 w-3.5 text-white/75" />}
+              <input type="file" accept=".png,.jpg,.jpeg,.webp" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) takeAvatar(f); }} data-testid="clip-avatar" />
+            </label>
+          </div>
+        </div>
+      </div>
+      <div className="rounded-xl bg-[linear-gradient(160deg,#3b6b3a,#1f3550)] p-3">
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-white/60">Preview</p>
+        <RedditCard title={title} user={o.username} style={o.cardStyle ?? "modern"} avatar={o.avatar} avatarUrl={avatarUrl} clean={o.cleanLanguage !== false} />
+      </div>
     </div>
   );
 }

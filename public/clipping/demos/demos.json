@@ -20,12 +20,12 @@
      "id": "c1",
      "rank": 1,
      "title": "The smallest thing that made you lose all respect",
-     "why": "Clear setup, a credit-stealing boss, and a payoff where the narrator quietly lets him fall apart in front of the CEO.",
+     "why": "Clear setup and payoff: a credit-stealing boss gets exposed by one question, and the storytelling is punchy enough to stand alone.",
      "score": 72,
      "scores": {
       "hook": 18,
-      "share": 17,
-      "story": 19,
+      "share": 19,
+      "story": 17,
       "emotion": 18
      },
      "seconds": 52.8,
@@ -995,6 +995,811 @@
      "thumb_url": "/clipping/demos/reddit/thumb-1.jpg",
      "source_url": "/clipping/demos/reddit/src-1.mp4",
      "mode": "ask"
+    }
+   ]
+  }
+ },
+ {
+  "id": "demo-reddit-classic",
+  "demo": true,
+  "template": "clipping-reddit",
+  "status": "done",
+  "progress": 100,
+  "params": {
+   "prompt": null,
+   "seconds": 45.7,
+   "source": {
+    "name": "Reddit Story: the labelled eggs"
+   }
+  },
+  "result": {
+   "title": "Reddit Story: the labelled eggs",
+   "duration": 45.7,
+   "clips": [
+    {
+     "id": "c1",
+     "rank": 1,
+     "title": "My roommate labels every single egg",
+     "why": "A funny, self-contained story with a clear setup, a twist invoice, and a absurd payoff about labeled eggs.",
+     "score": 76,
+     "scores": {
+      "hook": 19,
+      "share": 18,
+      "story": 22,
+      "emotion": 17
+     },
+     "seconds": 45.7,
+     "language": "en",
+     "layout": "fill",
+     "spec": {
+      "v": 1,
+      "source": {
+       "width": 720,
+       "height": 1280,
+       "duration": 45.7
+      },
+      "keep": [
+       {
+        "s": 0,
+        "e": 45.7
+       }
+      ],
+      "sections": [
+       {
+        "at": 0,
+        "layout": "fill"
+       }
+      ],
+      "facecam": null,
+      "track": false,
+      "gameplay": null,
+      "words": [
+       {
+        "w": "came",
+        "s": 3.66,
+        "e": 3.8
+       },
+       {
+        "w": "home",
+        "s": 3.8,
+        "e": 4.04
+       },
+       {
+        "w": "from",
+        "s": 4.04,
+        "e": 4.22
+       },
+       {
+        "w": "a",
+        "s": 4.22,
+        "e": 4.38
+       },
+       {
+        "w": "long",
+        "s": 4.38,
+        "e": 4.56
+       },
+       {
+        "w": "shift",
+        "s": 4.56,
+        "e": 4.94
+       },
+       {
+        "w": "and",
+        "s": 4.94,
+        "e": 5.32
+       },
+       {
+        "w": "wanted",
+        "s": 5.32,
+        "e": 5.56
+       },
+       {
+        "w": "scrambled",
+        "s": 5.56,
+        "e": 5.84
+       },
+       {
+        "w": "eggs.",
+        "s": 5.84,
+        "e": 6.4
+       },
+       {
+        "w": "I",
+        "s": 6.7,
+        "e": 6.84
+       },
+       {
+        "w": "opened",
+        "s": 6.84,
+        "e": 7.08
+       },
+       {
+        "w": "the",
+        "s": 7.08,
+        "e": 7.28
+       },
+       {
+        "w": "fridge",
+        "s": 7.28,
+        "e": 7.5
+       },
+       {
+        "w": "and",
+        "s": 7.5,
+        "e": 8.04
+       },
+       {
+        "w": "every",
+        "s": 8.04,
+        "e": 8.36
+       },
+       {
+        "w": "single",
+        "s": 8.36,
+        "e": 8.62
+       },
+       {
+        "w": "egg",
+        "s": 8.62,
+        "e": 8.92
+       },
+       {
+        "w": "had",
+        "s": 8.92,
+        "e": 9.14
+       },
+       {
+        "w": "a",
+        "s": 9.14,
+        "e": 9.26
+       },
+       {
+        "w": "tiny",
+        "s": 9.26,
+        "e": 9.54
+       },
+       {
+        "w": "label",
+        "s": 9.54,
+        "e": 9.88
+       },
+       {
+        "w": "on",
+        "s": 9.88,
+        "e": 10.1
+       },
+       {
+        "w": "it.",
+        "s": 10.1,
+        "e": 10.26
+       },
+       {
+        "w": "Everyone",
+        "s": 10.5,
+        "e": 10.78
+       },
+       {
+        "w": "said",
+        "s": 10.78,
+        "e": 11.14
+       },
+       {
+        "w": "Marcus,",
+        "s": 11.14,
+        "e": 11.46
+       },
+       {
+        "w": "except",
+        "s": 11.9,
+        "e": 12.18
+       },
+       {
+        "w": "one.",
+        "s": 12.18,
+        "e": 12.48
+       },
+       {
+        "w": "That",
+        "s": 12.86,
+        "e": 13
+       },
+       {
+        "w": "one",
+        "s": 13,
+        "e": 13.14
+       },
+       {
+        "w": "said",
+        "s": 13.14,
+        "e": 13.36
+       },
+       {
+        "w": "Derrick,",
+        "s": 13.36,
+        "e": 13.72
+       },
+       {
+        "w": "with",
+        "s": 13.96,
+        "e": 14.06
+       },
+       {
+        "w": "a",
+        "s": 14.06,
+        "e": 14.16
+       },
+       {
+        "w": "little",
+        "s": 14.16,
+        "e": 14.28
+       },
+       {
+        "w": "smiley",
+        "s": 14.28,
+        "e": 14.8
+       },
+       {
+        "w": "face.",
+        "s": 14.8,
+        "e": 15
+       },
+       {
+        "w": "I'm",
+        "s": 15.44,
+        "e": 15.62
+       },
+       {
+        "w": "Derrick,",
+        "s": 15.62,
+        "e": 16
+       },
+       {
+        "w": "so",
+        "s": 16.3,
+        "e": 16.44
+       },
+       {
+        "w": "I",
+        "s": 16.44,
+        "e": 16.6
+       },
+       {
+        "w": "ate",
+        "s": 16.6,
+        "e": 16.8
+       },
+       {
+        "w": "my",
+        "s": 16.8,
+        "e": 16.94
+       },
+       {
+        "w": "egg.",
+        "s": 16.94,
+        "e": 17.24
+       },
+       {
+        "w": "Then",
+        "s": 17.46,
+        "e": 17.62
+       },
+       {
+        "w": "I",
+        "s": 17.62,
+        "e": 17.78
+       },
+       {
+        "w": "ate",
+        "s": 17.78,
+        "e": 18
+       },
+       {
+        "w": "one",
+        "s": 18,
+        "e": 18.16
+       },
+       {
+        "w": "of",
+        "s": 18.16,
+        "e": 18.28
+       },
+       {
+        "w": "his",
+        "s": 18.28,
+        "e": 18.46
+       },
+       {
+        "w": "because",
+        "s": 18.46,
+        "e": 19.08
+       },
+       {
+        "w": "I",
+        "s": 19.08,
+        "e": 19.26
+       },
+       {
+        "w": "was",
+        "s": 19.26,
+        "e": 19.36
+       },
+       {
+        "w": "starving",
+        "s": 19.36,
+        "e": 19.72
+       },
+       {
+        "w": "and",
+        "s": 19.72,
+        "e": 20.12
+       },
+       {
+        "w": "he",
+        "s": 20.12,
+        "e": 20.24
+       },
+       {
+        "w": "owes",
+        "s": 20.24,
+        "e": 20.5
+       },
+       {
+        "w": "me",
+        "s": 20.5,
+        "e": 20.64
+       },
+       {
+        "w": "$20",
+        "s": 20.64,
+        "e": 21.06
+       },
+       {
+        "w": "anyway.",
+        "s": 21.06,
+        "e": 21.56
+       },
+       {
+        "w": "The",
+        "s": 22,
+        "e": 22.1
+       },
+       {
+        "w": "next",
+        "s": 22.1,
+        "e": 22.3
+       },
+       {
+        "w": "morning,",
+        "s": 22.3,
+        "e": 22.66
+       },
+       {
+        "w": "there",
+        "s": 22.92,
+        "e": 23.06
+       },
+       {
+        "w": "was",
+        "s": 23.06,
+        "e": 23.18
+       },
+       {
+        "w": "a",
+        "s": 23.18,
+        "e": 23.28
+       },
+       {
+        "w": "note",
+        "s": 23.28,
+        "e": 23.46
+       },
+       {
+        "w": "on",
+        "s": 23.46,
+        "e": 23.64
+       },
+       {
+        "w": "the",
+        "s": 23.64,
+        "e": 23.74
+       },
+       {
+        "w": "fridge.",
+        "s": 23.74,
+        "e": 24.02
+       },
+       {
+        "w": "It",
+        "s": 24.4,
+        "e": 24.54
+       },
+       {
+        "w": "was",
+        "s": 24.54,
+        "e": 24.66
+       },
+       {
+        "w": "an",
+        "s": 24.66,
+        "e": 24.76
+       },
+       {
+        "w": "invoice,",
+        "s": 24.76,
+        "e": 25.02
+       },
+       {
+        "w": "one",
+        "s": 25.62,
+        "e": 25.78
+       },
+       {
+        "w": "egg",
+        "s": 25.78,
+        "e": 26.08
+       },
+       {
+        "w": "$2",
+        "s": 26.08,
+        "e": 26.36
+       },
+       {
+        "w": "plus",
+        "s": 26.36,
+        "e": 27.22
+       },
+       {
+        "w": "a",
+        "s": 27.22,
+        "e": 27.42
+       },
+       {
+        "w": "$5",
+        "s": 27.42,
+        "e": 27.7
+       },
+       {
+        "w": "late",
+        "s": 27.7,
+        "e": 28.1
+       },
+       {
+        "w": "fee",
+        "s": 28.1,
+        "e": 28.38
+       },
+       {
+        "w": "for",
+        "s": 28.38,
+        "e": 28.58
+       },
+       {
+        "w": "not",
+        "s": 28.58,
+        "e": 28.74
+       },
+       {
+        "w": "asking",
+        "s": 28.74,
+        "e": 29.08
+       },
+       {
+        "w": "first.",
+        "s": 29.08,
+        "e": 29.42
+       },
+       {
+        "w": "To",
+        "s": 29.42,
+        "e": 29.86
+       },
+       {
+        "w": "be",
+        "s": 29.86,
+        "e": 29.98
+       },
+       {
+        "w": "honest,",
+        "s": 29.98,
+        "e": 30.3
+       },
+       {
+        "w": "I",
+        "s": 30.44,
+        "e": 30.52
+       },
+       {
+        "w": "laughed",
+        "s": 30.52,
+        "e": 30.78
+       },
+       {
+        "w": "so",
+        "s": 30.78,
+        "e": 31.02
+       },
+       {
+        "w": "hard,",
+        "s": 31.02,
+        "e": 31.36
+       },
+       {
+        "w": "I",
+        "s": 31.64,
+        "e": 31.8
+       },
+       {
+        "w": "almost",
+        "s": 31.8,
+        "e": 32.06
+       },
+       {
+        "w": "dropped",
+        "s": 32.06,
+        "e": 32.36
+       },
+       {
+        "w": "my",
+        "s": 32.36,
+        "e": 32.56
+       },
+       {
+        "w": "coffee.",
+        "s": 32.56,
+        "e": 32.88
+       },
+       {
+        "w": "So",
+        "s": 33.28,
+        "e": 33.38
+       },
+       {
+        "w": "I",
+        "s": 33.38,
+        "e": 33.52
+       },
+       {
+        "w": "paid",
+        "s": 33.52,
+        "e": 33.76
+       },
+       {
+        "w": "him.",
+        "s": 33.76,
+        "e": 34
+       },
+       {
+        "w": "In",
+        "s": 34.32,
+        "e": 34.44
+       },
+       {
+        "w": "eggs,",
+        "s": 34.44,
+        "e": 34.74
+       },
+       {
+        "w": "I",
+        "s": 35.1,
+        "e": 35.24
+       },
+       {
+        "w": "bought",
+        "s": 35.24,
+        "e": 35.42
+       },
+       {
+        "w": "a",
+        "s": 35.42,
+        "e": 35.52
+       },
+       {
+        "w": "carton,",
+        "s": 35.52,
+        "e": 35.92
+       },
+       {
+        "w": "labeled",
+        "s": 36.24,
+        "e": 36.5
+       },
+       {
+        "w": "every",
+        "s": 36.5,
+        "e": 36.92
+       },
+       {
+        "w": "single",
+        "s": 36.92,
+        "e": 37.22
+       },
+       {
+        "w": "one",
+        "s": 37.22,
+        "e": 37.44
+       },
+       {
+        "w": "Derrick,",
+        "s": 37.44,
+        "e": 37.8
+       },
+       {
+        "w": "and",
+        "s": 38.08,
+        "e": 38.12
+       },
+       {
+        "w": "put",
+        "s": 38.12,
+        "e": 38.26
+       },
+       {
+        "w": "them",
+        "s": 38.26,
+        "e": 38.42
+       },
+       {
+        "w": "right",
+        "s": 38.42,
+        "e": 38.66
+       },
+       {
+        "w": "next",
+        "s": 38.66,
+        "e": 38.92
+       },
+       {
+        "w": "to",
+        "s": 38.92,
+        "e": 39.1
+       },
+       {
+        "w": "his.",
+        "s": 39.1,
+        "e": 39.24
+       },
+       {
+        "w": "Now",
+        "s": 39.64,
+        "e": 39.88
+       },
+       {
+        "w": "we",
+        "s": 39.88,
+        "e": 40.1
+       },
+       {
+        "w": "have",
+        "s": 40.1,
+        "e": 40.26
+       },
+       {
+        "w": "a",
+        "s": 40.26,
+        "e": 40.34
+       },
+       {
+        "w": "fridge",
+        "s": 40.34,
+        "e": 40.62
+       },
+       {
+        "w": "that",
+        "s": 40.62,
+        "e": 40.92
+       },
+       {
+        "w": "looks",
+        "s": 40.92,
+        "e": 41.1
+       },
+       {
+        "w": "like",
+        "s": 41.1,
+        "e": 41.32
+       },
+       {
+        "w": "a",
+        "s": 41.32,
+        "e": 41.4
+       },
+       {
+        "w": "tiny",
+        "s": 41.4,
+        "e": 41.7
+       },
+       {
+        "w": "election,",
+        "s": 41.7,
+        "e": 42.16
+       },
+       {
+        "w": "and",
+        "s": 42.64,
+        "e": 42.8
+       },
+       {
+        "w": "neither",
+        "s": 42.8,
+        "e": 43.06
+       },
+       {
+        "w": "of",
+        "s": 43.06,
+        "e": 43.24
+       },
+       {
+        "w": "us",
+        "s": 43.24,
+        "e": 43.44
+       },
+       {
+        "w": "will",
+        "s": 43.44,
+        "e": 43.62
+       },
+       {
+        "w": "eat",
+        "s": 43.62,
+        "e": 43.84
+       },
+       {
+        "w": "the",
+        "s": 43.84,
+        "e": 44
+       },
+       {
+        "w": "other",
+        "s": 44,
+        "e": 44.16
+       },
+       {
+        "w": "one's",
+        "s": 44.16,
+        "e": 44.52
+       },
+       {
+        "w": "eggs.",
+        "s": 44.52,
+        "e": 44.76
+       }
+      ],
+      "language": "en",
+      "title": "My roommate labels every single egg",
+      "captions": {
+       "on": true,
+       "style": "pop",
+       "size": 1,
+       "position": "middle",
+       "lang": "auto",
+       "keywordColor": "#BEF25E",
+       "keywords": [],
+       "emojis": false
+      },
+      "texts": [],
+      "hook": {
+       "on": false,
+       "text": "",
+       "seconds": 2.6,
+       "voice": null
+      },
+      "music": {
+       "id": null,
+       "volume": 15
+      },
+      "broll": [],
+      "logo": null,
+      "intro": null,
+      "outro": null,
+      "enhance": false,
+      "watermark": false
+     },
+     "trackPoints": null,
+     "video_url": "/clipping/demos/reddit-classic/clip-1.mp4",
+     "thumb_url": "/clipping/demos/reddit-classic/thumb-1.jpg",
+     "source_url": "/clipping/demos/reddit-classic/src-1.mp4",
+     "mode": "story"
     }
    ]
   }
