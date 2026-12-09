@@ -100,6 +100,10 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
   const section = sections[selected];
 
   useEffect(() => { if (!demo) clipCall("price").then(setPrices).catch(() => {}); }, [demo]);
+  // (round 7 fix) is this clip's next export free? (the first export of each clip is)
+  const [quote, setQuote] = useState(null);
+  const loadQuote = useCallback(() => { if (!demo) clipCall("export_quote", { findId, clipId: clip.id }).then(setQuote).catch(() => setQuote(null)); }, [demo, findId, clip.id]);
+  useEffect(() => { loadQuote(); }, [loadQuote]);
   useEffect(() => { document.title = `Edit · ${clip.title || "Clip"} | Zyvo`; }, [clip.title]);
   // arriving here finishes the "open a clip" tip
   useEffect(() => { if (tourEdit.show) tourEdit.finish(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -155,7 +159,11 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
 
   const outSeconds = len + (spec.hook.on ? spec.hook.seconds : 0);
   const tooLong = outSeconds > maxExportSeconds(clip.story === true);
-  const cost = prices?.prices?.[priceBucket(outSeconds, clip.story === true)];
+  const fullCost = prices?.prices?.[priceBucket(outSeconds, clip.story === true)];
+  // nothing changed (no edits, no brand kit) and the finished video exists: downloading it is free (it was paid for when made)
+  const edited = hist.current.past.length > 0 || Boolean(brand);
+  const plainDownload = !edited && Boolean(clip.video_url);
+  const cost = plainDownload || quote?.nextFree ? 0 : fullCost;
   const short = !LOCAL && prices?.balance != null && cost != null && prices.balance < cost;
   const doExport = async () => {
     tourExport.finish();
@@ -164,6 +172,7 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
       const r = await clipCall("export", { findId, clipId: clip.id, spec });
       const done = await waitJob(r.job.id, (j) => setExp((e) => ({ ...e, progress: j.progress ?? e.progress, step: j.step ?? e.step })));
       setExp({ status: "done", progress: 100, url: done.video_url, charged: r.charged });
+      loadQuote();
     } catch (e) {
       setExp({ status: "failed", error: friendly(e.code ?? e.message, e.message) });
     }
@@ -211,9 +220,15 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
           {demo ? (
             <Primary onClick={() => navigate(`?new=1&t=${template ?? "find"}`)} icon={Upload} className="!h-10 !rounded-[12px] !px-4 !text-[14px]" data-testid="clip-editor-export">{template ? "Make your own" : "Use your own video"}</Primary>
           ) : (
-            <Primary onClick={doExport} disabled={tooLong || short || exp?.status === "running"} busy={exp?.status === "running"} icon={Download} className="!h-10 !rounded-[12px] !px-4 !text-[14px]" data-testid="clip-editor-export">
-              Export{cost != null ? ` · ${cost}` : ""}
+            plainDownload ? (
+              <a href={clip.video_url} download className="inline-flex h-10 items-center gap-2 rounded-[12px] bg-white px-4 text-[14px] font-medium text-black hover:bg-white/90" data-testid="clip-editor-export" data-free="true" title="Your finished video, as it was made. Free.">
+                <Download className="h-4 w-4" />Download · Free
+              </a>
+            ) : (
+            <Primary onClick={doExport} disabled={tooLong || short || exp?.status === "running"} busy={exp?.status === "running"} icon={Download} className="!h-10 !rounded-[12px] !px-4 !text-[14px]" data-testid="clip-editor-export" data-free={cost === 0 ? "true" : "false"} title={cost === 0 ? "Your first export after editing is free" : undefined}>
+              Export{cost === 0 ? " · Free" : cost != null ? ` · ${cost} credits` : ""}
             </Primary>
+            )
           )}
           {tourExport.show && !tourEdit.show && <TipCard anchor={exportRef} side="bottom" title={demo ? (template ? "Like it? Make your own" : "Like it? Try your own video") : tourExport.title} step={tourExport.step} of={tourExport.of} onDone={tourExport.finish}>{demo ? (template ? "Demo clips are free to edit. Make your own story like this and export it in 1080p." : "Demo clips are free to edit. Upload your own video to export clips like this in 1080p.") : tourExport.text}</TipCard>}
         </div>
@@ -294,6 +309,7 @@ function ExportSheet({ exp, onClose, local }) {
               <button type="button" onClick={onClose} className="h-11 rounded-[14px] bg-white/[0.08] px-5 text-[14px] font-medium">Close</button>
             </div>
             {exp.charged > 0 ? <p className="mt-3 text-[12px] text-white/40">{exp.charged} credits used.</p>
+              : exp.charged === 0 ? <p className="mt-3 text-[12px] text-white/40">Free: your first export after editing. The next one costs the normal price.</p>
               : local && <p className="mt-3 text-[12px] text-white/40">Local test: nothing was charged.</p>}
           </>
         )}

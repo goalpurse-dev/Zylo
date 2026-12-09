@@ -298,6 +298,20 @@ Deno.serve(async (req) => {
       const { data } = await admin.from("clip_jobs").select("*").eq("user_id", userId).eq("kind", "find").order("created_at", { ascending: false }).limit(30);
       return ok(req, { jobs: await Promise.all((data ?? []).map(view)) });
     }
+    // (round 7 fix) downloading a finished video is free (it was paid for when made); an export after editing: the FIRST
+    // one of each clip is free, every later one costs the price by length. Failed exports don't count (they are refunded).
+    const priorExports = async (findId: string, clipId: string) => {
+      const { count } = await admin.from("clip_jobs").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("kind", "export")
+        .eq("params->>findId", findId).eq("params->>clipId", clipId).neq("status", "failed");
+      return count ?? 0;
+    };
+    if (action === "export_quote") {
+      const f = await own(String(body.findId ?? ""));
+      const clip = (f?.kind === "find" || (f?.kind === "render" && f.status === "done")) ? (f.result?.clips ?? []).find((c: any) => c.id === body.clipId) : null;
+      if (!clip) return fail(req, "NOT_FOUND", 404);
+      const used = await priorExports(f.id, clip.id);
+      return ok(req, { exports: used, nextFree: used === 0 });
+    }
     if (action === "export") {
       const f = await own(String(body.findId ?? ""));
       // a found clip, or (round 7) the editor clip of a finished story video
@@ -305,8 +319,9 @@ Deno.serve(async (req) => {
       const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
       let r;
       try { r = exportParams(body, clip, { watermark: neverPaid === true, mediaOk: (p: string) => /^https:/.test(p) ? mediaHostOk(p, MEDIA_HOSTS()) : p.startsWith(`${userId}/uploads/`) }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
-      const credits = (await prices())[String(r.bucket)];
-      return await start("export", { findId: f.id, clipId: clip.id, source: clip.files?.source, spec: r.spec, seconds: r.seconds }, credits, `A ${r.bucket} s clip`, neverPaid === true);
+      const firstFree = (await priorExports(f.id, clip.id)) === 0;
+      const credits = firstFree ? 0 : (await prices())[String(r.bucket)];
+      return await start("export", { findId: f.id, clipId: clip.id, source: clip.files?.source, spec: r.spec, seconds: r.seconds, firstFree }, credits, `A ${r.bucket} s clip`, neverPaid === true);
     }
 
     if (action === "doctext") {

@@ -181,13 +181,18 @@ Demos: `reddit` (Ask Reddit, modern card) and `reddit-classic` (Story, classic c
 - **Showcase library**: `supabase/functions/_shared/clipping/showcase.js` is the one list of example videos (template,
   title, tags, how it is made). `node scripts/clipping/showcase.mjs [id]` renders them for free into
   `public/clipping/showcase/<id>/` (full.mp4 1080x1920 stays on the laptop; web.mp4 540x960, preview.mp4 12 s no sound,
-  poster.webp, source.mp4 for the editor) plus `demos.json` (the free demo projects). New demo = one entry + that command.
+  poster.webp, source.mp4 for the editor) plus `demos.json` (the free demo projects). New demo = one entry + that command,
+  then `node scripts/clipping/showcase.mjs <id> --upload`. The media are NOT in git (.gitignore): the live site loads them
+  from the public Supabase bucket `clipping-showcase` (`--upload` makes it if missing); a dev build reads the laptop copies.
   Used by the template cards (play on hover / when on screen), the preview popup (with sound), demo projects, the Create
   lobby card, Home's Clipping section and Maestro's Clipping card. The old `public/clipping/demos` and `demos.mjs` are gone.
 - **Document Story** = Reddit Story's inputs (title, paste / PDF / Word, Write it for me, own voice, cleaning, background
   picker, Pop words, 30 s to 5 min at the same prices) + a paper start card + two layouts: Document (the page scrolls on
   top, the line being read marked) and Full screen.
-- **Story videos open in the editor** (Edit on the finished video) and export at the story prices.
+- **Story videos open in the editor** (Edit on the finished video).
+- **Export prices (fix 2026-12-09)**: downloading a finished video is free (it was paid for when made; the editor shows
+  "Download · Free" until something is changed). After editing, the FIRST export of each clip is free ("Export · Free"),
+  every later one costs the price by length ("Export · 3 credits"). Failed exports don't count. Same for found clips.
 - **Launch switch**: `CLIPPING_STREAMER_ACCESS` (owner = default | all | off) hides Find best moments, Streamer Cutout and
   Streamer Split for everyone it doesn't let in: site, Maestro and clipping-api (404). So at launch people see only Reddit
   Story and Document Story.
@@ -205,7 +210,9 @@ Demos: `reddit` (Ask Reddit, modern card) and `reddit-classic` (Story, classic c
 4. **Worker (Fly)**: `cd scripts/clipping/worker`; first time `fly apps create zyvo-clipping` and
    `fly secrets set SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… ANTHROPIC_API_KEY=… WORKER_TOKEN=<the same string as step 2>`;
    then `node stage.mjs` and `fly deploy`.
-5. **Gameplay**: `node scripts/clipping/gameplay.mjs --upload` (puts the 4 loops in the private bucket).
+5. **Gameplay + examples**: `node scripts/clipping/gameplay.mjs --upload` (the 4 loops, private bucket) and
+   `node scripts/clipping/showcase.mjs --upload` (the 7 example videos, public bucket `clipping-showcase`, ~100 MB).
+   Do this BEFORE step 6: the live site loads the examples only from that bucket.
 6. **Site**: push `laptop-transfer` to `main` (Vercel). Check `/create/clipping` as yourself: make one 30 s Reddit
    Story and one Document Story, open each in the editor, export.
 7. **Open it**: `CLIPPING_ACCESS=all` (everyone signed in sees Reddit Story + Document Story; the streamer tools stay

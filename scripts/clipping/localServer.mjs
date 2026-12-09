@@ -196,6 +196,22 @@ async function api(body) {
     const jobs = (await Promise.all(ids.map(loadJob))).filter((j) => j?.kind === "find").sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, 30);
     return { jobs: jobs.map(view) };
   }
+  // (round 7 fix) the first export of each clip is free, later ones cost the price by length (failed ones don't count)
+  const priorExports = async (findId, clipId) => {
+    let n = 0;
+    for (const id of existsSync(JOBS) ? await readdir(JOBS) : []) {
+      const j = await loadJob(id);
+      if (j?.kind === "export" && j.params?.findId === findId && j.params?.clipId === clipId && j.status !== "failed") n++;
+    }
+    return n;
+  };
+  if (a === "export_quote") {
+    const f = await loadJob(String(body.findId ?? ""));
+    const clip = f?.result?.clips?.find((c) => c.id === body.clipId);
+    if (!clip) throw Object.assign(new Error("NOT_FOUND"), { status: 404 });
+    const used = await priorExports(f.id, clip.id);
+    return { exports: used, nextFree: used === 0 };
+  }
   if (a === "export") {
     const f = await loadJob(String(body.findId ?? ""));
     const clip = f?.result?.clips?.find((c) => c.id === body.clipId);
@@ -203,8 +219,9 @@ async function api(body) {
     for (const m of [body.spec?.logo, body.spec?.intro, body.spec?.outro, ...(body.spec?.broll ?? [])]) { if (m?.url && /^https:/.test(m.url)) local.add(m.url); else if (m?.path && (await mediaFile(m.path))) local.add(m.path); }
     const m = mockOf(body);
     const { spec, seconds, bucket } = exportParams(body, clip, { watermark: m?.neverPaid === true, mediaOk: (p) => local.has(p) });
-    const charged = mockCharge(m, CLIP_PRICES_PROPOSAL[bucket], `A ${bucket} s clip`);
-    return { job: view(await enqueue("export", { findId: f.id, clipId: clip.id, spec, seconds }, { credits_charged: charged, mockUser: m ? body.mockUser : null, watermark: m?.neverPaid === true })), charged, wouldCost: CLIP_PRICES_PROPOSAL[bucket], balance: m?.balance ?? null };
+    const firstFree = (await priorExports(f.id, clip.id)) === 0;
+    const charged = firstFree ? 0 : mockCharge(m, CLIP_PRICES_PROPOSAL[bucket], `A ${bucket} s clip`);
+    return { job: view(await enqueue("export", { findId: f.id, clipId: clip.id, spec, seconds, firstFree }, { credits_charged: charged, mockUser: m ? body.mockUser : null, watermark: m?.neverPaid === true })), charged, wouldCost: CLIP_PRICES_PROPOSAL[bucket], balance: m?.balance ?? null };
   }
   if (a === "status") return { job: view(await loadJob(String(body.id ?? ""))) };
   if (a === "list") {

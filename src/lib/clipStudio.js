@@ -9,7 +9,14 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "../context/AuthContext";
 import { useClippingAccess } from "./clippingAccess";
-import { SHOWCASE_DEMOS_URL, showcaseVideos } from "../../supabase/functions/_shared/clipping/showcase.js";
+import { SHOWCASE_DEMOS_URL, showcaseFiles, showcaseVideos } from "../../supabase/functions/_shared/clipping/showcase.js";
+
+// a demo project's media come from the showcase (the bucket live, the laptop copies in a dev build)
+const withMedia = (d) => {
+  if (!d?.showcase) return d;
+  const f = showcaseFiles(d.showcase);
+  return { ...d, result: { ...d.result, clips: (d.result?.clips ?? []).map((c) => ({ ...c, video_url: f.web, thumb_url: f.poster, source_url: f.source })) } };
+};
 
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) ?? "null"); return v ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full or blocked */ } };
@@ -118,7 +125,7 @@ export function useDemos() {
   useEffect(() => {
     if (demoCache) return undefined;
     let dead = false;
-    fetch(SHOWCASE_DEMOS_URL).then((r) => (r.ok ? r.json() : [])).then((d) => { demoCache = Array.isArray(d) ? d : []; if (!dead) setDemos(demoCache); }).catch(() => { if (!dead) setDemos([]); });
+    fetch(SHOWCASE_DEMOS_URL).then((r) => (r.ok ? r.json() : [])).then((d) => { demoCache = Array.isArray(d) ? d.map(withMedia) : []; if (!dead) setDemos(demoCache); }).catch(() => { if (!dead) setDemos([]); });
     return () => { dead = true; };
   }, []);
   return demos;

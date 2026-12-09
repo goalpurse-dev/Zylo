@@ -3,6 +3,7 @@
 // site's demo projects. FREE except: a "write" entry's story is written once by Claude Haiku (about $0.0005, then kept
 // in scripts/clipping/showcase-written.json) and one Haiku call scores each demo project (about $0.0005).
 //   node scripts/clipping/showcase.mjs            (all)      node scripts/clipping/showcase.mjs doc-emu-war   (one)
+//   node scripts/clipping/showcase.mjs --upload   (put the files in the public bucket clipping-showcase, no render)
 // Writes public/clipping/showcase/<id>/{full.mp4, web.mp4, preview.mp4, poster.webp, source.mp4} and
 // public/clipping/showcase/demos.json (the free demo projects: each opens in the editor).
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -13,7 +14,7 @@ import { renderJob } from "./job.mjs";
 import { FFMPEG, probe, run } from "./render.mjs";
 import { rankCandidates } from "./moments.mjs";
 import { storyEditorClip } from "./storyEditor.mjs";
-import { SHOWCASE, showcaseFiles } from "../../supabase/functions/_shared/clipping/showcase.js";
+import { SHOWCASE, SHOWCASE_BUCKET, SHOWCASE_DIR, SHOWCASE_STORAGE, SHOWCASE_UPLOAD, showcaseFiles } from "../../supabase/functions/_shared/clipping/showcase.js";
 import { readWrite, writeRequest } from "../../supabase/functions/_shared/clipping/redditWrite.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -23,7 +24,32 @@ const WORK = join(root, "artifacts/clipping/showcase-work");
 const WRITTEN = join(root, "scripts/clipping/showcase-written.json");
 const LENGTH = 60;
 
-const pick = process.argv[2];
+const UPLOAD = process.argv.includes("--upload");
+const pick = process.argv.slice(2).find((a) => !a.startsWith("--"));
+
+// --upload: put the laptop copies in the PUBLIC bucket clipping-showcase (made here if missing) and stop; no render.
+//   node scripts/clipping/showcase.mjs --upload            (all)    node scripts/clipping/showcase.mjs doc-emu-war --upload
+// The live site reads only the bucket (the files are git-ignored). Free (storage). Needs SUPABASE_SERVICE_ROLE_KEY in .env.local.
+if (UPLOAD) {
+  const { createClient } = await import("@supabase/supabase-js");
+  const db = createClient(env.SUPABASE_URL || env.VITE_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  const { error: be } = await db.storage.createBucket(SHOWCASE_BUCKET, { public: true, fileSizeLimit: "50MB", allowedMimeTypes: ["video/mp4", "image/webp"] });
+  if (be && !/exist/i.test(be.message)) throw new Error(`bucket: ${be.message}`);
+  let n = 0, bytes = 0;
+  for (const s of SHOWCASE.filter((x) => !pick || x.id === pick)) {
+    for (const [name, type] of SHOWCASE_UPLOAD) {
+      const file = join(PUB, SHOWCASE_DIR, s.id, name);
+      if (!existsSync(file)) { console.log(`missing ${s.id}/${name}: render it first (node scripts/clipping/showcase.mjs ${s.id})`); continue; }
+      const body = readFileSync(file);
+      const { error } = await db.storage.from(SHOWCASE_BUCKET).upload(`${s.id}/${name}`, body, { upsert: true, contentType: type, cacheControl: "3600" });
+      if (error) { console.log(`upload failed ${s.id}/${name}: ${error.message}`); continue; }
+      n++; bytes += body.length;
+    }
+  }
+  console.log(`uploaded ${n} files (${(bytes / 1e6).toFixed(1)} MB) to ${SHOWCASE_STORAGE}`);
+  process.exit(0);
+}
+
 const written = existsSync(WRITTEN) ? JSON.parse(await readFile(WRITTEN, "utf8")) : {};
 const demosFile = join(PUB, "clipping/showcase/demos.json");
 const oldDemos = existsSync(demosFile) ? JSON.parse(await readFile(demosFile, "utf8")) : [];
@@ -47,7 +73,7 @@ async function storyOf(s) {
 
 for (const s of [...SHOWCASE].sort((a, b) => a.sort - b.sort)) {
   if (pick && pick !== s.id) { const old = oldDemos.find((x) => x.id === `demo-${s.id}`); if (old) list.push(old); continue; }
-  const f = showcaseFiles(s.id);
+  const f = showcaseFiles(s.id, SHOWCASE_DIR); // the laptop paths (demos.json keeps them; the site re-points them)
   const at = (p) => join(PUB, p);
   const dir = dirname(at(f.full)), work = join(WORK, s.id);
   await rm(work, { recursive: true, force: true }); await mkdir(work, { recursive: true }); await mkdir(dir, { recursive: true });

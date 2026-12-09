@@ -2,7 +2,9 @@
 // example shows (the template cards and their preview popup, the demo projects, the Create lobby card, the Home page
 // section, Maestro's Clipping card). Adding a demo later = adding one entry here, then
 //   node scripts/clipping/showcase.mjs <id>      (free: Kokoro voice + our own gameplay; a written story = one Haiku call)
-// Every entry's files live in public/clipping/showcase/<id>/ (made by that script):
+// The files are made on the laptop in public/clipping/showcase/<id>/ (git-ignored, never in the repo) and served from
+// the PUBLIC Supabase storage bucket "clipping-showcase" (<id>/<file>): node scripts/clipping/showcase.mjs --upload.
+// A dev build (npm run dev) reads the laptop copies; the live site reads the bucket. demos.json stays in git.
 //   full.mp4     1080x1920, the finished video exactly as a user gets it (downloads, posts, ads)
 //   web.mp4      720x1280, lighter, with sound (the preview popup, the demo project's clip)
 //   preview.mp4  a 12 s cut, 432x768, no sound (cards: plays on hover / when on screen)
@@ -12,7 +14,16 @@
 // turns into the story once (kept in scripts/clipping/showcase-written.json, so a re-render never pays again).
 // No In This Town / Cutaway / other Zyvo products in here: Clipping only.
 
-export const SHOWCASE_DIR = "/clipping/showcase";
+export const SHOWCASE_DIR = "/clipping/showcase"; // the laptop copies (dev builds + the render script)
+export const SHOWCASE_BUCKET = "clipping-showcase";
+// the bucket's public address (the site's own Supabase project; the address is public anyway)
+const env = (typeof import.meta !== "undefined" && import.meta.env) || {};
+const SUPABASE_URL = String(env.VITE_SUPABASE_URL || "https://ilpiwoxubnevmxxikyvx.supabase.co").replace(/\/$/, "");
+export const SHOWCASE_STORAGE = `${SUPABASE_URL}/storage/v1/object/public/${SHOWCASE_BUCKET}`;
+/** where the site loads showcase media from: the laptop copies in a dev build, the bucket everywhere else */
+export const SHOWCASE_MEDIA = env.DEV ? SHOWCASE_DIR : SHOWCASE_STORAGE;
+/** the files uploaded to the bucket (full.mp4 stays on the laptop: ~80 MB, for posting by hand) */
+export const SHOWCASE_UPLOAD = Object.freeze([["web.mp4", "video/mp4"], ["preview.mp4", "video/mp4"], ["poster.webp", "image/webp"], ["source.mp4", "video/mp4"]]);
 
 export const SHOWCASE = Object.freeze([
   {
@@ -78,9 +89,9 @@ And here is the wild part. Poisson was so embarrassed that he never went to the 
   },
 ]);
 
-/** the files of one entry (site paths) */
-export const showcaseFiles = (id) => {
-  const d = `${SHOWCASE_DIR}/${id}`;
+/** the files of one entry (site addresses; base = SHOWCASE_DIR for the laptop paths) */
+export const showcaseFiles = (id, base = SHOWCASE_MEDIA) => {
+  const d = `${base}/${id}`;
   return { full: `${d}/full.mp4`, web: `${d}/web.mp4`, preview: `${d}/preview.mp4`, poster: `${d}/poster.webp`, source: `${d}/source.mp4` };
 };
 /** the entries of one template (the order they show in) */
@@ -91,5 +102,5 @@ export const showcaseVideos = (template) => showcaseFor(template).map((s) => {
   const f = showcaseFiles(s.id);
   return { src: f.preview, web: f.web, poster: f.poster, title: s.title, id: s.id };
 });
-/** the demo projects (the editor, free): written by the script next to the files */
+/** the demo projects (the editor, free): written by the script, kept in git (useDemos points their media at SHOWCASE_MEDIA) */
 export const SHOWCASE_DEMOS_URL = `${SHOWCASE_DIR}/demos.json`;

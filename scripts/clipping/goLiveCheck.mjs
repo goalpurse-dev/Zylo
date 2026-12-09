@@ -73,27 +73,48 @@ async function flow(user, tpl, expect) {
   await page.waitForSelector('[data-testid="clip-editor-export"]', { timeout: 30_000 });
   await page.waitForTimeout(2000);
   await page.screenshot({ path: `${dir}/${user}-${tpl}-3-editor.png` });
-  const label = await page.textContent('[data-testid="clip-editor-export"]');
-  const mid = await balance(user);
-  const er = page.waitForResponse((r) => r.url().startsWith(API) && r.request().postData()?.includes('"export"'));
-  await page.click('[data-testid="clip-editor-export"]');
-  const ej = await (await er).json().catch(() => ({}));
-  if (expect.export === "402") {
-    await page.waitForTimeout(800);
-    await page.screenshot({ path: `${dir}/${user}-${tpl}-4-no-credits.png` });
-    check(`${user} ${tpl}: export refused, not enough credits`, ej.code === "INSUFFICIENT_CREDITS", { code: ej.code, balance: ej.balance });
-    await ctx.close();
-    return;
+  // (round 7 fix) not edited yet: the finished video downloads FREE (no export job, nothing charged)
+  const btn = '[data-testid="clip-editor-export"]';
+  const label0 = (await page.textContent(btn)).trim();
+  const free0 = await page.getAttribute(btn, "data-free");
+  const href = await page.getAttribute(btn, "href");
+  const b0 = await balance(user);
+  check(`${user} ${tpl}: unedited = "Download · Free" (the made video, no charge)`, /Download · Free/.test(label0) && free0 === "true" && Boolean(href), { label: label0, href: Boolean(href), balance: b0 });
+  /** make one edit (a caption style), export, wait; returns the export answer */
+  const editAndExport = async (style, n) => {
+    await page.getByText(style, { exact: true }).first().click();
+    await page.waitForTimeout(700);
+    const label = (await page.textContent(btn)).trim();
+    const before = await balance(user);
+    const er = page.waitForResponse((r) => r.url().startsWith(API) && r.request().postData()?.includes('"export"') && !r.request().postData()?.includes("export_quote"));
+    await page.click(btn);
+    const ej = await (await er).json().catch(() => ({}));
+    if (ej.job?.id) {
+      for (let i = 0; i < 120; i++) { const x = await job(ej.job.id); if (x.status === "done" || x.status === "failed") break; await page.waitForTimeout(2500); }
+      await page.waitForTimeout(1200);
+      await page.screenshot({ path: `${dir}/${user}-${tpl}-4-export${n}.png` });
+      await page.getByRole("button", { name: "Close" }).last().click().catch(() => {});
+      await page.waitForTimeout(1200); // the editor asks again whether the next export is free
+    }
+    return { ej, label, before, after: await balance(user) };
+  };
+  // first export after an edit: FREE
+  const e1 = await editAndExport("Big centre", 1);
+  check(`${user} ${tpl}: 1st export after an edit is free (button "${e1.label}")`, e1.ej.charged === 0 && e1.after === e1.before && /Free/.test(e1.label), { charged: e1.ej.charged, balance: e1.after });
+  if (e1.ej.job?.id) {
+    const x1 = await job(e1.ej.job.id);
+    check(`${user} ${tpl}: export badge = ${expect.badge}`, x1.watermark === expect.badge && x1.params?.spec?.watermark === expect.badge, { job: x1.watermark, spec: x1.params?.spec?.watermark });
+    check(`${user} ${tpl}: 1st export finished`, x1.status === "done", x1.status);
   }
-  check(`${user} ${tpl}: export charged ${expect.export} (button said "${label.trim()}")`, ej.charged === expect.export && (await balance(user)) === mid - expect.export && label.includes(String(expect.export)), { charged: ej.charged, balance: await balance(user) });
-  const ex = await job(ej.job.id);
-  check(`${user} ${tpl}: export badge = ${expect.badge}`, ex.watermark === expect.badge && ex.params?.spec?.watermark === expect.badge, { job: ex.watermark, spec: ex.params?.spec?.watermark });
-  // wait for the export file
-  for (let i = 0; i < 120; i++) { const x = await job(ej.job.id); if (x.status === "done" || x.status === "failed") break; await page.waitForTimeout(2500); }
-  const xd = await job(ej.job.id);
-  check(`${user} ${tpl}: export finished`, xd.status === "done", xd.status);
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: `${dir}/${user}-${tpl}-4-exported.png` });
+  // second export (another edit): the normal price, shown on the button
+  const e2 = await editAndExport("Bold white", 2);
+  if (expect.export === "402") {
+    check(`${user} ${tpl}: 2nd export refused, not enough credits`, e2.ej.code === "INSUFFICIENT_CREDITS", { code: e2.ej.code, balance: e2.ej.balance });
+  } else {
+    check(`${user} ${tpl}: 2nd export costs ${expect.export} (button "${e2.label}")`, e2.ej.charged === expect.export && e2.after === e2.before - expect.export && e2.label.includes(`${expect.export} credits`), { charged: e2.ej.charged, balance: e2.after });
+    const x2 = await job(e2.ej.job.id);
+    check(`${user} ${tpl}: 2nd export finished`, x2.status === "done", x2.status);
+  }
   await ctx.close();
 }
 
@@ -108,7 +129,8 @@ if (!only || only === "flow") {
     check("owner (no mock user): all 5 templates", n === 5, n);
     await ctx.close();
   }
-  // never paid: 10 credits. Reddit 60 s = 4 -> 6, export of a ~25 s story (30 s bucket) = 3 -> 3, Document 60 s = 4 > 3 -> 402
+  // never paid: 10 credits. Reddit 60 s = 4 -> 6, download free, 1st edited export free -> 6, 2nd export (30 s bucket) 3 -> 3,
+  // then Document 60 s = 4 > 3 -> 402 at Make
   await flow("new", "clipping-reddit", { render: 4, export: 3, badge: true });
   await flow("new", "clipping-document", { render: "402" });
   // paid: 200 credits, no badge
