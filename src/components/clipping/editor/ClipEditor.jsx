@@ -161,7 +161,8 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
 
   const outSeconds = len + (spec.hook.on ? spec.hook.seconds : 0);
   const tooLong = outSeconds > maxExportSeconds(clip.story === true);
-  const fullCost = prices?.prices?.[priceBucket(outSeconds, clip.story === true)];
+  // (owner 2026-12-09) a story video's export costs the price of the video's length (the server says it in the quote)
+  const fullCost = quote?.price ?? prices?.prices?.[priceBucket(outSeconds, clip.story === true)];
   // nothing changed (no edits, no brand kit) and the finished video exists: downloading it is free (it was paid for when made)
   const edited = hist.current.past.length > 0 || Boolean(brand);
   const plainDownload = !edited && Boolean(clip.video_url);

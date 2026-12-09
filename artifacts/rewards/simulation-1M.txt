@@ -1,0 +1,12 @@
+1,000,000 spins in 179 ms
+
+prize                   promised      real      count
+Reddit Story               48.5%   48.568%    485,677
+Document Story             48.5%   48.453%    484,527
+Scary Story                1.35%    1.355%     13,550
+Nightmare Wheel            1.35%    1.332%     13,319
+In This Town                0.3%    0.293%      2,927
+
+exact split of the 10,000 roll values: reddit 4850, document 4850, scary 135, nightmare 135, town 30
+levels (credits to the next level): 1->2: 300, 2->3: 800, 3->4: 1500, 4->5: 2500, 5->6: 3500, 6->7: 4500
+check: 300 spent -> {"level":2,"progress":0} | 1,099 -> {"level":2,"progress":0.99875} | 1,100 -> {"level":3,"progress":0}

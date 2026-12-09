@@ -9,6 +9,7 @@ import { supabase } from "../../lib/supabaseClient";
 import AuthModal, { POST_AUTH_RETURN_KEY } from "../AuthModal.jsx";
 import CreatorRewardsModal from "../CreatorRewardsModal.jsx";
 import CreditSpendPopup from "./CreditSpendPopup.jsx";
+import WheelTopBar from "../rewards/WheelTopBar.jsx";
 
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -243,6 +244,9 @@ export default function TopRow({ onMenuClick, title }) {
                 <span className="hidden sm:inline">Free credits</span>
                 <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-8 w-6 rotate-12 bg-white/25 blur-[2px] transition-all duration-700 group-hover:left-[110%]" />
               </button>
+
+              {/* (owner 2026-12-09) the wheel: level meter + prize inbox (REWARDS_ACCESS only; nothing for anyone else) */}
+              <WheelTopBar />
 
               {/* Credits: the balance, and + to buy more */}
               <div className="relative">

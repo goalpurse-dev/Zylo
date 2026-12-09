@@ -5,13 +5,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ChevronDown, CircleHelp, CloudUpload, Info, LayoutGrid, Link2, Lightbulb, X, Zap } from "lucide-react";
-import { CLIP_FIND, CLIP_FIND_CHIPS, CLIP_FIND_PROMPT_MAX, CLIP_PRICES_PROPOSAL, CLIP_UPLOAD, defaultClipOptions, findPrice } from "../../data/clipping";
+import { CLIP_FIND, CLIP_FIND_CHIPS, CLIP_FIND_PROMPT_MAX, CLIP_UPLOAD, clipPriceFor, defaultClipOptions, findPrice } from "../../data/clipping";
 import { linkKind } from "../../data/clippingRequests";
 import { LOCAL, checkFile, clipCall, friendly, uploadClipFile } from "../../lib/clippingApi";
 import { waitJob } from "../../lib/clippingFinds";
 import { recipeById, setKitForFind, useRecipes, takePendingSource, useBrandKits, useTour, useTourReplay } from "../../lib/clipStudio";
 import { clippingTemplate } from "../../data/clipping";
 import ClippingPanel from "../create/ClippingPanel";
+import { usePrizeFor } from "../../lib/wheel";
 import { BrandKitTile } from "./BrandKit";
 import { RecipeArt } from "./ClipHome";
 import { ErrorLine, Glow, MenuOption, Modal, Panel, PillButton, Popover, Primary, Tile, TipCard, fmt, usePopover } from "./ui";
@@ -57,6 +58,8 @@ export default function ClipGenerate({ recipeId }) {
 
   useEffect(() => { document.title = `New project · ${recipe.name} | Zyvo`; }, [recipe.name]);
   useEffect(() => { clipCall("price").then(setPrice).catch(() => setPrice(null)); }, []);
+  // a won prize for this template (rewards wheel): Summary "Prize · Free", "Create · Free", the start sends it
+  const prize = usePrizeFor(recipe.id, !isFind);
   // what the home screen handed over (a file or a link), else the upload popup (finder)
   useEffect(() => {
     const p = takePendingSource();
@@ -127,7 +130,7 @@ export default function ClipGenerate({ recipeId }) {
   // (r8) the Summary always shows real numbers, live: each line's credits (or Included / Free) and the Total
   const freeTry = !!price?.free?.find;
   const storyLen = pstate?.length ?? (tpl ? defaultClipOptions(tpl).length : 30);
-  const storyEach = pstate?.each ?? price?.prices?.[storyLen] ?? CLIP_PRICES_PROPOSAL[storyLen] ?? 3;
+  const storyEach = prize ? 0 : pstate?.each ?? clipPriceFor(recipe.id, storyLen, price?.prices, price?.storyPrices) ?? 3;
   const storyCount = pstate?.count ?? 1;
   const lines = isFind
     ? [
@@ -140,7 +143,9 @@ export default function ClipGenerate({ recipeId }) {
       { label: "Brand kit", value: kitName ? "Free" : "Not used" },
     ]
     : [
-      { label: `Video · ${lenText(storyLen)}${storyCount > 1 ? ` × ${storyCount}` : ""}`, value: `${storyEach * storyCount} credits`, zap: true, testid: "clip-gen-line-video" },
+      prize
+        ? { label: `Video · ${lenText(prize.length)}`, info: "Your prize from the wheel. Nothing is charged.", value: "Prize · Free", testid: "clip-gen-line-video" }
+        : { label: `Video · ${lenText(storyLen)}${storyCount > 1 ? ` × ${storyCount}` : ""}`, value: `${storyEach * storyCount} credits`, zap: true, testid: "clip-gen-line-video" },
       { label: "Captions", value: pstate?.captions === false ? "Off" : "Included" },
       ...(recipe.kind === "story" ? [{ label: pstate?.ownVoice ? "Your voice" : "AI voice", value: "Free" }, { label: recipe.id === "clipping-document" ? "Page card" : "Start card", value: "Included" }] : []),
       { label: "Background", value: "Included" },
@@ -228,7 +233,7 @@ export default function ClipGenerate({ recipeId }) {
               </div>
             ) : (
               <div className="mt-6">
-                <ClippingPanel key={`${recipe.id}-${kitId ?? "none"}`} ref={panel} style={tpl} bare onState={setPstate} brand={kitObj} prefill={kitObj ? { options: { captionStyle: kitObj.captions.style } } : null} />
+                <ClippingPanel key={`${recipe.id}-${kitId ?? "none"}`} ref={panel} style={tpl} bare prize={prize} onState={setPstate} brand={kitObj} prefill={kitObj ? { options: { captionStyle: kitObj.captions.style } } : null} />
               </div>
             )}
           </Panel>

@@ -8,6 +8,7 @@ import ScaryStoryPicker from "../create/ScaryStoryPicker";
 import { OFFERED_SCENARIOS } from "../../../supabase/functions/_shared/director/scaryScenarios.js";
 import { WITNESS_EPISODES } from "../../../supabase/functions/_shared/director/styles.js";
 import { scaryRunPath, startScarySeries, useScaryAccess } from "../../lib/scaryStories";
+import { prizeUsed, usePrizeFor } from "../../lib/wheel";
 
 export default function ScaryStartCard({ card }) {
   const navigate = useNavigate();
@@ -18,12 +19,14 @@ export default function ScaryStartCard({ card }) {
   const [country, setCountry] = useState("US");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const prize = usePrizeFor("scary-stories");
 
   const make = async () => {
     setBusy(true);
     setError(null);
     try {
-      const { run } = await startScarySeries({ scenario, twist, episodes, country });
+      const { run } = await startScarySeries({ scenario, twist, episodes, country, ...(prize ? { prizeId: prize.id } : {}) });
+      if (prize) prizeUsed();
       navigate(scaryRunPath(run.id));
     } catch (e) {
       setError(e.message);
@@ -43,7 +46,7 @@ export default function ScaryStartCard({ card }) {
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button type="button" onClick={make} disabled={busy || access.loading} className="inline-flex items-center gap-2 rounded-xl bg-rose-500 px-4 py-2.5 text-[14px] font-black text-white shadow-[0_0_24px_rgba(255,60,60,.25)] hover:bg-rose-400 disabled:opacity-60" data-testid="maestro-scary-make">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-          {busy ? "Starting…" : access.freeFirst
+          {busy ? "Starting…" : prize ? <span data-testid="maestro-scary-prize">Make episode 1 · Prize · Free</span> : access.freeFirst
             ? <span data-testid="maestro-scary-free">Make episode 1 · {price != null && <s className="font-bold opacity-60">{price}</s>} 0 credits</span>
             : `Make episode 1 · ${price ?? "…"} credits`}
         </button>

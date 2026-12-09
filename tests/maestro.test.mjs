@@ -73,7 +73,7 @@ test("what Maestro knows: every template with its lengths, versions, price and h
   assert.equal(howMade(styleById("ai-fruit-story")), "page");
   assert.deepEqual(generatePrice(styleById("in-this-town"), 60), { credits: TOWN_PRICES[60], exact: true });
   assert.deepEqual(generatePrice(styleById("in-this-town"), 120), { credits: TOWN_PRICES[120], exact: true });
-  assert.deepEqual(toolDefs().map((t) => t.name), ["make_plan", "change_plan", "offer_generate", "offer_quick", "offer_plan", "offer_scary", "offer_credits"]);
+  assert.deepEqual(toolDefs().map((t) => t.name), ["make_plan", "change_plan", "offer_generate", "offer_quick", "offer_plan", "offer_scary", "offer_prize", "offer_credits"]);
 });
 
 test("Scary Stories asks for a story and an episode count before spending a Director plan", async () => {

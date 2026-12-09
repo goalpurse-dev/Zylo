@@ -30,7 +30,7 @@ import { cors, ok, err } from "../shared/cors.ts";
 import { requireUser } from "../shared/auth.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
-import { CLIP_AUDIO, CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../_shared/clipping/config.js";
+import { CLIP_AUDIO, CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, CLIP_STORY_PRICES, clipPriceFor, clippingTemplate, isStoryV2 } from "../_shared/clipping/config.js";
 import { importRedditPost } from "../_shared/clipping/redditImport.js";
 import { writeRequest, readWrite, REDDIT_IDEA_MAX, REDDIT_WRITES_PER_DAY } from "../_shared/clipping/redditWrite.js";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
@@ -38,6 +38,7 @@ import { renderParams, findParams, exportParams, linkKind } from "../_shared/cli
 import { mediaHostOk } from "../_shared/clipping/spec.js";
 import { claimEmail, sendClaimedEmail } from "../_shared/userEmail.ts";
 import { APP_URL } from "../_shared/emailRules.js";
+import { PrizeError, attachPrize, releasePrize, takePrize } from "../_shared/wheel/prize.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
@@ -57,6 +58,14 @@ async function prices() {
   const p: Record<string, number> = {};
   for (const r of data ?? []) if (r.active !== false && r.flat_credits != null) p[String(r.tool_key).split(":")[1]] = Number(r.flat_credits);
   if (!CLIP_LENGTHS.every((l) => p[String(l)] > 0) || !(p.moments >= 0)) throw new Error("PRICE_MISSING");
+  return p;
+}
+// (owner 2026-12-09) Reddit Story + Document Story prices: tool_prices clipping-story:<length> (migration 20270102100000);
+// until that migration runs, the owner's numbers in config.js (CLIP_STORY_PRICES)
+async function storyPrices() {
+  const { data } = await admin.from("tool_prices").select("tool_key, flat_credits, active").like("tool_key", "clipping-story:%");
+  const p: Record<string, number> = { ...CLIP_STORY_PRICES } as any;
+  for (const r of data ?? []) if (r.active !== false && Number(r.flat_credits) > 0) p[String(r.tool_key).split(":")[1]] = Number(r.flat_credits);
   return p;
 }
 async function balanceOf(userId: string) {
@@ -152,16 +161,21 @@ Deno.serve(async (req) => {
       const usd = (data ?? []).reduce((a: number, r: any) => a + Number(r.cost?.machineUsd ?? 0), 0);
       return usd < cap || isOwner;
     };
-    const start = async (kind: string, params: any, credits: number, what: string, watermark = false) => {
-      if (!(await guard())) return fail(req, "BUSY_TRY_LATER", 503);
+    // prize = (owner 2026-12-09) a wheel prize this start already took (takePrize): nothing is charged, the prize
+    // follows the job (made = used, failed = back in the inbox) and goes straight back if the start fails here
+    const start = async (kind: string, params: any, credits: number, what: string, watermark = false, prize: any = null) => {
+      if (prize) credits = 0;
+      if (!(await guard())) { await releasePrize(admin, prize); return fail(req, "BUSY_TRY_LATER", 503); }
       if (credits > 0) { const b = await balanceOf(userId); if (b < credits) return short(req, what, credits, b); }
-      const { data, error } = await admin.rpc("clip_start", { p_user: userId, p_kind: kind, p_params: params, p_credits: credits, p_watermark: watermark });
+      const { data, error } = await admin.rpc("clip_start", { p_user: userId, p_kind: kind, p_params: prize ? { ...params, prizeId: prize.id } : params, p_credits: credits, p_watermark: watermark });
       if (error) {
+        await releasePrize(admin, prize);
         if (/ONE_AT_A_TIME/.test(sqlError(error))) return fail(req, "ONE_AT_A_TIME", 409);
         if (/INSUFFICIENT|credit/i.test(sqlError(error))) return short(req, what, credits, await balanceOf(userId));
         throw new Error(sqlError(error));
       }
-      return ok(req, { job: await view(data), charged: credits, balance: await balanceOf(userId), wake: await wake() });
+      await attachPrize(admin, prize, "clip_jobs", data.id);
+      return ok(req, { job: await view(data), charged: credits, prize: prize ? prize.id : null, balance: await balanceOf(userId), wake: await wake() });
     };
 
     if (action === "access") return ok(req, { clipping: true, clippingStreamer: streamers });
@@ -169,7 +183,7 @@ Deno.serve(async (req) => {
     if (action === "price") {
       const p = await prices();
       const { data: free } = await admin.rpc("clip_free_find_status", { p_user: userId, p_cap: FREE_CAP() });
-      return ok(req, { prices: p, findPer30: p.moments, free: { find: free === "ok", reason: free, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: await balanceOf(userId), buy_url: "/billing" });
+      return ok(req, { prices: p, storyPrices: await storyPrices(), findPer30: p.moments, free: { find: free === "ok", reason: free, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: await balanceOf(userId), buy_url: "/billing" });
     }
 
     if (action === "upload_url") {
@@ -240,11 +254,18 @@ Deno.serve(async (req) => {
         if (!lg || lg.kind !== "media") return fail(req, "NO_LOGO_UPLOAD", 404);
         params.logoPath = lg.path;
       }
-      const credits = (await prices())[String(params.options.length)];
-      if (!(credits > 0)) return fail(req, "PRICE_MISSING", 500);
+      // (owner 2026-12-09) a wheel prize: one free video of this template at the prize's length (60 s)
+      let prize: any = null;
+      if (body.prizeId) {
+        try { prize = await takePrize(admin, { user: u.user, owners: OWNERS, testers: TESTERS, prizeId: body.prizeId, template: t.id }); }
+        catch (e) { if (e instanceof PrizeError) return err(req, e.message, e.status, { code: e.code }); throw e; }
+        params.options.length = prize.length_sec;
+      }
+      const credits = clipPriceFor(t.id, params.options.length, await prices(), isStoryV2(t.id) ? await storyPrices() : null);
+      if (!(Number(credits) > 0)) { await releasePrize(admin, prize); return fail(req, "PRICE_MISSING", 500); }
       // never-paid accounts get the small top-left Zyvo badge (the same rule as the free Scary Stories episode)
       const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
-      return await start("render", params, credits, `A ${params.options.length} s ${t.name} video`, neverPaid === true);
+      return await start("render", params, credits, `A ${params.options.length} s ${t.name} video`, neverPaid === true, prize);
     }
 
     // Reddit Story "Import from link": one request to that one post, nothing else; free
@@ -316,7 +337,8 @@ Deno.serve(async (req) => {
       const clip = (f?.kind === "find" || (f?.kind === "render" && f.status === "done")) ? (f.result?.clips ?? []).find((c: any) => c.id === body.clipId) : null;
       if (!clip) return fail(req, "NOT_FOUND", 404);
       const used = await priorExports(f.id, clip.id);
-      return ok(req, { exports: used, nextFree: used === 0 });
+      const storyVideo = f.kind === "render" && isStoryV2(f.params?.template);
+      return ok(req, { exports: used, nextFree: used === 0, price: storyVideo ? clipPriceFor(f.params.template, f.params.options?.length, null, await storyPrices()) : null });
     }
     if (action === "export") {
       const f = await own(String(body.findId ?? ""));
@@ -326,7 +348,9 @@ Deno.serve(async (req) => {
       let r;
       try { r = exportParams(body, clip, { watermark: neverPaid === true, mediaOk: (p: string) => /^https:/.test(p) ? mediaHostOk(p, MEDIA_HOSTS()) : p.startsWith(`${userId}/uploads/`) }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
       const firstFree = (await priorExports(f.id, clip.id)) === 0;
-      const credits = firstFree ? 0 : (await prices())[String(r.bucket)];
+      // a story video's export: the price of the VIDEO's length (owner 2026-12-09); a found clip's: its length bucket
+      const storyVideo = f.kind === "render" && isStoryV2(f.params?.template);
+      const credits = firstFree ? 0 : storyVideo ? clipPriceFor(f.params.template, f.params.options?.length, null, await storyPrices()) : (await prices())[String(r.bucket)];
       return await start("export", { findId: f.id, clipId: clip.id, source: clip.files?.source, spec: r.spec, seconds: r.seconds, firstFree }, credits, `A ${r.bucket} s clip`, neverPaid === true);
     }
 

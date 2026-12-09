@@ -2,6 +2,8 @@
 //   In This Town  -> the kit flow on the same page (build it in your own Roblox Studio with Claude)
 //   Scary Story   -> Maestro, with the Scary Stories card open (pick a story, make episode 1; free for a new account)
 // Shown only while Scary Stories is open for the account (scary-api access); otherwise the page goes straight to the kit.
+import OnboardingSpin from "../rewards/OnboardingSpin";
+import { useOnboardingSpin } from "../../lib/onboardingSpin";
 
 const OPTIONS = [
   {
@@ -14,7 +16,15 @@ const OPTIONS = [
   },
 ];
 
-export default function FirstVideoChoice({ freeScary = false, onPick }) {
+// (owner 2026-12-09) while REWARDS_ACCESS lets the account in, this step is the wheel: "You have earned a spin!"
+// (components/rewards/OnboardingSpin.jsx); everyone else keeps the choice below
+export default function FirstVideoChoice(props) {
+  const spin = useOnboardingSpin();
+  if (spin !== "off") return <OnboardingSpin state={spin} />;
+  return <FirstVideoPick {...props} />;
+}
+
+function FirstVideoPick({ freeScary = false, onPick }) {
   return (
     <main className="mx-auto w-full max-w-[680px] px-4 pb-12 pt-7 sm:px-6 sm:pt-10" data-testid="first-video-choice">
       <h1 className="text-[29px] font-black leading-tight tracking-tight text-white sm:text-[36px]">What video would you like to make first?</h1>

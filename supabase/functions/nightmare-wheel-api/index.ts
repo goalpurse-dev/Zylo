@@ -15,6 +15,7 @@ import { requireUser } from "../shared/auth.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
 import { NW_HIDDEN } from "../_shared/director/styles.js";
+import { PrizeError, attachPrize, releasePrize, takePrize } from "../_shared/wheel/prize.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
@@ -82,9 +83,16 @@ Deno.serve(async (req) => {
       // one running job per account at a time (checked again inside nw_start)
       const { count } = await admin.from("nw_jobs").select("id", { count: "exact", head: true }).eq("user_id", userId).in("status", ["queued_stills", "writing", "queued_final", "rendering"]);
       if ((count ?? 0) > 0) return err(req, "ONE_AT_A_TIME", 409);
-      const price = (await prices())[length as 60 | 90 | 120];
+      // (owner 2026-12-09) a wheel prize: one free video at the prize's length (60 s), nothing charged
+      let prize: any = null;
+      if (body.prizeId) {
+        try { prize = await takePrize(admin, { user: u.user, owners: OWNERS, testers: TESTERS, prizeId: body.prizeId, template: "nightmare-wheel" }); }
+        catch (e) { if (e instanceof PrizeError) return err(req, e.code, e.status, { code: e.code, message: e.message }); throw e; }
+        params.length = prize.length_sec;
+      }
+      const price = prize ? 0 : (await prices())[params.length as 60 | 90 | 120];
       const balance = await balanceOf(userId);
-      if (balance < price) return short(req, `A ${length} s Nightmare Wheel video`, price, balance);
+      if (balance < price) return short(req, `A ${params.length} s Nightmare Wheel video`, price, balance);
       // (round 6) Fly money guard: this month's machine dollars (logged on every job) stay under NW_FLY_MONTHLY_USD
       // (default $10 of the $40/month Fly budget); over it, new jobs wait until next month (owner jobs always run)
       const cap = Number(Deno.env.get("NW_FLY_MONTHLY_USD") ?? "10");
@@ -92,9 +100,11 @@ Deno.serve(async (req) => {
       const { data: spent } = await admin.from("nw_jobs").select("cost").gte("created_at", monthStart).limit(5000);
       const flyUsd = (spent ?? []).reduce((a: number, r: { cost?: Record<string, number> }) => a + Number(r.cost?.stillsServer ?? 0) + Number(r.cost?.finalServer ?? 0), 0);
       const isOwner = OWNERS.includes(String(u.user.email ?? "").toLowerCase());
-      if (flyUsd >= cap && !isOwner) return err(req, "BUSY_TRY_LATER", 503);
+      if (flyUsd >= cap && !isOwner) { await releasePrize(admin, prize); return err(req, "BUSY_TRY_LATER", 503); }
       // charged here (deduct_credits refuses a short balance); a failed job is refunded by the nw_jobs trigger
-      const { data, error } = await admin.rpc("nw_start", { p_user: userId, p_params: params, p_credits: price });
+      const { data, error } = await admin.rpc("nw_start", { p_user: userId, p_params: prize ? { ...params, prizeId: prize.id } : params, p_credits: price });
+      if (error) await releasePrize(admin, prize);
+      else await attachPrize(admin, prize, "nw_jobs", data.id);
       if (error) {
         if (/ONE_AT_A_TIME/.test(sqlError(error))) return err(req, "ONE_AT_A_TIME", 409);
         if (/INSUFFICIENT|credit/i.test(sqlError(error))) return short(req, `A ${length} s Nightmare Wheel video`, price, await balanceOf(userId));

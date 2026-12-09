@@ -233,7 +233,17 @@ export function cleanBox(raw, w, h) {
 // Reddit Story's long videos (owner 2026-12-08, migration 20261208120000): 2 / 3 / 5 min = 5 / 6 / 7 credits (our rule
 // gives 3 / 4 / 6 from the measured cost; raised so a longer video never costs less than a shorter one)
 export const CLIP_PRICES_PROPOSAL = Object.freeze({ 15: 2, 30: 3, 60: 4, 90: 5, 120: 5, 180: 6, 300: 7, moments: 5 });
-export const findPrice = (seconds, per30 = CLIP_PRICES_PROPOSAL.moments) => per30 * Math.max(1, Math.ceil(Math.max(0, Number(seconds) || 0) / 1800 - 1e-9));
+// STORY PRICES (owner 2026-12-09): Reddit Story + Document Story have their own price rows (tool_prices
+// clipping-story:<length>, migration 20270102100000, NOT RUN); the streamer templates keep clipping:<length>. An export
+// after editing a story video: the first one free, then the price of the VIDEO's length.
+export const CLIP_STORY_PRICES = Object.freeze({ 30: 8, 60: 16, 120: 24, 180: 27, 300: 30 });
+/** credits for one video of this template and length; prices / storyPrices = the server's rows (fallback: the tables above) */
+export function clipPriceFor(templateId, length, prices = null, storyPrices = null) {
+  const l = String(length);
+  if (isStoryV2(templateId)) { const v = Number(storyPrices?.[l]); return v > 0 ? v : (CLIP_STORY_PRICES[l] ?? null); }
+  const v = Number(prices?.[l]); return v > 0 ? v : (CLIP_PRICES_PROPOSAL[l] ?? null);
+}
+export const findPrice =(seconds, per30 = CLIP_PRICES_PROPOSAL.moments) => per30 * Math.max(1, Math.ceil(Math.max(0, Number(seconds) || 0) / 1800 - 1e-9));
 
 // ---------------------------------------------------------------- v2 AI CLIP FINDER
 export const CLIP_FIND = Object.freeze({
@@ -259,7 +269,7 @@ const BRIEF_PARTS = [
   [true, "Streamer Cutout: the streamer cut out of their webcam over full-screen gameplay, optional name tag, captions. Streamer Split: stream on top, gameplay below, captions. Both need the user's OWN uploaded clip (mp4/mov/webm, up to 1 GB / 30 min); we never download links (YouTube, TikTok, Twitch): if they paste one, say they need to upload the file."],
   [false, "Reddit Story: full-screen gameplay, the post card shows while the title is read, then big pop captions; two modes: story (one post: the title on the first line, the story below) or ask (an Ask Reddit question on the first line, then one answer per line, read one by one as 1., 2., 3.). Lengths 30 s, 60 s, 2, 3 or 5 min (default 60 s; longer earns more on TikTok / YouTube). Document Story: a paper card with the file name and the title pops in while the title is read, then either their text scrolls on top with the line being read marked and gameplay below (Document layout, the default) or full-screen gameplay with big captions (Full screen); the story text has the title on the first line, the text below; same lengths as Reddit Story (30 s, 60 s, 2, 3 or 5 min, default 60 s)."],
   [false, "Ask in ONE short message (skip what they said; each with a default): length 15, 30, 60 or 90 s (default 30); caption style bold / yellow / big (default yellow); for streamer: a name tag like youtube.com/@name (optional) and, for long streams, whether to find the best moments; for Reddit Story: story or ask mode and the text, or offer to write one from their idea (keep it clean, made up, no real private people; ask mode: a strong question and 3 to 6 short punchy answers)."],
-  [false, "Prices per video (keep equal to tool_prices clipping:*): the card shows the exact number; never invent one. Finding the best moments of a long upload costs a little extra; the card shows it."],
+  [false, "Prices per video (keep equal to tool_prices clipping:* and clipping-story:*): Reddit Story and Document Story cost 8 credits for 30 s, 16 for 60 s, 24 for 2 min, 27 for 3 min, 30 for 5 min; the card shows the exact number; never invent one. Finding the best moments of a long upload costs a little extra; the card shows it."],
   [false, "Then answer with a short summary and, on its own line (NOT in a code block), exactly:"],
   [false, "CLIPPING_JOB {\"template\":\"<id>\",\"length\":<15|30|60|90, Reddit Story and Document Story: 30|60|120|180|300>,\"captionStyle\":\"<bold|yellow|big|pop>\",\"redditMode\":<\"story\"|\"ask\" (Reddit Story only) or null>,\"nameTag\":<\"text\" or null>,\"findMoments\":<true|false>,\"story\":<\"the full story text\" or null>}"],
   [false, "The page turns that line into a card with the price: story templates make the video right there; streamer templates open Clipping Studio where they upload the clip. Never make_plan for these templates."],

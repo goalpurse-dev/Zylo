@@ -1,4 +1,4 @@
-import { CLIP_PRICES_PROPOSAL, clipLengthsFor } from "../../data/clipping";
+import { clipLengthsFor, clipPriceFor } from "../../data/clipping";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -111,7 +111,7 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
               ))}
             </ul>}
             {/* (owner 2026-12-07) Clipping Studio: what it makes + the price per length (the bar shows the live price) */}
-            {style.clipping ? <p className="mt-4 text-[14px] text-white/70" data-testid="template-price">{style.direction} <span className="font-semibold text-white">Price: {clipLengthsFor(style).map((l) => `${l >= 120 ? `${l / 60} min` : `${l} s`} ${CLIP_PRICES_PROPOSAL[l]}`).join(" · ")} credits.</span>{style.kind === "streamer" ? " Upload your own clip (up to 30 min)." : " The voice is free."}</p> : style.priceLabel ? <p className="mt-4 text-[14px] text-white/70" data-testid="template-price">{style.pitch} <span className="font-semibold text-white">Price: {style.priceLabel}</span> (60 s = 35, 90 s = 45, 120 s = 55).</p> : style.planningOnly ? <p className="mt-4 text-[14px] text-white/70"><b className="text-white">Up to 5 episodes.</b> Pick a story, a twist and 2 to 5 episodes: each ends on a cliffhanger, the last on the twist. Every video gets a fresh script, about 45 seconds an episode.</p> :
+            {style.clipping ? <p className="mt-4 text-[14px] text-white/70" data-testid="template-price">{style.direction} <span className="font-semibold text-white">Price: {clipLengthsFor(style).map((l) => `${l >= 120 ? `${l / 60} min` : `${l} s`} ${clipPriceFor(style.id, l)}`).join(" · ")} credits.</span>{style.kind === "streamer" ? " Upload your own clip (up to 30 min)." : " The voice is free."}</p> : style.priceLabel ? <p className="mt-4 text-[14px] text-white/70" data-testid="template-price">{style.pitch} <span className="font-semibold text-white">Price: {style.priceLabel}</span> (60 s = 35, 90 s = 45, 120 s = 55).</p> : style.planningOnly ? <p className="mt-4 text-[14px] text-white/70"><b className="text-white">Up to 5 episodes.</b> Pick a story, a twist and 2 to 5 episodes: each ends on a cliffhanger, the last on the twist. Every video gets a fresh script, about 45 seconds an episode.</p> :
               <p className="mt-4 text-[14px] text-white/70">Price: <span className="font-semibold text-white">{lo === hi ? `about ${lo}` : `about ${lo}–${hi}`} credits</span>{style.tier === "paid" ? " · paid plans" : " · free plan too"}</p>}
             {style.worksInClaude && <p className="mt-1 text-[13px] text-white/50">Can also be made with your own Claude for fewer credits.</p>}
             {/* (round 8) a template with its own page (Nightmare Wheel): the page first, Maestro second */}

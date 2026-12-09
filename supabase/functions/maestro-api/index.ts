@@ -20,6 +20,8 @@ import { makeDirectorFor } from "../_shared/director/deno.ts";
 import { canWrite } from "../_shared/blockyWorlds/access.js";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2ForGuests, studioV2Testers } from "../_shared/studioV2/access.js";
+import { rewardsAllowed } from "../_shared/wheel/prize.js";
+import { prizeById } from "../_shared/wheel/config.js";
 // (2026-11-29) testers see Studio v2 as normal accounts (the owner's fresh test account): STUDIO_V2_TESTERS
 const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
 // (round 8) a test account with Nightmare Wheel only (owner mode), e.g. the low-balance test; normally empty
@@ -70,8 +72,14 @@ async function user(userId: string) {
   // (owner 2026-12-07) Clipping Studio: Maestro gets its brief and /clipping-* tags only for accounts CLIPPING_ACCESS allows
   const clipping = studioV2Allowed({ mode: clippingMode(), user: u?.user, owners: OWNERS, testers: TESTERS });
   const clippingStreamer = clipping && studioV2Allowed({ mode: clippingStreamerMode(), user: u?.user, owners: OWNERS, testers: TESTERS });
+  // (owner 2026-12-09) wheel prizes waiting in the inbox (REWARDS_ACCESS): Maestro steers a "let's make something" to them
+  let prizes: any[] = [];
+  if (u?.user && rewardsAllowed({ user: u.user, owners: OWNERS, testers: TESTERS })) {
+    const { data } = await admin.from("wheel_prizes").select("id, prize, template, length_sec").eq("user_id", userId).eq("status", "ready").order("created_at", { ascending: true }).limit(5);
+    prizes = (data ?? []).map((r: any) => ({ id: r.id, prize: r.prize, template: r.template, length: r.length_sec, label: prizeById(r.prize)?.label ?? "Free video" }));
+  }
   return {
-    scary, scaryFree, nightmareWheel, clipping, clippingStreamer,
+    scary, scaryFree, nightmareWheel, clipping, clippingStreamer, prizes,
     plan, paid: canWrite(plan), owner: OWNERS.includes(String(u?.user?.email ?? "").toLowerCase()),
     credits: Number.isFinite(Number(p?.credit_balance)) ? Number(p.credit_balance) : null,
     hasSub: Boolean(p?.stripe_subscription_id) && (status == null || LIVE_SUB.includes(status)),

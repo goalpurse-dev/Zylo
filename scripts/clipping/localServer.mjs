@@ -19,13 +19,14 @@ import { renderSpec } from "./spec.mjs";
 import { parseLink, linkInfo } from "./sources.mjs";
 import { FFMPEG, py, run } from "./render.mjs";
 import { storyEditorClip } from "./storyEditor.mjs";
-import { CLIP_DOC_TYPES, CLIP_PRICES_PROPOSAL, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../../supabase/functions/_shared/clipping/config.js";
+import { CLIP_DOC_TYPES, CLIP_PRICES_PROPOSAL, CLIP_STORY_PRICES, clipPriceFor, isStoryV2, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../../supabase/functions/_shared/clipping/config.js";
 import { renderParams, findParams, exportParams } from "../../supabase/functions/_shared/clipping/requests.js";
 import { CLIP_FIND, CLIP_MEDIA, CLIP_AUDIO } from "../../supabase/functions/_shared/clipping/config.js";
 import { importRedditPost } from "../../supabase/functions/_shared/clipping/redditImport.js";
 import { writeRequest, readWrite, REDDIT_IDEA_MAX } from "../../supabase/functions/_shared/clipping/redditWrite.js";
 import { probe } from "./render.mjs";
 import { GAMEPLAY } from "../../supabase/functions/_shared/clipping/gameplay.js";
+import { wheelApi, wheelAttachPrize, wheelReleasePrize, wheelSpend, wheelTakePrize } from "../rewards/mockWheel.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const HOME = join(root, "artifacts/clipping/local");
@@ -77,6 +78,7 @@ function mockCharge(acct, credits, what) {
   if (!acct) return 0;
   if (acct.balance < credits) throw Object.assign(new Error(`${what} costs ${credits} credits and you have ${acct.balance}.`), { status: 402, code: "INSUFFICIENT_CREDITS", price: credits, balance: acct.balance, buy_url: "/billing" });
   acct.balance -= credits;
+  wheelSpend(Object.keys(MOCK).find((k) => MOCK[k] === acct), credits); // (rewards wheel) spent credits fill the level meter
   return credits;
 }
 
@@ -161,12 +163,14 @@ async function enqueue(kind, params, extra = {}) {
 const blockedOrNull = (e) => { if (e?.message === "YOUTUBE_BLOCKED") throw Object.assign(e, { status: 422 }); return null; };
 async function api(body) {
   const a = String(body?.action ?? "");
+  // (owner 2026-12-09) the rewards wheel (scripts/rewards/mockWheel.mjs)
+  if (a.startsWith("wheel_")) return wheelApi(a.slice(6), body, { loadJob });
   // (round 7) a mock normal user (?mockuser=new|paid) is not let into the streamer tools, like CLIPPING_STREAMER_ACCESS=owner
   const streamers = !mockOf(body);
   if (a === "access") return { clipping: true, clippingStreamer: streamers, local: true };
   if (!streamers && (a === "analyze" || a === "find" || a === "link_info")) throw Object.assign(new Error("NOT_FOUND"), { status: 404 });
   if (!streamers && a === "render" && clippingTemplate(body.template)?.kind !== "story") throw Object.assign(new Error("UNKNOWN_TEMPLATE"), { status: 400 });
-  if (a === "price") { const m = mockOf(body); return { prices: { ...CLIP_PRICES_PROPOSAL }, findPer30: CLIP_PRICES_PROPOSAL.moments, free: { find: true, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: m ? m.balance : null, local: !m, mock: m ? body.mockUser : null, note: m ? `Mock ${body.mockUser} account: credits are counted, nothing real is charged.` : "Local test: nothing is charged." }; }
+  if (a === "price") { const m = mockOf(body); return { prices: { ...CLIP_PRICES_PROPOSAL }, storyPrices: { ...CLIP_STORY_PRICES }, findPer30: CLIP_PRICES_PROPOSAL.moments, free: { find: true, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: m ? m.balance : null, local: !m, mock: m ? body.mockUser : null, note: m ? `Mock ${body.mockUser} account: credits are counted, nothing real is charged.` : "Local test: nothing is charged." }; }
   if (a === "link_info") {
     let link;
     try { link = parseLink(body.url); } catch (e) { throw Object.assign(new Error(e.message), { status: 400 }); }
@@ -211,7 +215,7 @@ async function api(body) {
     const clip = f?.result?.clips?.find((c) => c.id === body.clipId);
     if (!clip) throw Object.assign(new Error("NOT_FOUND"), { status: 404 });
     const used = await priorExports(f.id, clip.id);
-    return { exports: used, nextFree: used === 0 };
+    return { exports: used, nextFree: used === 0, price: f.kind === "render" && isStoryV2(f.params?.template) ? clipPriceFor(f.params.template, f.params.options?.length) : null };
   }
   if (a === "export") {
     const f = await loadJob(String(body.findId ?? ""));
@@ -221,8 +225,10 @@ async function api(body) {
     const m = mockOf(body);
     const { spec, seconds, bucket } = exportParams(body, clip, { watermark: m?.neverPaid === true, mediaOk: (p) => local.has(p) });
     const firstFree = (await priorExports(f.id, clip.id)) === 0;
-    const charged = firstFree ? 0 : mockCharge(m, CLIP_PRICES_PROPOSAL[bucket], `A ${bucket} s clip`);
-    return { job: view(await enqueue("export", { findId: f.id, clipId: clip.id, spec, seconds, firstFree }, { credits_charged: charged, mockUser: m ? body.mockUser : null, watermark: m?.neverPaid === true })), charged, wouldCost: CLIP_PRICES_PROPOSAL[bucket], balance: m?.balance ?? null };
+    // (owner 2026-12-09) a story video's export costs the price of the VIDEO's length
+    const cost = f.kind === "render" && isStoryV2(f.params?.template) ? clipPriceFor(f.params.template, f.params.options?.length) : CLIP_PRICES_PROPOSAL[bucket];
+    const charged = firstFree ? 0 : mockCharge(m, cost, `A ${bucket} s clip`);
+    return { job: view(await enqueue("export", { findId: f.id, clipId: clip.id, spec, seconds, firstFree }, { credits_charged: charged, mockUser: m ? body.mockUser : null, watermark: m?.neverPaid === true })), charged, wouldCost: cost, balance: m?.balance ?? null };
   }
   if (a === "status") return { job: view(await loadJob(String(body.id ?? ""))) };
   if (a === "list") {
@@ -282,8 +288,16 @@ async function api(body) {
     // the same check as clipping-api (supabase/functions/_shared/clipping/requests.js)
     const params = { ...renderParams(body, analysis), watermark: false };
     const m = mockOf(body);
-    const charged = mockCharge(m, CLIP_PRICES_PROPOSAL[params.options.length], `A ${params.options.length} s ${t.name} video`);
-    return { job: view(await enqueue("render", params, { credits_charged: charged, mockUser: m ? body.mockUser : null, watermark: m?.neverPaid === true })), charged, balance: m?.balance ?? null };
+    // (rewards wheel) a won prize: this template, its length, nothing charged; used when the job is done, back if it fails
+    const prize = body.prizeId ? wheelTakePrize(body.mockUser, String(body.prizeId), t.id) : null;
+    if (prize) params.options.length = prize.length_sec;
+    let charged = 0, j = null;
+    try {
+      charged = prize ? 0 : mockCharge(m, clipPriceFor(t.id, params.options.length), `A ${params.options.length} s ${t.name} video`);
+      j = await enqueue("render", prize ? { ...params, prizeId: prize.id } : params, { credits_charged: charged, mockUser: m ? body.mockUser : null, watermark: m?.neverPaid === true });
+    } catch (e) { wheelReleasePrize(prize); throw e; }
+    wheelAttachPrize(prize, j.id);
+    return { job: view(j), charged, balance: m?.balance ?? null, prize: prize ? { id: prize.id } : null };
   }
   throw Object.assign(new Error("UNKNOWN_ACTION"), { status: 400 });
 }
