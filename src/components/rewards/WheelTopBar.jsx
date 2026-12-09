@@ -12,6 +12,9 @@ import PrizeCard from "./PrizeCard";
 import WheelModal from "./WheelModal";
 import { Confetti } from "./SpinWheel";
 
+// a spin's name: the welcome spin, a level spin, or (any other source, e.g. a test or gift spin) a bonus spin
+const spinName = (source = "") => (source === "onboarding" ? "Welcome spin" : /^level:\d+$/.test(source) ? `Level ${source.split(":")[1]} spin` : "Bonus spin");
+
 export function LevelMeter({ level }) {
   const pct = Math.max(4, Math.round((level?.progress ?? 0) * 100));
   return (
@@ -63,7 +66,7 @@ export default function WheelTopBar() {
           <div className="space-y-2.5">
             {w.spins.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-3 rounded-[18px] border border-[#F5C542]/40 bg-[#F5C542]/[0.08] p-3">
-                <div><p className="text-[11px] font-black uppercase tracking-[.16em] text-[#F5C542]">{s.source === "onboarding" ? "Welcome spin" : `Level ${s.source.split(":")[1]} spin`}</p><p className="text-[15px] font-bold text-white">A spin is waiting</p></div>
+                <div><p className="text-[11px] font-black uppercase tracking-[.16em] text-[#F5C542]">{spinName(s.source)}</p><p className="text-[15px] font-bold text-white">A spin is waiting</p></div>
                 <button type="button" onClick={() => { setOpen(false); setSpinning(s); }} className="rounded-full bg-[#F5C542] px-4 py-2 text-[13px] font-black text-[#2a1b00] active:scale-95" data-testid="wheel-inbox-spin">Spin now</button>
               </div>
             ))}
@@ -75,7 +78,7 @@ export default function WheelTopBar() {
         </div>,
         document.body,
       )}
-      {spinning && <WheelModal spin={spinning} title={spinning.source === "onboarding" ? "You've earned a spin!" : `Level ${spinning.source.split(":")[1]} spin`} onClose={() => setSpinning(null)} />}
+      {spinning && <WheelModal spin={spinning} title={spinning.source === "onboarding" ? "You've earned a spin!" : spinName(spinning.source)} onClose={() => setSpinning(null)} />}
       {newLevel && !spinning && <LevelUp level={newLevel} spin={levelSpin(newLevel)} onSpin={(s) => { dismissLevelUps(); setSpinning(s); }} onLater={dismissLevelUps} />}
     </>
   );
