@@ -37,7 +37,7 @@ A guy on a first date snapped his fingers at the waiter all night long. He sent 
 My roommate ate my leftovers, then wrote my name on the empty container and put it back in the fridge, like I would think I did it myself. When I asked him about it, he told me I must be sleep eating. He moved out a month later. I did not help him pack.`,
   },
   {
-    id: "document", template: "clipping-document", gameplay: "kinetic-sand-cutting", voice: "bm_george",
+    id: "document", template: "clipping-document", gameplay: "ball-drop", voice: "bm_george",
     title: "Document Story: the man who sold the Eiffel Tower",
     hook: "This man sold the Eiffel Tower. Then he came back for more.",
     clipTitle: "The con man who sold the Eiffel Tower",

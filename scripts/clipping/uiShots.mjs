@@ -16,7 +16,7 @@ const PAGES = [
   { id: "generate", q: "?new=1&t=find&mock=1", closePopup: true },
   { id: "generate-popup", q: "?new=1&t=find&mock=1" },
   { id: "generate-template", q: "?new=1&t=clipping-reddit&mock=1" },
-  { id: "generate-reddit-options", q: "?new=1&t=clipping-reddit&mock=1", click: '[data-testid="clip-options"]', hover: '[data-testid="clip-bg-marble-run"]' },
+  { id: "generate-reddit-options", q: "?new=1&t=clipping-reddit&mock=1", click: '[data-testid="clip-options"]', hover: '[data-testid="clip-bg-city-runner"]' },
   { id: "folder-demo", q: `?demo=${DEMO}&mock=1` },
   { id: "editor", q: `?demo=${DEMO}&edit=c1&mock=1`, wait: 2500 },
 ];

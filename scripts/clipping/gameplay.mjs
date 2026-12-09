@@ -7,8 +7,9 @@
 //      writes the list the site + renderer read (supabase/functions/_shared/clipping/gameplay.js).
 //   3. For the live worker (after the owner's go):  node scripts/clipping/gameplay.mjs --upload  also copies each clip
 //      to the private storage bucket clipping-gameplay/<id>.<ext> (the Fly worker downloads + caches them).
-//   Our own clips: node scripts/clipping/loops/render.mjs renders the three.js loops (sand, marble run, parkour,
-//   first-person parkour) here.
+//   Our own clips: node scripts/clipping/loops/render.mjs renders the three.js loops (first-person parkour,
+//   lava cave parkour, city runner, ball drop) here. The round-1 loops (sand, marble run, blocky parkour) were taken
+//   out of the picker in round 5 (too plain next to the new ones); their files are in artifacts/clipping/retired-loops.
 // The video files themselves are NOT committed to git (too big): keep your originals somewhere safe.
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
@@ -24,6 +25,9 @@ const LIST = join(root, "supabase/functions/_shared/clipping/gameplay.js");
 const idOf = (f) => f.replace(extname(f), "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 const labelOf = (id) => { const s = id.replace(/^placeholder-/, "").replace(/-/g, " "); return (id.startsWith("placeholder-") ? "Placeholder: " : "") + s.charAt(0).toUpperCase() + s.slice(1); };
 
+// our own loops: where the thumbnail and the 6 s hover preview look best (seconds into the clip)
+const SHOW_AT = { "first-person-parkour": { thumb: 11, preview: 9 }, "ball-drop": { thumb: 17, preview: 14 } };
+
 async function scan({ upload = false } = {}) {
   await mkdir(THUMBS, { recursive: true });
   const files = existsSync(GAMEPLAY_DIR) ? (await readdir(GAMEPLAY_DIR)).filter((f) => /\.(mp4|mov|webm)$/i.test(f)).sort() : [];
@@ -38,10 +42,10 @@ async function scan({ upload = false } = {}) {
     const id = idOf(f);
     const p = await probe(join(GAMEPLAY_DIR, f));
     if (!(p.duration > 2)) { console.log("skipped (too short or unreadable):", f); continue; }
-    const thumb = join(THUMBS, `${id}.jpg`);
-    await run(FFMPEG, ["-v", "error", "-y", "-ss", String(Math.min(2, p.duration / 3)), "-i", join(GAMEPLAY_DIR, f), "-frames:v", "1", "-vf", "scale=270:480:force_original_aspect_ratio=increase,crop=270:480", "-q:v", "4", thumb]);
+    const thumb = join(THUMBS, `${id}.jpg`), at = SHOW_AT[id];
+    await run(FFMPEG, ["-v", "error", "-y", "-ss", String(at?.thumb ?? Math.min(2, p.duration / 3)), "-i", join(GAMEPLAY_DIR, f), "-frames:v", "1", "-vf", "scale=270:480:force_original_aspect_ratio=increase,crop=270:480", "-q:v", "4", thumb]);
     // a small silent preview (6 s, 270x480) for the background picker's hover / tap preview (owner 2026-12-08)
-    await run(FFMPEG, ["-v", "error", "-y", "-ss", String(Math.min(4, p.duration / 4)), "-t", "6", "-i", join(GAMEPLAY_DIR, f), "-an", "-vf", "scale=270:480:force_original_aspect_ratio=increase,crop=270:480,fps=24", "-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-pix_fmt", "yuv420p", "-movflags", "+faststart", join(THUMBS, `${id}.mp4`)]);
+    await run(FFMPEG, ["-v", "error", "-y", "-ss", String(at?.preview ?? Math.min(4, p.duration / 4)), "-t", "6", "-i", join(GAMEPLAY_DIR, f), "-an", "-vf", "scale=270:480:force_original_aspect_ratio=increase,crop=270:480,fps=24", "-c:v", "libx264", "-preset", "veryfast", "-crf", "30", "-pix_fmt", "yuv420p", "-movflags", "+faststart", join(THUMBS, `${id}.mp4`)]);
     list.push({ id, label: labelOf(id), file: f, seconds: Math.round(p.duration), hasAudio: p.hasAudio, thumb: `/clipping/gameplay/${id}.jpg`, preview: `/clipping/gameplay/${id}.mp4` });
     if (db) {
       const { error } = await db.storage.from("clipping-gameplay").upload(`${id}${extname(f).toLowerCase()}`, readFileSync(join(GAMEPLAY_DIR, f)), { upsert: true, contentType: "video/mp4" });

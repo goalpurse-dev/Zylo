@@ -2,13 +2,22 @@
 // Files: assets/clipping/gameplay/<file> on the laptop; storage bucket clipping-gameplay/<id>.<ext> for the worker.
 export const GAMEPLAY = Object.freeze([
   {
-    "id": "blocky-parkour",
-    "label": "Blocky parkour",
-    "file": "blocky-parkour.mp4",
+    "id": "ball-drop",
+    "label": "Ball drop",
+    "file": "ball-drop.mp4",
     "seconds": 60,
     "hasAudio": false,
-    "thumb": "/clipping/gameplay/blocky-parkour.jpg",
-    "preview": "/clipping/gameplay/blocky-parkour.mp4"
+    "thumb": "/clipping/gameplay/ball-drop.jpg",
+    "preview": "/clipping/gameplay/ball-drop.mp4"
+  },
+  {
+    "id": "city-runner",
+    "label": "City runner",
+    "file": "city-runner.mp4",
+    "seconds": 60,
+    "hasAudio": false,
+    "thumb": "/clipping/gameplay/city-runner.jpg",
+    "preview": "/clipping/gameplay/city-runner.mp4"
   },
   {
     "id": "first-person-parkour",
@@ -20,22 +29,13 @@ export const GAMEPLAY = Object.freeze([
     "preview": "/clipping/gameplay/first-person-parkour.mp4"
   },
   {
-    "id": "kinetic-sand-cutting",
-    "label": "Kinetic sand cutting",
-    "file": "kinetic-sand-cutting.mp4",
+    "id": "lava-cave-parkour",
+    "label": "Lava cave parkour",
+    "file": "lava-cave-parkour.mp4",
     "seconds": 60,
     "hasAudio": false,
-    "thumb": "/clipping/gameplay/kinetic-sand-cutting.jpg",
-    "preview": "/clipping/gameplay/kinetic-sand-cutting.mp4"
-  },
-  {
-    "id": "marble-run",
-    "label": "Marble run",
-    "file": "marble-run.mp4",
-    "seconds": 60,
-    "hasAudio": false,
-    "thumb": "/clipping/gameplay/marble-run.jpg",
-    "preview": "/clipping/gameplay/marble-run.mp4"
+    "thumb": "/clipping/gameplay/lava-cave-parkour.jpg",
+    "preview": "/clipping/gameplay/lava-cave-parkour.mp4"
   }
 ]);
 export const gameplayById = (id) => GAMEPLAY.find((g) => g.id === id) ?? null;

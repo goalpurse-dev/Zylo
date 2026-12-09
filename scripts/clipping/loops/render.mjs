@@ -13,7 +13,7 @@ import { chromium } from "playwright";
 
 const here = dirname(fileURLToPath(import.meta.url)), root = resolve(here, "../../..");
 const THREE_DIR = join(root, "scripts/blockyWorlds/engine/node_modules/three");
-export const LOOPS = { sand: "kinetic-sand-cutting", marble: "marble-run", parkour: "blocky-parkour", fpv: "first-person-parkour" };
+export const LOOPS = { sand: "kinetic-sand-cutting", marble: "marble-run", parkour: "blocky-parkour", fpv: "first-person-parkour", lava: "lava-cave-parkour", city: "city-runner", balls: "ball-drop" };
 const args = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(`--${k}`); return i >= 0 ? args[i + 1] : d; };
 const names = args.filter((a, i) => !a.startsWith("--") && !args[i - 1]?.startsWith("--"));
@@ -35,6 +35,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH 
 async function open(name) {
   const page = await browser.newPage({ viewport: { width: 540, height: 960 } });
   page.on("pageerror", (e) => console.log(`${name} page error: ${e.message}`));
+  page.on("console", (m) => { if (/^vox|error/i.test(m.text())) console.log(`${name}: ${m.text().slice(0, 300)}`); });
   await page.goto(`http://127.0.0.1:${port}/loops/page.html?scene=${name}`);
   await page.waitForFunction("window.ready === true || !!window.engineError", null, { timeout: 120000 });
   const err = await page.evaluate(() => window.engineError ?? null);

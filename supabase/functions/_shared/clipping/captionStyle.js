@@ -14,7 +14,7 @@ export const STYLE = {
   bold: { size: 148, outline: 12, max: 3, chars: 14, upper: true },
   yellow: { size: 138, outline: 11, max: 3, chars: 15, upper: true },
   big: { size: 212, outline: 14, max: 2, chars: 9, upper: true },
-  pop: { size: 168, outline: 12, max: 2, chars: 12, upper: false, font: "Lilita One", shadow: 5 },
+  pop: { size: 148, outline: 12, max: 2, chars: 12, upper: false, font: "Lilita One", shadow: 5 },
 };
 export const SAFE = { left: 70, right: 190, bottomY: 1330, topY: 260 };
 export const POP_COLORS = ["#FF5FB4", "#5CF27A", "#FFE234"]; // pink, green, yellow

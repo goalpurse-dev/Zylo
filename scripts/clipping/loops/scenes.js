@@ -8,6 +8,10 @@
 //            colourful blocks, wood, stone and grass, trees rushing past, light motion blur (page.html blends sub-frames)
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { buildVoxLoop } from "./vox.js";
+import { DAY, CAVE } from "./voxThemes.js";
+import { cityLoop } from "./city.js";
+import { ballDrop } from "./balldrop.js";
 
 export const W = 1080, H = 1920, LOOP = 60;
 const TAU = Math.PI * 2;
@@ -376,157 +380,11 @@ function parkour(renderer) {
   return { scene, camera: cam, update };
 }
 
-// ===================================================================== FIRST-PERSON BLOCKY PARKOUR (fast)
-function fpv(renderer) {
-  const scene = new THREE.Scene();
-  scene.background = gradientBg([[0, "#3d8bff"], [0.5, "#8fd0ff"], [1, "#e6f6ff"]]);
-  scene.fog = new THREE.Fog("#bfe4ff", 30, 75);
-  env(renderer, scene, 0.4);
-  scene.add(new THREE.HemisphereLight(0xe4f4ff, 0x6a8a5a, 1.35));
-  const light = sun(scene, { intensity: 2.5, pos: [0, 0, 0], size: 22, map: 2048 });
-  const cam = new THREE.PerspectiveCamera(78, W / H, 0.05, 160);
-  scene.add(cam);
+// ===================================================================== FIRST-PERSON PARKOUR + LAVA CAVE (round 5)
+// the voxel engine (vox.js) with its two worlds (voxThemes.js)
+const fpv = (renderer) => buildVoxLoop(renderer, DAY);
+const lava = (renderer) => buildVoxLoop(renderer, CAVE);
 
-  const C = 200, VEL = 10; // a lap is 20 s, 3 laps per 60 s loop: fast, a jump about every second
-  const r = rng(808);
-  const WOOL = ["#ff5fa2", "#36d6e7", "#ffd23f", "#9b6bff", "#7be04a", "#ff8a3d", "#ff4d5e", "#4d7dff"];
-  const plats = [{ a: 0, b: 9, h: 0, z: 0, kind: "grass" }];
-  let x = 9, h = 0, z = 0, n = 0;
-  while (true) {
-    const gap = 2 + Math.floor(r() * 4) * 0.5, len = r() < 0.25 ? 2 : 3 + Math.floor(r() * 5);
-    const nh = Math.max(-1, Math.min(3, h + (r() < 0.35 ? 0 : r() < 0.55 ? 1 : -1)));
-    const nz = Math.max(-3, Math.min(3, z + (r() < 0.4 ? 0 : r() < 0.5 ? 1 : -1)));
-    if (x + gap + len > C - 2.5) break;
-    const roll = r(), kind = roll < 0.42 ? `wool${n++ % WOOL.length}` : roll < 0.6 ? "plank" : roll < 0.78 ? "stone" : "grass";
-    plats.push({ a: x + gap, b: x + gap + len, h: nh, z: nz, kind }); x += gap + len; h = nh; z = nz;
-  }
-  if (plats.at(-1).h > 1) plats.at(-1).h = 1; // the last jump lands on the next lap's start (h 0, z 0)
-  const next = (i) => plats[i + 1] ?? { ...plats[0], a: plats[0].a + C, b: plats[0].b + C };
-  const jumps = plats.map((p, i) => { const q = next(i); return { x0: p.b - 0.2, x1: q.a + 0.4, h0: p.h, h1: q.h, top: Math.max(p.h, q.h) + 1.3 }; });
-  /** the player's feet at course x: { y, u (0..1 in a jump, -1 on the ground), since (m since the last landing) } */
-  const yAt = (xc) => {
-    xc = mod(xc, C);
-    for (const j of jumps) {
-      const in1 = xc >= j.x0 && xc < j.x1, in2 = xc + C >= j.x0 && xc + C < j.x1;
-      if (in1 || in2) {
-        const u = ((in1 ? xc : xc + C) - j.x0) / (j.x1 - j.x0), lin = j.h0 + (j.h1 - j.h0) * u, apex = j.top - (j.h0 + j.h1) / 2;
-        return { y: lin + 4 * apex * u * (1 - u), u, since: 99 };
-      }
-    }
-    const i = plats.findIndex((q) => xc >= q.a - 0.6 && xc < q.b + 0.6), p = plats[Math.max(0, i)];
-    const land = i > 0 ? jumps[i - 1].x1 : jumps.at(-1).x1 - C;
-    return { y: p.h, u: -1, since: Math.max(0, xc - land) };
-  };
-  // the path's side position: a smooth curve through each platform's centre
-  const mids = plats.map((p) => ({ m: (p.a + p.b) / 2, z: p.z }));
-  const zAt = (xc) => {
-    xc = mod(xc, C);
-    for (let i = 0; i < mids.length; i++) {
-      const A = mids[i], B = mids[i + 1] ?? { m: mids[0].m + C, z: mids[0].z };
-      if (xc >= A.m && xc < B.m) return A.z + (B.z - A.z) * ease((xc - A.m) / (B.m - A.m));
-    }
-    const A = mids.at(-1), B = { m: mids[0].m + C, z: mids[0].z };
-    return A.z + (B.z - A.z) * ease((xc + C - A.m) / (B.m - A.m));
-  };
-
-  // pixel textures (16x16, nearest)
-  const px = (draw) => canvasTex(16, 16, draw, { nearest: true });
-  const noise = (g, base, vary, seed) => { const q = rng(seed); for (let y = 0; y < 16; y++) for (let x2 = 0; x2 < 16; x2++) { const c = new THREE.Color(base).offsetHSL(0, 0, (q() - 0.5) * vary); g.fillStyle = `#${c.getHexString()}`; g.fillRect(x2, y, 1, 1); } };
-  const edge = (g, col) => { g.fillStyle = col; g.fillRect(0, 0, 16, 1); g.fillRect(0, 15, 16, 1); g.fillRect(0, 0, 1, 16); g.fillRect(15, 0, 1, 16); };
-  const T = {
-    grassTop: px((g) => noise(g, "#5fc23f", 0.13, 1)),
-    grassSide: px((g) => { noise(g, "#8a5a36", 0.12, 2); const q = rng(3); for (let x2 = 0; x2 < 16; x2++) { const d = 3 + Math.floor(q() * 3); for (let y = 0; y < d; y++) { g.fillStyle = y < d - 1 ? "#5fc23f" : "#4a9e30"; g.fillRect(x2, y, 1, 1); } } }),
-    dirt: px((g) => noise(g, "#8a5a36", 0.14, 4)),
-    stone: px((g) => { noise(g, "#9aa0aa", 0.16, 5); g.fillStyle = "#7d828c"; g.fillRect(2, 5, 5, 1); g.fillRect(9, 11, 5, 1); g.fillRect(10, 2, 1, 4); }),
-    plank: px((g) => { noise(g, "#c08a4e", 0.1, 6); g.fillStyle = "#8f5f30"; for (const y of [3, 7, 11, 15]) g.fillRect(0, y, 16, 1); g.fillRect(5, 0, 1, 3); g.fillRect(12, 4, 1, 3); g.fillRect(3, 8, 1, 3); g.fillRect(10, 12, 1, 3); }),
-    log: px((g) => { noise(g, "#6b4a2a", 0.14, 7); g.fillStyle = "#4e341c"; for (const x2 of [2, 6, 11, 14]) g.fillRect(x2, 0, 1, 16); }),
-    logTop: px((g) => { noise(g, "#c79a5e", 0.08, 8); g.strokeStyle = "#8f6436"; g.lineWidth = 1; g.strokeRect(3.5, 3.5, 9, 9); g.strokeRect(6.5, 6.5, 3, 3); edge(g, "#6b4a2a"); }),
-    leaves: px((g) => { noise(g, "#3fae3a", 0.22, 9); const q = rng(10); g.fillStyle = "#2a7a2a"; for (let i = 0; i < 26; i++) g.fillRect(Math.floor(q() * 16), Math.floor(q() * 16), 1, 1); }),
-  };
-  const lam = (map, o = {}) => new THREE.MeshStandardMaterial({ map, roughness: 0.9, ...o });
-  const woolTex = (c, i) => px((g) => { noise(g, c, 0.1, 20 + i); edge(g, `#${new THREE.Color(c).offsetHSL(0, 0, -0.12).getHexString()}`); });
-  const MATS = {
-    grass: [lam(T.grassSide), lam(T.grassSide), lam(T.grassTop), lam(T.dirt), lam(T.grassSide), lam(T.grassSide)],
-    dirt: lam(T.dirt), stone: lam(T.stone), plank: lam(T.plank),
-    log: [lam(T.log), lam(T.log), lam(T.logTop), lam(T.logTop), lam(T.log), lam(T.log)], leaves: lam(T.leaves, { roughness: 1 }),
-  };
-  WOOL.forEach((c, i) => { MATS[`wool${i}`] = lam(woolTex(c, i), { roughness: 0.95 }); });
-  const cells = Object.fromEntries(Object.keys(MATS).map((k) => [k, []]));
-  const put = (k, x3, y3, z3) => cells[k].push([x3, y3, z3]);
-  const tree = (tx, ty, tz, tall = 4) => {
-    for (let k = 0; k < tall; k++) put("log", tx, ty + k + 0.5, tz);
-    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = tall - 2; dy <= tall - 1; dy++) {
-      if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
-      if (dx === 0 && dz === 0) continue;
-      put("leaves", tx + dx, ty + dy + 0.5, tz + dz);
-    }
-    for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) put("leaves", tx + dx, ty + tall + 0.5, tz + dz);
-  };
-  const rt = rng(77);
-  plats.forEach((p, i) => {
-    const top = p.kind === "grass" ? "grass" : p.kind, under = p.kind === "grass" ? "dirt" : p.kind === "plank" ? "plank" : p.kind;
-    for (let xx = Math.floor(p.a); xx < Math.ceil(p.b); xx++) for (let zz = p.z - 1; zz <= p.z + 1; zz++) {
-      put(top, xx + 0.5, p.h - 0.5, zz);
-      const depth = p.kind === "plank" ? 0 : 1 + ((xx * 5 + zz * 3) & 1) - (zz === p.z ? 0 : 1);
-      for (let d = 1; d <= depth; d++) put(under, xx + 0.5, p.h - 0.5 - d, zz);
-    }
-    // a tree right beside the path on long grass / plank platforms (rushes past at eye height)
-    if ((p.kind === "grass" || (p.kind === "plank" && i % 3 === 0)) && p.b - p.a >= 5) {
-      const side = i % 2 ? 1 : -1, tx = Math.floor((p.a + p.b) / 2) + 0.5, tz = p.z + side * 3;
-      for (let xx = Math.floor(tx) - 1; xx <= Math.floor(tx) + 1; xx++) for (let zz = tz - 1; zz <= tz + 1; zz++) put("grass", xx + 0.5, p.h - 0.5, zz);
-      tree(tx, p.h, tz, 4 + (i % 2));
-    }
-  });
-  // scenery: floating grass islands with trees on both sides, lower down (periodic in C)
-  for (let k = 0; k < 18; k++) {
-    const ix = Math.floor(rt() * C), iz = (rt() < 0.5 ? -1 : 1) * (11 + Math.floor(rt() * 14)), iy = -4 - Math.floor(rt() * 6), rad = 2 + Math.floor(rt() * 2);
-    for (let dx = -rad; dx <= rad; dx++) for (let dz = -rad; dz <= rad; dz++) {
-      if (dx * dx + dz * dz > rad * rad + 1) continue;
-      put("grass", ix + dx + 0.5, iy - 0.5, iz + dz);
-      for (let d = 1; d <= rad - Math.max(Math.abs(dx), Math.abs(dz)) + 1; d++) put(d > 2 ? "stone" : "dirt", ix + dx + 0.5, iy - 0.5 - d, iz + dz);
-    }
-    tree(ix + 0.5, iy, iz, 4 + Math.floor(rt() * 2));
-  }
-  const COPIES = [-1, 0, 1];
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  for (const [k, list] of Object.entries(cells)) {
-    if (!list.length) continue;
-    const im = new THREE.InstancedMesh(box, MATS[k], list.length * COPIES.length);
-    const d = new THREE.Object3D(); let i = 0;
-    for (const c of COPIES) for (const [bx, by, bz] of list) { d.position.set(bx + c * C, by, bz); d.updateMatrix(); im.setMatrixAt(i++, d.matrix); }
-    im.castShadow = im.receiveShadow = true; scene.add(im);
-  }
-  const cloudMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 1, transparent: true, opacity: 0.9 });
-  const rc = rng(19);
-  for (let i = 0; i < 14; i++) {
-    const cx0 = rc() * C, cy = 12 + rc() * 8, cz = (rc() < 0.5 ? -1 : 1) * (10 + rc() * 22), w = 5 + rc() * 7, dz = 3 + rc() * 3;
-    for (const c of COPIES) { const cl = new THREE.Mesh(new THREE.BoxGeometry(w, 1.3, dz), cloudMat); cl.position.set(cx0 + c * C, cy, cz); scene.add(cl); }
-  }
-  // the player's own arm in the bottom right (purple hoodie sleeve, skin hand), swinging with the run
-  const arm = new THREE.Group(); cam.add(arm);
-  const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.5), new THREE.MeshStandardMaterial({ color: "#7c5cff", roughness: 0.75 }));
-  const hand = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.105, 0.11), new THREE.MeshStandardMaterial({ color: "#f2c28f", roughness: 0.7 }));
-  sleeve.position.z = 0; hand.position.z = -0.3; arm.add(sleeve, hand);
-
-  const look = new THREE.Vector3();
-  function update(t) {
-    t = mod(t, LOOP);
-    const xr = mod(VEL * t, C), s = yAt(xr), air = s.u >= 0 ? Math.sin(Math.PI * s.u) : 0;
-    const ph = (TAU * t * 180) / LOOP; // 3 steps a second, periodic in the loop
-    const bob = s.u < 0 ? 0.06 * Math.abs(Math.sin(ph)) : 0;
-    const dip = s.u < 0 ? -0.22 * Math.exp(-s.since * 1.4) * Math.sin(Math.min(Math.PI, s.since * 2.2)) : 0; // a landing dip
-    const zr = zAt(xr), eye = s.y + 1.62 + bob + dip;
-    cam.position.set(xr, eye, zr);
-    // look ahead along the path (a little down so the next platforms are in view); a mean of the next metres keeps it smooth
-    let ly = 0; for (let k = 0; k < 8; k++) ly += yAt(xr + 5 + k * 0.6).y; ly /= 8;
-    look.set(xr + 9, Math.min(eye - 0.9, ly + 0.6), zAt(xr + 9));
-    cam.up.set(0, 1, 0); cam.lookAt(look);
-    cam.rotateZ(0.012 * Math.sin(ph / 2) - (zAt(xr + 4) - zr) * 0.03); // a small sway, lean into the turns
-    arm.position.set(0.21 + 0.012 * Math.sin(ph / 2), -0.38 + 0.025 * Math.sin(ph) + 0.12 * air, -0.62 - 0.03 * Math.cos(ph / 2));
-    arm.rotation.set(0.12 + 0.12 * Math.sin(ph / 2) - 0.25 * air, -0.15, 0.1);
-    light.position.set(xr + 8, eye + 16, zr + 9); light.target.position.set(xr + 10, s.y, zr);
-  }
-  return { scene, camera: cam, update, blur: { n: 4, shutter: 0.6 / 30 } };
-}
-
-export const SCENES = { sand, marble, parkour, fpv };
+const city = (renderer) => cityLoop(renderer);
+const balls = (renderer) => ballDrop(renderer);
+export const SCENES = { sand, marble, parkour, fpv, lava, city, balls };

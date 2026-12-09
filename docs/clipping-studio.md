@@ -128,6 +128,23 @@ The reference style, our own design (no Reddit logo):
 The long ones are raised above the rule so a longer video never costs less than a shorter one. About half the time is
 the free Kokoro voice (CPU), half the encode.
 
+## Backgrounds round 5 (2026-12-09, owner-only, not deployed)
+
+Four own loops, 60 s, 1080x1920, 30 fps, seamless (frame 0 = frame 60 s), rendered free on the laptop
+(`node scripts/clipping/loops/render.mjs <name>`, stills: `--stills 1,6,12`; then `node scripts/clipping/gameplay.mjs`):
+
+| Picker id | Scene | What it is |
+|---|---|---|
+| `first-person-parkour` | `fpv` | the voxel engine (`loops/vox.js`, theme DAY in `voxThemes.js`): our own 16x16 pixel textures on every block, sun + soft shadows, corner shading, haze, bloom, motion blur; colourful corridors, mine tunnels with lamps, dense trees, plank bridges, floating islands; turns, sprint jumps, drops, ladders, beams; head bob + FOV kick |
+| `lava-cave-parkour` | `lava` | the same engine, theme CAVE: dark stone, lava rivers and falls, magma floors, crystals, glowstone, embers |
+| `city-runner` | `city` (`loops/city.js`) | third-person runner on a 3-lane rail street: our runner Zip, parked + oncoming trains, low barriers (jump), high barriers (slide), coin rows, bridges, station roofs, a tunnel |
+| `ball-drop` | `balls` (`loops/balldrop.js`) | ~730 balls per minute from 3 pipes through pegs, funnels and spinners into 6 colour tubes that fill and empty every 20 s; pegs flash and pop |
+
+The round-1 loops (sand cutting, marble run, blocky parkour) looked plain next to these and were taken out of the
+picker (files moved to `artifacts/clipping/retired-loops/`; the scene code stays in `scenes.js`).
+Reddit pop captions are 12% smaller (148 px). The Reddit demo runs on the new first-person parkour, the Document demo
+on the ball drop.
+
 ## Going live (owner)
 
 0. v2: also run `supabase/migrations/20261207210000_clipping_v2.sql`; Supabase secrets `CLIP_FREE_FINDS_PER_DAY`
