@@ -10,7 +10,7 @@ alter table public.clip_uploads add constraint clip_uploads_kind_check check (ki
 create table if not exists public.clip_writes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  mode text not null check (mode in ('story', 'ask')),
+  mode text not null check (mode in ('story', 'ask', 'doc')),
   ok boolean not null default true,
   usd numeric(10, 6) not null default 0,
   created_at timestamptz not null default now()

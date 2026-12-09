@@ -1,7 +1,7 @@
 // Clipping Studio: what a render request may ask for (clipping-api and the laptop's local test server use the same
 // check, so the two never drift). Throws Error(code) with .status for the caller to answer.
 import { CLIP_STORY_MAX, CLIP_FIND, CLIP_FIND_LENGTHS, CLIP_FIND_PROMPT_MAX, cleanBox, cleanClipOptions, clippingTemplate, findPrice } from "./config.js";
-import { cleanSpec, specSeconds, priceBucket, MAX_EXPORT_SECONDS } from "./spec.js";
+import { cleanSpec, specSeconds, priceBucket, maxExportSeconds } from "./spec.js";
 
 const bad = (code, status = 400) => Object.assign(new Error(code), { status });
 
@@ -71,6 +71,7 @@ export function exportParams(body, clip, { watermark, mediaOk }) {
   for (const m of [spec.logo, spec.intro, spec.outro, ...spec.broll]) if (m && !mediaOk(m.path ?? m.url)) throw bad("NO_UPLOAD", 404);
   const seconds = specSeconds(spec);
   if (seconds < 3) throw bad("CLIP_TOO_SHORT");
-  if (seconds > MAX_EXPORT_SECONDS) throw bad("CLIP_TOO_LONG");
-  return { spec, seconds, bucket: priceBucket(seconds) };
+  // round 7: a story video (clip.story) may be as long as the story lengths (up to 5 min) and uses their prices
+  if (seconds > maxExportSeconds(clip.story === true)) throw bad("CLIP_TOO_LONG");
+  return { spec, seconds, bucket: priceBucket(seconds, clip.story === true) };
 }

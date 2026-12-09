@@ -42,7 +42,7 @@ export default function StylePreviewModal({ style, onClose, onUse }) {
             <div className={`relative mx-auto w-full overflow-hidden rounded-[18px] bg-black ${wide ? "aspect-video" : "aspect-[9/16] max-w-[260px]"}`} data-testid="preview-player">
               {main ? (
                 <video
-                  key={main.src} src={main.src} poster={main.poster ?? style.poster} autoPlay muted={muted} playsInline
+                  key={main.web ?? main.src} src={main.web ?? main.src} poster={main.poster ?? style.poster} autoPlay muted={muted} playsInline
                   loop={videos.length === 1}
                   onClick={(e) => (e.currentTarget.paused ? e.currentTarget.play() : e.currentTarget.pause())}
                   onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) setProgress(v.currentTime / v.duration); }}

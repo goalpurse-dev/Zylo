@@ -6,21 +6,34 @@
 // Localhost ?mock=1 (dev build only) shows it without asking and uses the laptop's renderer (scripts/clipping/localServer.mjs).
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { GUEST, STUDIO_V2_MOCK, askStudioV2, clippingAllowed, rememberedStudioV2 } from "./studioV2";
+import { GUEST, STUDIO_V2_MOCK, askStudioV2, clippingAllowed, clippingStreamerAllowed, rememberedStudioV2 } from "./studioV2";
 
-/** { allowed, ready } for the signed-in account */
+// round 7: the streamer templates (Find best moments, Streamer Cutout, Streamer Split) have their own server switch
+// (CLIPPING_STREAMER_ACCESS, owner by default), so the launch shows only Reddit Story + Document Story. In local mock mode
+// ?mockuser=new|paid plays a normal user (no streamer templates); plain ?mock=1 is the owner (everything).
+const mockNormalUser = () => {
+  try {
+    const q = new URLSearchParams(window.location.search).get("mockuser");
+    if (q === "new" || q === "paid") return true;
+    if (q === "off") return false;
+    return Boolean(sessionStorage.getItem("zyvo:clip-mockuser"));
+  } catch { return false; }
+};
+const read = (id) => ({ allowed: clippingAllowed(id), streamers: clippingStreamerAllowed(id) });
+
+/** { allowed, streamers, ready } for the signed-in account */
 export function useClippingAccess() {
   const { user, loading } = useAuth() ?? {};
   const id = user?.id ?? (loading ? null : GUEST);
-  const [state, setState] = useState(() => ({ allowed: clippingAllowed(id), ready: id ? rememberedStudioV2(id) != null : !loading }));
+  const [state, setState] = useState(() => ({ ...read(id), ready: id ? rememberedStudioV2(id) != null : !loading }));
   useEffect(() => {
-    if (!id) { setState({ allowed: false, ready: !loading }); return undefined; }
-    if (rememberedStudioV2(id) != null) { setState({ allowed: clippingAllowed(id), ready: true }); return undefined; }
+    if (!id) { setState({ allowed: false, streamers: false, ready: !loading }); return undefined; }
+    if (rememberedStudioV2(id) != null) { setState({ ...read(id), ready: true }); return undefined; }
     let live = true;
-    askStudioV2(id).then(() => { if (live) setState({ allowed: clippingAllowed(id), ready: true }); });
+    askStudioV2(id).then(() => { if (live) setState({ ...read(id), ready: true }); });
     return () => { live = false; };
   }, [id, loading]);
   // localhost with ?mock=1 (a dev build only, like the other Studio v2 pages): shown, and it renders on the laptop
-  if (STUDIO_V2_MOCK) return { allowed: true, ready: true };
+  if (STUDIO_V2_MOCK) return { allowed: true, streamers: !mockNormalUser(), ready: true };
   return state;
 }

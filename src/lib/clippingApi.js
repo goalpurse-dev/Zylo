@@ -31,7 +31,7 @@ const MESSAGES = {
   NO_SPEECH_FOUND: "We couldn't hear any talking in that part, so there was nothing to clip (nothing was charged).",
   FREE_TRY_TAKEN: "Your free search is used up. Pick a plan to find more clips.",
   CLIP_TOO_SHORT: "Keep at least 3 seconds in the clip.",
-  CLIP_TOO_LONG: "Clips can be up to 90 seconds. Trim it a little.",
+  CLIP_TOO_LONG: "That is too long to export (clips up to 90 seconds, story videos up to 5 minutes). Trim it a little.",
   NO_CLIP: "We couldn't find that clip. Open the folder again.",
   // Reddit Story inputs (round 6)
   REDDIT_LINK_FAILED: "Couldn't load that link, paste the text instead.",
@@ -52,14 +52,26 @@ function problem(code, extra = {}) {
   return e;
 }
 
+// local test only (round 7): ?mockuser=new | paid pretends to be a never-paid / paying account (kept for the tab), so
+// the laptop renderer counts credits and adds the never-paid badge like the live server
+const mockUser = () => {
+  if (!LOCAL || typeof window === "undefined") return null;
+  try {
+    const q = new URLSearchParams(window.location.search).get("mockuser");
+    if (q === "new" || q === "paid") sessionStorage.setItem("zyvo:clip-mockuser", q);
+    if (q === "off") sessionStorage.removeItem("zyvo:clip-mockuser");
+    return sessionStorage.getItem("zyvo:clip-mockuser");
+  } catch { return null; }
+};
+
 /** one action -> its answer; errors carry { code, message, buy } */
 export async function clipCall(action, body = {}) {
   if (LOCAL) {
     let r;
-    try { r = await fetch(`${LOCAL_URLS.clipping}/api`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...body }) }); }
+    try { r = await fetch(`${LOCAL_URLS.clipping}/api`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, ...body, mockUser: mockUser() }) }); }
     catch { throw problem("LOCAL_DOWN", { message: "The local Clipping renderer isn't running (npm run dev:local starts it on 127.0.0.1:8803)." }); }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw problem(j.code ?? j.error ?? "SERVER", { message: j.error });
+    if (!r.ok) throw problem(j.code ?? j.error ?? "SERVER", { message: j.error, buy: j.buy_url ?? null, price: j.price, balance: j.balance });
     return j;
   }
   const { data, error } = await supabase.functions.invoke("clipping-api", { body: { action, ...body } });

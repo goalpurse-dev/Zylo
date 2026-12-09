@@ -70,3 +70,38 @@ export default function RedditCard({ title, user, style = "modern", avatar = "ra
     </div>
   );
 }
+
+
+/** Document Story's start card preview (round 7): the paper sheet with a folded corner, the file icon + name, the
+ *  title, three soft text lines (the same look as cards.py doccard) */
+export function DocCard({ title, name = "my-story.pdf", clean = true }) {
+  const t = cleanTitle(String(title ?? ""), { clean }) || "Your title shows here";
+  const ext = (String(name).split(".").pop() ?? "pdf").toLowerCase();
+  const label = { docx: "DOC", doc: "DOC", md: "TXT" }[ext] ?? ext.toUpperCase().slice(0, 3);
+  const color = { pdf: "#e53935", doc: "#2b6ce6", docx: "#2b6ce6" }[ext] ?? "#6e7580";
+  const card = { position: "relative", background: "#fcfbf6", color: ink, borderRadius: "1.5cqw", padding: "4.2cqw", boxShadow: "0 1.9cqw 2.8cqw rgba(0,0,0,.35), 0 .4cqw .7cqw rgba(0,0,0,.2)", fontFamily: "Inter, system-ui, sans-serif", animation: "rcPop .38s cubic-bezier(.2,.9,.3,1.25)", clipPath: "polygon(0 0, calc(100% - 4.8cqw) 0, 100% 4.8cqw, 100% 100%, 0 100%)" };
+  return (
+    <div style={{ containerType: "inline-size" }} className="w-full" data-testid="doc-card-preview">
+      <style>{"@keyframes rcPop{0%{transform:scale(.55);opacity:0}45%{transform:scale(1.08);opacity:1}75%{transform:scale(.97)}100%{transform:scale(1)}}"}</style>
+      <div style={card}>
+        <span style={{ position: "absolute", right: 0, top: 0, width: "4.8cqw", height: "4.8cqw", background: "linear-gradient(225deg, transparent 50%, #e2dfd4 50%)" }} />
+        <div style={{ display: "flex", alignItems: "center", gap: "2.1cqw" }}>
+          <svg viewBox="0 0 54 66" style={{ width: "5.7cqw", flexShrink: 0 }}>
+            <path d="M1 1h37l15 15v49H1z" fill="#fff" stroke="#c4c7ce" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M38 1v15h15" fill="#dee1e7" />
+            <rect x="8" y="12" width="22" height="3" rx="1.5" fill="#d6d9df" /><rect x="8" y="20" width="30" height="3" rx="1.5" fill="#d6d9df" />
+            <rect x="-2" y="34" width="42" height="20" rx="4" fill={color} />
+            <text x="19" y="48.5" textAnchor="middle" fontSize="14" fontWeight="800" fill="#fff" fontFamily="Inter, sans-serif">{label}</text>
+          </svg>
+          <div style={{ minWidth: 0, lineHeight: 1.2 }}>
+            <div style={{ fontWeight: 700, fontSize: "3.6cqw", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</div>
+            <div style={{ fontWeight: 500, fontSize: "2.9cqw", color: grey }}>Document · 1 min read</div>
+          </div>
+        </div>
+        <div style={{ height: ".25cqw", background: "#e2e0d8", margin: "2.8cqw 0 3cqw" }} />
+        <div style={{ fontWeight: 800, fontSize: "5.8cqw", lineHeight: 1.14, letterSpacing: "-.01em", overflowWrap: "anywhere" }}>{t}</div>
+        {[100, 93, 58].map((w) => <div key={w} style={{ height: "1.3cqw", width: `${w}%`, borderRadius: 99, background: "#e5e3db", marginTop: "1.9cqw" }} />)}
+      </div>
+    </div>
+  );
+}

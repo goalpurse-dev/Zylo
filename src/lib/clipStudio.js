@@ -2,9 +2,14 @@
 //   BRAND KITS   logo + corner, intro, outro and caption style, saved once and applied to every clip (localStorage per user)
 //   TOUR         the first-visit tips (drop a link -> pick a template -> Create -> edit -> export), once per user; "?" replays
 //   HANDOFF      the file / link typed on the studio home, carried to the generate page
-//   DEMOS        ready-made folders of clips (public/clipping/demos/demos.json) that open in the editor for free
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+//   DEMOS        ready-made story videos (public/clipping/showcase/demos.json, from the showcase registry) that open in the
+//                editor for free
+//   RECIPES      the templates on the studio home; useRecipes() hides the streamer ones unless CLIPPING_STREAMER_ACCESS
+//                lets this account in (round 7: the launch is Reddit Story + Document Story only)
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useClippingAccess } from "./clippingAccess";
+import { SHOWCASE_DEMOS_URL, showcaseVideos } from "../../supabase/functions/_shared/clipping/showcase.js";
 
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) ?? "null"); return v ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full or blocked */ } };
@@ -77,16 +82,22 @@ export const TOUR = Object.freeze([
   { id: "edit", title: "Open a clip in the editor", text: "Your clips arrive best first. Press Edit on any clip to change words, layout, captions and more." },
   { id: "export", title: "Export when it looks right", text: "What you see in the preview is what you get, in 1080p." },
 ]);
+// stories only (no streamer templates): no link step, the template tip talks about the two story templates
+const TOUR_STORIES = Object.freeze(TOUR.filter((s) => s.id !== "link").map((s) => (s.id === "template"
+  ? { ...s, title: "Pick a template", text: "Reddit Story reads a post over gameplay. Document Story reads your text or PDF / Word file. Tap one to start." }
+  : s.id === "edit" ? { ...s, title: "Open it in the editor", text: "When your video is ready, press Edit to change the words, captions and more." } : s)));
 /** one tip: shows while it is not done and the tips before it (on this screen) are done */
 export function useTour(id, after = []) {
   useVersion();
   const uid = useUid();
+  const { streamers } = useClippingAccess();
+  const steps = streamers ? TOUR : TOUR_STORIES;
   const key = `zyvo:clip-tour:${uid}`;
   const done = read(key, []);
-  const i = TOUR.findIndex((s) => s.id === id);
-  const show = i >= 0 && !done.includes(id) && after.every((a) => done.includes(a));
+  const i = steps.findIndex((s) => s.id === id);
+  const show = i >= 0 && !done.includes(id) && after.filter((a) => steps.some((s) => s.id === a)).every((a) => done.includes(a));
   const finish = useCallback(() => { const d = read(key, []); if (!d.includes(id)) write(key, [...d, id]); bump(); }, [key, id]);
-  return { show, finish, step: i + 1, of: TOUR.length, ...(TOUR[i] ?? {}) };
+  return { show, finish, step: i + 1, of: steps.length, ...(steps[i] ?? {}) };
 }
 /** the "?" button: show every tip again */
 export function useTourReplay() {
@@ -107,7 +118,7 @@ export function useDemos() {
   useEffect(() => {
     if (demoCache) return undefined;
     let dead = false;
-    fetch("/clipping/demos/demos.json").then((r) => (r.ok ? r.json() : [])).then((d) => { demoCache = Array.isArray(d) ? d : []; if (!dead) setDemos(demoCache); }).catch(() => { if (!dead) setDemos([]); });
+    fetch(SHOWCASE_DEMOS_URL).then((r) => (r.ok ? r.json() : [])).then((d) => { demoCache = Array.isArray(d) ? d : []; if (!dead) setDemos(demoCache); }).catch(() => { if (!dead) setDemos([]); });
     return () => { dead = true; };
   }, []);
   return demos;
@@ -116,11 +127,17 @@ export function useDemos() {
 // ------------------------------------------------------------------ TEMPLATES ("recipes" on the studio home)
 // find = the AI clip finder; the others are the Clipping templates (ClippingPanel makes them)
  
+const show = (id) => showcaseVideos(id)[0] ?? null;
 export const RECIPES = Object.freeze([
   { id: "find", name: "Find best moments", line: "A long stream in, ranked clips out.", badge: "AI", art: null, kind: "find", about: "We listen to the whole video, find the moments people will watch, and turn each one into a captioned 9:16 clip with a virality score." },
   { id: "clipping-cutout", name: "Streamer Cutout", line: "You, cut out over gameplay.", badge: null, art: "/clipping/posters/streamer-cutout.svg", kind: "streamer", about: "Your webcam with the background removed, over full-screen gameplay, with captions." },
   { id: "clipping-split", name: "Streamer Split", line: "Facecam on top, the game below.", badge: null, art: "/clipping/posters/streamer-split.svg", kind: "streamer", about: "Your stream on top, gameplay below, with captions." },
-  { id: "clipping-reddit", name: "Reddit Story", line: "A post read out over gameplay.", badge: null, art: "/clipping/posters/reddit-story.jpg", kind: "story", about: "A Reddit-style post card on top, gameplay below, read by a free AI voice, with captions." },
-  { id: "clipping-document", name: "Document Story", line: "Your text scrolls as it's read.", badge: null, art: "/clipping/posters/document-story.jpg", kind: "story", about: "Your pasted text or PDF / Word file scrolls on top while it's read out, gameplay below." },
+  { id: "clipping-reddit", name: "Reddit Story", line: "A post read out over gameplay.", badge: null, art: show("clipping-reddit")?.poster, preview: show("clipping-reddit")?.src, kind: "story", about: "A Reddit-style post card on top, gameplay below, read by a free AI voice, with captions." },
+  { id: "clipping-document", name: "Document Story", line: "Your text or file, read out over gameplay.", badge: null, art: show("clipping-document")?.poster, preview: show("clipping-document")?.src, kind: "story", about: "Your pasted text or PDF / Word file is read out: as a scrolling page over gameplay, or full screen with big captions." },
 ]);
-export const recipeById = (id) => RECIPES.find((r) => r.id === id) ?? RECIPES[0];
+export const recipeById = (id, list = RECIPES) => list.find((r) => r.id === id) ?? list[0];
+/** the templates this account sees: the story ones always, the streamer ones (and the finder) only on the streamer switch */
+export function useRecipes() {
+  const { streamers } = useClippingAccess();
+  return useMemo(() => (streamers ? RECIPES : RECIPES.filter((r) => r.kind === "story")), [streamers]);
+}

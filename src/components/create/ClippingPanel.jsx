@@ -1,13 +1,14 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Check, Download, FileUp, ImagePlus, Loader2, Play, Shuffle, SlidersHorizontal, Sparkles, Upload, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import SignUpOffer from "./SignUpOffer";
 import LimitNotice from "../maestro/LimitNotice";
-import { CAPTION_STYLES, CLIP_AUDIO, CLIP_PRICES_PROPOSAL, CLIP_STORY_MAX, CLIP_UPLOAD, CUTOUT_POSITIONS, GAMEPLAY, KOKORO_VOICES, REDDIT_AVATARS, REDDIT_CARD_STYLES, REDDIT_DEFAULT_USER, REDDIT_LENGTHS, REDDIT_MODES, SPLIT_RATIOS, clipLengthsFor, defaultClipOptions } from "../../data/clipping";
+import { CAPTION_STYLES, CLIP_AUDIO, CLIP_PRICES_PROPOSAL, CLIP_STORY_MAX, CLIP_UPLOAD, CUTOUT_POSITIONS, GAMEPLAY, KOKORO_VOICES, DOC_LAYOUTS, REDDIT_AVATARS, REDDIT_CARD_STYLES, docNameFor, REDDIT_DEFAULT_USER, REDDIT_LENGTHS, REDDIT_MODES, SPLIT_RATIOS, clipLengthsFor, defaultClipOptions } from "../../data/clipping";
 import { LOCAL, audioSeconds, checkFile, clipCall, fmtTime, uploadClipFile, videoSeconds } from "../../lib/clippingApi";
 import { cleanForVoice, composeStory, splitComposed } from "../../../supabase/functions/_shared/clipping/storyClean.js";
 import RedditInputs from "../clipping/RedditInputs";
-import RedditCard from "../clipping/RedditCard";
+import RedditCard, { DocCard } from "../clipping/RedditCard";
 import { trackCreate } from "./useCatalog";
 
 /**
@@ -42,6 +43,8 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   const [story, setStory] = useState(prefill?.story ?? saved?.story ?? "");
   // Reddit Story (round 6): Title + story or answers kept apart; the renderer gets them composed (title on line 1)
   const isReddit = t.id === "clipping-reddit";
+  // round 7: Document Story shares Reddit Story's inputs (title, write it for me, own voice, cleaning)
+  const isDoc = t.id === "clipping-document", isV2 = isReddit || isDoc;
   const [rd, setRdState] = useState(() => (prefill?.story != null ? splitComposed(prefill.story, o.redditMode) : saved?.reddit ?? splitComposed(saved?.story ?? "", saved?.options?.redditMode)));
   const setRd = (patch) => setRdState((x) => ({ ...x, ...patch }));
   const [voiceUp, setVoiceUp] = useState(null);   // the user's voiceover while it uploads: { name, progress }
@@ -61,7 +64,7 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   const fileIn = useRef(null), docIn = useRef(null);
   const set = (patch) => setO((x) => ({ ...x, ...patch }));
 
-  useEffect(() => { try { sessionStorage.setItem(key(t.id), JSON.stringify({ options: o, story, reddit: isReddit ? rd : undefined, jobs: jobs.slice(0, 6) })); } catch { /* private mode */ } }, [t.id, o, story, rd, jobs]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { try { sessionStorage.setItem(key(t.id), JSON.stringify({ options: o, story, reddit: isV2 ? rd : undefined, jobs: jobs.slice(0, 6) })); } catch { /* private mode */ } }, [t.id, o, story, rd, jobs]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user) clipCall("price").then(setPrice).catch(() => setPrice(null)); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const fail = (e) => { setError(e.message); setBuy(e.buy ?? null); };
 
@@ -120,11 +123,20 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
     try {
       checkFile(file, "doc");
       setDocBusy(true);
-      if (/\.(txt|md)$/i.test(file.name)) { setStory((await file.text()).slice(0, CLIP_STORY_MAX)); return; }
-      const { uploadId } = await uploadClipFile(file);
-      const r = await clipCall("doctext", { uploadId });
-      if (!r.text?.trim()) { setError("We couldn't read any text in that file. Paste the text instead."); return; }
-      setStory(r.text.slice(0, CLIP_STORY_MAX));
+      let text;
+      if (/\.(txt|md)$/i.test(file.name)) text = (await file.text()).slice(0, CLIP_STORY_MAX);
+      else {
+        const { uploadId } = await uploadClipFile(file);
+        const r = await clipCall("doctext", { uploadId });
+        if (!r.text?.trim()) { setError("We couldn't read any text in that file. Paste the text instead."); return; }
+        text = r.text.slice(0, CLIP_STORY_MAX);
+      }
+      if (!isV2) { setStory(text); return; }
+      const lines = text.replace(/\r/g, "").trim().split("\n");
+      const first = (lines[0] ?? "").trim();
+      if (!rd.title.trim() && first.length > 0 && first.length <= 120 && lines.length > 1) setRd({ title: first, body: lines.slice(1).join("\n").trim() });
+      else setRd({ body: text.trim() });
+      set({ docName: file.name.slice(0, 80) });
     } catch (e) { fail(e); } finally { setDocBusy(false); }
   };
   // Reddit Story: the user's own background video (looped + cropped to 9:16 by the renderer) and avatar picture
@@ -179,10 +191,10 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   const each = price?.prices?.[o.length] ?? CLIP_PRICES_PROPOSAL[o.length];
   const total = each * pieces.length;
   const ask = isReddit && o.redditMode === "ask";
-  const redditText = isReddit ? composeStory({ mode: ask ? "ask" : "story", title: rd.title, body: rd.body, answers: rd.answers }) : "";
-  const redditMissing = !isReddit ? null : !rd.title.trim() ? "Add a title first: it's the start card and is read out first."
+  const redditText = isV2 ? composeStory({ mode: ask ? "ask" : "story", title: rd.title, body: rd.body, answers: rd.answers }) : "";
+  const redditMissing = !isV2 ? null : !rd.title.trim() ? "Add a title first: it's the start card and is read out first."
     : o.voiceUpload ? null : ask ? (!(rd.answers ?? []).some((a) => a.trim()) ? "Add at least one answer." : null) : rd.body.trim().length < 20 ? "Write a little more: the story needs at least a sentence." : null;
-  const ready = streamer ? Boolean(upload?.uploadId && result && (t.id !== "clipping-cutout" || box) && pieces.length) : isReddit ? !redditMissing : story.trim().length >= 20;
+  const ready = streamer ? Boolean(upload?.uploadId && result && (t.id !== "clipping-cutout" || box) && pieces.length) : isV2 ? !redditMissing : story.trim().length >= 20;
   const running = jobs.some((j) => busyStatus(j.status));
 
   const make = async () => {
@@ -191,15 +203,15 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
     if (streamer && !upload?.uploadId) { setError("Upload your clip first."); return; }
     if (streamer && !result) { setError("We're still looking at your clip, one moment."); return; }
     if (t.id === "clipping-cutout" && !box) { setError("Draw the box around your webcam first."); return; }
-    if (isReddit && redditMissing) { setError(redditMissing); return; }
-    if (!streamer && !isReddit && story.trim().length < 20) { setError("Write a little more: the story needs at least a sentence."); return; }
+    if (isV2 && redditMissing) { setError(redditMissing); return; }
+    if (!streamer && !isV2 && story.trim().length < 20) { setError("Write a little more: the story needs at least a sentence."); return; }
     setSending(true);
     try {
       const made = [];
       for (const p of pieces) {
         const body = streamer
           ? { template: t.id, options: o, uploadId: upload.uploadId, analyzeId: analysis.id, box, start: p.start, seconds: p.seconds }
-          : { template: t.id, options: o, story: { text: isReddit ? redditText : story.trim() } };
+          : { template: t.id, options: o, story: { text: isV2 ? redditText : story.trim() } };
         const r = await clipCall("render", body);
         made.push({ ...r.job, title: p.title ?? null });
       }
@@ -216,7 +228,7 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   // ------------------------------------------------------------ the bar's contents
   const summary = [has("redditMode") ? REDDIT_MODES.find((m) => m.id === o.redditMode)?.label : null, lenLabel(o.length), o.captions ? CAPTION_STYLES.find((c) => c.id === o.captionStyle)?.label : "No captions", o.gameplay === "own" ? "Clip gameplay" : o.gameplay === "random" ? "Random gameplay" : o.gameplay === "upload" ? "Your background" : GAMEPLAY.find((g) => g.id === o.gameplay)?.label].filter(Boolean).join(" · ");
   const askMode = has("redditMode") && o.redditMode === "ask";
-  const spokenWords = isReddit && !o.voiceUpload ? cleanForVoice(redditText, { clean: o.cleanLanguage !== false }).split(/\s+/).filter(Boolean).length : 0;
+  const spokenWords = isV2 && !o.voiceUpload ? cleanForVoice(redditText, { clean: o.cleanLanguage !== false }).split(/\s+/).filter(Boolean).length : 0;
   return (
     <div className={bare ? "" : "mt-2 max-h-[52vh] overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin]"} data-testid="clipping-panel">
       {streamer ? (
@@ -262,11 +274,11 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
             </div>
           )}
         </>
-      ) : isReddit ? (
-        <div>
-          <RedditInputs o={o} set={set} rd={rd} setRd={setRd} onVoice={takeVoice} voiceUp={voiceUp} onError={(m) => { setError(m); setBuy(null); }} needUser={() => { if (!user) { setSignIn(true); return false; } return true; }} />
+      ) : isV2 ? (
+        <div onDragOver={isDoc ? (e) => e.preventDefault() : undefined} onDrop={isDoc ? onDrop : undefined}>
+          <RedditInputs kind={isDoc ? "doc" : "reddit"} onDoc={takeDoc} docBusy={docBusy} o={o} set={set} rd={rd} setRd={setRd} onVoice={takeVoice} voiceUp={voiceUp} onError={(m) => { setError(m); setBuy(null); }} needUser={() => { if (!user) { setSignIn(true); return false; } return true; }} />
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[12px] text-white/55">
-            {!o.voiceUpload && <span data-testid="reddit-readout">{spokenWords ? `${spokenWords} words · about ${Math.round(spokenWords / 2.6)} s read out (we stop at ${lenLabel(o.length)})` : askMode ? "The question is read first, then each answer with a big 1., 2., 3." : "The title is read first, then the story."}</span>}
+            {!o.voiceUpload && <span data-testid="reddit-readout">{spokenWords ? `${spokenWords} words · about ${Math.round(spokenWords / 2.6)} s read out (we stop at ${lenLabel(o.length)})` : askMode ? "The question is read first, then each answer with a big 1., 2., 3." : isDoc ? "The title is read first, then your text." : "The title is read first, then the story."}</span>}
             <label className="inline-flex items-center gap-1.5 font-semibold text-white/75" title="Swaps swear words for TikTok-safe ones (the card and the voice)">
               <input type="checkbox" checked={o.cleanLanguage !== false} onChange={(e) => set({ cleanLanguage: e.target.checked })} className="accent-lime-300" data-testid="reddit-clean" />Clean language
             </label>
@@ -289,8 +301,8 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
       {more && <ClipOptions t={t} o={o} set={set} has={has} price={price} takeBg={takeBg} bgUp={bgUp} takeAvatar={takeAvatar} avatarUrl={avatarUrl} clearAvatar={() => { setAvatarUrl(null); set({ avatarUpload: null }); }} title={rd.title} />}
 
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="inline-flex items-center gap-1.5 rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-[12px] font-semibold text-white/85 hover:bg-white/[0.12]" data-testid="clip-options">
-          <SlidersHorizontal className="h-3.5 w-3.5" />{more ? "Hide options" : "Options"}<span className="text-white/55">· {summary}</span>
+        <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-white/[0.07] px-2.5 py-1.5 text-[12px] font-semibold text-white/85 hover:bg-white/[0.12]" data-testid="clip-options">
+          <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" /><span className="shrink-0">{more ? "Hide options" : "Options"}</span><span className="min-w-0 truncate text-white/55">· {summary}</span>
         </button>
         <div className="ml-auto flex items-center gap-3">
           {price?.local && !bare && <span className="text-[12px] text-amber-200/80">Local test: not charged</span>}
@@ -400,12 +412,13 @@ const lenLabel = (l) => (l >= 120 ? `${l / 60} min` : `${l}s`);
 
 function ClipOptions({ t, o, set, has, price, takeBg, bgUp, takeAvatar, avatarUrl, clearAvatar, title }) {
   const lengths = clipLengthsFor(t).map((l) => { const c = price?.prices?.[l] ?? CLIP_PRICES_PROPOSAL[l]; return { id: l, label: lenLabel(l), hint: c ? `${c} credits` : "" }; });
-  const reddit = has("redditMode");
+  const reddit = has("redditMode"), docV2 = has("docLayout");
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-white/10 bg-black/25 p-3" data-testid="clip-options-panel">
       <Chips label="Length" items={lengths} value={o.length} onPick={(v) => set({ length: v })} />
       {reddit && <CardOptions o={o} set={set} title={title} takeAvatar={takeAvatar} avatarUrl={avatarUrl} clearAvatar={clearAvatar} />}
-      {has("gameplay") && <BackgroundPicker t={t} o={o} set={set} takeBg={reddit ? takeBg : null} bgUp={bgUp} />}
+      {docV2 && <DocCardOptions o={o} set={set} title={title} />}
+      {has("gameplay") && <BackgroundPicker t={t} o={o} set={set} takeBg={reddit || docV2 ? takeBg : null} bgUp={bgUp} />}
       {has("captions") && (
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-white/80"><input type="checkbox" checked={o.captions} onChange={(e) => set({ captions: e.target.checked })} className="accent-lime-300" />Captions</label>
@@ -477,6 +490,35 @@ function CardOptions({ o, set, title, takeAvatar, avatarUrl, clearAvatar }) {
   );
 }
 
+/** Document Story (round 7): the layout, the file name on the card and a live preview of the card */
+function DocCardOptions({ o, set, title }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,15rem)]" data-testid="clip-doc-card">
+      <div className="min-w-0 space-y-2.5">
+        <div>
+          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-white/55">Layout</p>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Layout" data-testid="clip-doc-layout">
+            {DOC_LAYOUTS.map((l) => (
+              <button key={l.id} type="button" onClick={() => set({ docLayout: l.id })} aria-pressed={o.docLayout === l.id} className={`rounded-xl border px-3 py-2 text-left transition ${o.docLayout === l.id ? "border-lime-300 bg-lime-300/10" : "border-white/10 bg-white/[0.03] hover:border-white/30"}`}>
+                <span className="block text-[13px] font-bold text-white">{l.label}</span>
+                <span className="block text-[11px] leading-4 text-white/55">{l.hint}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-white/55">File name</span>
+          <input value={o.docName ?? ""} maxLength={80} onChange={(e) => set({ docName: e.target.value })} placeholder={docNameFor("", title)} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-2 py-1.5 text-[13px] text-white placeholder:text-white/35 focus:outline-none" aria-label="File name on the card" data-testid="clip-doc-name" />
+        </div>
+      </div>
+      <div className="rounded-xl bg-[linear-gradient(160deg,#3b6b3a,#1f3550)] p-3">
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-white/60">Preview</p>
+        <DocCard title={title} name={docNameFor(o.docName, title)} clean={o.cleanLanguage !== false} />
+      </div>
+    </div>
+  );
+}
+
 /** the background picker (owner 2026-12-08): a thumbnail grid of all our loops (hover or tap = a moving preview),
  *  Random, and for Reddit Story "Upload your own" (looped and cropped to 9:16 automatically) */
 function BackgroundPicker({ t, o, set, takeBg, bgUp }) {
@@ -542,7 +584,10 @@ function ClipJobs({ jobs, onClear }) {
             )}
             <div className="flex items-center justify-between gap-1 px-2 py-1 text-[11px] text-white/60">
               <span className="truncate">{j.title ?? `${j.params?.options?.length ?? ""}s`}</span>
-              {j.status === "done" && j.video_url && <a href={j.video_url} download className="inline-flex items-center gap-0.5 text-lime-300"><Download className="h-3 w-3" />Save</a>}
+              <span className="flex shrink-0 items-center gap-2">
+                {j.status === "done" && j.result?.clips?.length > 0 && <Link to={`/create/clipping?find=${j.id}&edit=${j.result.clips[0].id}`} className="font-semibold text-white hover:text-lime-200" data-testid="clip-job-edit">Edit</Link>}
+                {j.status === "done" && j.video_url && <a href={j.video_url} download className="inline-flex items-center gap-0.5 text-lime-300"><Download className="h-3 w-3" />Save</a>}
+              </span>
             </div>
           </div>
         ))}

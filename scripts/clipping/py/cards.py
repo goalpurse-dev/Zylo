@@ -350,6 +350,99 @@ def reddit(job, out):
     print(json.dumps({"width": img.width, "height": img.height, "pad": pad // S, "lines": len(tl), "style": style}))
 
 
+def _file_icon(ext, s):
+    """a small file glyph: a white page with a folded corner and a coloured label (PDF red, DOC blue, TXT grey)"""
+    S = s / 66.0
+    im = Image.new("RGBA", (int(54 * S) + 2, int(66 * S) + 2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    f = 16 * S
+    page = [(0, 0), (54 * S - f, 0), (54 * S, f), (54 * S, 66 * S), (0, 66 * S)]
+    d.polygon(page, fill=(255, 255, 255, 255))
+    d.line(page + [page[0]], fill=(196, 199, 206, 255), width=max(1, int(2 * S)), joint="curve")
+    d.polygon([(54 * S - f, 0), (54 * S - f, f), (54 * S, f)], fill=(222, 225, 231, 255))
+    e = (ext or "pdf").lower()
+    color = {"pdf": (229, 57, 53, 255), "doc": (43, 108, 230, 255), "docx": (43, 108, 230, 255), "txt": (110, 117, 128, 255), "md": (110, 117, 128, 255)}.get(e, (229, 57, 53, 255))
+    label = {"docx": "DOC", "md": "TXT"}.get(e, e.upper()[:3])
+    d.rounded_rectangle((-2 * S, 34 * S, 40 * S, 54 * S), radius=int(4 * S), fill=color)
+    lf = font(int(14 * S), "ExtraBold")
+    d.text((19 * S, 44 * S), label, font=lf, fill=(255, 255, 255, 255), anchor="mm")
+    d.rounded_rectangle((8 * S, 12 * S, 30 * S, 15 * S), radius=int(1.5 * S), fill=(214, 217, 223, 255))
+    d.rounded_rectangle((8 * S, 20 * S, 38 * S, 23 * S), radius=int(1.5 * S), fill=(214, 217, 223, 255))
+    d.rounded_rectangle((8 * S, 58 * S, 44 * S, 61 * S), radius=int(1.5 * S), fill=(214, 217, 223, 255))
+    return im
+
+
+def doccard(job, out):
+    """Document Story's start card (owner 2026-12-09, round 7): a sheet of paper with a folded corner, a file icon + the
+    file name + a grey "Document · N min read", a thin rule, the title in bold (height fits it), and a few soft text
+    lines so it reads as a page. job: {"title", "name", "minutes", "width": 950}"""
+    from PIL import ImageFilter
+    S = 2
+    CW = int(job.get("width", 950)) * S
+    title = re.sub(r"\s+", " ", job.get("title", "")).strip() or "Untitled"
+    name = re.sub(r"[\x00-\x1f]", "", str(job.get("name") or "my-story.pdf")).strip() or "my-story.pdf"
+    stem, ext = (name.rsplit(".", 1) + ["pdf"])[:2] if "." in name else (name, "pdf")
+    name = f"{stem[:40]}.{ext[:4]}"
+    mins = max(1, int(job.get("minutes") or 1))
+    probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
+    P = 40 * S
+    inner = CW - 2 * P
+    ink, grey = (22, 24, 29, 255), (112, 117, 126, 255)
+    size, tf, tl = _font_fit(probe, title, inner, [s * S for s in (58, 55, 52, 49, 46, 43)], "ExtraBold", 4)
+    lh = int(size * 1.14)
+    IC = 66 * S
+    head_h = IC
+    CH = P + head_h + 26 * S + 2 * S + 28 * S + len(tl) * lh + 24 * S + 3 * 30 * S + P - 14 * S
+    pad, radius, fold = 48 * S, 14 * S, 46 * S
+    paper = (252, 251, 246, 255)
+    img = Image.new("RGBA", (CW + 2 * pad, CH + 2 * pad), (0, 0, 0, 0))
+    # the soft shadow (a wide soft one + a tight contact one), then the paper
+    for blur, dy, alpha in ((26 * S, 18 * S, 110), (6 * S, 4 * S, 60)):
+        sh = Image.new("L", img.size, 0)
+        ImageDraw.Draw(sh).rounded_rectangle((pad, pad + dy, pad + CW, pad + CH + dy), radius=radius, fill=alpha)
+        img.paste(Image.new("RGBA", img.size, (0, 0, 0, 255)), (0, 0), sh.filter(ImageFilter.GaussianBlur(blur)))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((pad, pad, pad + CW, pad + CH), radius=radius, fill=paper)
+    # the folded top-right corner: the corner cut away, a darker flap with its own small shadow
+    x1, y0 = pad + CW, pad
+    cut = Image.new("L", img.size, 0)
+    ImageDraw.Draw(cut).polygon([(x1 - fold, y0 - 2), (x1 + 2, y0 - 2), (x1 + 2, y0 + fold)], fill=255)
+    img.paste(Image.new("RGBA", img.size, (0, 0, 0, 0)), (0, 0), cut)
+    d = ImageDraw.Draw(img)
+    fl = Image.new("L", img.size, 0)
+    ImageDraw.Draw(fl).polygon([(x1 - fold, y0), (x1 - fold + 3 * S, y0 + fold + 4 * S), (x1, y0 + fold)], fill=70)
+    img.paste(Image.new("RGBA", img.size, (0, 0, 0, 255)), (0, 0), fl.filter(ImageFilter.GaussianBlur(4 * S)))
+    d = ImageDraw.Draw(img)
+    d.polygon([(x1 - fold, y0), (x1 - fold, y0 + fold - 6 * S), (x1 - fold + 6 * S, y0 + fold), (x1, y0 + fold)], fill=(226, 223, 212, 255))
+    # header: the file icon, the name, "Document · N min read"
+    x0, y = pad + P, pad + P
+    img.alpha_composite(_file_icon(ext, IC), (x0, y))
+    d = ImageDraw.Draw(img)
+    nf, gf = font(34 * S, "Bold"), font(27 * S, "Medium")
+    nx = x0 + int(54 * S * IC / (66 * S)) + 20 * S
+    # too long: shorten the name but keep the extension ("Landlord notice Ma….docx")
+    shown, cut = name, stem[:40]
+    while d.textlength(shown, font=nf) > inner - (nx - x0) - fold and len(cut) > 6:
+        cut = cut[:-2]
+        shown = f"{cut.rstrip(' .-_')}….{ext[:4]}"
+    d.text((nx, y + 2 * S), shown, font=nf, fill=ink)
+    d.text((nx, y + 42 * S), f"Document · {mins} min read", font=gf, fill=grey)
+    y += head_h + 26 * S
+    d.line([(x0, y), (pad + CW - P, y)], fill=(226, 224, 216, 255), width=2 * S)
+    y += 2 * S + 28 * S
+    for line in tl:
+        d.text((x0, y - int(size * 0.06)), line, font=tf, fill=ink)
+        y += lh
+    y += 24 * S
+    # three soft text lines: it reads as a page
+    for w in (1.0, 0.93, 0.58):
+        d.rounded_rectangle((x0, y, x0 + int(inner * w), y + 12 * S), radius=6 * S, fill=(229, 227, 219, 255))
+        y += 30 * S
+    img = img.resize((img.width // S, img.height // S), Image.LANCZOS)
+    img.save(out)
+    print(json.dumps({"width": img.width, "height": img.height, "pad": pad // S, "lines": len(tl), "style": "document"}))
+
+
 def popframes(card, out_dir, fps, end):
     """the card's pop-in with a small bounce (0-0.38 s: 55% -> 108% -> 97% -> 100%, fading in over 0.1 s) and pop-out
     (end -> end+0.22 s: 100% -> 70%, fading out) as transparent PNG frames f_0001.png... on a fixed canvas the card's
@@ -403,29 +496,42 @@ def popframes(card, out_dir, fps, end):
 
 
 def document(job, out, ff):
+    """round 7 (owner 2026-12-09): the page scrolling on top of Document Story (Document layout). A sheet of paper with
+    the file icon + name, the title in bold, the text in big readable lines; the line being read gets a yellow
+    marker (multiplied, so the ink stays dark) and the page scrolls smoothly to keep it a third of the way down."""
     W, VH = int(job.get("width", 1080)), int(job.get("height", 960))
     secs, fps = float(job["seconds"]), 30
     title, body = job.get("title", "").strip(), job.get("body", "").strip()
-    PW, M = W - 100, 56
+    name = str(job.get("name") or "")
+    X0, PW, M = 36, W - 72, 52
     probe = ImageDraw.Draw(Image.new("RGB", (10, 10)))
-    tf, bf = font(46, "Bold"), font(36)
-    LH = 54
+    tf, bf, nf = font(54, "ExtraBold"), font(42, "Medium"), font(30, "Bold")
+    LH, TLH = 62, 64
     tl = wrap(probe, title, tf, PW - 2 * M) if title else []
     blines = wrap(probe, body, bf, PW - 2 * M)
-    H = 80 + len(tl) * 60 + (30 if tl else 0) + len(blines) * LH + VH
-    page = Image.new("RGB", (W, H), (32, 33, 36))
+    head = 104 if name else 0
+    H = 60 + head + len(tl) * TLH + (34 if tl else 0) + len(blines) * LH + VH
+    page = Image.new("RGB", (W, H), (30, 31, 35))
     d = ImageDraw.Draw(page)
-    d.rounded_rectangle((50, 40, 50 + PW, H - VH // 2), radius=18, fill=(250, 250, 247))
-    y = 90
+    d.rounded_rectangle((X0, 28, X0 + PW, H - VH // 2), radius=22, fill=(252, 251, 246))
+    y = 70
+    if name:
+        ext = name.rsplit(".", 1)[-1] if "." in name else "pdf"
+        icon = _file_icon(ext, 54).convert("RGBA")
+        page.paste(icon, (X0 + M, y - 6), icon)
+        d.text((X0 + M + 60, y + 6), name, font=nf, fill=(60, 64, 72))
+        y += 70
+        d.line([(X0 + M, y), (X0 + PW - M, y)], fill=(226, 224, 216), width=2)
+        y += 34
     for line in tl:
-        d.text((50 + M, y), line, font=tf, fill=(20, 20, 22))
-        y += 60
+        d.text((X0 + M, y), line, font=tf, fill=(20, 22, 26))
+        y += TLH
     if tl:
-        y += 30
-    line_y = []  # top y of each body line and its word count
+        y += 34
+    line_y = []  # top y of each body line, its word count and its width
     for line in blines:
-        d.text((50 + M, y), line, font=bf, fill=(40, 40, 44))
-        line_y.append((y, len(line.split())))
+        d.text((X0 + M, y), line, font=bf, fill=(38, 40, 46))
+        line_y.append((y, len(line.split()), int(d.textlength(line, font=bf))))
         y += LH
     base = np.asarray(page).copy()
     # which body line each spoken word is on (the voice reads the title first, then the body, word by word)
@@ -433,30 +539,35 @@ def document(job, out, ff):
     words = job.get("words", [])
     starts = []
     k = 0
-    for ly, cnt in line_y:
+    for ly, cnt, lw in line_y:
         idx = title_words + k
-        starts.append((words[idx]["s"] if idx < len(words) else None, ly))
+        starts.append((words[idx]["s"] if idx < len(words) else None, ly, lw))
         k += cnt
-    timeline = [(0.0, 60.0)] + [(s, ly) for s, ly in starts if s is not None]
+    timeline = [(0.0, 60.0, 0)] + [(s0, ly, lw) for s0, ly, lw in starts if s0 is not None]
+    marker = np.array([255, 226, 110], dtype=np.float32) / 255.0
     writer = subprocess.Popen([ff, "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{VH}", "-r", str(fps), "-i", "-",
                                "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", out], stdin=subprocess.PIPE)
     cur = 0.0
     for i in range(int(round(secs * fps))):
         t = i / fps
         # the line being read
-        ly = timeline[0][1]
-        for s, yy in timeline:
-            if s <= t:
-                ly = yy
+        ly, lw, since = timeline[0][1], 0, 0.0
+        for s0, yy, ww in timeline:
+            if s0 <= t:
+                ly, lw, since = yy, ww, s0
         target = max(0.0, min(H - VH, ly - VH * 0.33))
         cur = target if i == 0 else cur + (target - cur) * 0.12  # smooth scroll
         top = int(cur)
         frame = base[top: top + VH].copy()
-        hy = int(ly) - top  # (int: the first timeline entry is a float, numpy slices need ints)
-        if 0 <= hy < VH - LH and t > 0.3:
-            band = frame[max(0, hy - 6): hy + LH - 4, 50: 50 + PW].astype(np.int16)
-            band[..., 2] = np.clip(band[..., 2] - 70, 0, 255)  # a soft yellow marker on the line being read
-            frame[max(0, hy - 6): hy + LH - 4, 50: 50 + PW] = band.astype(np.uint8)
+        hy = int(ly) - top
+        if lw and 0 <= hy < VH - LH and t > 0.3:
+            # the marker sweeps in over 0.15 s, like a highlighter pen
+            grow = min(1.0, (t - since) / 0.15)
+            x1 = X0 + M - 10
+            x2 = int(x1 + (lw + 20) * grow)
+            y1, y2 = max(0, hy - 4), min(VH, hy + LH - 6)
+            band = frame[y1:y2, x1:x2].astype(np.float32) / 255.0
+            frame[y1:y2, x1:x2] = np.clip(band * marker * 255.0, 0, 255).astype(np.uint8)
         writer.stdin.write(frame.tobytes())
     writer.stdin.close()
     writer.wait()
@@ -469,6 +580,8 @@ if __name__ == "__main__":
         print(json.dumps({"text": text_of(sys.argv[2])}))
     elif cmd == "reddit":
         reddit(json.load(open(sys.argv[2], encoding="utf-8")), sys.argv[3])
+    elif cmd == "doccard":
+        doccard(json.load(open(sys.argv[2], encoding="utf-8")), sys.argv[3])
     elif cmd == "popframes":
         popframes(sys.argv[2], sys.argv[3], int(sys.argv[4]), float(sys.argv[5]))
     elif cmd == "document":

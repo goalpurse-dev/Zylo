@@ -17,7 +17,8 @@ import { analyzeUpload, renderJob, pickGameplay } from "./job.mjs";
 import { findClips, zipClips } from "./finder.mjs";
 import { renderSpec } from "./spec.mjs";
 import { parseLink, linkInfo } from "./sources.mjs";
-import { py } from "./render.mjs";
+import { FFMPEG, py, run } from "./render.mjs";
+import { storyEditorClip } from "./storyEditor.mjs";
 import { CLIP_DOC_TYPES, CLIP_PRICES_PROPOSAL, CLIP_UPLOAD, CLIP_STORY_MAX, clippingTemplate } from "../../supabase/functions/_shared/clipping/config.js";
 import { renderParams, findParams, exportParams } from "../../supabase/functions/_shared/clipping/requests.js";
 import { CLIP_FIND, CLIP_MEDIA, CLIP_AUDIO } from "../../supabase/functions/_shared/clipping/config.js";
@@ -46,9 +47,10 @@ const uploadPath = async (id) => { if (!UUID.test(String(id ?? ""))) return null
 const fileUrl = (abs) => (abs && existsSync(abs) ? `http://127.0.0.1:${PORT}/files/${abs.slice(HOME.length + 1).split(sep).join("/")}` : null);
 function view(j) {
   if (!j) return null;
-  if (j.kind === "find") {
+  // (round 7) a story render with an editor clip is shown like a folder of one clip, plus its own video
+  if (j.kind === "find" || (j.kind === "render" && j.result?.clips?.length)) {
     const clips = (j.result?.clips ?? []).map(({ files, ...c }) => ({ ...c, video_url: fileUrl(files?.video), thumb_url: fileUrl(files?.thumb), source_url: fileUrl(files?.source) }));
-    return { ...j, result: j.result ? { ...j.result, clips, zip: undefined } : null, zip_url: fileUrl(j.result?.zip) };
+    return { ...j, template: j.params?.template ?? null, video_url: j.kind === "render" ? fileUrl(j.result?.out) : undefined, result: j.result ? { ...j.result, clips, zip: undefined, out: undefined } : null, zip_url: fileUrl(j.result?.zip) };
   }
   return { ...j, preview_url: fileUrl(j.result?.preview), video_url: fileUrl(j.result?.out), result: j.result ? { ...j.result, preview: undefined, out: undefined } : null };
 }
@@ -63,6 +65,20 @@ const mediaFile = async (path) => {
     await writeFile(f, Buffer.from(await r.arrayBuffer()));
     return f;
   } const m = /^uploads\/([0-9a-f-]{36})\/source\.\w+$/i.exec(String(path ?? "")); return m ? uploadPath(m[1]) : null; };
+
+// ---------------------------------------------------------------- MOCK ACCOUNTS (round 7, go-live check)
+// The page in local test mode can say which pretend account it is (?mockuser=new | paid, kept for the tab). Then this
+// server follows clipping-api's money rules: the price by length is charged at the start (402 when the balance is too
+// low), a never-paid account gets the "Made with Zyvo" badge on renders and exports, a failed job gives the credits
+// back. Balances live in memory (a restart resets them). Without mockUser nothing is charged (the old local test).
+const MOCK = { new: { neverPaid: true, balance: 10, start: 10 }, paid: { neverPaid: false, balance: 200, start: 200 } };
+const mockOf = (body) => (Object.hasOwn(MOCK, String(body?.mockUser ?? "")) ? MOCK[body.mockUser] : null);
+function mockCharge(acct, credits, what) {
+  if (!acct) return 0;
+  if (acct.balance < credits) throw Object.assign(new Error(`${what} costs ${credits} credits and you have ${acct.balance}.`), { status: 402, code: "INSUFFICIENT_CREDITS", price: credits, balance: acct.balance, buy_url: "/billing" });
+  acct.balance -= credits;
+  return credits;
+}
 
 // ---------------------------------------------------------------- the queue (one at a time)
 const queue = [];
@@ -109,22 +125,31 @@ async function drain() {
           const voiceFile = j.params.options?.voiceUpload ? await uploadPath(j.params.options.voiceUpload) : null;
           const out = join(JOBS, j.id, "video.mp4");
           const steps = { transcribe: 20, matte: 50, voice: 30, card: 60, document: 60, encode: 80 };
-          const r = await renderJob({ job: { ...j.params, source, bgFile, avatarFile, voiceFile }, work, out, onStep: async (s) => { j.step = s; j.progress = steps[s] ?? j.progress; await saveJob(j); } });
+          const editorOut = join(JOBS, j.id, "editor-source.mp4");
+          const r = await renderJob({ job: { ...j.params, source, bgFile, avatarFile, voiceFile, watermark: j.watermark === true, editorOut }, work, out, onStep: async (s) => { j.step = s; j.progress = steps[s] ?? j.progress; await saveJob(j); } });
           j.result = r;
+          // round 7: story videos open in the editor (the same files the Fly worker uploads)
+          const clip = r.editor && existsSync(editorOut) ? storyEditorClip({ result: r, title: String(j.params.story?.text ?? "").split("\n")[0], watermark: j.watermark === true }) : null;
+          if (clip) {
+            await run(FFMPEG, ["-v", "error", "-y", "-ss", String(Math.max(0.5, (r.cardEnd || 2) - 0.6)), "-i", out, "-frames:v", "1", "-vf", "scale=360:-2", "-q:v", "4", join(JOBS, j.id, "thumb.jpg")]);
+            j.result = { ...r, editor: undefined, title: clip.title, clips: [{ ...clip, files: { video: out, source: editorOut, thumb: join(JOBS, j.id, "thumb.jpg") } }] };
+          }
         }
         j.status = "done"; j.progress = 100;
         j.seconds = Math.round((Date.now() - t0) / 1000);
         log(j.id.slice(0, 8), j.kind, "done in", j.seconds, "s");
       } catch (e) {
         j.status = "failed"; j.error = String(e?.message ?? e).slice(0, 600);
+        // (mock accounts) a failed job gives its credits back, like the clip_jobs trigger
+        if (j.credits_charged > 0 && MOCK[j.mockUser]) { MOCK[j.mockUser].balance += j.credits_charged; j.credits_refunded = j.credits_charged; }
         log(j.id.slice(0, 8), j.kind, "FAILED", j.error);
       }
       await saveJob(j);
     }
   } finally { running = false; }
 }
-async function enqueue(kind, params) {
-  const j = await saveJob({ id: randomUUID(), kind, status: "queued", progress: 0, step: null, params, result: null, error: null, created_at: new Date().toISOString(), credits_charged: 0, local: true });
+async function enqueue(kind, params, extra = {}) {
+  const j = await saveJob({ id: randomUUID(), kind, status: "queued", progress: 0, step: null, params, result: null, error: null, created_at: new Date().toISOString(), credits_charged: 0, local: true, ...extra });
   queue.push(j.id);
   drain();
   return j;
@@ -135,8 +160,12 @@ async function enqueue(kind, params) {
 const blockedOrNull = (e) => { if (e?.message === "YOUTUBE_BLOCKED") throw Object.assign(e, { status: 422 }); return null; };
 async function api(body) {
   const a = String(body?.action ?? "");
-  if (a === "access") return { clipping: true, local: true };
-  if (a === "price") return { prices: { ...CLIP_PRICES_PROPOSAL }, findPer30: CLIP_PRICES_PROPOSAL.moments, free: { find: true, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: null, local: true, note: "Local test: nothing is charged." };
+  // (round 7) a mock normal user (?mockuser=new|paid) is not let into the streamer tools, like CLIPPING_STREAMER_ACCESS=owner
+  const streamers = !mockOf(body);
+  if (a === "access") return { clipping: true, clippingStreamer: streamers, local: true };
+  if (!streamers && (a === "analyze" || a === "find" || a === "link_info")) throw Object.assign(new Error("NOT_FOUND"), { status: 404 });
+  if (!streamers && a === "render" && clippingTemplate(body.template)?.kind !== "story") throw Object.assign(new Error("UNKNOWN_TEMPLATE"), { status: 400 });
+  if (a === "price") { const m = mockOf(body); return { prices: { ...CLIP_PRICES_PROPOSAL }, findPer30: CLIP_PRICES_PROPOSAL.moments, free: { find: true, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: m ? m.balance : null, local: !m, mock: m ? body.mockUser : null, note: m ? `Mock ${body.mockUser} account: credits are counted, nothing real is charged.` : "Local test: nothing is charged." }; }
   if (a === "link_info") {
     let link;
     try { link = parseLink(body.url); } catch (e) { throw Object.assign(new Error(e.message), { status: 400 }); }
@@ -172,8 +201,10 @@ async function api(body) {
     const clip = f?.result?.clips?.find((c) => c.id === body.clipId);
     const local = new Set();
     for (const m of [body.spec?.logo, body.spec?.intro, body.spec?.outro, ...(body.spec?.broll ?? [])]) { if (m?.url && /^https:/.test(m.url)) local.add(m.url); else if (m?.path && (await mediaFile(m.path))) local.add(m.path); }
-    const { spec, seconds, bucket } = exportParams(body, clip, { watermark: false, mediaOk: (p) => local.has(p) });
-    return { job: view(await enqueue("export", { findId: f.id, clipId: clip.id, spec, seconds })), charged: 0, wouldCost: CLIP_PRICES_PROPOSAL[bucket] };
+    const m = mockOf(body);
+    const { spec, seconds, bucket } = exportParams(body, clip, { watermark: m?.neverPaid === true, mediaOk: (p) => local.has(p) });
+    const charged = mockCharge(m, CLIP_PRICES_PROPOSAL[bucket], `A ${bucket} s clip`);
+    return { job: view(await enqueue("export", { findId: f.id, clipId: clip.id, spec, seconds }, { credits_charged: charged, mockUser: m ? body.mockUser : null, watermark: m?.neverPaid === true })), charged, wouldCost: CLIP_PRICES_PROPOSAL[bucket], balance: m?.balance ?? null };
   }
   if (a === "status") return { job: view(await loadJob(String(body.id ?? ""))) };
   if (a === "list") {
@@ -193,7 +224,7 @@ async function api(body) {
     const idea = String(body.idea ?? "").trim();
     if (idea.length < 3 || idea.length > REDDIT_IDEA_MAX) throw Object.assign(new Error("BAD_IDEA"), { status: 400 });
     if (!KEY) throw Object.assign(new Error("WRITE_FAILED"), { status: 503 });
-    const mode = body.mode === "ask" ? "ask" : "story";
+    const mode = ["ask", "doc"].includes(body.mode) ? body.mode : "story";
     const { default: Anthropic } = await import("@anthropic-ai/sdk");
     let r;
     try { r = readWrite(await new Anthropic({ apiKey: KEY }).messages.create(writeRequest(idea, mode, Number(body.length) || 60)), mode); }
@@ -232,7 +263,9 @@ async function api(body) {
     }
     // the same check as clipping-api (supabase/functions/_shared/clipping/requests.js)
     const params = { ...renderParams(body, analysis), watermark: false };
-    return { job: view(await enqueue("render", params)), charged: 0 };
+    const m = mockOf(body);
+    const charged = mockCharge(m, CLIP_PRICES_PROPOSAL[params.options.length], `A ${params.options.length} s ${t.name} video`);
+    return { job: view(await enqueue("render", params, { credits_charged: charged, mockUser: m ? body.mockUser : null, watermark: m?.neverPaid === true })), charged, balance: m?.balance ?? null };
   }
   throw Object.assign(new Error("UNKNOWN_ACTION"), { status: 400 });
 }
@@ -282,7 +315,7 @@ http.createServer(async (req, res) => {
       for await (const c of req) { raw += c; if (raw.length > 2_000_000) return fail(res, 413, "TOO_MUCH"); }
       let body = {};
       try { body = JSON.parse(raw || "{}"); } catch { return fail(res, 400, "BAD_INPUT"); }
-      try { return send(res, 200, await api(body)); } catch (e) { return fail(res, e.status ?? 500, String(e?.message ?? e).slice(0, 300)); }
+      try { return send(res, 200, await api(body)); } catch (e) { return fail(res, e.status ?? 500, String(e?.message ?? e).slice(0, 300), e.code ? { code: e.code, price: e.price, balance: e.balance, buy_url: e.buy_url } : {}); }
     }
     res.writeHead(404, cors); res.end();
   } catch (e) { fail(res, 500, String(e?.message ?? e)); }

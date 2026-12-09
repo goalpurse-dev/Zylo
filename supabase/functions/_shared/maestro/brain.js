@@ -10,7 +10,7 @@
 import { OFFERED_SCENARIOS } from "../director/scaryScenarios.js";
 import { SCARY_EPISODE_PRICE } from "../director/styles.js";
 import { STYLES, TOWN_LENGTHS, creditsFor, styleById, townPrice, variantOf, NIGHTMARE_WHEEL, NIGHTMARE_WHEEL_BRIEF } from "../director/styles.js";
-import { CLIPPING_BRIEF, clippingTemplate } from "../clipping/config.js";
+import { clippingBrief, clippingTemplate } from "../clipping/config.js";
 import { totalSeconds, narrationOf } from "../director/storyboard.js";
 import { isTownStyle, lengthFit, paceOf } from "../director/pace.js";
 import { cleanInputs, missingInputs, questionsLine, TEMPLATE_INPUTS } from "../director/templateInputs.js";
@@ -277,7 +277,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
       // (owner 2026-12-04) the owner-only Nightmare Wheel: only an account maestro-api allows ever gets the brief
       ...(u?.nightmareWheel === true ? [{ type: "text", text: NIGHTMARE_WHEEL_BRIEF }] : []),
       // (owner 2026-12-07) Clipping Studio (owner-only): only an account maestro-api allows gets its brief
-      ...(u?.clipping === true ? [{ type: "text", text: CLIPPING_BRIEF }] : []),
+      ...(u?.clipping === true ? [{ type: "text", text: clippingBrief({ streamers: u?.clippingStreamer === true }) }] : []),
     ] };
   };
 

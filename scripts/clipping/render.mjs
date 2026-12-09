@@ -13,7 +13,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildAss, nameTagAss } from "./captions.mjs";
-import { clippingTemplate, cleanClipOptions, redditAvatarFor, REDDIT_AVATARS, REDDIT_COMMUNITY, CLIP_AUDIO } from "../../supabase/functions/_shared/clipping/config.js";
+import { clippingTemplate, cleanClipOptions, docNameFor, redditAvatarFor, REDDIT_AVATARS, REDDIT_COMMUNITY, CLIP_AUDIO } from "../../supabase/functions/_shared/clipping/config.js";
 import { cleanForVoice, cleanTitle } from "../../supabase/functions/_shared/clipping/storyClean.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -249,16 +249,21 @@ export function titleWordsHeard(title, words) {
 }
 
 async function story(job, t, o, work, step) {
-  const isReddit = t.id === "clipping-reddit";
+  const isReddit = t.id === "clipping-reddit", isDoc = t.id === "clipping-document";
+  const v2 = isReddit || isDoc;
   const ask = isReddit && o.redditMode === "ask";
   const raw = String(job.story?.text ?? "");
+  const clean = o.cleanLanguage !== false;
   // round 6 (owner 2026-12-09): Reddit text is cleaned before the voice (EDIT / TL;DR / links / markdown out,
-  // abbreviations spelled out, swears swapped when "Clean language" is on); the card keeps the title as written
-  const cardTitle = isReddit ? cleanTitle(raw.replace(/\r/g, "").trim().split("\n")[0] ?? "", { clean: o.cleanLanguage !== false }) : null;
-  const spoken = isReddit ? redditVoiceText(raw, ask, o.cleanLanguage !== false) : raw;
-  const { title: splitTitle, body, sentences, titleCount, answerStarts } = splitStory(spoken, t.id, ask ? "ask" : "story");
+  // abbreviations spelled out, swears swapped when "Clean language" is on); the card keeps the title as written.
+  // round 7: Document Story the same; its first line is the title when it is short and more text follows
+  const rawLines = raw.replace(/\r/g, "").trim().split("\n");
+  const titled = isReddit || (isDoc && rawLines.length > 1 && rawLines[0].trim().length > 0 && rawLines[0].trim().length <= 120);
+  const cardTitle = titled ? cleanTitle(rawLines[0] ?? "", { clean }) : null;
+  const spoken = !v2 ? raw : titled ? redditVoiceText(raw, ask, clean) : cleanForVoice(raw, { clean });
+  const { title: splitTitle, body, sentences, titleCount, answerStarts } = splitStory(spoken, titled ? "clipping-reddit" : t.id, ask ? "ask" : "story");
   const title = cardTitle || splitTitle;
-  const ownVoice = isReddit && job.voiceFile;
+  const ownVoice = v2 && job.voiceFile;
   if (!sentences.length && !ownVoice) throw new Error("NO_STORY_TEXT");
   const vjob = join(work, "voice.json");
   let wav = join(work, "voice.wav");
@@ -285,40 +290,55 @@ async function story(job, t, o, work, step) {
   const inputs = ["-stream_loop", "-1", "-ss", (job.gameplay.start ?? 0).toFixed(2), "-t", seconds.toFixed(3), "-i", job.gameplay.file, "-i", wav];
   const filters = [];
   let capWords = voice.words, capY = topH + 300, marks = [], cardEnd = 0;
-  if (t.id === "clipping-reddit") {
-    // v2 (owner 2026-12-08): gameplay FULL SCREEN from the first frame; the post card pops in centred (85% wide) while
-    // the voice reads the title, then pops out; after that only the captions (no card, no body text)
-    const titleWords = ownVoice ? titleWordsHeard(spoken.split("\n")[0] ?? "", voice.words) : sentences.slice(0, titleCount).join(" ").split(/\s+/).filter(Boolean).length;
+  // the start card (Reddit: the post; Document: a sheet of paper with the file name), shown while the title is read
+  const docPage = isDoc ? o.docLayout !== "fullscreen" : !isReddit;
+  let titleWords = 0;
+  if (v2 && title) {
+    titleWords = ownVoice ? titleWordsHeard(spoken.split("\n")[0] ?? "", voice.words) : sentences.slice(0, titleCount).join(" ").split(/\s+/).filter(Boolean).length;
     const lastTitle = voice.words[Math.min(titleWords, voice.words.length) - 1];
     cardEnd = Math.min(seconds - 0.3, Math.max(1.6, (titleWords ? lastTitle?.e ?? 2 : 2.2) + 0.3));
-    const card = join(work, "card.png"), frames = join(work, "card-frames");
-    // v3 (owner 2026-12-09): two looks (modern / classic), our cartoon avatars ("random" = one picked per video),
-    // our glossy awards, 88% wide; an uploaded picture wins over the picked avatar
-    const artDir = process.env.CLIP_CARD_ART ?? join(root, "public/clipping/card");
-    const avatarId = REDDIT_AVATARS.some((a) => a.id === o.avatar) ? o.avatar : redditAvatarFor(job.id ?? title);
-    const avatar = job.avatarFile ?? join(artDir, "avatars", `${avatarId}.png`);
-    await writeFile(join(work, "card.json"), JSON.stringify({ title, user: o.username, avatar, style: o.cardStyle === "classic" ? "classic" : "modern", community: REDDIT_COMMUNITY, art: artDir, width: Math.round(W * 0.88) }));
-    await step("card", async () => {
-      await py("cards.py", ["reddit", join(work, "card.json"), card]);
-      return py("cards.py", ["popframes", card, frames, String(FPS), cardEnd.toFixed(3)]);
-    });
-    inputs.push("-framerate", String(FPS), "-i", join(frames, "f_%04d.png"));
-    filters.push(`[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${FPS}[bg]`);
-    filters.push(`[2:v]format=rgba,setsar=1[card]`);
-    filters.push(`[bg][card]overlay=(W-w)/2:(H-h)/2-60:eof_action=pass:format=auto[v0]`);
-    capWords = voice.words.slice(titleWords);
-    capY = o.captionStyle === "pop" || o.captionStyle === "big" ? H / 2 : 1250;
-    // Ask Reddit: a big "1." / "2." / "3." alone in the pause before each answer
-    if (!ownVoice) marks = answerStarts.map((si, k) => ({ si, k })).filter(({ si }) => si < (voice.starts ?? []).length).map(({ si, k }) => ({ text: `${k + 1}.`, s: Math.max(cardEnd + 0.15, voice.starts[si] - ASK_PAUSE + 0.08), e: voice.starts[si] + 0.02 }));
-  } else {
+  }
+  // the page scrolling on top (Document layout): the text the voice reads, the line being read marked
+  if (docPage) {
     const doc = join(work, "doc.mp4");
-    await writeFile(join(work, "doc.json"), JSON.stringify({ title, body, words: voice.words, seconds, width: W, height: topH }));
+    await writeFile(join(work, "doc.json"), JSON.stringify({ title, body, name: isDoc && title ? docNameFor(o.docName, title) : "", words: voice.words, seconds, width: W, height: topH }));
     await step("document", () => py("cards.py", ["document", join(work, "doc.json"), doc, FFMPEG]));
     inputs.push("-i", doc);
     filters.push(`[0:v]scale=${W}:${botH}:force_original_aspect_ratio=increase,crop=${W}:${botH},setsar=1,fps=${FPS}[bot]`);
     filters.push(`[2:v]fps=${FPS},setsar=1[top]`);
-    filters.push(`[top][bot]vstack=inputs=2[v0]`);
+    filters.push(`[top][bot]vstack=inputs=2[${cardEnd ? "stack" : "v0"}]`);
+  } else {
+    // v2 (owner 2026-12-08): gameplay FULL SCREEN from the first frame; after the card only the captions
+    filters.push(`[0:v]scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H},setsar=1,fps=${FPS}[${cardEnd ? "stack" : "v0"}]`);
   }
+  if (cardEnd) {
+    const card = join(work, "card.png"), frames = join(work, "card-frames");
+    const artDir = process.env.CLIP_CARD_ART ?? join(root, "public/clipping/card");
+    if (isReddit) {
+      // v3 (owner 2026-12-09): two looks (modern / classic), our cartoon avatars ("random" = one picked per video),
+      // our glossy awards, 88% wide; an uploaded picture wins over the picked avatar
+      const avatarId = REDDIT_AVATARS.some((a) => a.id === o.avatar) ? o.avatar : redditAvatarFor(job.id ?? title);
+      const avatar = job.avatarFile ?? join(artDir, "avatars", `${avatarId}.png`);
+      await writeFile(join(work, "card.json"), JSON.stringify({ title, user: o.username, avatar, style: o.cardStyle === "classic" ? "classic" : "modern", community: REDDIT_COMMUNITY, art: artDir, width: Math.round(W * 0.88) }));
+    } else {
+      const words = spoken.split(/\s+/).filter(Boolean).length;
+      await writeFile(join(work, "card.json"), JSON.stringify({ title, name: docNameFor(o.docName, title), minutes: Math.max(1, Math.round(words / 150)), width: Math.round(W * 0.88) }));
+    }
+    await step("card", async () => {
+      await py("cards.py", [isReddit ? "reddit" : "doccard", join(work, "card.json"), card]);
+      return py("cards.py", ["popframes", card, frames, String(FPS), cardEnd.toFixed(3)]);
+    });
+    const idx = inputs.filter((x) => x === "-i").length;
+    inputs.push("-framerate", String(FPS), "-i", join(frames, "f_%04d.png"));
+    filters.push(`[${idx}:v]format=rgba,setsar=1[card]`);
+    filters.push(`[stack][card]overlay=(W-w)/2:(H-h)/2-60:eof_action=pass:format=auto[v0]`);
+  }
+  if (v2) {
+    capWords = voice.words.slice(titleWords);
+    capY = docPage ? topH + (botH / 2) : o.captionStyle === "pop" || o.captionStyle === "big" ? H / 2 : 1250;
+  }
+  // Ask Reddit: a big "1." / "2." / "3." alone in the pause before each answer
+  if (ask && !ownVoice) marks = answerStarts.map((si, k) => ({ si, k })).filter(({ si }) => si < (voice.starts ?? []).length).map(({ si, k }) => ({ text: `${k + 1}.`, s: Math.max(cardEnd + 0.15, voice.starts[si] - ASK_PAUSE + 0.08), e: voice.starts[si] + 0.02 }));
   const assFiles = [];
   if (o.captions && (capWords.length || marks.length)) {
     const f = join(work, "captions.ass");
@@ -329,12 +349,17 @@ async function story(job, t, o, work, step) {
   const gpAudio = o.gameVolume > 0 && job.gameplay?.hasAudio;
   if (gpAudio) audio.push(`[0:a]aresample=48000,volume=${(o.gameVolume / 100).toFixed(2)}[a1]`);
   const out = await finish({ job, inputs, filters, audio, audioLabels: ["[a0]", gpAudio && "[a1]"].filter(Boolean), assFiles, seconds, step, work });
-  return { out, seconds, captions: voice.words.length, voice: { seconds: voice.seconds, sentences: voice.sentences, of: sentences.length }, cardEnd, marks };
+  // round 7: what the editor needs to open this video (a caption-free copy is written next to it when job.editorOut is set)
+  const editor = job.editorOut && v2 ? { file: job.editorOut, duration: seconds, words: capWords.map(({ w, s: ws, e }) => ({ w, s: ws, e })), marks: marks.map(({ text, s: ms, e }) => ({ text, s: ms, e })), captionStyle: o.captionStyle, docPage } : null;
+  return { out, seconds, captions: voice.words.length, voice: { seconds: voice.seconds, sentences: voice.sentences, of: sentences.length }, cardEnd, marks, editor };
 }
 
 /** captions + name tag + watermark on [v0], the audio mix, the encode */
 async function finish({ job, inputs, filters, audio, audioLabels, assFiles, seconds, step, work }) {
   let v = "[v0]";
+  // round 7: story videos also write the editor's source in the same pass: no captions, no watermark, 720x1280
+  const ed = job.editorOut ?? null;
+  if (ed) { filters.push(`[v0]split=2[vfin][ved]`, `[ved]scale=720:1280,format=yuv420p[vedo]`); v = "[vfin]"; }
   const esc = (p) => p.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
   assFiles.forEach((f, i) => { filters.push(`${v}subtitles='${esc(f)}':fontsdir='${esc(FONTS)}'[s${i}]`); v = `[s${i}]`; });
   if (job.watermark && existsSync(WATERMARK.file)) {
@@ -358,11 +383,13 @@ async function finish({ job, inputs, filters, audio, audioLabels, assFiles, seco
       filters.push(`[vmain][ducked]amix=inputs=2:duration=first:normalize=0,${LEVEL}[aout]`);
     } else filters.push(`${audioLabels[0]}${LEVEL}[aout]`);
     amap = "[aout]";
+    if (ed) { filters.push("[aout]asplit=2[aout1][aout2]"); amap = "[aout1]"; }
   }
   const fc = join(work, "filter.txt");
   await writeFile(fc, filters.join(";\n"));
   const args = ["-v", "error", "-y", ...inputs, "-filter_complex", filters.join(";"), "-map", "[vout]", ...(amap ? ["-map", amap, "-c:a", "aac", "-b:a", "160k", "-ar", "48000"] : ["-an"]),
-    "-t", seconds.toFixed(3), "-r", String(FPS), "-c:v", "libx264", "-preset", process.env.CLIP_X264_PRESET ?? "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", job.out];
+    "-t", seconds.toFixed(3), "-r", String(FPS), "-c:v", "libx264", "-preset", process.env.CLIP_X264_PRESET ?? "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", job.out,
+    ...(ed ? ["-map", "[vedo]", ...(amap ? ["-map", "[aout2]", "-c:a", "aac", "-b:a", "128k", "-ar", "48000"] : ["-an"]), "-t", seconds.toFixed(3), "-r", String(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ed] : [])];
   await mkdir(dirname(job.out), { recursive: true });
   await step("encode", () => run(FFMPEG, args));
   if (amap) await levelTo(job.out, -14);

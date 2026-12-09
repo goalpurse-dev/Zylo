@@ -76,12 +76,13 @@ async function sign(path: string | null | undefined) {
 async function view(job: any) {
   if (!job) return null;
   const { cost: _cost, worker: _w, ...rest } = job; // internal cost stays on the server
-  if (job.kind === "find" && job.result?.clips?.length) {
+  // (round 7) a story render with an editor clip: its clip is signed like a found one (and its own video_url stays)
+  if ((job.kind === "find" || job.kind === "render") && job.result?.clips?.length) {
     const paths = job.result.clips.flatMap((c: any) => [c.files?.video, c.files?.thumb, c.files?.source]).filter(Boolean);
     const { data } = await admin.storage.from(BUCKET).createSignedUrls(paths, 60 * 60 * 6);
     const url = new Map((data ?? []).map((d: any) => [d.path, d.signedUrl]));
     const clips = job.result.clips.map(({ files, ...c }: any) => ({ ...c, video_url: url.get(files?.video) ?? null, thumb_url: url.get(files?.thumb) ?? null, source_url: url.get(files?.source) ?? null }));
-    return { ...rest, result: { ...job.result, clips }, zip_url: await sign(job.result.zip) };
+    return { ...rest, result: { ...job.result, clips }, zip_url: await sign(job.result.zip), ...(job.kind === "render" ? { video_url: await sign(job.video_path) } : {}) };
   }
   return { ...rest, preview_url: await sign(job.preview_path), video_url: await sign(job.video_path) };
 }
@@ -135,6 +136,9 @@ Deno.serve(async (req) => {
     if (!u?.user) return fail(req, "SIGN_IN", 401);
     const allowed = studioV2Allowed({ mode: Deno.env.get("CLIPPING_ACCESS") ?? "owner", user: u.user, owners: OWNERS, testers: TESTERS });
     if (!allowed) return fail(req, "NOT_FOUND", 404);
+    // (round 7) the streamer templates + the clip finder have their own switch, so the launch can open Reddit Story and
+    // Document Story only: CLIPPING_STREAMER_ACCESS owner (default) | all | off. Off for this account = those actions 404.
+    const streamers = studioV2Allowed({ mode: Deno.env.get("CLIPPING_STREAMER_ACCESS") ?? "owner", user: u.user, owners: OWNERS, testers: TESTERS });
     const userId = u.user.id;
     const isOwner = OWNERS.includes(String(u.user.email ?? "").toLowerCase());
     const body = await req.json().catch(() => ({}));
@@ -160,7 +164,8 @@ Deno.serve(async (req) => {
       return ok(req, { job: await view(data), charged: credits, balance: await balanceOf(userId), wake: await wake() });
     };
 
-    if (action === "access") return ok(req, { clipping: true });
+    if (action === "access") return ok(req, { clipping: true, clippingStreamer: streamers });
+    if (!streamers && (action === "analyze" || action === "find")) return fail(req, "NOT_FOUND", 404);
     if (action === "price") {
       const p = await prices();
       const { data: free } = await admin.rpc("clip_free_find_status", { p_user: userId, p_cap: FREE_CAP() });
@@ -202,6 +207,7 @@ Deno.serve(async (req) => {
     if (action === "render") {
       const t = clippingTemplate(body.template);
       if (!t) return fail(req, "UNKNOWN_TEMPLATE");
+      if (t.kind !== "story" && !streamers) return fail(req, "UNKNOWN_TEMPLATE");
       let analysis = null, up = null;
       if (t.kind === "streamer") {
         up = await ownUpload(body.uploadId);
@@ -247,7 +253,7 @@ Deno.serve(async (req) => {
     if (action === "reddit_write") {
       const idea = String(body.idea ?? "").trim();
       if (idea.length < 3 || idea.length > REDDIT_IDEA_MAX) return fail(req, "BAD_IDEA");
-      const mode = body.mode === "ask" ? "ask" : "story";
+      const mode = ["ask", "doc"].includes(body.mode) ? body.mode : "story";
       const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
       const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since);
       if ((count ?? 0) >= REDDIT_WRITES_PER_DAY && !isOwner) return fail(req, "WRITE_LIMIT", 429);
@@ -294,7 +300,8 @@ Deno.serve(async (req) => {
     }
     if (action === "export") {
       const f = await own(String(body.findId ?? ""));
-      const clip = f?.kind === "find" ? (f.result?.clips ?? []).find((c: any) => c.id === body.clipId) : null;
+      // a found clip, or (round 7) the editor clip of a finished story video
+      const clip = (f?.kind === "find" || (f?.kind === "render" && f.status === "done")) ? (f.result?.clips ?? []).find((c: any) => c.id === body.clipId) : null;
       const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
       let r;
       try { r = exportParams(body, clip, { watermark: neverPaid === true, mediaOk: (p: string) => /^https:/.test(p) ? mediaHostOk(p, MEDIA_HOSTS()) : p.startsWith(`${userId}/uploads/`) }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }

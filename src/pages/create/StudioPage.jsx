@@ -116,7 +116,7 @@ export default function StudioPage() {
   );
 }
 
-/** a free demo folder (or one clip of it in the editor), from public/clipping/demos/demos.json */
+/** a free demo folder (or one clip of it in the editor), from public/clipping/showcase/demos.json, from the showcase registry */
 function ClipDemo({ id, editId }) {
   const demos = useDemos();
   if (!demos) return <div className="clip-shimmer mx-auto mt-16 h-[320px] max-w-[1100px] rounded-[28px]" />;

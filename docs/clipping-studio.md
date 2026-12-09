@@ -176,23 +176,40 @@ Going live adds: run `supabase/migrations/20261209120000_clipping_reddit_inputs.
 
 Demos: `reddit` (Ask Reddit, modern card) and `reddit-classic` (Story, classic card), both on first-person parkour.
 
-## Going live (owner)
+## Round 7: showcase library, Document Story v2, launch switch (2026-12-09, owner-only, not deployed)
 
-0. v2: also run `supabase/migrations/20261207210000_clipping_v2.sql`; Supabase secrets `CLIP_FREE_FINDS_PER_DAY`
-   (optional, default 100), `CLIP_MEDIA_HOSTS` (optional, default runware.ai,tryzyvo.com); nothing new on Fly (the
-   worker calls clipping-api for the "clips ready" email with WORKER_TOKEN; `CLIP_API_URL` / `SUPABASE_ANON_KEY` only
-   if the defaults don't fit); rebuild the worker image (adds yt-dlp, Noto fonts).
+- **Showcase library**: `supabase/functions/_shared/clipping/showcase.js` is the one list of example videos (template,
+  title, tags, how it is made). `node scripts/clipping/showcase.mjs [id]` renders them for free into
+  `public/clipping/showcase/<id>/` (full.mp4 1080x1920 stays on the laptop; web.mp4 540x960, preview.mp4 12 s no sound,
+  poster.webp, source.mp4 for the editor) plus `demos.json` (the free demo projects). New demo = one entry + that command.
+  Used by the template cards (play on hover / when on screen), the preview popup (with sound), demo projects, the Create
+  lobby card, Home's Clipping section and Maestro's Clipping card. The old `public/clipping/demos` and `demos.mjs` are gone.
+- **Document Story** = Reddit Story's inputs (title, paste / PDF / Word, Write it for me, own voice, cleaning, background
+  picker, Pop words, 30 s to 5 min at the same prices) + a paper start card + two layouts: Document (the page scrolls on
+  top, the line being read marked) and Full screen.
+- **Story videos open in the editor** (Edit on the finished video) and export at the story prices.
+- **Launch switch**: `CLIPPING_STREAMER_ACCESS` (owner = default | all | off) hides Find best moments, Streamer Cutout and
+  Streamer Split for everyone it doesn't let in: site, Maestro and clipping-api (404). So at launch people see only Reddit
+  Story and Document Story.
+- **Local money test**: `/create/clipping?mock=1&mockuser=new` (never paid: 10 credits, badge on videos) or `mockuser=paid`
+  (200 credits). The laptop server charges like clipping-api; `mockuser=off` goes back to the free owner test.
 
-1. Run `supabase/migrations/20261207180000_clipping_studio.sql` (tables, functions, buckets, prices), then the later
-   Clipping migrations (`20261207210000_clipping_v2.sql`, `20261208120000_clipping_reddit_lengths.sql`, `20261209120000_clipping_reddit_inputs.sql`).
-2. Fly: `cd scripts/clipping/worker && fly apps create zyvo-clipping`, set secrets `SUPABASE_URL`,
-   `SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`, `WORKER_TOKEN`; `node stage.mjs` then `fly deploy`.
-3. Supabase secrets: `CLIP_WORKER_TOKEN` (same as WORKER_TOKEN), optional `CLIP_WORKER_URL`, `CLIP_FLY_MONTHLY_USD` (default 10),
-   `CLIPPING_ACCESS` (owner = default | all | off).
-4. Deploy `clipping-api` and `maestro-api`.
-5. Upload gameplay (`--upload`, above).
+## GO-LIVE CHECKLIST (owner, in this order)
 
-Open to everyone later: `CLIPPING_ACCESS=all`. Close: `off`.
+1. **Database**: in the Supabase SQL editor run, one after the other:
+   `20261207180000_clipping_studio.sql`, `20261207210000_clipping_v2.sql`, `20261208120000_clipping_reddit_lengths.sql`,
+   `20261209120000_clipping_reddit_inputs.sql` (all in `supabase/migrations/`).
+2. **Supabase secrets**: `CLIP_WORKER_TOKEN` (make one long random string), `CLIPPING_ACCESS=owner` (for now),
+   `CLIPPING_STREAMER_ACCESS=owner`; optional `CLIP_FLY_MONTHLY_USD` (default 10), `CLIP_FREE_FINDS_PER_DAY`, `CLIP_MEDIA_HOSTS`.
+3. **Functions**: `supabase functions deploy clipping-api` and `supabase functions deploy maestro-api`.
+4. **Worker (Fly)**: `cd scripts/clipping/worker`; first time `fly apps create zyvo-clipping` and
+   `fly secrets set SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… ANTHROPIC_API_KEY=… WORKER_TOKEN=<the same string as step 2>`;
+   then `node stage.mjs` and `fly deploy`.
+5. **Gameplay**: `node scripts/clipping/gameplay.mjs --upload` (puts the 4 loops in the private bucket).
+6. **Site**: push `laptop-transfer` to `main` (Vercel). Check `/create/clipping` as yourself: make one 30 s Reddit
+   Story and one Document Story, open each in the editor, export.
+7. **Open it**: `CLIPPING_ACCESS=all` (everyone signed in sees Reddit Story + Document Story; the streamer tools stay
+   yours while `CLIPPING_STREAMER_ACCESS=owner`). Later: `CLIPPING_STREAMER_ACCESS=all`. Close: `CLIPPING_ACCESS=off`.
 
 ## Cutout edges
 

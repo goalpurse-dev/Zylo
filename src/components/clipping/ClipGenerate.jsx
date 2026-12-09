@@ -9,7 +9,7 @@ import { CLIP_FIND, CLIP_FIND_CHIPS, CLIP_FIND_PROMPT_MAX, CLIP_UPLOAD, findPric
 import { linkKind } from "../../data/clippingRequests";
 import { LOCAL, checkFile, clipCall, friendly, uploadClipFile } from "../../lib/clippingApi";
 import { waitJob } from "../../lib/clippingFinds";
-import { RECIPES, recipeById, setKitForFind, takePendingSource, useBrandKits, useTour, useTourReplay } from "../../lib/clipStudio";
+import { recipeById, setKitForFind, useRecipes, takePendingSource, useBrandKits, useTour, useTourReplay } from "../../lib/clipStudio";
 import { clippingTemplate } from "../../data/clipping";
 import ClippingPanel from "../create/ClippingPanel";
 import { BrandKitTile } from "./BrandKit";
@@ -22,7 +22,9 @@ const ACCEPT = CLIP_UPLOAD.exts.map((e) => `.${e}`).join(",");
 
 export default function ClipGenerate({ recipeId }) {
   const navigate = useNavigate();
-  const recipe = recipeById(recipeId);
+  // (round 7) a template this account can't see (the streamer ones at launch) falls back to the first one it can
+  const recipes = useRecipes();
+  const recipe = recipeById(recipeId, recipes);
   const isFind = recipe.kind === "find";
   const { defaultId, kit } = useBrandKits();
   const [kitId, setKitId] = useState(defaultId ?? null);
@@ -175,7 +177,7 @@ export default function ClipGenerate({ recipeId }) {
 
           <Panel className="p-4 sm:p-6">
             <div className="grid gap-3 sm:grid-cols-2">
-              <TemplateTile recipe={recipe} onPick={(id) => navigate(`?new=1&t=${encodeURIComponent(id)}`, { replace: true })} />
+              <TemplateTile recipe={recipe} recipes={recipes} onPick={(id) => navigate(`?new=1&t=${encodeURIComponent(id)}`, { replace: true })} />
               <BrandKitTile value={kitId} onChange={setKitId} />
             </div>
             <p className="mt-3 px-1 text-[14px] leading-[22px] text-white/50">Your template sets what gets made. Your brand kit sets the look: logo, intro, outro and caption style.</p>
@@ -300,7 +302,7 @@ function SourceCard({ src, range, setRange, onRemove, saved }) {
   );
 }
 
-function TemplateTile({ recipe, onPick }) {
+function TemplateTile({ recipe, recipes, onPick }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative min-w-0">
@@ -310,7 +312,7 @@ function TemplateTile({ recipe, onPick }) {
       </Tile>
       {open && (
         <div className="clip-pop absolute left-0 top-[calc(100%+8px)] z-30 w-[min(100%,360px)] rounded-[16px] border border-white/10 bg-[#1F1F1F] p-1.5 shadow-2xl" role="menu">
-          {RECIPES.map((x) => (
+          {recipes.map((x) => (
             <button key={x.id} type="button" role="menuitemradio" aria-checked={x.id === recipe.id} onClick={() => { setOpen(false); onPick(x.id); }} className="flex w-full items-center gap-3 rounded-[12px] p-1.5 pr-3 text-left hover:bg-white/[0.06]">
               <RecipeArt r={x} size={44} />
               <span className="min-w-0 flex-1"><span className="block text-[14px] font-medium text-white">{x.name}</span><span className="block truncate text-[12px] text-white/45">{x.line}</span></span>

@@ -17,7 +17,8 @@ import { tmpdir, hostname } from "node:os";
 import { join, extname } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { analyzeUpload, renderJob, pickGameplay } from "../job.mjs";
-import { py } from "../render.mjs";
+import { FFMPEG, py, run } from "../render.mjs";
+import { storyEditorClip } from "../storyEditor.mjs";
 import { findClips, zipClips } from "../finder.mjs";
 import { renderSpec } from "../spec.mjs";
 import { parseLink, linkInfo } from "../sources.mjs";
@@ -99,13 +100,22 @@ async function processJob(job) {
       const own = (k) => (p[k] && String(p[k]).startsWith(`${job.user_id}/uploads/`) ? download(BUCKET, p[k], join(dir, `${k}${extname(p[k])}`)) : null);
       const bgFile = await own("bgPath"), avatarFile = await own("avatarPath"), voiceFile = await own("voicePath");
       const r = await renderJob({
-        job: { ...p, source, bgFile, avatarFile, voiceFile, watermark: job.watermark === true }, work, out,
+        job: { ...p, source, bgFile, avatarFile, voiceFile, watermark: job.watermark === true, editorOut: join(dir, "editor-source.mp4") }, work, out,
         gameplayOpts: { resolveFile: (g) => join(GP_CACHE, `${g.id}${extname(g.file).toLowerCase()}`) },
         beforeRender: async (g) => { if (g) await gameplayFile(g); },
         onStep: (s) => update(job.id, { step: s, progress: steps[s] ?? 50 }),
       });
       const video = await upload(`${job.user_id}/${job.id}/video.mp4`, out, "video/mp4");
-      patch = { video_path: video, result: { seconds: r.seconds, captions: r.captions, gameplay: r.gameplay, steps: r.steps, mask: r.mask ?? null } };
+      // round 7: story videos open in the editor (a caption-free copy + its words, one clip like a found one)
+      let clips = null;
+      const clip = r.editor && existsSync(r.editor.file) ? storyEditorClip({ result: r, title: r.title ?? String(p.story?.text ?? "").split("\n")[0], watermark: job.watermark === true }) : null;
+      if (clip) {
+        const thumb = join(dir, "thumb.jpg");
+        await run(FFMPEG, ["-v", "error", "-y", "-ss", String(Math.max(0.5, (r.cardEnd || 2) - 0.6)), "-i", out, "-frames:v", "1", "-vf", "scale=360:-2", "-q:v", "4", thumb]);
+        const files = { video, source: await upload(`${job.user_id}/${job.id}/editor-source.mp4`, r.editor.file, "video/mp4"), thumb: await upload(`${job.user_id}/${job.id}/thumb.jpg`, thumb, "image/jpeg") };
+        clips = [{ ...clip, files }];
+      }
+      patch = { video_path: video, result: { seconds: r.seconds, captions: r.captions, gameplay: r.gameplay, steps: r.steps, mask: r.mask ?? null, ...(clips ? { title: clip.title, clips } : {}) } };
     }
     const seconds = Math.round((Date.now() - t0) / 1000);
     const machineUsd = +(seconds * USD_PER_SEC).toFixed(4);

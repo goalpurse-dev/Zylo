@@ -9,7 +9,8 @@ import { useClippingAccess } from "../../lib/clippingAccess";
 
 export default function ClipFindCard({ params }) {
   const access = useClippingAccess();
-  if (!params || !access.allowed) return null;
+  // (round 7) the clip finder is a streamer tool: only on CLIPPING_STREAMER_ACCESS's yes
+  if (!params || !access.allowed || !access.streamers) return null;
   return (
     <div className="mt-3 text-[14px]" data-testid="clip-find-card">
       <ClipStyles />

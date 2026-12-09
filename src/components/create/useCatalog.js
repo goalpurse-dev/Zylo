@@ -23,9 +23,11 @@ export function useVisibleStyles(studioId = null) {
   return useMemo(() => {
     const gates = new Set(tools.map((t) => t.id));
     const list = visibleStyles(studioId ? stylesInStudio(studioId) : [...STYLES].sort((a, b) => a.sort - b.sort), gates);
-    const extra = [...(wheel ? [NIGHTMARE_WHEEL] : []), ...(clipping ? CLIPPING_TEMPLATES : [])];
+    // (round 7) the streamer templates only on CLIPPING_STREAMER_ACCESS's yes (the launch: Reddit + Document Story only)
+    const clips = clipping ? CLIPPING_TEMPLATES.filter((t) => clip.streamers || t.kind === "story") : [];
+    const extra = [...(wheel ? [NIGHTMARE_WHEEL] : []), ...clips];
     return extra.length ? [...list, ...extra].sort((a, b) => a.sort - b.sort) : list;
-  }, [tools, studioId, wheel, clipping]);
+  }, [tools, studioId, wheel, clipping, clip.streamers]);
 }
 
 /** the studios this viewer sees (Clipping only on the server's yes): the sidebar, the hub cards */

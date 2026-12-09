@@ -10,7 +10,7 @@ import { ErrorLine, Glow, Panel, Primary, ScoreBars, ScoreNum, TipCard, fmt } fr
 /**
  * ONE FOLDER OF CLIPS (UI round 2, 2026-12-07): the progress screen while the search runs, then the clips best first,
  * as a grid of 9:16 cards (score, title, why, Edit, Download). /create/clipping?find=<id>
- * Demo folders (?demo=<id>, public/clipping/demos/demos.json) look the same and open in the editor for free.
+ * Demo folders (?demo=<id>, public/clipping/showcase/demos.json, from the showcase registry) look the same and open in the editor for free.
  */
 export default function ClipFolder({ id, demoJob = null }) {
   if (demoJob) return <Folder id={id} job={demoJob} demo />;
@@ -38,9 +38,9 @@ function Folder({ id, job, error, demo = false }) {
       <header className="flex h-14 items-center gap-3">
         <button type="button" onClick={() => navigate("?")} aria-label="Back to Clipping Studio" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/75 hover:bg-white/[0.08] hover:text-white"><ArrowLeft className="h-5 w-5" /></button>
         <h1 className="min-w-0 truncate text-[16px] font-medium text-white">{name}</h1>
-        {demo && <span className="shrink-0 rounded-full bg-[#BEF25E]/15 px-2.5 py-0.5 text-[12px] font-medium text-[#BEF25E]">Demo project · free</span>}
+        {demo && <span className="shrink-0 rounded-full bg-[#BEF25E]/15 px-2.5 py-0.5 text-[12px] font-medium text-[#BEF25E]"><span className="hidden sm:inline">Demo project · free</span><span className="sm:hidden">Demo · free</span></span>}
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <button type="button" onClick={replay} aria-label="Show the tips again" title="Show the tips again" className="grid h-9 w-9 place-items-center rounded-full text-white/45 hover:bg-white/[0.08] hover:text-white"><CircleHelp className="h-5 w-5" /></button>
+          <button type="button" onClick={replay} aria-label="Show the tips again" title="Show the tips again" className="hidden h-9 w-9 place-items-center rounded-full sm:grid text-white/45 hover:bg-white/[0.08] hover:text-white"><CircleHelp className="h-5 w-5" /></button>
           {!demo && job?.status === "done" && job.zip_url && <a href={job.zip_url} download className="inline-flex h-10 items-center gap-2 rounded-[12px] bg-white px-4 text-[14px] font-medium text-black hover:bg-white/90"><Download className="h-4 w-4" />Export all</a>}
           {demo && <Primary onClick={() => navigate(`?new=1&t=${job?.template ?? "find"}`)} icon={job?.template ? Sparkles : Upload} className="!h-10 !rounded-[12px] !px-4 !text-[14px]">{job?.template ? "Make your own" : "Use your own video"}</Primary>}
         </div>

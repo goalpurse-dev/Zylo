@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, ChevronDown, ChevronLeft, CircleHelp, Download, Home, LayoutGrid, Loader2, MessageCircle, Pause, Play, Redo2, Scissors, Sparkles, Undo2, Upload, Volume2, VolumeX, X } from "lucide-react";
-import { LAYOUTS, cleanSections, cleanSpec, cutWords, outLength, priceBucket, MAX_EXPORT_SECONDS } from "../../../data/clippingRequests";
+import { LAYOUTS, cleanSections, cleanSpec, cutWords, outLength, priceBucket, maxExportSeconds } from "../../../data/clippingRequests";
 import { GAMEPLAY } from "../../../data/clipping";
 import { clipCall, friendly, LOCAL } from "../../../lib/clippingApi";
 import { useFind, waitJob, STAGES } from "../../../lib/clippingFinds";
@@ -41,7 +41,7 @@ function Loaded({ findId, clipId, job, error, demo = false }) {
       </Frame>
     );
   }
-  return <Editor key={clip.id} findId={findId} clip={clip} demo={demo} template={job?.template ?? null} />;
+  return <Editor key={clip.id} findId={findId} clip={clip} demo={demo} template={job?.template ?? job?.params?.template ?? null} back={job?.kind === "render" ? `?new=1&t=${job.params?.template ?? "clipping-reddit"}` : null} />;
 }
 
 /** the full-screen frame: covers the site's banner and sidebar; a slim icon rail keeps the main places one click away */
@@ -70,7 +70,7 @@ function Frame({ back, children, top = null }) {
   );
 }
 
-function Editor({ findId, clip, demo, template }) {
+function Editor({ findId, clip, demo, template, back: backTo = null }) {
   const navigate = useNavigate();
   const { kit } = useBrandKits();
   const brand = demo ? null : kit(kitForFind(findId));
@@ -154,8 +154,8 @@ function Editor({ findId, clip, demo, template }) {
   const addMedia = (path, url) => setMedia((m) => ({ ...m, [path]: url }));
 
   const outSeconds = len + (spec.hook.on ? spec.hook.seconds : 0);
-  const tooLong = outSeconds > MAX_EXPORT_SECONDS;
-  const cost = prices?.prices?.[priceBucket(outSeconds)];
+  const tooLong = outSeconds > maxExportSeconds(clip.story === true);
+  const cost = prices?.prices?.[priceBucket(outSeconds, clip.story === true)];
   const short = !LOCAL && prices?.balance != null && cost != null && prices.balance < cost;
   const doExport = async () => {
     tourExport.finish();
@@ -222,8 +222,8 @@ function Editor({ findId, clip, demo, template }) {
   );
 
   return (
-    <Frame back={demo ? `?demo=${findId}` : `?find=${findId}`} top={top}>
-      {(tooLong || short) && <div className="relative z-10 px-4"><ErrorLine>{tooLong ? `This clip is ${Math.round(outSeconds)} s. Trim it to 90 s or less to export.` : <>This export costs {cost} credits and you have {prices.balance}. <a href="/billing" className="underline">Get credits</a></>}</ErrorLine></div>}
+    <Frame back={backTo ?? (demo ? `?demo=${findId}` : `?find=${findId}`)} top={top}>
+      {(tooLong || short) && <div className="relative z-10 px-4"><ErrorLine>{tooLong ? `This clip is ${Math.round(outSeconds)} s. Trim it to ${clip.story ? "5 min" : "90 s"} or less to export.` : <>This export costs {cost} credits and you have {prices.balance}. <a href="/billing" className="underline">Get credits</a></>}</ErrorLine></div>}
       {/* MIDDLE ROW: transcript · preview · tool card + rail */}
       <div className="relative z-10 flex min-h-0 flex-1 gap-3 px-3 pb-3 lg:px-4">
         <Panel className="hidden w-[clamp(250px,24vw,380px)] shrink-0 flex-col !rounded-[24px] p-4 md:flex">
@@ -293,7 +293,8 @@ function ExportSheet({ exp, onClose, local }) {
               {exp.url && <a href={exp.url} download className="inline-flex h-11 items-center gap-2 rounded-[14px] bg-white px-5 text-[14px] font-medium text-black"><Download className="h-4 w-4" />Download</a>}
               <button type="button" onClick={onClose} className="h-11 rounded-[14px] bg-white/[0.08] px-5 text-[14px] font-medium">Close</button>
             </div>
-            {local && <p className="mt-3 text-[12px] text-white/40">Local test: nothing was charged.</p>}
+            {exp.charged > 0 ? <p className="mt-3 text-[12px] text-white/40">{exp.charged} credits used.</p>
+              : local && <p className="mt-3 text-[12px] text-white/40">Local test: nothing was charged.</p>}
           </>
         )}
         {exp.status === "failed" && (

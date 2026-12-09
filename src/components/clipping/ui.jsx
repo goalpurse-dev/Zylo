@@ -229,3 +229,35 @@ export const ErrorLine = ({ children }) => (children ? <p role="alert" className
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const fmt = (s) => { const t = Math.max(0, Math.floor(Number(s) || 0)); const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
+
+/**
+ * A showcase example (round 7, light on phones): the poster first; the 12 s cut (no sound, ~0.5 MB) loads and plays only
+ * while `active` (the card is hovered) on a computer, or while it is on screen on a phone / tablet. Never preloaded.
+ */
+export function ShowcaseVideo({ poster, src, active = false, className = "", fit = "cover" }) {
+  const box = useRef(null);
+  const vid = useRef(null);
+  const [onScreen, setOnScreen] = useState(false);
+  const [touch] = useState(() => typeof window !== "undefined" && !window.matchMedia?.("(hover: hover) and (pointer: fine)").matches);
+  useEffect(() => {
+    if (!box.current || typeof IntersectionObserver === "undefined") return undefined;
+    const io = new IntersectionObserver(([e]) => setOnScreen(e.isIntersecting), { threshold: 0.5 });
+    io.observe(box.current);
+    return () => io.disconnect();
+  }, []);
+  const play = Boolean(src) && onScreen && (touch || active);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { if (play) setLoaded(true); }, [play]);
+  useEffect(() => {
+    const v = vid.current;
+    if (!v) return;
+    if (play) v.play?.().catch(() => {}); else v.pause?.();
+  }, [play, loaded]);
+  const fitCls = fit === "contain" ? "object-contain" : "object-cover";
+  return (
+    <span ref={box} className={`relative block overflow-hidden bg-black ${className}`}>
+      {poster && <img src={poster} alt="" loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full ${fitCls}`} />}
+      {loaded && <video ref={vid} src={src} muted loop playsInline preload="none" className={`absolute inset-0 h-full w-full ${fitCls} transition-opacity duration-300 ${play ? "opacity-100" : "opacity-0"}`} />}
+    </span>
+  );
+}

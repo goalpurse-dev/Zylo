@@ -190,5 +190,10 @@ export function cleanSpec(raw, { source, words: srcWords = null, watermark = fal
 /** output seconds of a spec (+ intro/outro are added by the worker after probing them) */
 export const specSeconds = (spec) => outLength(spec.keep);
 /** the price length bucket of an export (15 / 30 / 60 / 90), by the output length */
-export const priceBucket = (seconds) => (seconds <= 16 ? 15 : seconds <= 31 ? 30 : seconds <= 61 ? 60 : 90);
+export const priceBucket = (seconds, story = false) => (story
+  // round 7: a Reddit / Document Story video opened in the editor is priced like the story itself (30 s to 5 min)
+  ? (seconds <= 31 ? 30 : seconds <= 61 ? 60 : seconds <= 121 ? 120 : seconds <= 181 ? 180 : 300)
+  : (seconds <= 16 ? 15 : seconds <= 31 ? 30 : seconds <= 61 ? 60 : 90));
 export const MAX_EXPORT_SECONDS = 95; // the 90 s price is the top bucket (+ a little for the hook)
+export const MAX_STORY_EXPORT_SECONDS = 305; // a story video: the 5 min price is the top bucket
+export const maxExportSeconds = (story = false) => (story ? MAX_STORY_EXPORT_SECONDS : MAX_EXPORT_SECONDS);
