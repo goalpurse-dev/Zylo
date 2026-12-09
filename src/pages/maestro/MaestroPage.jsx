@@ -27,6 +27,10 @@ import ScaryNextCard from "../../components/scary/ScaryNextCard";
 import ScaryStartCard from "../../components/scary/ScaryStartCard";
 import NightmareWheelCard from "../../components/maestro/NightmareWheelCard";
 import { nightmareWheelParams, withoutJobLine } from "../../lib/nightmareWheel";
+import ClippingCard from "../../components/maestro/ClippingCard";
+import { clippingJobParams, withoutClipLine, clipFindParams, withoutFindLine } from "../../lib/clippingJob";
+import ClipFindCard from "../../components/maestro/ClipFindCard";
+import { clippingTemplate } from "../../data/clipping";
 import { refreshMaestroChats } from "../../components/maestro/useMaestroChats";
 
 const STARTS = [
@@ -41,7 +45,7 @@ const greeting = () => { const h = new Date().getHours(); return h < 5 ? "Up lat
 
 /** the template tag in blue, like a slash command */
 function TemplateTag({ id, onRemove }) {
-  const s = styleById(id) ?? nightmareWheelStyle(id);
+  const s = styleById(id) ?? nightmareWheelStyle(id) ?? clippingTemplate(id);
   if (!s) return null;
   return (
     <span className="inline-flex items-center gap-1 rounded-lg bg-sky-400/15 px-2 py-0.5 font-mono text-[13px] font-semibold text-sky-300" data-testid="template-tag">
@@ -56,7 +60,11 @@ function Answer({ m, reveal, onAsk, onShown }) {
   const [shown, setShown] = useState(reveal ? 0 : Infinity);
   // (owner 2026-12-05) an owner-only Nightmare Wheel job line becomes a card (the line itself is not shown)
   const nwParams = useMemo(() => nightmareWheelParams(m.text), [m.text]);
-  const text = useMemo(() => (nwParams ? withoutJobLine(m.text) : String(m.text ?? "")), [m.text, nwParams]);
+  // (owner 2026-12-07) an owner-only Clipping Studio job line becomes the Clipping card
+  const clipParams = useMemo(() => clippingJobParams(m.text), [m.text]);
+  // (v2) the AI clip finder line becomes the finder card (or the clip folders)
+  const findParams = useMemo(() => clipFindParams(m.text), [m.text]);
+  const text = useMemo(() => { let t = nwParams ? withoutJobLine(m.text) : String(m.text ?? ""); if (clipParams) t = withoutClipLine(t); if (findParams) t = withoutFindLine(t); return t; }, [m.text, nwParams, clipParams, findParams]);
   const words = useMemo(() => text.split(/(\s+)/), [text]);
   useEffect(() => {
     if (!reveal) return undefined;
@@ -74,6 +82,8 @@ function Answer({ m, reveal, onAsk, onShown }) {
       <div className="min-w-0 flex-1 pt-1 text-[15.5px] leading-relaxed text-white/90">
         <Markdown text={done ? text : words.slice(0, shown).join("")} />
         {done && nwParams && <NightmareWheelCard params={nwParams} cardKey={String(m.id)} />}
+        {done && clipParams && <ClippingCard params={clipParams} />}
+        {done && findParams && <ClipFindCard params={findParams} />}
         {done && (m.cards ?? []).map((c, i) => c.type === "plan" ? <PlanCard key={i} card={c} onAsk={onAsk} />
           : c.type === "generate" ? <GenerateCard key={i} card={c} onAsk={onAsk} />
           : c.type === "quick" ? <QuickCard key={i} card={c} cardKey={`${m.id}-${i}`} />

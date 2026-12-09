@@ -55,6 +55,7 @@ const AuthCallback = lazy(() => import("./pages/auth/AuthCallback"));
 
 const BillingSuccess = lazy(() => import("./pages/billing/Success.jsx"));
 const BillingCancel = lazy(() => import("./pages/billing/Cancel.jsx"));
+const BillingContinue = lazy(() => import("./pages/billing/Continue.jsx"));
 
 const HelpCenter = lazy(() => import("./pages/help/HelpCenter"));
 const Feedback = lazy(() => import("./pages/help/Feedback"));
@@ -62,6 +63,7 @@ const FeedbackAnalytics = lazy(() => import("./pages/admin/FeedbackAnalytics"));
 const OpsPage = lazy(() => import("./pages/admin/Ops"));
 const FunnelPage = lazy(() => import("./pages/admin/Funnel"));
 const ContentMachinePage = lazy(() => import("./pages/admin/ContentMachine"));
+const CheckoutRemindersAdminPage = lazy(() => import("./pages/admin/CheckoutReminders"));
 const TextToVoice = lazy(() => import("./pages/tools/TextToVoice"));
 
 // already lazy
@@ -934,6 +936,7 @@ return (
           <Route path="/connect/authorize" element={<ConnectAuthorize />} />
           <Route path="/billing/success" element={<BillingSuccess />} />
           <Route path="/billing/cancel" element={<BillingCancel />} />
+          <Route path="/billing/continue" element={<BillingContinue />} />
 
           {/* Forgot / Reset (guest-only) */}
           <Route
@@ -990,6 +993,7 @@ return (
           <Route path="/admin/content-machine" element={<ContentMachinePage />} />
           <Route path="/admin/affiliates" element={<AffiliatesAdminPage />} />
           <Route path="/admin/rewards" element={<RewardsAdminPage />} />
+          <Route path="/admin/checkout-reminders" element={<CheckoutRemindersAdminPage />} />
 
         
           <Route path="/home" element={<Navigate to="/" replace />} />

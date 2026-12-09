@@ -15,6 +15,8 @@ import { trackCreate, useVisibleStyles } from "./useCatalog";
 import { ReferenceImages, ReferenceVideoPanel } from "../reference/ReferenceInputs";
 import { useReferenceScan } from "../reference/useReferenceScan";
 import { REFERENCE_UI } from "../../lib/references";
+import ClippingPanel from "./ClippingPanel";
+import { CLIPPING_STUDIO, clippingTemplate } from "../../data/clipping";
 
 const NO_IDEAS = [];
 // with no template picked: general ideas (owner 2026-11-26), not one template's
@@ -35,13 +37,15 @@ function readSaved(studioId) {
  * the text box focused.
  */
 const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim = false }, ref) {
-  const studio = studioById(studioId) ?? studioById("short-form");
+  const studio = studioById(studioId) ?? (studioId === CLIPPING_STUDIO.id ? CLIPPING_STUDIO : null) ?? studioById("short-form");
   const navigate = useNavigate();
   const { user } = useAuth() ?? {};
   const visible = useVisibleStyles();
   const saved = useMemo(() => readSaved(studioId), [studioId]);
-  const [styleId, setStyleId] = useState(saved?.styleId ?? null);
   const location = useLocation();
+  // (owner 2026-12-07) a Maestro Clipping card opens the studio with its template + choices: { template, options, story }
+  const clipPrefill = location.state?.clipping ?? null;
+  const [styleId, setStyleId] = useState(clipPrefill?.template ?? saved?.styleId ?? null);
   // Home hands over its text in the navigation state (the hero's Create tab)
   const [idea, setIdea] = useState(location.state?.idea ?? (peekPendingPrompt("create") || saved?.idea) ?? "");
   useEffect(() => { if (user) clearPendingPrompt("create"); }, [user]);
@@ -68,7 +72,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const [where, setWhere] = useState(saved?.where === "claude" ? "claude" : "zyvo"); // where it gets made
   const box = useRef(null);
 
-  const style = styleId ? styleById(styleId) : null;
+  const style = styleId ? (styleById(styleId) ?? clippingTemplate(styleId)) : null;
   const episodeOptions = style?.episodeOptions;
   // a picked-story template (Scary Stories): no text box, the story + twist are chosen from its list
   const scenarios = style?.scenarios ?? null;
@@ -77,6 +81,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
   const inClaude = where === "claude" && (canClaude || !style);
   const ideas = variant?.ideas ?? style?.ideas ?? NO_IDEAS;
   const styleVisible = style && visible.some((s) => s.id === style.id);
+  // Clipping templates fill the bar with their own contents (upload / story box, options, price), only on the server's yes
+  const clip = Boolean(style?.clipping && styleVisible);
   const lengthChoices = useMemo(() => {
     const ls = style ? studio.lengths.filter((l) => style.lengths.includes(l)) : studio.lengths;
     return ls.length ? ls : style?.lengths ?? studio.lengths;
@@ -257,7 +263,8 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
               </div>
             )}
             {/* example ideas: the template's, or general ones; one row that scrolls sideways */}
-            {!scenarios && <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
+            {clip && <ClippingPanel key={style.id} style={style} prefill={clipPrefill?.template === style.id ? clipPrefill : null} />}
+            {!scenarios && !clip && <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none]">
               {examples.map((t) => (
                 <button key={t} type="button" onClick={() => pickIdea(t)} className="shrink-0 rounded-full bg-white/[0.06] px-3 py-1 text-[12px] text-white/80 hover:bg-white/[0.12] hover:text-white" title={t}>
                   {t}
@@ -268,7 +275,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
         )}
 
         {/* the text box (always the same element, so it keeps focus when the bar opens); none for a picked-story template */}
-        <div className={`flex items-end gap-2 ${compact ? "" : "mt-2"} ${scenarios ? "hidden" : ""}`}>
+        <div className={`flex items-end gap-2 ${compact ? "" : "mt-2"} ${scenarios || clip ? "hidden" : ""}`}>
           <label className="sr-only" htmlFor="create-idea">Your video idea</label>
           <textarea
             id="create-idea" ref={box} rows={compact ? 1 : 2} value={idea} maxLength={DIRECTOR_LIMITS.ideaMax}
@@ -281,7 +288,7 @@ const PromptBar = forwardRef(function PromptBar({ studioId, onPickTemplate, slim
           {compact && planButton}
         </div>
 
-        {!compact && (
+        {!compact && !clip && (
           <>
             {/* the extras live behind Options on every screen */}
             {more && (

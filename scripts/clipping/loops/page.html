@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>clipping loops</title></head>
+<body style="margin:0;background:#000">
+<script type="importmap">{ "imports": { "three": "/three/build/three.module.js", "three/addons/": "/three/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { SCENES, W, H } from "/loops/scenes.js";
+try {
+  const name = new URLSearchParams(location.search).get("scene");
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+  const s = SCENES[name](renderer);
+  // light motion blur (scenes with s.blur): the mean of n sub-frames over the shutter, ending at t (still a pure function of t)
+  const acc = document.createElement("canvas"); acc.width = W; acc.height = H;
+  const ax = acc.getContext("2d");
+  window.renderAt = (t) => {
+    const draw = () => (s.draw ? s.draw() : renderer.render(s.scene, s.camera));
+    if (!s.blur) { s.update(t); draw(); return true; }
+    const { n, shutter } = s.blur;
+    for (let i = 0; i < n; i++) {
+      s.update(t - shutter * (n - 1 - i) / (n - 1)); draw();
+      ax.globalAlpha = 1 / (i + 1); ax.drawImage(renderer.domElement, 0, 0);
+    }
+    ax.globalAlpha = 1;
+    return true;
+  };
+  window.frameData = (q) => (s.blur ? acc : renderer.domElement).toDataURL("image/jpeg", q);
+  window.renderAt(0);
+  window.ready = true;
+  window.info = s.info ?? null;
+} catch (e) { window.engineError = String(e?.stack ?? e); }
+</script>
+</body>
+</html>

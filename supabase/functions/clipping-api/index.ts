@@ -1,0 +1,380 @@
+// deno-lint-ignore-file no-explicit-any
+// CLIPPING STUDIO API (owner 2026-12-07). OWNER-ONLY: only accounts CLIPPING_ACCESS lets in (owner = the Blocky owner
+// list + STUDIO_V2_TESTERS, the default | all | off); everyone else gets a 404 before anything is read or written.
+// Actions (the page's src/lib/clippingApi.js; the laptop's scripts/clipping/localServer.mjs answers the same ones):
+//   price                      -> { prices: { 15, 30, 60, 90, moments }, balance, buy_url }   (tool_prices clipping:*)
+//   upload_url { name, size, type } -> { uploadId, signedUrl }  (a signed upload into clipping/<user>/uploads/<id>/)
+//   analyze { uploadId, findMoments, length, hint } -> job  (facecam box + preview free; best moments charged)
+//   render { template, options, uploadId?, analyzeId?, box?, start?, seconds?, story? } -> job (charged at start)
+//   doctext { uploadId }       -> { text }  (a PDF / Word / text file read on the worker; waits up to ~50 s)
+//   status { id } | list       -> job(s) with signed links (preview, video); internal cost never leaves the server
+// v2 (owner 2026-12-07):
+//   analyze { url }            -> job: a Twitch / Kick / Drive / Dropbox link's length + title (the worker reads it; no YouTube)
+//   find { analyzeId, range?, prompt?, length?, captionsLang? } -> job: the AI clip finder (5 credits per started 30 min;
+//                                 the first search of a never-paid account is free on up to 30 min, CLIP_FREE_FINDS_PER_DAY cap)
+//   finds                      -> the account's searches (folders of ranked clips, signed links)
+//   export { findId, clipId, spec } -> job: one clip rendered from the editor's spec (priced by its length)
+//   worker_done { id }         -> (the worker, with CLIP_WORKER_TOKEN) emails the user that their clips are ready
+// round 6 (owner 2026-12-09), Reddit Story inputs:
+//   reddit_import { url }      -> { post: { title, body, answers, subreddit } }: ONE request to that one public post
+//                                 (no crawling, free); a blocked / failed read is REDDIT_LINK_FAILED (422)
+//   reddit_write { idea, mode, length } -> { title, body, answers, left }: one Claude Haiku call (~$0.002), free for
+//                                 the user, REDDIT_WRITES_PER_DAY per account (owners unlimited), logged in clip_writes
+//   upload_url also takes a voiceover (mp3 / wav / m4a -> kind 'audio'); render's options.voiceUpload -> params.voicePath
+// A job that fails is refunded by the clip_jobs trigger. The worker (Fly app zyvo-clipping) is woken with
+// CLIP_WORKER_TOKEN at CLIP_WORKER_URL. Money guard: this month's logged machine dollars stay under
+// CLIP_FLY_MONTHLY_USD (default $10; owner jobs always run). Deploy with verify_jwt on.
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { cors, ok, err } from "../shared/cors.ts";
+import { requireUser } from "../shared/auth.ts";
+import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
+import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
+import { CLIP_AUDIO, CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, CLIP_STORY_PRICES, clipPriceFor, clippingTemplate, isStoryV2 } from "../_shared/clipping/config.js";
+import { importRedditPost } from "../_shared/clipping/redditImport.js";
+import { writeRequest, readWrite, REDDIT_IDEA_MAX, REDDIT_WRITES_PER_DAY } from "../_shared/clipping/redditWrite.js";
+import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
+import { renderParams, findParams, exportParams, linkKind } from "../_shared/clipping/requests.js";
+import { mediaHostOk } from "../_shared/clipping/spec.js";
+import { claimEmail, sendClaimedEmail } from "../_shared/userEmail.ts";
+import { APP_URL } from "../_shared/emailRules.js";
+
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
+const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
+const WORKER_URL = Deno.env.get("CLIP_WORKER_URL") ?? "https://zyvo-clipping.fly.dev";
+const BUCKET = "clipping";
+const UUID = /^[0-9a-f-]{36}$/i;
+const ANALYZE_PER_DAY = 30;
+
+async function wake() {
+  try { return (await fetch(`${WORKER_URL}/wake`, { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("CLIP_WORKER_TOKEN") ?? ""}` } })).status; }
+  catch (e) { return String((e as Error)?.message ?? e); }
+}
+async function prices() {
+  const { data, error } = await admin.from("tool_prices").select("tool_key, flat_credits, active").like("tool_key", "clipping:%");
+  if (error) throw new Error(error.message);
+  const p: Record<string, number> = {};
+  for (const r of data ?? []) if (r.active !== false && r.flat_credits != null) p[String(r.tool_key).split(":")[1]] = Number(r.flat_credits);
+  if (!CLIP_LENGTHS.every((l) => p[String(l)] > 0) || !(p.moments >= 0)) throw new Error("PRICE_MISSING");
+  return p;
+}
+// (owner 2026-12-09) Reddit Story + Document Story prices: tool_prices clipping-story:<length> (migration 20270102100000);
+// until that migration runs, the owner's numbers in config.js (CLIP_STORY_PRICES)
+async function storyPrices() {
+  const { data } = await admin.from("tool_prices").select("tool_key, flat_credits, active").like("tool_key", "clipping-story:%");
+  const p: Record<string, number> = { ...CLIP_STORY_PRICES } as any;
+  for (const r of data ?? []) if (r.active !== false && Number(r.flat_credits) > 0) p[String(r.tool_key).split(":")[1]] = Number(r.flat_credits);
+  return p;
+}
+async function balanceOf(userId: string) {
+  const { data } = await admin.from("profiles").select("credit_balance").eq("id", userId).maybeSingle();
+  return Number(data?.credit_balance ?? 0);
+}
+const short = (req: Request, what: string, price: number, balance: number) =>
+  err(req, `${what} costs ${price} credits and you have ${balance}.`, 402, { code: "INSUFFICIENT_CREDITS", price, balance, buy_url: "/billing" });
+const sqlError = (e: { message?: string } | null) => String(e?.message ?? "");
+const fail = (req: Request, code: string, status = 400) => err(req, code, status, { code });
+
+async function sign(path: string | null | undefined) {
+  if (!path) return null;
+  const { data } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60 * 6);
+  return data?.signedUrl ?? null;
+}
+async function view(job: any) {
+  if (!job) return null;
+  const { cost: _cost, worker: _w, ...rest } = job; // internal cost stays on the server
+  // (round 7) a story render with an editor clip: its clip is signed like a found one (and its own video_url stays)
+  if ((job.kind === "find" || job.kind === "render") && job.result?.clips?.length) {
+    const paths = job.result.clips.flatMap((c: any) => [c.files?.video, c.files?.thumb, c.files?.source]).filter(Boolean);
+    const { data } = await admin.storage.from(BUCKET).createSignedUrls(paths, 60 * 60 * 6);
+    const url = new Map((data ?? []).map((d: any) => [d.path, d.signedUrl]));
+    const clips = job.result.clips.map(({ files, ...c }: any) => ({ ...c, video_url: url.get(files?.video) ?? null, thumb_url: url.get(files?.thumb) ?? null, source_url: url.get(files?.source) ?? null }));
+    return { ...rest, result: { ...job.result, clips }, zip_url: await sign(job.result.zip), ...(job.kind === "render" ? { video_url: await sign(job.video_path) } : {}) };
+  }
+  return { ...rest, preview_url: await sign(job.preview_path), video_url: await sign(job.video_path) };
+}
+
+// Quick Generate results (b-roll) may come from these hosts only: our storage + the makers' CDNs
+const MEDIA_HOSTS = () => [new URL(Deno.env.get("SUPABASE_URL")!).hostname, ...String(Deno.env.get("CLIP_MEDIA_HOSTS") ?? "runware.ai,tryzyvo.com").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean)];
+const FREE_CAP = () => Math.max(0, Number(Deno.env.get("CLIP_FREE_FINDS_PER_DAY") ?? CLIP_FIND.freePerDayDefault));
+
+/** the "your clips are ready" email (account email: through the shared gate, once per job) */
+async function notifyDone(id: string) {
+  if (!UUID.test(id)) return { sent: false, reason: "bad_id" };
+  const { data: job } = await admin.from("clip_jobs").select("id, user_id, kind, status, result, notified_at, params").eq("id", id).maybeSingle();
+  if (!job || job.kind !== "find" || job.status !== "done" || job.notified_at) return { sent: false, reason: "not_ready" };
+  const { data: au } = await admin.auth.admin.getUserById(job.user_id);
+  const to = au?.user?.email;
+  if (!to) return { sent: false, reason: "no_email" };
+  const claim = await claimEmail(admin, to, `clip_ready:${job.id}`, "account");
+  if (!claim.ok) return { sent: false, reason: claim.reason };
+  const n = job.result?.clips?.length ?? 0;
+  const best = job.result?.clips?.[0];
+  const link = `${APP_URL}/create/clipping?find=${job.id}`;
+  const esc = (t: string) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+  const sent = await sendClaimedEmail(admin, {
+    claimId: claim.id, to, userId: job.user_id, from: "Zyvo <clips@notify.tryzyvo.com>",
+    subject: `Your ${n} clip${n === 1 ? " is" : "s are"} ready`, why: "You asked Zyvo to find the best clips in your video.",
+    render: (footer: any) => ({
+      html: `<div style="font-family:Inter,Arial,sans-serif;background:#000;color:#fff;padding:32px"><div style="max-width:520px;margin:0 auto;background:#141414;border-radius:20px;padding:28px">
+<p style="margin:0 0 6px;color:#BEF25E;font-weight:700;font-size:13px;letter-spacing:.08em">CLIPPING STUDIO</p>
+<h1 style="margin:0 0 12px;font-size:24px">Your ${n} clip${n === 1 ? " is" : "s are"} ready</h1>
+${best ? `<p style="margin:0 0 18px;color:#cfcfcf">Top pick: <b style="color:#fff">${esc(best.title)}</b> (score ${best.score}/100)</p>` : ""}
+<a href="${link}" style="display:inline-block;background:#fff;color:#000;text-decoration:none;font-weight:800;padding:12px 22px;border-radius:999px">See your clips</a>
+</div>${footer.html}</div>`,
+      text: `Your ${n} clips are ready${best ? `. Top pick: ${best.title} (${best.score}/100)` : ""}.\nSee them: ${link}\n\n${footer.text}`,
+    }),
+    tags: [{ name: "kind", value: "clip_ready" }],
+  });
+  if (sent) await admin.from("clip_jobs").update({ notified_at: new Date().toISOString() }).eq("id", job.id);
+  return { sent };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
+  try {
+    // the worker tells us a search finished: the "your clips are ready" email (once per job, through the email gate)
+    if (req.headers.get("x-clip-worker") && req.headers.get("x-clip-worker") === Deno.env.get("CLIP_WORKER_TOKEN")) {
+      const b = await req.json().catch(() => ({}));
+      if (b?.action === "worker_done") return ok(req, await notifyDone(String(b.id ?? "")));
+      return fail(req, "UNKNOWN_ACTION");
+    }
+    const u = await requireUser(req);
+    if (!u?.user) return fail(req, "SIGN_IN", 401);
+    const allowed = studioV2Allowed({ mode: Deno.env.get("CLIPPING_ACCESS") ?? "owner", user: u.user, owners: OWNERS, testers: TESTERS });
+    if (!allowed) return fail(req, "NOT_FOUND", 404);
+    // (round 7) the streamer templates + the clip finder have their own switch, so the launch can open Reddit Story and
+    // Document Story only: CLIPPING_STREAMER_ACCESS owner (default) | all | off. Off for this account = those actions 404.
+    const streamers = studioV2Allowed({ mode: Deno.env.get("CLIPPING_STREAMER_ACCESS") ?? "owner", user: u.user, owners: OWNERS, testers: TESTERS });
+    const userId = u.user.id;
+    const isOwner = OWNERS.includes(String(u.user.email ?? "").toLowerCase());
+    const body = await req.json().catch(() => ({}));
+    const action = String(body?.action ?? "");
+    const own = async (id: string) => (UUID.test(id) ? (await admin.from("clip_jobs").select("*").eq("id", id).eq("user_id", userId).maybeSingle()).data : null);
+    const ownUpload = async (id: string) => (UUID.test(String(id ?? "")) ? (await admin.from("clip_uploads").select("*").eq("id", id).eq("user_id", userId).maybeSingle()).data : null);
+    const guard = async () => {
+      const cap = Number(Deno.env.get("CLIP_FLY_MONTHLY_USD") ?? "10");
+      const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
+      const { data } = await admin.from("clip_jobs").select("cost").gte("created_at", monthStart).limit(10000);
+      const usd = (data ?? []).reduce((a: number, r: any) => a + Number(r.cost?.machineUsd ?? 0), 0);
+      return usd < cap || isOwner;
+    };
+    const start = async (kind: string, params: any, credits: number, what: string, watermark = false) => {
+      if (!(await guard())) return fail(req, "BUSY_TRY_LATER", 503);
+      if (credits > 0) { const b = await balanceOf(userId); if (b < credits) return short(req, what, credits, b); }
+      const { data, error } = await admin.rpc("clip_start", { p_user: userId, p_kind: kind, p_params: params, p_credits: credits, p_watermark: watermark });
+      if (error) {
+        if (/ONE_AT_A_TIME/.test(sqlError(error))) return fail(req, "ONE_AT_A_TIME", 409);
+        if (/INSUFFICIENT|credit/i.test(sqlError(error))) return short(req, what, credits, await balanceOf(userId));
+        throw new Error(sqlError(error));
+      }
+      return ok(req, { job: await view(data), charged: credits, balance: await balanceOf(userId), wake: await wake() });
+    };
+
+    if (action === "access") return ok(req, { clipping: true, clippingStreamer: streamers });
+    // (owner 2026-12-09) "Notify me" on a Coming soon streamer template: one row per user + template, no email yet
+    if (action === "notify") {
+      const template = String(body?.template ?? "");
+      if (!["find", "clipping-cutout", "clipping-split"].includes(template)) return fail(req, "UNKNOWN_TEMPLATE");
+      const { error } = await admin.from("clip_interest").upsert({ user_id: userId, template }, { onConflict: "user_id,template", ignoreDuplicates: true });
+      if (error) throw new Error(sqlError(error));
+      return ok(req, { saved: true });
+    }
+    if (!streamers && (action === "analyze" || action === "find")) return fail(req, "NOT_FOUND", 404);
+    if (action === "price") {
+      const p = await prices();
+      const { data: free } = await admin.rpc("clip_free_find_status", { p_user: userId, p_cap: FREE_CAP() });
+      return ok(req, { prices: p, storyPrices: await storyPrices(), findPer30: p.moments, free: { find: free === "ok", reason: free, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: await balanceOf(userId), buy_url: "/billing" });
+    }
+
+    if (action === "upload_url") {
+      const name = String(body.name ?? "").slice(0, 200);
+      const ext = String(name.split(".").pop() ?? "").toLowerCase();
+      const video = CLIP_UPLOAD.exts.includes(ext), doc = CLIP_DOC_TYPES.exts.includes(ext), image = CLIP_MEDIA.imageExts.includes(ext), audio = CLIP_AUDIO.exts.includes(ext);
+      if (!video && !doc && !image && !audio) return fail(req, "BAD_FILE_TYPE");
+      if (Number(body.size) > (video ? CLIP_UPLOAD.maxBytes : image ? CLIP_MEDIA.maxImageBytes : audio ? CLIP_AUDIO.maxBytes : CLIP_DOC_TYPES.maxBytes)) return fail(req, "FILE_TOO_BIG", 413);
+      const id = crypto.randomUUID();
+      const path = `${userId}/uploads/${id}/source.${ext}`;
+      const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path);
+      if (error) throw new Error(error.message);
+      await admin.from("clip_uploads").insert({ id, user_id: userId, path, name, bytes: Number(body.size) || null, kind: video ? "video" : image ? "media" : audio ? "audio" : "doc" });
+      return ok(req, { uploadId: id, signedUrl: data.signedUrl, path });
+    }
+
+    if (action === "analyze" && body.url) {
+      const kind = linkKind(body.url);
+      // YouTube allowed since 2026-12-07 round 3 (the user confirms the rights before the search; see sources.mjs)
+      if (!kind) return fail(req, "BAD_LINK");
+      return await start("analyze", { url: String(body.url).trim().slice(0, 500), provider: kind }, 0, "Reading the link");
+    }
+    if (action === "analyze") {
+      const up = await ownUpload(body.uploadId);
+      if (!up || up.kind !== "video") return fail(req, "NO_UPLOAD", 404);
+      const since = new Date(Date.now() - 86_400_000).toISOString();
+      const { count } = await admin.from("clip_jobs").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("kind", "analyze").gte("created_at", since);
+      if ((count ?? 0) >= ANALYZE_PER_DAY && !isOwner) return fail(req, "BUSY_TRY_LATER", 429);
+      const findMoments = body.findMoments === true;
+      const credits = findMoments ? (await prices()).moments : 0;
+      const params = { uploadId: up.id, path: up.path, findMoments, length: CLIP_LENGTHS.includes(Number(body.length)) ? Number(body.length) : 30, hint: String(body.hint ?? "").replace(/[<>]/g, "").slice(0, 200) };
+      return await start("analyze", params, credits, "Finding the best moments");
+    }
+
+    if (action === "render") {
+      const t = clippingTemplate(body.template);
+      if (!t) return fail(req, "UNKNOWN_TEMPLATE");
+      if (t.kind !== "story" && !streamers) return fail(req, "UNKNOWN_TEMPLATE");
+      let analysis = null, up = null;
+      if (t.kind === "streamer") {
+        up = await ownUpload(body.uploadId);
+        if (!up || up.kind !== "video") return fail(req, "NO_UPLOAD", 404);
+        const an = await own(String(body.analyzeId ?? ""));
+        analysis = an?.kind === "analyze" && an.status === "done" && an.params?.uploadId === up.id ? an.result : null;
+      }
+      let params: any;
+      try { params = renderParams(body, analysis); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
+      if (up) params.path = up.path;
+      // Reddit Story: the user's own background video and avatar picture (their own uploads only)
+      if (params.options.bgUpload) {
+        const bg = await ownUpload(params.options.bgUpload);
+        if (!bg || bg.kind !== "video") return fail(req, "NO_BACKGROUND_UPLOAD", 404);
+        params.bgPath = bg.path;
+      }
+      if (params.options.avatarUpload) {
+        const av = await ownUpload(params.options.avatarUpload);
+        if (!av || av.kind !== "media") return fail(req, "NO_AVATAR_UPLOAD", 404);
+        params.avatarPath = av.path;
+      }
+      if (params.options.voiceUpload) {
+        const vo = await ownUpload(params.options.voiceUpload);
+        if (!vo || vo.kind !== "audio") return fail(req, "NO_VOICE_UPLOAD", 404);
+        params.voicePath = vo.path;
+      }
+      // (r8) the brand kit's logo on a story video: their own picture upload
+      if (params.options.brand?.logoUpload) {
+        const lg = await ownUpload(params.options.brand.logoUpload);
+        if (!lg || lg.kind !== "media") return fail(req, "NO_LOGO_UPLOAD", 404);
+        params.logoPath = lg.path;
+      }
+      const credits = clipPriceFor(t.id, params.options.length, await prices(), isStoryV2(t.id) ? await storyPrices() : null);
+      if (!(Number(credits) > 0)) return fail(req, "PRICE_MISSING", 500);
+      // never-paid accounts get the small top-left Zyvo badge (the same rule as the free Scary Stories episode)
+      const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
+      return await start("render", params, credits, `A ${params.options.length} s ${t.name} video`, neverPaid === true);
+    }
+
+    // Reddit Story "Import from link": one request to that one post, nothing else; free
+    if (action === "reddit_import") {
+      try { return ok(req, { post: await importRedditPost(String(body.url ?? "").slice(0, 500)) }); } catch (e) {
+        const code = ["BAD_REDDIT_LINK", "REDDIT_NSFW"].includes((e as Error).message) ? (e as Error).message : "REDDIT_LINK_FAILED";
+        return fail(req, code, code === "BAD_REDDIT_LINK" ? 400 : 422);
+      }
+    }
+
+    // Reddit Story "Write it for me": one Haiku call, free, capped per account per day (owners unlimited)
+    if (action === "reddit_write") {
+      const idea = String(body.idea ?? "").trim();
+      if (idea.length < 3 || idea.length > REDDIT_IDEA_MAX) return fail(req, "BAD_IDEA");
+      const mode = ["ask", "doc"].includes(body.mode) ? body.mode : "story";
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since);
+      if ((count ?? 0) >= REDDIT_WRITES_PER_DAY && !isOwner) return fail(req, "WRITE_LIMIT", 429);
+      let r;
+      try {
+        const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
+        r = readWrite(await ai.messages.create(writeRequest(idea, mode, Number(body.length) || 60) as any), mode);
+      } catch (e) {
+        await admin.from("clip_writes").insert({ user_id: userId, mode, ok: false, usd: 0 });
+        return fail(req, (e as Error).message === "WRITE_REFUSED" ? "WRITE_REFUSED" : "WRITE_FAILED", 422);
+      }
+      await admin.from("clip_writes").insert({ user_id: userId, mode, ok: true, usd: r.usd });
+      return ok(req, { title: r.title, body: r.body, answers: r.answers, left: isOwner ? null : Math.max(0, REDDIT_WRITES_PER_DAY - (count ?? 0) - 1) });
+    }
+
+    if (action === "find") {
+      if (body.rights !== true) return fail(req, "RIGHTS_REQUIRED"); // "I own this video or have permission to clip it"
+      const an = await own(String(body.analyzeId ?? ""));
+      if (!an || an.kind !== "analyze" || an.status !== "done") return fail(req, "NO_UPLOAD", 404);
+      const isLink = !!an.params?.url;
+      let r;
+      try { r = findParams(body, an.result?.duration, { isLink }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
+      const per30 = (await prices()).moments;
+      const credits = per30 * Math.max(1, Math.ceil(r.seconds / 1800 - 1e-9));
+      const source = isLink ? { url: an.params.url, provider: an.params.provider, title: an.result?.title ?? "" } : { uploadId: an.params.uploadId, path: an.params.path, name: (await ownUpload(an.params.uploadId))?.name ?? "" };
+      const params = { ...r.params, source, seconds: r.seconds, duration: an.result?.duration, rights: { confirmed: true, at: new Date().toISOString() } };
+      const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
+      const { data: freeState } = await admin.rpc("clip_free_find_status", { p_user: userId, p_cap: FREE_CAP() });
+      const free = freeState === "ok" && r.seconds <= CLIP_FIND.freeMaxSeconds + 1;
+      if (!(await guard())) return fail(req, "BUSY_TRY_LATER", 503);
+      if (!free) { const b = await balanceOf(userId); if (b < credits) return short(req, "Finding clips", credits, b); }
+      const { data, error } = await admin.rpc("clip_start_find", { p_user: userId, p_params: params, p_credits: free ? 0 : credits, p_free: free, p_cap: FREE_CAP(), p_watermark: neverPaid === true });
+      if (error) {
+        if (/ONE_AT_A_TIME/.test(sqlError(error))) return fail(req, "ONE_AT_A_TIME", 409);
+        if (/FREE_/.test(sqlError(error))) return fail(req, "FREE_TRY_TAKEN", 409);
+        if (/INSUFFICIENT|credit/i.test(sqlError(error))) return short(req, "Finding clips", credits, await balanceOf(userId));
+        throw new Error(sqlError(error));
+      }
+      return ok(req, { job: await view(data), charged: free ? 0 : credits, free, balance: await balanceOf(userId), wake: await wake() });
+    }
+    if (action === "finds") {
+      const { data } = await admin.from("clip_jobs").select("*").eq("user_id", userId).eq("kind", "find").order("created_at", { ascending: false }).limit(30);
+      return ok(req, { jobs: await Promise.all((data ?? []).map(view)) });
+    }
+    // (round 7 fix) downloading a finished video is free (it was paid for when made); an export after editing: the FIRST
+    // one of each clip is free, every later one costs the price by length. Failed exports don't count (they are refunded).
+    const priorExports = async (findId: string, clipId: string) => {
+      const { count } = await admin.from("clip_jobs").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("kind", "export")
+        .eq("params->>findId", findId).eq("params->>clipId", clipId).neq("status", "failed");
+      return count ?? 0;
+    };
+    if (action === "export_quote") {
+      const f = await own(String(body.findId ?? ""));
+      const clip = (f?.kind === "find" || (f?.kind === "render" && f.status === "done")) ? (f.result?.clips ?? []).find((c: any) => c.id === body.clipId) : null;
+      if (!clip) return fail(req, "NOT_FOUND", 404);
+      const used = await priorExports(f.id, clip.id);
+      const storyVideo = f.kind === "render" && isStoryV2(f.params?.template);
+      return ok(req, { exports: used, nextFree: used === 0, price: storyVideo ? clipPriceFor(f.params.template, f.params.options?.length, null, await storyPrices()) : null });
+    }
+    if (action === "export") {
+      const f = await own(String(body.findId ?? ""));
+      // a found clip, or (round 7) the editor clip of a finished story video
+      const clip = (f?.kind === "find" || (f?.kind === "render" && f.status === "done")) ? (f.result?.clips ?? []).find((c: any) => c.id === body.clipId) : null;
+      const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
+      let r;
+      try { r = exportParams(body, clip, { watermark: neverPaid === true, mediaOk: (p: string) => /^https:/.test(p) ? mediaHostOk(p, MEDIA_HOSTS()) : p.startsWith(`${userId}/uploads/`) }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
+      const firstFree = (await priorExports(f.id, clip.id)) === 0;
+      // a story video's export: the price of the VIDEO's length (owner 2026-12-09); a found clip's: its length bucket
+      const storyVideo = f.kind === "render" && isStoryV2(f.params?.template);
+      const credits = firstFree ? 0 : storyVideo ? clipPriceFor(f.params.template, f.params.options?.length, null, await storyPrices()) : (await prices())[String(r.bucket)];
+      return await start("export", { findId: f.id, clipId: clip.id, source: clip.files?.source, spec: r.spec, seconds: r.seconds, firstFree }, credits, `A ${r.bucket} s clip`, neverPaid === true);
+    }
+
+    if (action === "doctext") {
+      const up = await ownUpload(body.uploadId);
+      if (!up || up.kind !== "doc") return fail(req, "NO_UPLOAD", 404);
+      const r = await start("doctext", { uploadId: up.id, path: up.path }, 0, "Reading the file");
+      const started = await r.clone().json().catch(() => null);
+      const id = started?.job?.id;
+      if (!id) return r;
+      for (let i = 0; i < 25; i++) {
+        await new Promise((s) => setTimeout(s, 2000));
+        const j = await own(id);
+        if (j?.status === "done") return ok(req, { text: String(j.result?.text ?? "").slice(0, CLIP_STORY_MAX) });
+        if (j?.status === "failed") return fail(req, "DOC_UNREADABLE", 422);
+      }
+      return fail(req, "BUSY_TRY_LATER", 503);
+    }
+
+    if (action === "status") {
+      await admin.rpc("clip_sweep");
+      return ok(req, { job: await view(await own(String(body.id ?? ""))) });
+    }
+    if (action === "list") {
+      const { data } = await admin.from("clip_jobs").select("*").eq("user_id", userId).eq("kind", "render").order("created_at", { ascending: false }).limit(20);
+      return ok(req, { jobs: await Promise.all((data ?? []).map(view)) });
+    }
+    return fail(req, "UNKNOWN_ACTION");
+  } catch (e) {
+    return err(req, String((e as Error)?.message ?? e).slice(0, 300), 500);
+  }
+});

@@ -24,6 +24,11 @@ import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2ForGuests, studioV2Testers }
 const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
 // (round 8) a test account with Nightmare Wheel only (owner mode), e.g. the low-balance test; normally empty
 const NW_TESTERS = [...TESTERS, ...studioV2Testers(Deno.env.get("NIGHTMARE_WHEEL_TESTERS"))];
+// (owner 2026-12-07) Clipping Studio: owner-only until the owner says it's ready (CLIPPING_ACCESS: owner | all | off)
+const clippingMode = () => Deno.env.get("CLIPPING_ACCESS") ?? "owner";
+// (round 7) the streamer templates (Find best moments, Streamer Cutout, Streamer Split) have their own switch, so the
+// launch can open Reddit + Document Story only: CLIPPING_STREAMER_ACCESS owner (default) | all | off
+const clippingStreamerMode = () => Deno.env.get("CLIPPING_STREAMER_ACCESS") ?? "owner";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const anthropic = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
@@ -62,8 +67,11 @@ async function user(userId: string) {
   if (scary) { const { data } = await admin.rpc("scary_free_status", { p_user: userId }); scaryFree = data === "OK"; }
   // (owner 2026-12-04) Nightmare Wheel: owner-only by default (NIGHTMARE_WHEEL_ACCESS); Maestro gets its brief only then
   const nightmareWheel = studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u?.user, owners: OWNERS, testers: NW_TESTERS });
+  // (owner 2026-12-07) Clipping Studio: Maestro gets its brief and /clipping-* tags only for accounts CLIPPING_ACCESS allows
+  const clipping = studioV2Allowed({ mode: clippingMode(), user: u?.user, owners: OWNERS, testers: TESTERS });
+  const clippingStreamer = clipping && studioV2Allowed({ mode: clippingStreamerMode(), user: u?.user, owners: OWNERS, testers: TESTERS });
   return {
-    scary, scaryFree, nightmareWheel,
+    scary, scaryFree, nightmareWheel, clipping, clippingStreamer,
     plan, paid: canWrite(plan), owner: OWNERS.includes(String(u?.user?.email ?? "").toLowerCase()),
     credits: Number.isFinite(Number(p?.credit_balance)) ? Number(p.credit_balance) : null,
     hasSub: Boolean(p?.stripe_subscription_id) && (status == null || LIVE_SUB.includes(status)),
@@ -120,14 +128,14 @@ Deno.serve(async (req) => {
   if ((authError || !u) && body?.action === "access") {
     const v2 = studioV2ForGuests(Deno.env.get("STUDIO_V2_ACCESS"));
     const nwAll = v2 && (Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner") === "all";
-    return ok(req, { studioV2: v2, guest: true, nightmareWheel: nwAll, nightmareWheelOpen: nwAll });
+    return ok(req, { studioV2: v2, guest: true, nightmareWheel: nwAll, nightmareWheelOpen: nwAll, clipping: v2 && clippingMode() === "all", clippingStreamer: v2 && clippingMode() === "all" && clippingStreamerMode() === "all" });
   }
   if (authError || !u) return err(req, "Sign in to chat with Maestro.", 401, { code: "SIGN_IN" });
   // the owner-only switch, before anything is read, written or sent to a model
   const allowed = studioV2Allowed({ mode: Deno.env.get("STUDIO_V2_ACCESS"), user: u, owners: OWNERS, testers: TESTERS });
   // (owner 2026-12-04) Nightmare Wheel: owner-only by default (NIGHTMARE_WHEEL_ACCESS, the same modes as STUDIO_V2_ACCESS)
   // (round 9) nightmareWheelOpen: the switch is "all" (the top NEW banner switches to Nightmare Wheel only then)
-  if (body?.action === "access") return ok(req, { studioV2: allowed, nightmareWheel: allowed && studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u, owners: OWNERS, testers: NW_TESTERS }), nightmareWheelOpen: allowed && (Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner") === "all" });
+  if (body?.action === "access") return ok(req, { studioV2: allowed, nightmareWheel: allowed && studioV2Allowed({ mode: Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner", user: u, owners: OWNERS, testers: NW_TESTERS }), nightmareWheelOpen: allowed && (Deno.env.get("NIGHTMARE_WHEEL_ACCESS") ?? "owner") === "all", clipping: allowed && studioV2Allowed({ mode: clippingMode(), user: u, owners: OWNERS, testers: TESTERS }), clippingStreamer: allowed && studioV2Allowed({ mode: clippingMode(), user: u, owners: OWNERS, testers: TESTERS }) && studioV2Allowed({ mode: clippingStreamerMode(), user: u, owners: OWNERS, testers: TESTERS }) });
   if (!allowed) return new Response(JSON.stringify(STUDIO_V2_CLOSED), { status: 404, headers: { ...cors(req), "content-type": "application/json" } });
   try {
     return ok(req, await maestro.handle(u.id, body));

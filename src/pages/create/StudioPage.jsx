@@ -11,11 +11,24 @@ import StylePreviewModal from "../../components/create/StylePreviewModal";
 import PromptBar from "../../components/create/PromptBar";
 import TemplatePicker from "../../components/create/TemplatePicker";
 import { trackCreate, useVisibleStyles } from "../../components/create/useCatalog";
+import { CLIPPING_CATEGORIES, CLIPPING_STUDIO } from "../../data/clipping";
+import { useClippingAccess } from "../../lib/clippingAccess";
+import ClipFolder from "../../components/clipping/ClipFolder";
+import ClipEditor from "../../components/clipping/editor/ClipEditor";
+import ClipHome from "../../components/clipping/ClipHome";
+import ClipGenerate from "../../components/clipping/ClipGenerate";
+import { ClipStyles } from "../../components/clipping/ui";
+import { useDemos } from "../../lib/clipStudio";
+
+// (owner 2026-12-07) Clipping Studio is not in STUDIOS (owner-only): /create/clipping exists only on the server's yes
+const ALL_CATEGORIES = [...CATEGORIES, ...CLIPPING_CATEGORIES.filter((c) => !CATEGORIES.some((x) => x.id === c.id))];
 
 /** /create/:studioId: one studio's templates (chips with counts, search, grid) + the shared prompt bar */
 export default function StudioPage() {
   const { studioId } = useParams();
-  const studio = studioById(studioId);
+  const clip = useClippingAccess();
+  const isClip = studioId === CLIPPING_STUDIO.id;
+  const studio = studioById(studioId) ?? (isClip && clip.allowed ? CLIPPING_STUDIO : null);
   const styles = useVisibleStyles(studio?.id ?? "none");
   const [cat, setCat] = useState("all");
   const [q, setQ] = useState("");
@@ -26,16 +39,36 @@ export default function StudioPage() {
   // ?template=<id> opens that template's popup (Home's "Make one like this")
   const [params] = useSearchParams();
   const wanted = params.get("template");
+  // Clipping Studio v2: ?find=<id> = one search (a folder of clips), &edit=<clipId> = the editor on one clip
+  // (UI round 2) no params = the studio home, ?new=1&t=<template> = the generate page, ?demo=<id>[&edit=] = a free demo folder
+  const findId = isClip ? params.get("find") : null;
+  const demoId = isClip ? params.get("demo") : null;
+  const editId = findId || demoId ? params.get("edit") : null;
+  const newClip = isClip && params.get("new") ? params.get("t") || "find" : null;
   useEffect(() => { const s = styles.find((x) => x.id === wanted); if (s) setPreview(s); }, [wanted, styles]);
   useEffect(() => { if (studio) document.title = `${studio.name} | Zyvo`; }, [studio]);
 
-  const chips = useMemo(() => [{ id: "all", label: "All", count: styles.length }, ...CATEGORIES.map((c) => ({ ...c, count: styles.filter((s) => s.category === c.id).length })).filter((c) => c.count > 0)], [styles]);
+  const chips = useMemo(() => [{ id: "all", label: "All", count: styles.length }, ...ALL_CATEGORIES.map((c) => ({ ...c, count: styles.filter((s) => s.category === c.id).length })).filter((c) => c.count > 0)], [styles]);
   const shown = useMemo(() => {
     const words = q.trim().toLowerCase();
     return styles.filter((s) => (cat === "all" || s.category === cat) && (!words || `${s.name} ${s.direction} ${s.hook} ${s.ideas.join(" ")}`.toLowerCase().includes(words)));
   }, [styles, cat, q]);
 
+  // Clipping: wait for the server's answer (no flash of a redirect), then only its yes shows the page
+  if (isClip && !clip.ready) return null;
   if (!studio) return <Navigate replace to={CREATE_PATH} />;
+
+  if (isClip) {
+    return (
+      <div className="relative isolate min-h-full overflow-x-clip bg-[#0E1015]" data-testid="clipping-studio">
+        <ClipStyles />
+        {findId ? (editId ? <ClipEditor findId={findId} clipId={editId} /> : <ClipFolder id={findId} />)
+          : demoId ? <ClipDemo id={demoId} editId={editId} />
+          : newClip ? <ClipGenerate key={newClip} recipeId={newClip} />
+          : <ClipHome />}
+      </div>
+    );
+  }
 
   const open = (s) => { setPreview(s); trackCreate("style_previewed", { style: s.id, studio: studio.id }); };
   // (round 8) a Maestro-only template (Nightmare Wheel): "Use this template" opens Maestro with /<id> in its prompt bar
@@ -81,4 +114,13 @@ export default function StudioPage() {
       {picker && <TemplatePicker studioId={studio.id} onClose={() => setPicker(false)} onPick={(s) => { setPicker(false); use(s); }} />}
     </div>
   );
+}
+
+/** a free demo folder (or one clip of it in the editor), from public/clipping/showcase/demos.json, from the showcase registry */
+function ClipDemo({ id, editId }) {
+  const demos = useDemos();
+  if (!demos) return <div className="clip-shimmer mx-auto mt-16 h-[320px] max-w-[1100px] rounded-[28px]" />;
+  const job = demos.find((d) => d.id === id);
+  if (!job) return <Navigate replace to="?" />;
+  return editId ? <ClipEditor findId={id} clipId={editId} demoJob={job} /> : <ClipFolder id={id} demoJob={job} />;
 }

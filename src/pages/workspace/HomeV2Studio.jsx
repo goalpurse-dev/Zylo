@@ -15,6 +15,7 @@ import FirstVideoHomeCard from "../../components/onboarding/FirstVideoHomeCard.j
 import SpamNote from "../../components/onboarding/SpamNote.jsx";
 import ScaryHomeSection from "../../components/scary/ScaryHomeSection.jsx";
 import NightmareWheelHomeSection from "../../components/nightmare-wheel/NightmareWheelHomeSection.jsx";
+import ClippingHomeSection from "../../components/clipping/ClippingHomeSection.jsx";
 
 // THE OWNER'S COPY of Home (Studio v2, owner-only 2026-11-27): the signed-in Home only. HomeV2.jsx renders it only
 // for an account src/lib/studioV2.js says yes to; everyone else, and every signed-out visitor, gets today's Home.
@@ -66,6 +67,9 @@ function SignedInHome() {
 
         {/* Nightmare Wheel (owner 2026-12-06): the same section style; only on NIGHTMARE_WHEEL_ACCESS's yes */}
         <NightmareWheelHomeSection />
+
+        {/* Clipping Studio (owner 2026-12-09): its showcase videos; only on CLIPPING_ACCESS's yes */}
+        <ClippingHomeSection />
 
         {/* In This Town's own section */}
         {townVisible && <FeaturedTemplate template={TOWN_TEMPLATE} testId="featured-in-this-town" />}

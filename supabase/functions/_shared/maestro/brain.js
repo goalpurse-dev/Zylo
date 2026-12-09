@@ -10,6 +10,7 @@
 import { OFFERED_SCENARIOS } from "../director/scaryScenarios.js";
 import { SCARY_EPISODE_PRICE } from "../director/styles.js";
 import { STYLES, TOWN_LENGTHS, creditsFor, styleById, townPrice, variantOf, NIGHTMARE_WHEEL, NIGHTMARE_WHEEL_BRIEF } from "../director/styles.js";
+import { clippingBrief, clippingTemplate } from "../clipping/config.js";
 import { totalSeconds, narrationOf } from "../director/storyboard.js";
 import { isTownStyle, lengthFit, paceOf } from "../director/pace.js";
 import { cleanInputs, missingInputs, questionsLine, TEMPLATE_INPUTS } from "../director/templateInputs.js";
@@ -275,6 +276,8 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
       { type: "text", text: accountLine(u) },
       // (owner 2026-12-04) the owner-only Nightmare Wheel: only an account maestro-api allows ever gets the brief
       ...(u?.nightmareWheel === true ? [{ type: "text", text: NIGHTMARE_WHEEL_BRIEF }] : []),
+      // (owner 2026-12-07) Clipping Studio (owner-only): only an account maestro-api allows gets its brief
+      ...(u?.clipping === true ? [{ type: "text", text: clippingBrief({ streamers: u?.clippingStreamer === true }) }] : []),
     ] };
   };
 
@@ -459,6 +462,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
 
       const u = await user(userId);
       if (!tagged && String(b.templateId ?? "") === NIGHTMARE_WHEEL.id && u?.nightmareWheel === true) tagged = NIGHTMARE_WHEEL;
+      if (!tagged && u?.clipping === true) tagged = clippingTemplate(String(b.templateId ?? ""));
       const model = modelFor(u.paid, u.owner);
       // (2026-11-29) the free first video: the page knows it from the engine (access.freeVideo); here it only changes the
       // words (the engine itself decides who gets one, and the card makes it)

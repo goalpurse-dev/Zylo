@@ -236,3 +236,8 @@ verify_jwt = false
 # (owner 2026-12-04) called by the cron job scary-followup with x-ops-secret, and by the owner signed in (checked inside)
 [functions.scary-followup]
 verify_jwt = false
+
+# The unfinished-checkout emails: called every 10 minutes by the cron job checkout-reminders (only while
+# checkout_reminder_settings.on), which sends no Supabase JWT: the function checks x-ops-secret, or the owner's login.
+[functions.checkout-reminders]
+verify_jwt = false

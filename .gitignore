@@ -47,3 +47,8 @@ scripts/blockyWorlds/engine/node_modules/
 scripts/blockyWorlds/engine/out/
 dist-kit/
 scripts/horror-template/node_modules/
+
+# Clipping showcase media (round 7 fix): served from the public Supabase bucket clipping-showcase
+# (node scripts/clipping/showcase.mjs --upload); only demos.json stays in git
+public/clipping/showcase/**/*.mp4
+public/clipping/showcase/**/*.webp

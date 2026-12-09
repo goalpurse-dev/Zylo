@@ -51,7 +51,10 @@ export function askStudioV2(userId) {
         // (owner 2026-12-04) Nightmare Wheel rides on the same answer (owner-only on the server: NIGHTMARE_WHEEL_ACCESS)
         const nightmareWheel = allowed && data?.nightmareWheel === true;
         const nightmareWheelOpen = nightmareWheel && data?.nightmareWheelOpen === true;
-        try { localStorage.setItem(KEY, JSON.stringify({ userId, allowed, nightmareWheel, nightmareWheelOpen, at: Date.now() })); } catch { /* no storage */ }
+        // (owner 2026-12-07) Clipping Studio rides on the same answer (owner-only on the server: CLIPPING_ACCESS)
+        const clipping = allowed && data?.clipping === true;
+        const clippingStreamer = clipping && data?.clippingStreamer === true;
+        try { localStorage.setItem(KEY, JSON.stringify({ userId, allowed, nightmareWheel, nightmareWheelOpen, clipping, clippingStreamer, at: Date.now() })); } catch { /* no storage */ }
         return allowed;
       } catch { return false; } finally { setTimeout(() => asking.delete(userId), 1000); }
     })());
@@ -64,6 +67,15 @@ export function askStudioV2(userId) {
 /** (round 9) Nightmare Wheel is open to everyone (NIGHTMARE_WHEEL_ACCESS=all): the top banner announces it only then */
 export function nightmareWheelOpen(userId) {
   try { const r = JSON.parse(localStorage.getItem(KEY) ?? "null"); return Boolean(userId && r?.userId === userId && r?.nightmareWheelOpen === true); } catch { return false; }
+}
+/** Clipping Studio for this account: only the server's remembered yes (fails closed) */
+// the streamer templates (Find best moments, Streamer Cutout, Streamer Split): CLIPPING_STREAMER_ACCESS (round 7)
+export function clippingStreamerAllowed(userId) {
+  try { const r = JSON.parse(localStorage.getItem(KEY) ?? "null"); return Boolean(userId && r?.userId === userId && r?.clipping === true && r?.clippingStreamer === true); } catch { return false; }
+}
+
+export function clippingAllowed(userId) {
+  try { const r = JSON.parse(localStorage.getItem(KEY) ?? "null"); return Boolean(userId && r?.userId === userId && r?.clipping === true); } catch { return false; }
 }
 export function nightmareWheelAllowed(userId) {
   try { const r = JSON.parse(localStorage.getItem(KEY) ?? "null"); return Boolean(userId && r?.userId === userId && r?.nightmareWheel === true); } catch { return false; }
