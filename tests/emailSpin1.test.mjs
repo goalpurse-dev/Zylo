@@ -11,12 +11,15 @@ const render = (o = {}) => CAMPAIGNS.spin1.render(footer, { link: SPIN_URL, ...o
 test("spin1: from tryzyvo.com (not notify.tryzyvo.com), the owner's subject, opens tracked, the spin link", () => {
   const d = CAMPAIGNS.spin1;
   assert.equal(d.from, SPIN1_FROM);
+  assert.equal(d.from, "Niko <niko@tryzyvo.com>"); // the same From as nw1 and scary1 (Resend log, 2026-12-11)
+  assert.equal(d.from, CAMPAIGNS.nw1.from);
+  assert.equal(d.replyTo, CAMPAIGNS.nw1.replyTo);
   assert.match(d.from, /@tryzyvo\.com>$/);
   assert.doesNotMatch(d.from, /notify\.|mail\./);
   assert.equal(d.subject, "We added a spin to your account");
   assert.equal(d.linkTo, "spin");
   assert.equal(d.opensTracked, true);
-  assert.equal(SPIN_URL, "https://www.tryzyvo.com/?spin=1&utm_source=email&utm_medium=email&utm_campaign=spin1");
+  assert.equal(SPIN_URL, "https://www.tryzyvo.com/?spin=1&utm_source=email&utm_medium=email&utm_campaign=launch_dec_spin");
 });
 
 test("spin1: every site link is the spin link; the unsubscribe and the footer's tryzyvo.com are the only others", () => {

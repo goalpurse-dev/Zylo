@@ -25,7 +25,7 @@ export const SCARY_URL = `${APP_URL}/create/short-form?template=the-witness`;
 export const NW_URL = `${APP_URL}/create/nightmare-wheel`;
 // The launch spin link (owner, 2026-12-10; main src/lib/wheel.js hasSpinLink): signed in = their gift spin opens straight
 // away; signed out = the login page first, then back to the same link. The UTM tags stay in the address (firstTouch).
-export const SPIN_URL = `${APP_URL}/?spin=1&utm_source=email&utm_medium=email&utm_campaign=spin1`;
+export const SPIN_URL = `${APP_URL}/?spin=1&utm_source=email&utm_medium=email&utm_campaign=launch_dec_spin`; // the owner's tag (2026-12-11), matches the launch tracking
 // The one picture: a Reddit Story demo (5 s, 240 px, 815 KB), cut from the clipping-showcase preview reddit-classic-city;
 // in public-assets because clipping-showcase takes only mp4/webp.
 export const SPIN_GIF = "https://ilpiwoxubnevmxxikyvx.supabase.co/storage/v1/object/public/public-assets/email/spin-dec-reddit.gif";
@@ -420,7 +420,8 @@ ${footer.html}
 };
 // Sender: tryzyvo.com (the address every campaign since 15 Nov went from, 0 complaints), NOT notify.tryzyvo.com: notify
 // carries the welcome, sign-up and "your clips are ready" emails and is kept free of campaigns (emailRules.js, 2026-11-03).
-export const SPIN1_FROM = "Niko from Zyvo <niko@tryzyvo.com>";
+// (owner 2026-12-11) EXACTLY the From of nw1 and scary1 as Resend logged them: "Niko <niko@tryzyvo.com>", reply-to niko@tryzyvo.com.
+export const SPIN1_FROM = ROOT_NIKO;
 const spin1 = {
   from: SPIN1_FROM,
   replyTo: REPLY_TO.niko,
