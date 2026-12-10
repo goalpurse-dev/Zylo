@@ -224,7 +224,7 @@ export const narrationOf = (script) => script.lines.map((l) => l.text).join(" ")
 export function checkScript(script, lengthSec, kind = "written") {
   const problems = [], warnings = [];
   const lines = script?.lines ?? [];
-  if (!LENGTHS.includes(lengthSec)) problems.push(`The length must be ${LENGTHS[0]} to ${LENGTHS.at(-1)} seconds, in 10 s steps.`);
+  if (!LENGTHS.includes(lengthSec)) problems.push(`The length must be ${LENGTHS.join(", ")} seconds.`);
   if (!lines.length) return { problems: ["The script is empty."], warnings, words: 0, seconds: 0 };
   // the story formula (2026-11-13): a script whose lines carry beats opens with the HOOK and says "You see, in this town, [rule]" within
   // its first two sentences; an older 7-part script keeps the "In this town" opener

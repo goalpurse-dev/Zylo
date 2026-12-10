@@ -357,6 +357,14 @@ async function handle(req: Request, trace: Trace) {
       if (/INSUFFICIENT_CREDITS/.test(error?.message ?? "")) throw new ApiError("CREDITS", `You need ${credits} credits for this video.`, { credits });
       throw new ApiError("SERVER", "Couldn't start. Nothing was charged.", {}, error?.message ?? "no run returned");
     }
+    // owner test runs only: a LOWER spending brake for this run (jobs.js runCapFor never raises it)
+    const ownCap = Number(body?.capUsd);
+    if (who.owner && Number.isFinite(ownCap) && ownCap > 0) {
+      const fallback = { ...(run.fallback ?? {}), capUsd: ownCap };
+      const { error: capErr } = await admin.from("cutaway_runs").update({ fallback }).eq("id", run.id);
+      if (capErr) console.error("[cutaway] owner cap not saved:", capErr.message);
+      else run.fallback = fallback;
+    }
     // owner test mode only: a forced failure on our side, to see the refund and the failed state (no provider is called)
     if (body?.testFail === true && who.tester && !ENABLED) {
       const { patch } = await advance(admin, run, { event: "failed", code: "BAD_JOB", message: "owner test: forced failure", retryable: false });

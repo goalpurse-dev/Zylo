@@ -103,7 +103,7 @@ export async function studioQueueInfo(admin: any, runs: any[]): Promise<Record<s
   try {
     const mine = runs.filter((r) => r.engine === "studio" && !["done", "failed"].includes(r.status));
     if (!mine.length) return {};
-    const { data, error } = await admin.from("blocky_worlds_runs").select("id,status,worker_id,created_at,length_sec").eq("engine", "studio").eq("status", "queued").is("deleted_at", null).order("created_at").limit(100);
+    const { data, error } = await admin.from("blocky_worlds_runs").select("id,status,worker_id,created_at,length_sec,render").eq("engine", "studio").eq("status", "queued").is("deleted_at", null).order("created_at").limit(100);
     if (error) return {};
     return Object.fromEntries(mine.map((r) => [r.id, studioQueue(r, data ?? [])]));
   } catch { return {}; }

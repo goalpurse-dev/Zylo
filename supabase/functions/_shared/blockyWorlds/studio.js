@@ -85,15 +85,17 @@ export function studioProgressAt(run) {
 export const workerAlive = (rows = [], now = Date.now(), cfg = STUDIO) => (rows ?? []).some((w) => now - ms(w.seen_at) <= cfg.workerSeenSec * 1000);
 
 /** The place in the Studio line (oldest queued first) and the time until ready, for the run view. */
+// (owner 2026-11-29) THE LANES: 2 machines x (4 video + 2 preview workers): 8 videos and 4 free previews at once (a preview waits only behind previews)
+export const QUEUE_SLOTS = { video: 8, preview: 4 }, PREVIEW_ETA_SEC = 180;
 export function studioQueue(run, queuedRuns = [], now = Date.now()) {
-  const eta = studioEtaSec(run.length_sec ?? 60);
+  const isPv = Boolean(run.render?.preview), eta = isPv ? PREVIEW_ETA_SEC : studioEtaSec(run.length_sec ?? 60), slots = isPv ? QUEUE_SLOTS.preview : QUEUE_SLOTS.video;
   if (run.status !== "queued" || run.worker_id) {
     const started = ms(run.claimed_at) ?? ms(run.created_at);
     return { queuePosition: null, etaSec: 0, doneEtaSec: Math.max(30, Math.round(eta - (now - started) / 1000)) };
   }
-  const line = [...queuedRuns].filter((r) => r.status === "queued" && !r.worker_id).sort((a, b) => ms(a.created_at) - ms(b.created_at));
-  const pos = Math.max(1, line.findIndex((r) => r.id === run.id) + 1);
-  return { queuePosition: pos, etaSec: (pos - 1) * Math.round(eta / 2), doneEtaSec: (pos - 1) * Math.round(eta / 2) + eta };
+  const line = [...queuedRuns].filter((r) => r.status === "queued" && !r.worker_id && (!isPv || Boolean(r.render?.preview))).sort((a, b) => ms(a.created_at) - ms(b.created_at));
+  const pos = Math.max(1, line.findIndex((r) => r.id === run.id) + 1), wait = Math.ceil(pos / slots) * Math.round(eta / 2);   // (a queued run waits for a busy slot: about half a run, per round of slots)
+  return { queuePosition: pos, lane: isPv ? "preview" : "video", etaSec: wait, doneEtaSec: wait + eta };
 }
 
 // ---------------------------------------------------------------- the customer's text is DATA
