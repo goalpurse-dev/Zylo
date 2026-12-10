@@ -23,6 +23,12 @@ export const SCARY_URL = `${APP_URL}/create/short-form?template=the-witness`;
 // The Nightmare Wheel template page (main src/lib/nightmareWheelAccess.js NIGHTMARE_WHEEL_PATH); open to signed-out
 // visitors since 2026-12-07 (Start asks for the sign-in).
 export const NW_URL = `${APP_URL}/create/nightmare-wheel`;
+// The launch spin link (owner, 2026-12-10; main src/lib/wheel.js hasSpinLink): signed in = their gift spin opens straight
+// away; signed out = the login page first, then back to the same link. The UTM tags stay in the address (firstTouch).
+export const SPIN_URL = `${APP_URL}/?spin=1&utm_source=email&utm_medium=email&utm_campaign=spin1`;
+// The one picture: a Reddit Story demo (5 s, 240 px, 815 KB), cut from the clipping-showcase preview reddit-classic-city;
+// in public-assets because clipping-showcase takes only mp4/webp.
+export const SPIN_GIF = "https://ilpiwoxubnevmxxikyvx.supabase.co/storage/v1/object/public/public-assets/email/spin-dec-reddit.gif";
 
 const esc = (s = "") =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -358,6 +364,74 @@ const townUpdate1 = {
   ], "Niko", { fullLinkText: true }),
 };
 
+// "We added a spin to your account" (owner, 2026-12-10): the launch email, Fri 11 Dec 13:00–18:00 Finnish. The one
+// designed email: dark like the site, Zyvo green buttons, one GIF on top, all three links (picture + 2 buttons) go to
+// SPIN_URL, plus the footer's unsubscribe and tryzyvo.com. The grand-prize half of the first line is there only while
+// the In This Town prize can really be won (opts.townPrize = WHEEL_TOWN_PRIZE on, decided when each email is sent).
+// The gift spins (source email-launch-dec) were granted 2026-12-10 20:34 UTC and expire Thu 17 Dec 22:34 Finnish, so
+// the email names the day instead of "in 7 days".
+export const SPIN1_PREVIEW = "Every spin wins a free video. Yours is waiting.";
+export const SPIN1_GRAND = " and there's a rare grand prize: a full In This Town video";
+export const SPIN1_EXPIRES = "Your spin expires next Thursday, so go spin it now 👇";
+const spin1Render = (footer, opts = {}) => {
+  const href = opts.link ?? SPIN_URL;
+  const grand = opts.townPrize === true;
+  const first = `Every spin wins a free video${grand ? SPIN1_GRAND : ""}.`;
+  const font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;";
+  const p = (t, extra = "") => `<p style="margin:0 0 16px 0;${font}font-size:16px;line-height:1.6;color:#E8EAF0;${extra}">${t}</p>`;
+  const button = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:8px auto 28px auto;"><tr><td align="center" bgcolor="#BEF25E" style="border-radius:999px;background:#BEF25E;">
+<a href="${esc(href)}" style="display:inline-block;padding:14px 34px;${font}font-size:17px;font-weight:700;color:#0A0A0A;text-decoration:none;border-radius:999px;">Spin the wheel</a></td></tr></table>`;
+  const item = (name, rest) => p(`<strong style="color:#FFFFFF;">${esc(name)}</strong> ${esc(rest)}`);
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head>
+<body style="margin:0;padding:0;background:#0A0A0A;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${esc(SPIN1_PREVIEW)}&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#0A0A0A" style="background:#0A0A0A;"><tr><td align="center" style="padding:24px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;"><tr><td bgcolor="#12141A" style="background:#12141A;border:1px solid #1F2230;border-radius:18px;padding:28px 26px 8px 26px;">
+<div style="text-align:center;margin:0 0 24px 0;"><a href="${esc(href)}"><img src="${SPIN_GIF}" width="240" height="427" alt="A Reddit Story video made with Zyvo" style="display:inline-block;width:240px;max-width:100%;height:auto;border:0;border-radius:14px;"></a></div>
+${p("Hey,")}
+${p("We just added a free spin to your Zyvo account. 🎡")}
+${p(esc(first))}
+${button}
+${p("What's new on Zyvo:", "font-weight:700;color:#FFFFFF;")}
+${item("Reddit Story videos:", "the kind pulling millions of views. Full-screen parkour, the post card at the start, big pop captions and an AI voice. Paste a story, or let Zyvo write one for you. 30 s to 5 min.")}
+${item("Document Story videos:", "turn any text or PDF into a narrated video over satisfying gameplay.")}
+${item("Level up:", "every video you make fills your level bar, and every new level gives you another spin.")}
+${p(esc(SPIN1_EXPIRES))}
+${button}
+${p("– Niko, Zyvo")}
+</td></tr></table>
+${footer.html}
+</td></tr></table>
+</body></html>`;
+  const text = [
+    "Hey,",
+    "We just added a free spin to your Zyvo account. 🎡",
+    first,
+    `Spin the wheel: ${href}`,
+    "What's new on Zyvo:",
+    "Reddit Story videos: the kind pulling millions of views. Full-screen parkour, the post card at the start, big pop captions and an AI voice. Paste a story, or let Zyvo write one for you. 30 s to 5 min.",
+    "Document Story videos: turn any text or PDF into a narrated video over satisfying gameplay.",
+    "Level up: every video you make fills your level bar, and every new level gives you another spin.",
+    SPIN1_EXPIRES,
+    `Spin the wheel: ${href}`,
+    "– Niko, Zyvo",
+  ].join("\n\n") + `\n\n--\n${footer.text}`;
+  return { html, text };
+};
+// Sender: tryzyvo.com (the address every campaign since 15 Nov went from, 0 complaints), NOT notify.tryzyvo.com: notify
+// carries the welcome, sign-up and "your clips are ready" emails and is kept free of campaigns (emailRules.js, 2026-11-03).
+export const SPIN1_FROM = "Niko from Zyvo <niko@tryzyvo.com>";
+const spin1 = {
+  from: SPIN1_FROM,
+  replyTo: REPLY_TO.niko,
+  subject: "We added a spin to your account",
+  why: CAMPAIGN_WHY,
+  plain: false,
+  opensTracked: true,
+  linkTo: "spin",
+  render: spin1Render,
+};
+
 export const CAMPAIGNS = {
   // Day 1 (2026-10-11): the 200 newest people who are ON. Sent before open tracking was switched on.
   warmup_day1: warmup("You signed up recently"),
@@ -421,6 +495,8 @@ export const CAMPAIGNS = {
   town_update1: townUpdate1,
   scary1,
   nw1,
+  // Owner, 2026-12-10: the launch email (the free wheel spin), Fri 11 Dec 13:00–18:00 Finnish.
+  spin1,
 };
 
 // The 12-hour open check (owner, 2026-10-29): opens of a day under its min_open_rate 12 hours after

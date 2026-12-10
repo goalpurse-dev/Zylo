@@ -23,7 +23,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { alertAdmin } from "../_shared/adminAlert.ts";
-import { BLOCKY_URL, CAMPAIGNS, CUTAWAY_URL, NW_URL, SCARY_URL, TOWN_FREE_URL, TOWN_URL, campaignNumbers, campaignReportText, campaignStopReason, openRateProblem, ownerEmailsFrom, previousCampaignProblem, providerProblem, realOpenCount, realOpensProblem } from "../_shared/campaigns.js";
+import { BLOCKY_URL, CAMPAIGNS, CUTAWAY_URL, NW_URL, SPIN_URL, SCARY_URL, TOWN_FREE_URL, TOWN_URL, campaignNumbers, campaignReportText, campaignStopReason, openRateProblem, ownerEmailsFrom, previousCampaignProblem, providerProblem, realOpenCount, realOpensProblem } from "../_shared/campaigns.js";
 import { APP_URL } from "../_shared/emailRules.js";
 import { claimEmail, sendClaimedEmailWithId } from "../_shared/userEmail.ts";
 
@@ -44,10 +44,14 @@ async function finish(c: any, status: "done" | "stopped", reason: string | null)
 // while the template is switched on for users (the CUTAWAY_ENABLED secret, the server's twin of the
 // page's switch), otherwise tryzyvo.com. Decided for every email at the moment it is sent.
 // linkTo "blocky": the Blocky Stories page (live for everyone since 2026-10-09).
+// (2026-12-10) the In This Town grand prize can be won only while WHEEL_TOWN_PRIZE is on (the wheel's switch, read the
+// same way as _shared/wheel/prize.js townPrizeOn): spin1 names it only then.
+const townPrizeOn = () => ["on", "all", "true", "1"].includes(String(Deno.env.get("WHEEL_TOWN_PRIZE") ?? "off").trim().toLowerCase());
 function linkFor(def: any): string {
   if (def.linkTo === "blocky") return BLOCKY_URL;
   if (def.linkTo === "town") return TOWN_URL;
   if (def.linkTo === "nw") return NW_URL; // the Nightmare Wheel page, 2026-12-07
+  if (def.linkTo === "spin") return SPIN_URL; // the launch spin link (?spin=1 + UTM), 2026-12-10
   if (def.linkTo === "scary") return SCARY_URL; // the Scary Stories page, 2026-12-02
   if (def.linkTo === "town_free") return TOWN_FREE_URL; // the free In This Town (the free kit), 2026-11-21
   return def.linkTo === "cutaway" && (Deno.env.get("CUTAWAY_ENABLED") ?? "").trim().toLowerCase() === "true" ? CUTAWAY_URL : APP_URL;
@@ -117,7 +121,7 @@ async function sendOne(c: any, def: any): Promise<string> {
   }
   const resendId = await sendClaimedEmailWithId(sb, {
     claimId: claim.id, to: row.email, userId: p.id,
-    from: def.from, replyTo: def.replyTo, subject: def.subject, why: def.why, plain: def.plain === true, render: (footer: any) => def.render(footer, { link: linkFor(def) }),
+    from: def.from, replyTo: def.replyTo, subject: def.subject, why: def.why, plain: def.plain === true, render: (footer: any) => def.render(footer, { link: linkFor(def), townPrize: townPrizeOn() }),
     tags: [{ name: "campaign", value: c.id }],
   });
   if (resendId === null) { await settle("failed", { reason: "send_failed" }); return "failed"; } // the claim was released by the sender
@@ -253,7 +257,7 @@ async function test(campaign: string, to: string, { asSent = false, offer = true
   const resendId = await sendClaimedEmailWithId(sb, {
     claimId: claim.id, to: address, userId: p?.id ?? crypto.randomUUID(), // no profile: the unsubscribe page will say the link isn't valid
     from: def.from, replyTo: def.replyTo, subject: asSent ? def.subject : `[TEST] ${def.subject}`, why: def.why, plain: def.plain === true,
-    render: (footer: any) => def.render(footer, { link: linkFor(def), ...(offer ? {} : { offer: false }) }),
+    render: (footer: any) => def.render(footer, { link: linkFor(def), townPrize: townPrizeOn(), ...(offer ? {} : { offer: false }) }),
     tags: [{ name: "campaign_test", value: campaign }],
   });
   return resendId === null ? { sent: false, reason: "send_failed" } : { sent: true, resendId };
