@@ -39,6 +39,8 @@ let loading = null;
 const subs = new Set();
 const emit = () => subs.forEach((f) => f());
 export const wheelState = () => state;
+/** the shared wheel state without asking the server (for parts drawn inside a signed-in page: the wheel itself) */
+export const useWheelSnapshot = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, wheelState, wheelState);
 /** ask the server again (after a spin, a start, a finished video, focus) */
 export function refreshWheel() {
   if (loading) return loading;
@@ -111,6 +113,19 @@ export function usePrizeFor(template, enabled = true) {
 }
 /** a prize was used by a start: forget it here and ask the server again */
 export function prizeUsed() { disarmPrize(); wheelChanged(); }
+
+// ---------------------------------------------------------------- the email link (LAUNCH 2026-12-10)
+// https://tryzyvo.com/?spin=1 (plus UTM tags): signed in = their spin opens straight away (WheelTopBar); signed out =
+// the login page first, then back to the same link (afterLogin), and the spin opens.
+export function hasSpinLink() {
+  try { return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("spin") === "1"; } catch { return false; }
+}
+/** take ?spin=1 out of the address (the UTM tags stay) so a refresh or Back doesn't open it again */
+export function clearSpinLink() {
+  try { const u = new URL(window.location.href); u.searchParams.delete("spin"); window.history.replaceState(window.history.state, "", `${u.pathname}${u.search}${u.hash}`); } catch { /* old browser */ }
+}
+/** the spin the link opens: the email gift spin first, then any other waiting spin (null = none left) */
+export const linkSpin = (spins = []) => spins.find((s) => s.source === "email-launch-dec") ?? spins[0] ?? null;
 
 /** where a prize is made: Clipping for Reddit / Document Story, the template's own page for the rest */
 export function prizeRoute(p) {

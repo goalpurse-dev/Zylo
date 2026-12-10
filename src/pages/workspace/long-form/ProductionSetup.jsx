@@ -21,6 +21,7 @@ import { LongFormCreationHeader } from "./shared";
 import AuthModal from "../../../components/AuthModal";
 import { supabase } from "../../../lib/supabaseClient";
 import { trackLaunch } from "../../../components/launch/launch";
+import { oldFreeFlowOpen } from "../../../../supabase/functions/_shared/freeFlows.js";
 import { startTeaser, getTeaser, teaserEvent, TEASER_AUTOSTART_LEGACY_KEY, armTeaserAutostart, disarmTeaserAutostart, takeTeaserAutostart, shouldAutostartTeaser } from "./teaserApi";
 import { useProfileCredits } from "../../../hooks/useProfileCredits";
 import usePlanCode from "../../../hooks/usePlanCode";
@@ -1653,6 +1654,8 @@ export default function ProductionSetup() {
   // charged and no project is created; the setup stays for the full video.
   const startTeaserNow = async () => {
     if (!setupFilled || generating) return;
+    // (LAUNCH 2026-12-10) the free preview is off for accounts made after the cutoff: they go to the plans instead
+    if (!oldFreeFlowOpen("existing", accountCreatedAt)) { navigate("/pricing"); return; }
     setGenerating(true);
     setGenerateError(null);
     const result = await startTeaser({

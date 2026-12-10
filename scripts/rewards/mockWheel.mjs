@@ -5,7 +5,9 @@
 // is done, back to ready when it fails. In memory: a restart resets it.
 //   wheel_dev { spend, force, reset }  local only: count credits as spent (level meter), force the next roll's prize
 import { randomUUID } from "node:crypto";
-import { PRIZES, cryptoUint32, levelOf, prizeById, prizeForRoll, secureRoll } from "../../supabase/functions/_shared/wheel/config.js";
+// (LAUNCH 2026-12-10) WHEEL_TOWN_PRIZE=on in the local server's env plays the grand prize; default off (grey, never won)
+const TOWN_ON = () => ["on", "all", "true", "1"].includes(String(process.env.WHEEL_TOWN_PRIZE ?? "off").toLowerCase());
+import { activePrizes, cryptoUint32, levelOf, prizeById, prizeForRoll, secureRoll } from "../../supabase/functions/_shared/wheel/config.js";
 
 const users = new Map();
 const keyOf = (mockUser) => (mockUser === "new" || mockUser === "paid" ? mockUser : "local");
@@ -59,10 +61,11 @@ export async function wheelApi(action, body, { loadJob }) {
       allowed: true,
       level: { level: lv.level, progress: Math.round(lv.progress * 100) / 100 },
       newLevels,
-      spins: a.spins.filter((s) => !s.prize).map((s) => ({ id: s.id, source: s.source })),
+      spins: a.spins.filter((s) => !s.prize && !(s.expires_at && Date.parse(s.expires_at) <= Date.now())).map((s) => ({ id: s.id, source: s.source, expiresAt: s.expires_at ?? null })),
       prizes: a.prizes.filter((p) => p.status !== "used").map(view),
       onboarding: hasOnboarding ? "has" : keyOf(body?.mockUser) === "paid" ? "no" : "earn",
-      odds: PRIZES.map((p) => ({ id: p.id, name: p.name, bp: p.bp, grand: p.grand === true })),
+      odds: activePrizes(TOWN_ON()).map((p) => ({ id: p.id, name: p.name, bp: p.bp, grand: p.grand === true })),
+      townPrize: TOWN_ON(),
     };
   }
   if (action === "earn") {
@@ -75,7 +78,8 @@ export async function wheelApi(action, body, { loadJob }) {
     const s = a.spins.find((x) => x.id === body.spinId);
     if (!s) throw Object.assign(new Error("That spin was not found."), { status: 404, code: "NO_SPIN" });
     if (s.prize) return { prize: view(a.prizes.find((p) => p.id === s.prize)), fresh: false }; // the first result stays
-    const def = a.force ? prizeById(a.force) : prizeForRoll(secureRoll(cryptoUint32));
+    if (s.expires_at && Date.parse(s.expires_at) <= Date.now()) throw Object.assign(new Error("This spin has expired."), { status: 410, code: "SPIN_EXPIRED" });
+    const def = a.force ? prizeById(a.force) : prizeForRoll(secureRoll(cryptoUint32), activePrizes(TOWN_ON()));
     a.force = null;
     const p = { id: randomUUID(), prize: def.id, template: def.template, length_sec: def.length, status: "ready", job_id: null, created_at: new Date().toISOString() };
     a.prizes.push(p); s.prize = p.id;
@@ -86,6 +90,8 @@ export async function wheelApi(action, body, { loadJob }) {
     const b = acct(body?.mockUser);
     if (Number(body.spend) > 0) b.spent += Number(body.spend);
     if (body.force && prizeById(body.force)) b.force = body.force;
+    // (LAUNCH 2026-12-10) a gift spin like the email one (expires in 7 days, or giftDays)
+    if (body.giftSpin) b.spins.push({ id: randomUUID(), source: "email-launch-dec", prize: null, created_at: new Date().toISOString(), expires_at: new Date(Date.now() + Number(body.giftDays ?? 7) * 86_400_000).toISOString() });
     return { spent: b.spent, level: levelOf(b.spent), force: b.force };
   }
   throw Object.assign(new Error("Unknown action."), { status: 400, code: "BAD_INPUT" });

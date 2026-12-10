@@ -9,6 +9,9 @@
 //                             (settles taken prizes first: a made video uses its prize, a failed one gives it back)
 //   earn { source: "onboarding" } -> { spin }   one per account, new accounts only (owners always)
 //   spin { spinId }        -> { prize, fresh }  the server rolls ONCE (crypto); asking again returns the same prize
+// (LAUNCH 2026-12-10) WHEEL_TOWN_PRIZE off (default): In This Town is never rolled (activePrizes), state says
+// townPrize: false so the wheel greys that slice. A spin may expire (wheel_spins.expires_at: email spins, 7 days): an
+// expired unspun spin is not listed and can't be spun (SPIN_EXPIRED).
 // Never returns credit numbers: the level is a level and a bar.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -17,8 +20,8 @@ import { requireUser } from "../shared/auth.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { studioV2Testers } from "../_shared/studioV2/access.js";
 import { isAdmin } from "../_shared/contentMachine/adminGuard.js";
-import { PRIZES, REWARDS, cryptoUint32, levelOf, prizeById, prizeForRoll, secureRoll } from "../_shared/wheel/config.js";
-import { rewardsAllowed } from "../_shared/wheel/prize.js";
+import { REWARDS, activePrizes, cryptoUint32, levelOf, prizeById, prizeForRoll, secureRoll } from "../_shared/wheel/config.js";
+import { rewardsAllowed, townPrizeOn } from "../_shared/wheel/prize.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
@@ -49,19 +52,22 @@ Deno.serve(async (req) => {
       const level = levelOf(Number(lv?.spent ?? 0));
       const { data: newLevels } = await admin.rpc("wheel_award_levels", { p_user: userId, p_level: level.level });
       const [{ data: spins }, { data: prizes }] = await Promise.all([
-        admin.from("wheel_spins").select("id, source, prize, created_at").eq("user_id", userId).order("created_at", { ascending: true }).limit(50),
+        admin.from("wheel_spins").select("id, source, prize, created_at, expires_at").eq("user_id", userId).order("created_at", { ascending: true }).limit(50),
         admin.from("wheel_prizes").select("*").eq("user_id", userId).neq("status", "used").order("created_at", { ascending: true }).limit(50),
       ]);
       const hasOnboarding = (spins ?? []).some((s: any) => s.source === "onboarding");
       const young = Date.now() - new Date(u.created_at ?? 0).getTime() < REWARDS.onboardingMaxAgeDays * 86_400_000;
+      const townOn = townPrizeOn();
+      const live = (s: any) => !s.prize && !(s.expires_at && new Date(s.expires_at).getTime() <= Date.now());
       return ok(req, {
         allowed: true,
         level: { level: level.level, progress: Math.round(level.progress * 100) / 100 },
         newLevels: newLevels ?? [],
-        spins: (spins ?? []).filter((s: any) => !s.prize).map((s: any) => ({ id: s.id, source: s.source })),
+        spins: (spins ?? []).filter(live).map((s: any) => ({ id: s.id, source: s.source, expiresAt: s.expires_at ?? null })),
         prizes: (prizes ?? []).map(prizeView),
         onboarding: hasOnboarding ? "has" : young || owner ? "earn" : "no",
-        odds: PRIZES.map((p) => ({ id: p.id, name: p.name, bp: p.bp, grand: p.grand === true })),
+        odds: activePrizes(townOn).map((p: any) => ({ id: p.id, name: p.name, bp: p.bp, grand: p.grand === true })),
+        townPrize: townOn,
       });
     }
     if (body.action === "earn") {
@@ -77,10 +83,11 @@ Deno.serve(async (req) => {
       if (!UUID.test(spinId)) return err(req, "That spin was not found.", 404, { code: "NO_SPIN" });
       // the roll happens here, with secure randomness; the database keeps only the FIRST result for this spin
       const roll = secureRoll(cryptoUint32);
-      const p = prizeForRoll(roll);
+      const p = prizeForRoll(roll, activePrizes(townPrizeOn()));
       const { data, error } = await admin.rpc("wheel_spin", { p_user: userId, p_spin: spinId, p_prize: p.id, p_template: p.template, p_length: p.length, p_roll: roll });
       if (error) {
         if (/NO_SPIN/.test(error.message)) return err(req, "That spin was not found.", 404, { code: "NO_SPIN" });
+        if (/SPIN_EXPIRED/.test(error.message)) return err(req, "This spin has expired.", 410, { code: "SPIN_EXPIRED" });
         throw new Error(error.message);
       }
       return ok(req, { prize: prizeView(data.prize), fresh: data.fresh === true });

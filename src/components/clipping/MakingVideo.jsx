@@ -72,7 +72,7 @@ export default function MakingVideo({ job, onAnother, compact = false }) {
                   </ol>
                   <div className="mt-6">
                     <div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#BEF25E] transition-[width] duration-300 ease-out" style={{ width: `${pct}%` }} data-testid="clip-making-bar" /></div>
-                    <p className="mt-1.5 flex justify-between text-[12px] text-white/50"><span>{job.status === "queued" ? "Starting the render machine" : "About a minute"}</span><span className="tabular-nums text-white/80">{pct}%</span></p>
+                    <p className="mt-1.5 flex justify-between text-[12px] text-white/50"><span>{job.status === "queued" ? "In line, starting soon" : "About a minute"}</span><span className="tabular-nums text-white/80">{pct}%</span></p>
                   </div>
                 </>
               )}

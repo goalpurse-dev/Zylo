@@ -18,6 +18,7 @@ import { ok, err, cors } from "../shared/cors.ts";
 import { requireUser } from "../shared/auth.ts";
 import { logEvent } from "../_shared/systemLog.ts";
 import { recordCost } from "../_shared/costLedger.ts";
+import { freeFlowMode, oldFreeFlowOpen } from "../_shared/freeFlows.js";
 import { checkRunwareGuard } from "../_shared/runwareBalance.ts";
 import { runTeaser, teaserBudget, teaserGate, teaserSceneTask, writeTeaserPlan, TEASER_CAP_USD, TEASER_SCENES, TEASER_SCENE_MODEL, TEASER_STALE_MS, TEASER_DAILY_LIMIT } from "../_shared/stickman/teaser.ts";
 
@@ -94,6 +95,10 @@ Deno.serve(async (req) => {
   const action = String(body?.action ?? "");
 
   if (action === "start") {
+    // (LAUNCH 2026-12-10) the free preview is off for accounts made after the cutoff (LONG_FORM_TEASER, _shared/freeFlows.js)
+    if (!oldFreeFlowOpen(freeFlowMode("LONG_FORM_TEASER"), (user as any).created_at ?? null)) {
+      return err(req, "Long Form needs a plan. Pick a plan to make the full video.", 403, { code: "TEASER_OFF" });
+    }
     const topic = String(body?.topic ?? "").replace(/\s+/g, " ").trim();
     if (topic.length < 6 || topic.length > 400) return err(req, "Add a topic for your video first.", 422);
     const niche = String(body?.niche ?? "").trim().slice(0, 60) || null;

@@ -10,6 +10,7 @@ import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2ForGuests, studioV2Testers } from "../_shared/studioV2/access.js";
 import { ScaryError, makeScary } from "../_shared/scary/api.js";
 import { PrizeError, attachPrize, releasePrize, takePrize } from "../_shared/wheel/prize.js";
+import { freeFlowMode, oldFreeFlowOpen } from "../_shared/freeFlows.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: string) => e.toLowerCase());
@@ -43,10 +44,17 @@ const db = {
     return { id: data.id, episode: data.episode, status: data.status };
   },
   // (owner 2026-12-03) the free first episode: who may have it, and its start (nothing charged; the daily cap in SQL)
+  // (LAUNCH 2026-12-10) SCARY_FREE_FIRST: only accounts made before the cutoff still have it (_shared/freeFlows.js);
+  // "CLOSED" counts as "no free episode" everywhere ("PAID" checks are unchanged)
   async freeStatus(userId: string) {
     const { data, error } = await admin.rpc("scary_free_status", { p_user: userId });
     if (error) throw new Error(error.message);
-    return String(data);
+    const status = String(data);
+    if (status !== "OK") return status;
+    const mode = freeFlowMode("SCARY_FREE_FIRST");
+    if (mode === "on" || mode === "all") return status;
+    const { data: p } = await admin.from("profiles").select("created_at").eq("id", userId).maybeSingle();
+    return oldFreeFlowOpen(mode, p?.created_at ?? null) ? status : "CLOSED";
   },
   // (owner 2026-12-09) a wheel prize start: the price is added and taken in one transaction, the run is charged 0
   async startPrize(userId: string, seriesId: string, price: number) {
@@ -107,8 +115,8 @@ Deno.serve(async (req) => {
     const open = studioV2ForGuests(Deno.env.get("SCARY_STORIES_ACCESS"));
     let perEpisode = null;
     if (open) { try { perEpisode = (await scary.handle(null, { action: "access" })).perEpisode ?? null; } catch { /* price unknown */ } }
-    // a new account's first episode is free (the free first episode), so a visitor sees it too
-    return ok(req, { allowed: open, guest: true, perEpisode, freeFirst: open });
+    // a visitor would be a NEW account: the free first episode only while SCARY_FREE_FIRST is "on" (LAUNCH 2026-12-10)
+    return ok(req, { allowed: open, guest: true, perEpisode, freeFirst: open && oldFreeFlowOpen(freeFlowMode("SCARY_FREE_FIRST"), null) });
   }
   // nothing else for logged-out visitors: sign in first
   if (authError || !u) return err(req, "Sign in to make a video.", 401, { code: "SIGN_IN" });

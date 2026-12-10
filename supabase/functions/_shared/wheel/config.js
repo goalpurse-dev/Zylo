@@ -20,11 +20,22 @@ export const prizeForTemplate = (template) => PRIZES.find((p) => p.template === 
 /** the odds as people read them: "48.5%" */
 export const oddsText = (p) => `${+(p.bp / 100).toFixed(2)}%`;
 
-/** a roll 0..9999 -> the prize it lands on (cumulative odds in PRIZES order) */
-export function prizeForRoll(roll) {
+/**
+ * (LAUNCH 2026-12-10) the prizes the server can roll now. While the In This Town prize is paused (WHEEL_TOWN_PRIZE off,
+ * the default, until its prize hook is live in the engine) it is never awarded: its 0.3 % goes half to Reddit Story,
+ * half to Document Story, and the wheel shows its slice grey, "Coming soon".
+ */
+export function activePrizes(townOn = false) {
+  if (townOn) return PRIZES;
+  const town = PRIZES.find((p) => p.grand);
+  const half = (town?.bp ?? 0) / 2;
+  return Object.freeze(PRIZES.filter((p) => !p.grand).map((p) => (p.id === "reddit" ? { ...p, bp: p.bp + Math.ceil(half) } : p.id === "document" ? { ...p, bp: p.bp + Math.floor(half) } : p)));
+}
+/** a roll 0..9999 -> the prize it lands on (cumulative odds in the given list's order) */
+export function prizeForRoll(roll, prizes = PRIZES) {
   let acc = 0;
-  for (const p of PRIZES) { acc += p.bp; if (roll < acc) return p; }
-  return PRIZES[0];
+  for (const p of prizes) { acc += p.bp; if (roll < acc) return p; }
+  return prizes[0];
 }
 /**
  * a fair roll 0..9999 from secure random bytes: rejection sampling, so every value is exactly equally likely.
@@ -57,4 +68,13 @@ export const REWARDS = Object.freeze({
   prizesPerDayDefault: 200,   // prize videos started per UTC day across ALL users (REWARDS_PRIZES_PER_DAY)
   onboardingMaxAgeDays: 14,   // the onboarding spin: accounts younger than this (owners always)
   reserveMinutes: 15,         // a prize taken by a start that never made its job goes back after this
+  emailSpinDays: 7,           // (LAUNCH 2026-12-10) a spin given by email expires after this many days
 });
+/** "Expires in 3 days" / "Expires today" for an unspun spin with an expiry (null = none) */
+export function expiresText(expiresAt, now = Date.now()) {
+  const t = Date.parse(expiresAt ?? "");
+  if (!Number.isFinite(t)) return null;
+  if (t - now < 86_400_000) return t > now ? "Expires today" : "Expired";
+  const days = Math.ceil((t - now) / 86_400_000);
+  return days === 1 ? "Expires in 1 day" : `Expires in ${days} days`;
+}

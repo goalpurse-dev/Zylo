@@ -8,7 +8,10 @@
 // The odds are real and one tap away ("i").
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Info, X } from "lucide-react";
-import { PRIZES, oddsText, prizeById } from "../../../supabase/functions/_shared/wheel/config.js";
+import { PRIZES, activePrizes, oddsText, prizeById } from "../../../supabase/functions/_shared/wheel/config.js";
+import { useWheelSnapshot } from "../../lib/wheel";
+// (LAUNCH 2026-12-10) while the server says townPrize: false (WHEEL_TOWN_PRIZE off) the grand prize slice is grey,
+// "Coming soon", it is never won, and no spin crawls across it (the near-miss is off with it).
 
 // 15 slices clockwise from the top. The wheel turns clockwise, so the pointer meets them in falling order (1, 0, 14,
 // ...). Reddit's landing slice 14 comes right after the gold 0 (the only near-miss, see above).
@@ -21,6 +24,7 @@ const STYLE = {
   scary: { a: "#C81E3A", b: "#7F0D1F", text: "Scary", sub: "STORY", ink: "#fff" },
   nightmare: { a: "#8B45FF", b: "#5B1FC4", text: "Nightmare", sub: "WHEEL", ink: "#fff" },
   town: { a: "#FFE08A", b: "#E0A21B", text: "GRAND", sub: "PRIZE", ink: "#4A2A00" },
+  townOff: { a: "#6E727B", b: "#3E4149", text: "COMING", sub: "SOON", ink: "#E4E6EA" },
 };
 
 // ---------------------------------------------------------------- sound (made in the browser, no files)
@@ -82,21 +86,22 @@ export function Confetti({ run, grand = false }) {
 // ---------------------------------------------------------------- the wheel drawing
 const rad = (d) => ((d - 90) * Math.PI) / 180;
 const pt = (r, d) => [180 + r * Math.cos(rad(d)), 180 + r * Math.sin(rad(d))];
-function Slice({ i, id }) {
+function Slice({ i, id: prizeId, townOn = true }) {
   // the name fits its slice (about 46 px wide where it is drawn): long names get a smaller font
-  const s = STYLE[id], size = id === "town" ? 12 : Math.min(11, Math.floor((46 / (0.64 * s.text.length)) * 10) / 10), a0 = i * W, a1 = (i + 1) * W, [x0, y0] = pt(168, a0), [x1, y1] = pt(168, a1), mid = a0 + W / 2;
+  const off = prizeId === "town" && !townOn, id = off ? "townOff" : prizeId, grand = prizeId === "town";
+  const s = STYLE[id], size = grand ? (off ? 10 : 12) : Math.min(11, Math.floor((46 / (0.64 * s.text.length)) * 10) / 10), a0 = i * W, a1 = (i + 1) * W, [x0, y0] = pt(168, a0), [x1, y1] = pt(168, a1), mid = a0 + W / 2;
   return (
     <g>
       <path d={`M180 180 L${x0} ${y0} A168 168 0 0 1 ${x1} ${y1} Z`} fill={`url(#wg-${id})`} stroke="rgba(0,0,0,.28)" strokeWidth="1" />
       <g transform={`rotate(${mid} 180 180)`}>
-        {id === "town" && <path d="M180 34 l5.3 10.8 11.9 1.7 -8.6 8.4 2 11.8 -10.6 -5.6 -10.6 5.6 2 -11.8 -8.6 -8.4 11.9 -1.7z" fill="#fff" opacity=".95" />}
-        <text x="180" y={id === "town" ? 86 : 58} textAnchor="middle" fill={s.ink} style={{ font: `900 ${size}px system-ui, sans-serif`, letterSpacing: ".01em" }}>{s.text}</text>
-        <text x="180" y={id === "town" ? 99 : 71} textAnchor="middle" fill={s.ink} opacity=".8" style={{ font: "800 8px system-ui, sans-serif", letterSpacing: ".14em" }}>{s.sub}</text>
+        {grand && <path d="M180 34 l5.3 10.8 11.9 1.7 -8.6 8.4 2 11.8 -10.6 -5.6 -10.6 5.6 2 -11.8 -8.6 -8.4 11.9 -1.7z" fill="#fff" opacity={off ? ".5" : ".95"} />}
+        <text x="180" y={grand ? 86 : 58} textAnchor="middle" fill={s.ink} style={{ font: `900 ${size}px system-ui, sans-serif`, letterSpacing: ".01em" }}>{s.text}</text>
+        <text x="180" y={grand ? 99 : 71} textAnchor="middle" fill={s.ink} opacity=".8" style={{ font: "800 8px system-ui, sans-serif", letterSpacing: ".14em" }}>{s.sub}</text>
       </g>
     </g>
   );
 }
-function WheelFace() {
+function WheelFace({ townOn = true }) {
   return (
     <svg viewBox="0 0 360 360" className="h-full w-full" aria-hidden>
       <defs>
@@ -105,7 +110,7 @@ function WheelFace() {
         ))}
         <radialGradient id="wg-gloss" cx="120" cy="90" r="240" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#fff" stopOpacity=".42" /><stop offset=".45" stopColor="#fff" stopOpacity=".06" /><stop offset="1" stopColor="#000" stopOpacity=".22" /></radialGradient>
       </defs>
-      {LAYOUT.map((id, i) => <Slice key={i} i={i} id={id} />)}
+      {LAYOUT.map((id, i) => <Slice key={i} i={i} id={id} townOn={townOn} />)}
       {/* the pegs at every slice line (the pointer ticks on them) */}
       {LAYOUT.map((_, i) => { const [x, y] = pt(160, i * W); return <circle key={i} cx={x} cy={y} r="3.4" fill="#fff" stroke="rgba(0,0,0,.35)" strokeWidth="1" />; })}
       <circle cx="180" cy="180" r="168" fill="url(#wg-gloss)" />
@@ -117,10 +122,11 @@ function WheelFace() {
 const easeOut = (t) => 1 - Math.pow(1 - t, 4.2);
 const easeOutLong = (t) => 1 - Math.pow(1 - t, 5.2); // a longer crawl at the end (the near-miss)
 /** where on the prize's slice the pointer ends (wheel position, degrees) and whether it crawls past the grand prize */
-function landing(id, rand = Math.random) {
+function landing(id, rand = Math.random, townOn = true) {
   const land = LAND[id] ?? LAND.reddit;
-  // near-miss: Reddit only (its slice follows the grand prize), half the time = about 1 in 4 spins overall
-  if (id === "reddit" && rand() < 0.5) return { phi: 360 - W * (0.1 + 0.08 * rand()), near: true };
+  // near-miss: Reddit only (its slice follows the grand prize), half the time = about 1 in 4 spins overall; never while
+  // the grand prize is "Coming soon"
+  if (townOn && id === "reddit" && rand() < 0.5) return { phi: 360 - W * (0.1 + 0.08 * rand()), near: true };
   return { phi: land * W + W * (0.3 + 0.4 * rand()), near: false };
 }
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
@@ -135,9 +141,12 @@ export default function SpinWheel({ onSpin, onWon, size = 420, label = "Spin the
   const [rot, setRot] = useState(0);
   const [phase, setPhase] = useState("idle"); // idle | spinning | won
   const [won, setWon] = useState(null);
-  const [odds, setOdds] = useState(false);
+  const [oddsOpen, setOdds] = useState(false);
   const [flap, setFlap] = useState(0);
   const [err, setErr] = useState(null);
+  const w = useWheelSnapshot();
+  const townOn = w.townPrize === true;
+  const odds = w.odds?.length ? w.odds : activePrizes(townOn);
   const rotRef = useRef(0), raf = useRef(0), lastPeg = useRef(0);
   const reduced = useMemo(() => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches, []);
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
@@ -164,7 +173,7 @@ export default function SpinWheel({ onSpin, onWon, size = 420, label = "Spin the
     try { prize = await ask; } catch (e) { setErr(e?.message && !/^[A-Z_]+$/.test(e.message) ? e.message : "The wheel didn't answer. Try again."); await tween(rotRef.current, start, 300, easeInOut); setPhase("idle"); return; }
     const def = prizeById(prize?.prize) ?? PRIZES[0];
     // one smooth slow-down straight to the end point: no stop, no second move
-    const { phi, near } = landing(def.id);
+    const { phi, near } = landing(def.id, Math.random, townOn);
     const from = rotRef.current;
     const base = from + (reduced ? 2 : 7) * 360;
     const end = base + ((angleFor(phi) - (base % 360)) + 360) % 360;
@@ -187,7 +196,7 @@ export default function SpinWheel({ onSpin, onWon, size = 420, label = "Spin the
             return <span key={i} className={`absolute h-[3.2%] w-[3.2%] rounded-full bg-[#FFF6D6] shadow-[0_0_8px_2px_rgba(255,230,150,.9)] ${phase === "spinning" ? "animate-pulse" : ""}`} style={{ left: `${50 + 48.2 * Math.sin(a) - 1.6}%`, top: `${50 - 48.2 * Math.cos(a) - 1.6}%`, animationDelay: `${(i % 2) * 0.5}s` }} />;
           })}
         </div>
-        <div className="absolute inset-0 rounded-full" style={{ transform: `rotate(${rot}deg)` }}><WheelFace /></div>
+        <div className="absolute inset-0 rounded-full" style={{ transform: `rotate(${rot}deg)` }}><WheelFace townOn={townOn} /></div>
         {/* the hub */}
         <button type="button" onClick={spin} disabled={phase !== "idle" || disabled} data-testid="spin-wheel-go"
           className="absolute left-1/2 top-1/2 grid h-[24%] w-[24%] -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-[3px] border-[#FFF1BF] bg-[radial-gradient(circle_at_35%_30%,#D9FF8F,#BEF25E_45%,#7FB82A)] text-[clamp(13px,3.4vw,19px)] font-black tracking-wide text-[#11150D] shadow-[0_6px_18px_rgba(0,0,0,.45),inset_0_2px_6px_rgba(255,255,255,.7)] transition enabled:hover:scale-105 enabled:active:scale-95 disabled:cursor-default">
@@ -203,10 +212,11 @@ export default function SpinWheel({ onSpin, onWon, size = 420, label = "Spin the
       {phase === "idle" && <button type="button" onClick={spin} disabled={disabled} className="mt-8 rounded-full bg-[#BEF25E] px-9 py-3.5 text-[17px] font-black text-[#11150D] shadow-[0_10px_30px_rgba(190,242,94,.35)] transition hover:brightness-105 active:scale-95" data-testid="spin-wheel-button">{label}</button>}
       {phase === "spinning" && <p className="mt-8 h-[52px] text-[15px] font-semibold text-white/60">Good luck…</p>}
       {err && <p role="alert" className="mt-3 text-[14px] text-red-200">{err}</p>}
-      {odds && (
+      {oddsOpen && (
         <div className="absolute bottom-16 right-0 z-20 w-[260px] rounded-2xl border border-white/15 bg-[#1b1d22] p-4 text-left shadow-2xl" data-testid="spin-wheel-odds-panel">
           <div className="mb-2 flex items-center justify-between"><p className="text-[13px] font-bold text-white">The real odds</p><button type="button" onClick={() => setOdds(false)} aria-label="Close" className="text-white/50 hover:text-white"><X className="h-4 w-4" /></button></div>
-          {PRIZES.map((p) => <div key={p.id} className="flex justify-between py-1 text-[13px]"><span className={p.grand ? "font-bold text-[#F5C542]" : "text-white/80"}>{p.grand ? "★ " : ""}{p.name}</span><span className="tabular-nums text-white">{oddsText(p)}</span></div>)}
+          {odds.map((p) => <div key={p.id} className="flex justify-between py-1 text-[13px]"><span className={p.grand ? "font-bold text-[#F5C542]" : "text-white/80"}>{p.grand ? "★ " : ""}{p.name}</span><span className="tabular-nums text-white">{oddsText(p)}</span></div>)}
+          {!townOn && <div className="flex justify-between py-1 text-[13px] text-white/45" data-testid="spin-wheel-coming-soon"><span>★ {prizeById("town")?.name}</span><span>Coming soon</span></div>}
           <p className="mt-2 text-[11px] leading-snug text-white/45">Each spin wins one free video. Our server picks the prize with secure randomness; spinning again never changes it.</p>
         </div>
       )}

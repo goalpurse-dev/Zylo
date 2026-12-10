@@ -7,13 +7,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Gift, Loader2, Sparkles, X } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
-import { dismissLevelUps, useWheel } from "../../lib/wheel";
+import { clearSpinLink, dismissLevelUps, hasSpinLink, linkSpin, useWheel } from "../../lib/wheel";
+import { expiresText } from "../../../supabase/functions/_shared/wheel/config.js";
 import PrizeCard from "./PrizeCard";
 import WheelModal from "./WheelModal";
 import { Confetti } from "./SpinWheel";
 
 // a spin's name: the welcome spin, a level spin, or (any other source, e.g. a test or gift spin) a bonus spin
-const spinName = (source = "") => (source === "onboarding" ? "Welcome spin" : /^level:\d+$/.test(source) ? `Level ${source.split(":")[1]} spin` : "Bonus spin");
+const spinName = (source = "") => (source === "onboarding" ? "Welcome spin" : source.startsWith("email-") ? "Gift spin" : /^level:\d+$/.test(source) ? `Level ${source.split(":")[1]} spin` : "Bonus spin");
 
 export function LevelMeter({ level }) {
   const pct = Math.max(4, Math.round((level?.progress ?? 0) * 100));
@@ -26,6 +27,9 @@ export function LevelMeter({ level }) {
     </div>
   );
 }
+
+// the email link ?spin=1 is opened once per page load, even if the top bar is drawn twice (desktop + phone)
+let spinLinkDone = false;
 
 export default function WheelTopBar() {
   const { user } = useAuth() ?? {};
@@ -49,6 +53,15 @@ export default function WheelTopBar() {
     document.addEventListener("pointerdown", down, true); window.addEventListener("keydown", key);
     return () => { document.removeEventListener("pointerdown", down, true); window.removeEventListener("keydown", key); };
   }, [open]);
+  // (LAUNCH 2026-12-10) the email link: their spin opens at once; no spin left (spun or expired) = the inbox opens
+  useEffect(() => {
+    if (spinLinkDone || !user || !w.ready || !hasSpinLink()) return;
+    spinLinkDone = true;
+    clearSpinLink();
+    if (!w.allowed) return;
+    const s = linkSpin(w.spins);
+    if (s) setSpinning(s); else setOpen(true);
+  }, [user, w.ready, w.allowed, w.spins]);
   if (!user || !w.allowed) return null;
   const levelSpin = (n) => w.spins.find((s) => s.source === `level:${n}`) ?? w.spins[0] ?? null;
   const newLevel = w.newLevels.length ? Math.max(...w.newLevels) : null;
@@ -66,7 +79,7 @@ export default function WheelTopBar() {
           <div className="space-y-2.5">
             {w.spins.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-3 rounded-[18px] border border-[#F5C542]/40 bg-[#F5C542]/[0.08] p-3">
-                <div><p className="text-[11px] font-black uppercase tracking-[.16em] text-[#F5C542]">{spinName(s.source)}</p><p className="text-[15px] font-bold text-white">A spin is waiting</p></div>
+                <div><p className="text-[11px] font-black uppercase tracking-[.16em] text-[#F5C542]">{spinName(s.source)}</p><p className="text-[15px] font-bold text-white">A spin is waiting</p>{expiresText(s.expiresAt) && <p className="mt-0.5 text-[12px] font-semibold text-white/60" data-testid="wheel-inbox-expires">{expiresText(s.expiresAt)}</p>}</div>
                 <button type="button" onClick={() => { setOpen(false); setSpinning(s); }} className="rounded-full bg-[#F5C542] px-4 py-2 text-[13px] font-black text-[#2a1b00] active:scale-95" data-testid="wheel-inbox-spin">Spin now</button>
               </div>
             ))}

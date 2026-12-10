@@ -658,7 +658,7 @@ function ClipJobs({ jobs, onClear }) {
             ) : (
               <div className="flex aspect-[9/16] flex-col items-center justify-center gap-2 p-2 text-center text-[12px] text-white/70">
                 {j.status === "failed" ? <span className="text-rose-300">Failed{j.credits_refunded ? ` · ${j.credits_refunded} credits back` : ""}<br /><span className="text-white/45">{j.error}</span></span>
-                  : <><Loader2 className="h-5 w-5 animate-spin" /><span>{j.status === "queued" ? "Waiting for the render machine…" : `${STEP[j.step] ?? "Working"}… ${j.progress ?? 0}%`}</span></>}
+                  : <><Loader2 className="h-5 w-5 animate-spin" /><span>{j.status === "queued" ? "In line, starting soon…" : `${STEP[j.step] ?? "Working"}… ${j.progress ?? 0}%`}</span></>}
               </div>
             )}
             <div className="flex items-center justify-between gap-1 px-2 py-1 text-[11px] text-white/60">

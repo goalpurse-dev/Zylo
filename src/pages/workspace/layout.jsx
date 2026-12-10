@@ -1,6 +1,9 @@
 import { lazy as studioLazy, Suspense as StudioSuspense } from "react";
 import { useStudioV2 } from "../../lib/studioV2.js";
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { rememberAfterLogin } from "../../lib/afterLogin";
+// (the same check as hasSpinLink in src/lib/wheel.js, kept here so the layout doesn't load the wheel's code)
+const hasSpinLink = () => { try { return new URLSearchParams(window.location.search).get("spin") === "1"; } catch { return false; } };
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "../../lib/supabaseClient";
 import ToolShell from "../../components/workspace/toolshell.jsx";
@@ -326,8 +329,20 @@ useEffect(() => {
 // Studio v2, OWNER-ONLY (owner 2026-11-27): the owner's account (asked on the server, src/lib/studioV2.js) gets the
 // new version; everyone else, signed out or in, gets the function above exactly as before.
 const LayoutStudio = studioLazy(() => import("./layoutStudio.jsx"));
+// (LAUNCH 2026-12-10) the email link ?spin=1 for a signed-out visitor: the login page, then back to the same link
+// (the UTM tags kept), where the top bar opens their spin (WheelTopBar)
+function SpinLinkSignIn() {
+  const { user, loading } = useAuth() ?? {};
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (loading || user || !hasSpinLink()) return;
+    rememberAfterLogin(`${window.location.pathname}${window.location.search}`);
+    navigate("/login", { replace: true });
+  }, [loading, user, navigate]);
+  return null;
+}
 export default function WorkspaceLayoutSwitch(props) {
   const { on } = useStudioV2();
-  if (on) return <StudioSuspense fallback={null}><LayoutStudio {...props} /></StudioSuspense>;
-  return <WorkspaceLayout {...props} />;
+  if (on) return <><SpinLinkSignIn /><StudioSuspense fallback={null}><LayoutStudio {...props} /></StudioSuspense></>;
+  return <><SpinLinkSignIn /><WorkspaceLayout {...props} /></>;
 }

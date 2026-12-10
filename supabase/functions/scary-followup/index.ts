@@ -19,6 +19,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { checkEmailAddress, REPLY_TO, WELCOME_SENDER } from "../_shared/emailRules.js";
 import { claimEmail, FINAL_REASONS, sendClaimedEmailWithId } from "../_shared/userEmail.ts";
 import { STEP_LABELS, expiresAt, expiryDue, followupEmail, nextAction } from "../_shared/scary/freeFollowup.js";
+import { FREE_FLOWS_CUTOFF, freeFlowMode } from "../_shared/freeFlows.js";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const DAY = 86400000;
@@ -72,7 +73,13 @@ async function tick(dry: boolean) {
   const result: any = { created: 0, paid: 0, expired: 0, due: [] as any[], sent: 0, skipped: 0, waiting: 0, errors: [] as string[] };
 
   // 1. a follow-up for every free episode finished after starts_at
-  const done = await rows(admin.from("scary_runs").select("id, user_id, series_id, finished_at").eq("free", true).eq("status", "done").gte("finished_at", startsAt).order("finished_at", { ascending: true }).limit(500));
+  // (LAUNCH 2026-12-10) SCARY_FOLLOWUP_NEW: "existing" (default) = only episodes finished before the cutoff start a new
+  // follow-up, "off" = none, "on" = all as before. Follow-ups already started are never touched by this.
+  const newMode = freeFlowMode("SCARY_FOLLOWUP_NEW");
+  const until = newMode === "on" || newMode === "all" ? null : newMode === "off" ? startsAt : FREE_FLOWS_CUTOFF;
+  let doneQ = admin.from("scary_runs").select("id, user_id, series_id, finished_at").eq("free", true).eq("status", "done").gte("finished_at", startsAt);
+  if (until) doneQ = doneQ.lt("finished_at", until);
+  const done = await rows(doneQ.order("finished_at", { ascending: true }).limit(500));
   const known = new Set((await byIds(done.map((r) => r.id), (c) => admin.from("scary_followups").select("run_id").in("run_id", c))).map((r) => r.run_id));
   const fresh = done.filter((r) => !known.has(r.id));
   const profiles = new Map((await byIds([...new Set(fresh.map((r) => r.user_id))], (c) => admin.from("profiles").select("id, email, email_updates").in("id", c))).map((p) => [p.id, p]));

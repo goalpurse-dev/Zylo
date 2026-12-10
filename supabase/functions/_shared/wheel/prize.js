@@ -8,6 +8,8 @@ import { studioV2Allowed } from "../studioV2/access.js";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const env = (k) => { try { return globalThis.Deno?.env.get(k) ?? undefined; } catch { return undefined; } };
 export const rewardsMode = () => env("REWARDS_ACCESS") ?? "owner";
+/** (LAUNCH 2026-12-10) WHEEL_TOWN_PRIZE = on | off (default): may the wheel award the In This Town grand prize? */
+export const townPrizeOn = () => ["on", "all", "true", "1"].includes(String(env("WHEEL_TOWN_PRIZE") ?? "off").trim().toLowerCase());
 export const prizesPerDay = () => Math.max(0, Number(env("REWARDS_PRIZES_PER_DAY") ?? REWARDS.prizesPerDayDefault));
 export const rewardsAllowed = ({ user, owners = [], testers = [] }) => studioV2Allowed({ mode: rewardsMode(), user, owners, testers });
 

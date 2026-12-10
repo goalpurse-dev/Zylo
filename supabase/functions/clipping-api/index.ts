@@ -51,9 +51,25 @@ const BUCKET = "clipping";
 const UUID = /^[0-9a-f-]{36}$/i;
 const ANALYZE_PER_DAY = 30;
 
+// (LAUNCH 2026-12-10) up to CLIP_MAX_MACHINES workers (default 6) run at once: one per job waiting or running. Their
+// Fly machine ids are CLIP_WORKER_MACHINES (comma separated); each is woken through Fly's proxy with
+// fly-force-instance-id (a stopped machine starts, an idle one stops by itself 90 s after its last job). Jobs beyond
+// that wait in line (status queued: the page says "In line, starting soon") and the next free worker takes them
+// (clip_claim, skip locked). CLIP_WORKER_MACHINES unset = the old single wake.
+async function wakeOne(id?: string) {
+  try {
+    const headers: Record<string, string> = { authorization: `Bearer ${Deno.env.get("CLIP_WORKER_TOKEN") ?? ""}` };
+    if (id) headers["fly-force-instance-id"] = id;
+    return (await fetch(`${WORKER_URL}/wake`, { method: "POST", headers })).status;
+  } catch (e) { return String((e as Error)?.message ?? e); }
+}
 async function wake() {
-  try { return (await fetch(`${WORKER_URL}/wake`, { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("CLIP_WORKER_TOKEN") ?? ""}` } })).status; }
-  catch (e) { return String((e as Error)?.message ?? e); }
+  const ids = String(Deno.env.get("CLIP_WORKER_MACHINES") ?? "").split(",").map((s) => s.trim()).filter((s) => /^[0-9a-f]{8,20}$/i.test(s));
+  if (!ids.length) return await wakeOne();
+  const max = Math.max(1, Math.floor(Number(Deno.env.get("CLIP_MAX_MACHINES") ?? "6")) || 6);
+  const { count } = await admin.from("clip_jobs").select("id", { count: "exact", head: true }).in("status", ["queued", "running"]);
+  const want = Math.min(max, ids.length, Math.max(1, count ?? 1));
+  return (await Promise.all(ids.slice(0, want).map((id) => wakeOne(id))))[0];
 }
 async function prices() {
   const { data, error } = await admin.from("tool_prices").select("tool_key, flat_credits, active").like("tool_key", "clipping:%");
