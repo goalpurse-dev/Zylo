@@ -40,6 +40,8 @@ import { studioFullCostUsd } from "../_shared/blockyWorlds/studio.js";
 import { KIT_PREFER, studioBuilds, studioIdeaOk } from "../_shared/blockyWorlds/studioBuilds.js";
 import { DEFAULT_SETTINGS, decide, MAX_FREE_RETRIES, RETRIES_USED_UP, SPEND_ALERT_USD, WRITING } from "../_shared/blockyWorlds/guard.js";
 import { alertOnce } from "../_shared/adminAlert.ts";
+import { PrizeError, attachPrize, releasePrize, rewardsAllowed, takePrize } from "../_shared/wheel/prize.js";
+import { studioV2Testers } from "../_shared/studioV2/access.js";
 import { MOODS } from "../_shared/blockyWorlds/formulas.js";
 import { cardOf, DAILY_IDEA_BATCHES, FREE_IDEA_BATCHES, IDEAS_PER_BATCH } from "../_shared/blockyWorlds/ideas.js";
 import { checkScript, narrationOf, normalizeScript, PART_IDS, scriptFromText } from "../_shared/blockyWorlds/script.js";
@@ -158,11 +160,18 @@ async function requireUser(req: Request, trace: Trace) {
   if (!who.allowed) throw new ApiError("OFF");
   return who;
 }
+/** (owner 2026-12-09) does this account hold an unused In This Town wheel prize? (the server's own table, never the page) */
+async function holdsTownPrize(who: any) {
+  if (!who?.user?.id || !rewardsAllowed({ user: who.user, owners: OWNERS, testers: studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS")) })) return false;
+  const { data } = await admin.from("wheel_prizes").select("id").eq("user_id", who.user.id).eq("template", "in-this-town").in("status", ["ready", "reserved"]).limit(1).maybeSingle();
+  return Boolean(data);
+}
 /** may write scripts (and generate): a paid plan, the same rule for testers; the owner always (their test runs) */
 const writerOk = (who: { plan: string; owner: boolean }) => who.owner || canWrite(who.plan);
 async function requireWriter(req: Request, trace: Trace) {
   const who = await requireUser(req, trace);
-  if (!writerOk(who)) throw new ApiError("UPGRADE");
+  // (owner 2026-12-09) a free account holding a ready In This Town wheel prize may write and make that one video
+  if (!writerOk(who) && !(await holdsTownPrize(who))) throw new ApiError("UPGRADE");
   return who;
 }
 
@@ -577,6 +586,8 @@ async function route(req: Request, body: any, trace: Trace) {
       const { data } = await admin.rpc("blocky_worlds_guard", { p_user: who.user.id });
       ideaBatchesLeft = Math.max(0, ideaBatchesFor(who.plan) - Number(data?.user_ideas_today ?? 0));
     }
+    // (owner 2026-12-09) a ready In This Town wheel prize opens writing and making for that one video
+    const townPrize = Boolean(who && visible && !writerOk(who) && (await holdsTownPrize(who)));
     return {
       enabled: OPEN, signedIn: Boolean(who), plan: who?.plan ?? null, owner: Boolean(who?.owner), tester: Boolean(who?.tester),
       ...(who && visible ? { today: { used: await videosToday(who.user.id), max: who.owner ? null : (DEFAULT_SETTINGS as any).user_starts_per_day } } : {}),
@@ -584,7 +595,7 @@ async function route(req: Request, body: any, trace: Trace) {
       // used, and the run of the one it made (its status carries preview { nextLine, ... } and, once bought, resumedAs)
       ...(who && visible && previewFor(who) ? await (async () => { const { data: pr } = await admin.from("blocky_worlds_runs").select("id,status,render").eq("render->preview->>user", who.user.id).order("created_at", { ascending: false }).limit(1).maybeSingle(); return { freeVideo: { available: !pr || Boolean(who.owner), used: Boolean(pr), runId: pr?.id ?? null, resumedAs: pr?.render?.preview?.resumedAs ?? null, templates: ["in-this-town"] } }; })() : {}),
       ...(who?.owner ? { pace: { wps: PACE.wps, marginSec: PACE.marginSec, minSec: 60, maxSec: 120, overK: PACE.overK, lengths: PACE.lengths, ranges: paceTable().lengths } } : {}),
-      visible, canWrite: Boolean(who && visible && writerOk(who)), canGenerate: Boolean(who && visible && (who.owner || canGenerate(who.plan)) && RENDERER),
+      visible, canWrite: Boolean(who && visible && (writerOk(who) || townPrize)), canGenerate: Boolean(who && visible && (who.owner || canGenerate(who.plan) || townPrize) && RENDERER), townPrize,
       canRemoveWatermark: Boolean(who && canRemoveEndCard(who.plan)), mock: PROVIDER === "mock", renderer: Boolean(RENDERER),
       // the engine (studio.js): "studio" shows the Beta label and the Studio progress screen
       engine: ENGINE, beta: STUDIO_ON,
@@ -1095,9 +1106,26 @@ async function route(req: Request, body: any, trace: Trace) {
     }
     // the maker's character references (characterRef.js specs, re-cleaned): they go to the director's style sheet
     const characters = blenderAvailable(who) ? cleanCharacters(body?.characters ?? d.card?.characters) : [];
+    // (owner 2026-12-09) a wheel prize: one free In This Town video at the prize's length (60 s). The page sends only the
+    // prize's id; the server takes it from wheel_prizes (this account's, ready, in-this-town, under the daily prize cap).
+    // The price is added and taken in one transaction (wheel_town_start_run), the run is charged 0, the prize follows the
+    // run (wheel_settle: done = used, failed = back in the inbox)
+    let prize: any = null;
+    if (body?.prizeId && !prepaid) {
+      trace.step = "prize";
+      try { prize = await takePrize(admin, { user: who.user, owners: OWNERS, testers: studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS")), prizeId: body.prizeId, template: "in-this-town" }); }
+      catch (e) { if (e instanceof PrizeError) throw new ApiError("BAD_INPUT", e.message, { code: e.code }); throw e; }
+      if (lengthSec !== prize.length_sec) { await releasePrize(admin, prize); throw new ApiError("BAD_INPUT", `Your prize is for a ${prize.length_sec} s video. Make a ${prize.length_sec} s script to use it.`, { code: "PRIZE_LENGTH" }); }
+    }
+    // a free account (no paid plan) may only make a video with its prize
+    if (!prize && !writerOk(who)) throw new ApiError("UPGRADE");
     trace.step = "job creation";
     const script = { title: d.title, lines: d.lines };
-    const { data: run, error } = await admin.rpc("blocky_worlds_start_run", {
+    const { data: run, error } = prize ? await admin.rpc("wheel_town_start_run", {
+      p_user: who.user.id, p_draft: d.id, p_title: d.title, p_length: lengthSec, p_lines: d.lines, p_narration: narrationOf(script), p_post: d.post,
+      p_narrator: NARRATOR, p_end_card: endCard, p_credits: credits, p_env: (who.tester || who.owner) && !OPEN ? "test" : "prod",
+      p_engine: STUDIO_ON ? "studio" : "pipeline",
+    }) : await admin.rpc("blocky_worlds_start_run", {
       p_user: who.user.id, p_draft: d.id, p_title: d.title, p_length: lengthSec, p_lines: d.lines, p_narration: narrationOf(script), p_post: d.post,
       p_narrator: NARRATOR, p_end_card: endCard, p_credits: credits, p_env: (who.tester || who.owner) && !OPEN ? "test" : "prod",
       // the engine is written with the charge (migration 20261213100000): the pipeline's sweeper never sees a Studio run.
@@ -1106,6 +1134,8 @@ async function route(req: Request, body: any, trace: Trace) {
       // the paid script: its prepay is consumed instead of a new charge (migration 20261216200000)
       ...(prepaid ? { p_prepay: prepaid.id } : {}),
     });
+    if (error || !run) await releasePrize(admin, prize);
+    else await attachPrize(admin, prize, "blocky_worlds_runs", run.id);
     if (error || !run) {
       if (/INSUFFICIENT_CREDITS/.test(error?.message ?? "")) throw new ApiError("CREDITS", `You need ${credits} credits for this video.`, { credits });
       // the whole start (charge included) was rolled back: nothing was charged
