@@ -65,7 +65,7 @@ export function levelOf(spent) {
 
 // ---------------------------------------------------------------- SETTINGS
 export const REWARDS = Object.freeze({
-  prizesPerDayDefault: 200,   // prize videos started per UTC day across ALL users (REWARDS_PRIZES_PER_DAY)
+  prizesPerDayDefault: 1000,  // prize videos started per UTC day across ALL users (REWARDS_PRIZES_PER_DAY; LAUNCH 2026-12-10: 1000, the code default because of the secret limit)
   onboardingMaxAgeDays: 14,   // the onboarding spin: accounts younger than this (owners always)
   reserveMinutes: 15,         // a prize taken by a start that never made its job goes back after this
   emailSpinDays: 7,           // (LAUNCH 2026-12-10) a spin given by email expires after this many days

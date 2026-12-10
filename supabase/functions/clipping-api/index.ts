@@ -63,8 +63,10 @@ async function wakeOne(id?: string) {
     return (await fetch(`${WORKER_URL}/wake`, { method: "POST", headers })).status;
   } catch (e) { return String((e as Error)?.message ?? e); }
 }
+// the zyvo-clipping machines (LAUNCH 2026-12-10; the code default because the project is at the 100-secret limit)
+const CLIP_MACHINES_DEFAULT = "8ed5219a722e68,83d3132cd02048,80ee50da19d1d8,8111930f49e5d8,8ed5399b74d028,82dd771f010e98";
 async function wake() {
-  const ids = String(Deno.env.get("CLIP_WORKER_MACHINES") ?? "").split(",").map((s) => s.trim()).filter((s) => /^[0-9a-f]{8,20}$/i.test(s));
+  const ids = String(Deno.env.get("CLIP_WORKER_MACHINES") ?? CLIP_MACHINES_DEFAULT).split(",").map((s) => s.trim()).filter((s) => /^[0-9a-f]{8,20}$/i.test(s));
   if (!ids.length) return await wakeOne();
   const max = Math.max(1, Math.floor(Number(Deno.env.get("CLIP_MAX_MACHINES") ?? "6")) || 6);
   const { count } = await admin.from("clip_jobs").select("id", { count: "exact", head: true }).in("status", ["queued", "running"]);
