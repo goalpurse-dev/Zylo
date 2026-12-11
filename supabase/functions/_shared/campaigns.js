@@ -431,6 +431,10 @@ const spin1 = {
   opensTracked: true,
   linkTo: "spin",
   render: spin1Render,
+  // (owner 2026-12-11 21:3x: "send tomorrow 12-16 without ANY CHECKS") no Runware / voice check before the start (Runware
+  // has been paused since 8 Dec and moved the Friday send a day), and up to 2 emails per tick so more fit in 4 hours.
+  skipProviderCheck: true,
+  perTick: 2,
 };
 
 export const CAMPAIGNS = {

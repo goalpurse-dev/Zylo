@@ -23,7 +23,7 @@ test("town_free1: the owner's text, the deal line during the deal, one link to t
   assert.equal(c.linkTo, "town_free");
   assert.equal(c.plain, true);
   assert.equal(c.skipProviderCheck, true, "owner 2026-11-21: this one email skips the Runware/voice start check");
-  for (const [id, d] of Object.entries(CAMPAIGNS)) if (id !== "town_free1") assert.notEqual(d.skipProviderCheck, true, id);
+  for (const [id, d] of Object.entries(CAMPAIGNS)) if (id !== "town_free1" && id !== "spin1") assert.notEqual(d.skipProviderCheck, true, id);
   const sat = c.render(footer, { link: TOWN_FREE_URL, at: "2026-11-21T15:00:00Z" });
   assert.ok(sat.text.startsWith(HEAD + DEAL + TAIL), sat.text.slice(0, 900));
   assert.equal([...sat.html.matchAll(/<a href=/g)].length, 2, "the page link plus the unsubscribe");

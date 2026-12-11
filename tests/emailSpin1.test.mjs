@@ -66,3 +66,10 @@ test("spin1 migration: only gift-spin holders, groups 1–4 over 3 hours, group 
   assert.match(sql, /'spin1-only-today', '5 16 11 12 \*'/);
   assert.match(sql, /'spin1-seeds', '45 10 11 12 \*'/);
 });
+
+test("spin1 (owner 2026-12-11): no provider check, 2 per tick", () => {
+  assert.equal(CAMPAIGNS.spin1.skipProviderCheck, true);
+  assert.equal(CAMPAIGNS.spin1.perTick, 2);
+  const src = readFileSync(new URL("../supabase/functions/campaign-sender/index.ts", import.meta.url), "utf8");
+  assert.ok(src.includes("Math.min(Number(def.perTick ?? 1), 3)"));
+});

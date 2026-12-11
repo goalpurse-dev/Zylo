@@ -182,6 +182,8 @@ async function tick() {
       await finish(c, "done", null); out[c.id] = "done (window closed)"; continue;
     }
     out[c.id] = await sendOne(c, def);
+    // perTick (spin1, 2026-12-11): a second email in the same tick while there is one due (Resend allows 2 a second)
+    for (let k = 1; k < Math.min(Number(def.perTick ?? 1), 3) && out[c.id] === "sent"; k++) out[c.id] = await sendOne(c, def);
     if (out[c.id] === "nothing_due" && n.queued === 0) { await finish(c, "done", null); out[c.id] = "done"; }
   }
   await seedCopies(out);
