@@ -30,16 +30,18 @@ import { SPOKEN_WPS } from "../../../supabase/functions/_shared/clipping/redditW
 const busyStatus = (s) => s === "queued" || s === "running";
 const ACCEPT_VIDEO = CLIP_UPLOAD.exts.map((e) => `.${e}`).join(",");
 const ACCEPT_DOC = ".pdf,.docx,.txt,.md";
-const key = (t) => `zyvo:clipping:${t}`;
+// (owner 2026-12-11, PRIVACY) the draft and "Your videos" are kept per ACCOUNT (and wiped on sign out / another account,
+// lib/accountStorage.js): never shown to someone else on the same browser
+const key = (t, uid) => `zyvo:clipping:${uid ?? "guest"}:${t}`;
 
-const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null, bare = false, onState, brand = null, prize = null }, ref) {
+const ClippingPanelInner = forwardRef(function ClippingPanel({ style, prefill = null, bare = false, onState, brand = null, prize = null }, ref) {
   const auth = useAuth() ?? {};
   // the laptop renderer (local test / ?mock=1) needs no account
   const user = auth.user ?? (LOCAL ? { id: "local" } : null);
   const t = style;
   const streamer = t.kind === "streamer";
   const has = (o) => t.options.includes(o);
-  const saved = useMemo(() => { try { return JSON.parse(sessionStorage.getItem(key(t.id)) ?? "null"); } catch { return null; } }, [t.id]);
+  const saved = useMemo(() => { try { return JSON.parse(sessionStorage.getItem(key(t.id, user?.id)) ?? "null"); } catch { return null; } }, [t.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [o, setO] = useState(() => {
     const d = defaultClipOptions(t), v = { ...d, ...(saved?.options ?? {}), ...(prefill?.options ?? {}) };
     return clipLengthsFor(t).includes(Number(v.length)) ? v : { ...v, length: d.length };
@@ -75,7 +77,7 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
   const fileIn = useRef(null), docIn = useRef(null);
   const set = (patch) => setO((x) => ({ ...x, ...patch }));
 
-  useEffect(() => { try { sessionStorage.setItem(key(t.id), JSON.stringify({ options: o, story, reddit: isV2 ? rd : undefined, jobs: jobs.slice(0, 6), focus: focusId })); } catch { /* private mode */ } }, [t.id, o, story, rd, jobs, focusId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { try { sessionStorage.setItem(key(t.id, user?.id), JSON.stringify({ options: o, story, reddit: isV2 ? rd : undefined, jobs: jobs.slice(0, 6), focus: focusId })); } catch { /* private mode */ } }, [t.id, o, story, rd, jobs, focusId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user) clipCall("price").then(setPrice).catch(() => setPrice(null)); }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const fail = (e) => { setError(e.message); setBuy(e.buy ?? null); };
 
@@ -374,6 +376,13 @@ const ClippingPanel = forwardRef(function ClippingPanel({ style, prefill = null,
       {signIn && <SignUpOffer where="studio" returnTo={typeof window !== "undefined" ? window.location.pathname : "/create"} onClose={() => setSignIn(false)} />}
     </div>
   );
+});
+// (owner 2026-12-11, PRIVACY) drawn once the sign-in is known, one instance per account: the draft it restores and saves
+// is always this account's (a reload never saves an empty draft over it, another account never sees it)
+const ClippingPanel = forwardRef(function ClippingPanelForAccount(props, ref) {
+  const auth = useAuth() ?? {};
+  if (auth.loading) return null;
+  return <ClippingPanelInner key={auth.user?.id ?? "guest"} ref={ref} {...props} />;
 });
 export default ClippingPanel;
 

@@ -16,7 +16,7 @@ import {
 // BrowserRouter they always did.
 const Router = import.meta.env.SSR ? StaticRouter : BrowserRouter;
 
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AccountScope, AuthProvider, useAuth } from "./context/AuthContext";
 import Navbar from "./components/Navbar";
 import { Toaster } from "sonner";
 import ResumeCheckout from "./components/billing/ResumeCheckout.jsx";
@@ -450,9 +450,11 @@ export default function App({ ssrPath } = {}) {
   <Router {...routerProps}>
    <ScrollToTop /> {/* 🔥 THIS LINE */}
 
+    <AccountScope>
     <GenerationsProvider>
       <AppWithRouting />
     </GenerationsProvider>
+    </AccountScope>
   </Router>
 </AuthProvider>
   );

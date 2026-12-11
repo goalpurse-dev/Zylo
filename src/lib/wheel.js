@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { supabase } from "./supabaseClient";
 import { useAuth } from "../context/AuthContext";
 import { LOCAL } from "./clippingApi";
+import { onAccountSwitch } from "./accountStorage";
 import { LOCAL_URLS } from "./localTest";
 import { PRIZES, prizeById, prizeForTemplate as prizeByTemplate } from "../../supabase/functions/_shared/wheel/config.js";
 import { studioPath } from "../data/styles";
@@ -60,6 +61,8 @@ export function refreshWheel() {
 }
 export const dismissLevelUps = () => { state = { ...state, newLevels: [] }; emit(); };
 export function resetWheel() { state = EMPTY; emit(); }
+// (owner 2026-12-11, PRIVACY) another account (or signed out): the last account's spins and prizes are gone at once
+onAccountSwitch(resetWheel);
 
 /** the wheel state for this signed-in account (null user = nothing); refreshes on mount, focus and every 2 minutes */
 export function useWheel(userId) {

@@ -4,12 +4,15 @@ import { supabase } from "../../lib/supabaseClient";
 import { DIRECTOR_MOCK, listDrafts } from "../../lib/director";
 import { directorPath, styleById } from "../../data/styles";
 import { THUMBNAIL_IMAGE_TOOL_KEY } from "../../lib/longFormIdeaThumbnails";
+import { onAccountSwitch } from "../../lib/accountStorage";
 
 const JOB_LIMIT = 8;
 const DRAFT_LIMIT = 6;
 let cache = null; // one load shared by the side menu and the page (refreshed every 30 s at most)
 let cacheAt = 0;
 const listeners = new Set();
+let cacheFor = null; // (owner 2026-12-11, PRIVACY) the account the cache belongs to: never shown to another account
+onAccountSwitch(() => { cache = null; cacheAt = 0; cacheFor = null; listeners.forEach((l) => l([])); });
 
 const statusOf = (s) => (s === "succeeded" ? "done" : s === "failed" || s === "error" || s === "canceled" ? "failed" : "making");
 
@@ -46,14 +49,16 @@ async function load(userId) {
 /** the user's latest plans + image / video generations, newest first (shared, refreshed at most every 30 s) */
 export function useRecent(limit = 6) {
   const { user } = useAuth() ?? {};
-  const [items, setItems] = useState(cache ?? []);
+  const [items, setItems] = useState(cache && cacheFor === (user?.id ?? null) ? cache : []);
   useEffect(() => {
     if (!user && !DIRECTOR_MOCK) { setItems([]); return undefined; }
     const on = (next) => setItems(next);
     listeners.add(on);
+    const uid = user?.id ?? null;
+    if (cacheFor !== uid) { cache = null; cacheAt = 0; }
     if (!cache || Date.now() - cacheAt > 30_000) {
       cacheAt = Date.now();
-      load(user?.id).then((next) => { cache = next; listeners.forEach((l) => l(next)); }).catch(() => {});
+      load(uid).then((next) => { cache = next; cacheFor = uid; listeners.forEach((l) => l(next)); }).catch(() => {});
     }
     return () => listeners.delete(on);
   }, [user]);
