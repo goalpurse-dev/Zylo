@@ -77,10 +77,10 @@ export default function ClipPost({ findId, clipId, exportId = null }) {
   if (!clip) return <div className="grid min-h-[60vh] place-items-center"><Loader2 className="h-7 w-7 animate-spin text-[#BEF25E]" aria-label="Loading" /></div>;
 
   const actions = (
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" onClick={() => navigate(editPath)} className="inline-flex h-11 items-center gap-2 rounded-[14px] bg-white/[0.08] px-4 text-[14px] font-medium text-white hover:bg-white/[0.14]" data-testid="clip-post-edit"><Pencil className="h-4 w-4" />Edit video</button>
-      <button type="button" onClick={save} disabled={!texts || saving} className="inline-flex h-11 items-center gap-2 rounded-[14px] bg-white px-4 text-[14px] font-medium text-black hover:bg-white/90 disabled:opacity-50" data-testid="clip-post-save">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save</button>
-      <Primary onClick={download} disabled={!video} busy={downloading} icon={Download} className="!h-11 !rounded-[14px] !px-5 !text-[14px]" data-testid="clip-post-download">Download</Primary>
+    <div className="grid grid-cols-3 gap-2 lg:flex lg:flex-wrap lg:items-center">
+      <button type="button" onClick={() => navigate(editPath)} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[14px] bg-white/[0.08] px-2 text-[13px] sm:text-[14px] lg:gap-2 lg:px-4 font-medium text-white hover:bg-white/[0.14]" data-testid="clip-post-edit"><Pencil className="h-4 w-4" /><span className="sm:hidden">Edit</span><span className="hidden sm:inline">Edit video</span></button>
+      <button type="button" onClick={save} disabled={!texts || saving} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[14px] bg-white px-2 text-[13px] sm:text-[14px] lg:gap-2 lg:px-4 font-medium text-black hover:bg-white/90 disabled:opacity-50" data-testid="clip-post-save">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}Save</button>
+      <Primary onClick={download} disabled={!video} busy={downloading} icon={Download} className="!h-11 !rounded-[14px] !px-2 !text-[13px] sm:!text-[14px] lg:!px-5" data-testid="clip-post-download">Download</Primary>
     </div>
   );
 
@@ -98,10 +98,10 @@ export default function ClipPost({ findId, clipId, exportId = null }) {
         <div className="hidden lg:block">{actions}</div>
       </div>
 
-      <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-start">
-        {/* the video, big */}
-        <div className="flex shrink-0 justify-center lg:sticky lg:top-4">
-          <div className="aspect-[9/16] w-[min(100%,calc((100dvh-190px)*0.5625),420px)] min-w-[220px] overflow-hidden rounded-[22px] bg-black ring-1 ring-white/10">
+      <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-8">
+        {/* the video, big: a fixed width (fits the screen's height on a laptop), the texts take the rest */}
+        <div className="mx-auto w-[clamp(170px,calc((100dvh-350px)*0.5625),340px)] shrink-0 lg:sticky lg:top-4 lg:mx-0 lg:w-[clamp(260px,calc((100dvh-200px)*0.5625),440px)]">
+          <div className="aspect-[9/16] w-full overflow-hidden rounded-[22px] bg-black ring-1 ring-white/10">
             {video ? <video key={video} src={video} poster={clip.thumb_url ?? undefined} controls autoPlay muted playsInline loop className="h-full w-full object-contain" data-testid="clip-post-video" />
               : <div className="grid h-full place-items-center"><Loader2 className="h-6 w-6 animate-spin text-white/50" /></div>}
           </div>

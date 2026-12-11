@@ -99,7 +99,7 @@ export const TOUR = Object.freeze([
   { id: "template", title: "Pick a template", text: "Find best moments turns a long stream into ranked clips. The others make one video from a clip or a story." },
   { id: "create", title: "Check the cost, then Create", text: "Every line of the price is here before you start. Nothing is charged until you press Create." },
   { id: "edit", title: "Open a clip in the editor", text: "Your clips arrive best first. Press Edit on any clip to change words, layout, captions and more." },
-  { id: "export", title: "Export when it looks right", text: "What you see in the preview is what you get, in 1080p." },
+  { id: "export", title: "Continue when it looks right", text: "What you see in the preview is what you get, in 1080p. Continue takes you to Ready to post: download it and copy your captions." },
 ]);
 // stories only (no streamer templates; owner 2026-12-09: every tip talks about stories, never streams)
 const TOUR_STORIES = Object.freeze([
@@ -107,7 +107,7 @@ const TOUR_STORIES = Object.freeze([
   { id: "story", title: "Write or paste your story here", text: "Add a title and your story, or press Write it for me and type a one-line idea. Too long for the length? We help you fit it." },
   { id: "create", title: "Check the cost, then Create", text: "Every line of the price is here before you start. Nothing is charged until you press Create." },
   { id: "edit", title: "Watch it being made", text: "Your video is made right here, then it opens in the editor: change words and captions, or download it free." },
-  { id: "export", title: "Download it, free", text: "Happy with it? Download · Free saves it as it was made. After an edit, Export makes the new version in 1080p." },
+  { id: "export", title: "Continue when it looks right", text: "Happy with it? Continue takes you to Ready to post: download it free and copy captions for YouTube, TikTok and Instagram. After an edit, Continue makes the new version first." },
 ]);
 /** one tip: shows while it is not done and the tips before it (on this screen) are done */
 export function useTour(id, after = []) {
