@@ -17,6 +17,7 @@ import ClipFolder from "../../components/clipping/ClipFolder";
 import ClipEditor from "../../components/clipping/editor/ClipEditor";
 import ClipHome from "../../components/clipping/ClipHome";
 import ClipGenerate from "../../components/clipping/ClipGenerate";
+import ClipPost from "../../components/clipping/ClipPost";
 import { ClipStyles } from "../../components/clipping/ui";
 import { useDemos } from "../../lib/clipStudio";
 
@@ -44,6 +45,7 @@ export default function StudioPage() {
   const findId = isClip ? params.get("find") : null;
   const demoId = isClip ? params.get("demo") : null;
   const editId = findId || demoId ? params.get("edit") : null;
+  const postId = findId && !editId ? params.get("post") : null; // (owner 2026-12-11) &post=<clipId> = "Ready to post"
   const newClip = isClip && params.get("new") ? params.get("t") || "find" : null;
   useEffect(() => { const s = styles.find((x) => x.id === wanted); if (s) setPreview(s); }, [wanted, styles]);
   useEffect(() => { if (studio) document.title = `${studio.name} | Zyvo`; }, [studio]);
@@ -62,7 +64,7 @@ export default function StudioPage() {
     return (
       <div className="relative isolate min-h-full overflow-x-clip bg-[#0E1015]" data-testid="clipping-studio">
         <ClipStyles />
-        {findId ? (editId ? <ClipEditor findId={findId} clipId={editId} /> : <ClipFolder id={findId} />)
+        {findId ? (editId ? <ClipEditor findId={findId} clipId={editId} /> : postId ? <ClipPost key={postId} findId={findId} clipId={postId} exportId={params.get("x")} /> : <ClipFolder id={findId} />)
           : demoId ? <ClipDemo id={demoId} editId={editId} />
           : newClip ? <ClipGenerate key={newClip} recipeId={newClip} />
           : <ClipHome />}

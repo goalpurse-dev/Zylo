@@ -37,6 +37,7 @@ import { CLIP_AUDIO, CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_U
 import { importRedditPost } from "../_shared/clipping/redditImport.js";
 import { writeRequest, readWrite, REDDIT_IDEA_MAX, REDDIT_WRITES_PER_DAY, shortenToFit, SHORTEN_PER_DAY } from "../_shared/clipping/redditWrite.js";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
+import { POST_TEXTS_PER_DAY, basicPostTexts, cleanSavedTexts, postTextsRequest, readPostTexts } from "../_shared/clipping/postTexts.js";
 import { renderParams, findParams, exportParams, linkKind } from "../_shared/clipping/requests.js";
 import { mediaHostOk } from "../_shared/clipping/spec.js";
 import { claimEmail, sendClaimedEmail } from "../_shared/userEmail.ts";
@@ -347,6 +348,44 @@ Deno.serve(async (req) => {
       }
       await admin.from("clip_writes").insert({ user_id: userId, mode: "shorten", ok: true, usd: r.usd });
       return ok(req, { body: r.body, answers: r.answers, left: isOwner ? null : Math.max(0, SHORTEN_PER_DAY - (count ?? 0) - 1) });
+    }
+
+    // READY TO POST (owner 2026-12-11): the finished video's posting texts (YouTube Shorts, TikTok, Instagram Reels).
+    // post_texts: the saved ones, else ONE Haiku call (free, POST_TEXTS_PER_DAY per account per day; over it or on a
+    // failure: plain texts from the title, not kept). The texts are kept on the video's own job (result.posts[clipId]).
+    // post_save: the user's edited texts, kept the same way. Only the caller's own finished video.
+    if (action === "post_texts" || action === "post_save") {
+      const job = await own(String(body.findId ?? ""));
+      const clipId = String(body.clipId ?? "").slice(0, 40);
+      const clip = job && ["find", "render"].includes(job.kind) && job.status === "done" ? (job.result?.clips ?? []).find((c: any) => c.id === clipId) : null;
+      if (!clip) return fail(req, "NOT_FOUND", 404);
+      const kind = job.kind === "find" ? "clip" : (job.params?.template === "clipping-document" ? "doc" : "story");
+      const title = String(job.kind === "render" ? job.result?.title || clip.title || "" : clip.title || "");
+      const keep = async (entry: Record<string, unknown>) => {
+        const posts = { ...(job.result?.posts ?? {}), [clipId]: { ...(job.result?.posts?.[clipId] ?? {}), ...entry } };
+        await admin.from("clip_jobs").update({ result: { ...job.result, posts } }).eq("id", job.id).eq("user_id", userId);
+      };
+      if (action === "post_save") {
+        const texts = cleanSavedTexts(body.texts);
+        await keep({ texts, saved_at: new Date().toISOString() });
+        return ok(req, { texts, saved: true });
+      }
+      const had = job.result?.posts?.[clipId];
+      if (had?.texts) return ok(req, { texts: had.texts, saved: Boolean(had.saved_at), source: had.source ?? "ai" });
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("mode", "post").gte("created_at", since);
+      if ((count ?? 0) >= POST_TEXTS_PER_DAY && !isOwner) return ok(req, { texts: basicPostTexts({ title, kind }), saved: false, source: "basic", limit: true });
+      const text = job.kind === "render" ? String(job.params?.story?.text ?? "") : (clip.spec?.words ?? []).map((w: any) => w.w).join(" ");
+      try {
+        const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
+        const r = readPostTexts(await ai.messages.create(postTextsRequest({ title, text, kind }) as any));
+        await admin.from("clip_writes").insert({ user_id: userId, mode: "post", ok: true, usd: r.usd });
+        await keep({ texts: r.texts, source: "ai", generated_at: new Date().toISOString() });
+        return ok(req, { texts: r.texts, saved: false, source: "ai" });
+      } catch {
+        await admin.from("clip_writes").insert({ user_id: userId, mode: "post", ok: false, usd: 0 });
+        return ok(req, { texts: basicPostTexts({ title, kind }), saved: false, source: "basic" });
+      }
     }
 
     if (action === "find") {

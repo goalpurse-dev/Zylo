@@ -15,6 +15,8 @@ export function useOnboardingSpin() {
     wheelCall("earn", { source: "onboarding" }).then((r) => { setEarned(r.spin); refreshWheel(); }).catch(() => setFailed(true));
   }, [w.ready, w.allowed, w.onboarding, earned, failed]);
   if (!user) return "off";
+  // dev build only (never in production): ?previewSpin=1 shows the spin step to check its layout
+  if (import.meta.env.DEV && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("previewSpin")) return { spin: { id: "preview", source: "onboarding" } };
   if (!w.ready) return "loading";
   if (!w.allowed || w.onboarding === "no" || failed) return "off";
   const spin = w.spins.find((s) => s.source === "onboarding") ?? (earned && !earned.spun ? earned : null);

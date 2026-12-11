@@ -72,7 +72,7 @@ function Folder({ id, job, error, demo = false }) {
           {running && <p className="clip-pulse mt-5 text-[14px] font-medium text-[#BEF25E]">{job.result?.ready ?? clips.length} of {job.result?.total ?? "?"} clips ready · {STAGES[job.step] ?? "Working"} ({job.progress}%)</p>}
           <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" data-testid="clip-results">
             {clips.map((c, i) => (
-              <ClipCard key={c.id} clip={c} best={i === 0} delay={i * 50} demo={demo} onEdit={() => edit(c)} editRef={i === 0 ? editRef : null} />
+              <ClipCard key={c.id} clip={c} best={i === 0} delay={i * 50} demo={demo} onEdit={() => edit(c)} onOpen={!demo && c.video_url ? () => navigate(`?find=${id}&post=${c.id}`) : null} editRef={i === 0 ? editRef : null} />
             ))}
           </div>
           {tourEdit.show && <TipCard anchor={editRef} title={tourEdit.title} step={tourEdit.step} of={tourEdit.of} onDone={tourEdit.finish} side="right" media={<TipAnim id="edit" />}>{demo ? "This one is a demo: edit it for free to see how the editor works." : tourEdit.text}</TipCard>}
@@ -140,11 +140,11 @@ function Progress({ job, onSee }) {
   );
 }
 
-function ClipCard({ clip, best, delay, demo, onEdit, editRef }) {
+function ClipCard({ clip, best, delay, demo, onEdit, onOpen = null, editRef }) {
   const v = useRef(null);
   return (
     <article className="clip-rise group min-w-0" style={{ animationDelay: `${delay}ms` }} data-testid="clip-card">
-      <button type="button" onClick={onEdit} aria-label={`Edit ${clip.title}`} className="relative block aspect-[9/16] w-full overflow-hidden rounded-[20px] bg-black ring-1 ring-white/[0.08] transition group-hover:ring-white/40"
+      <button type="button" onClick={onOpen ?? onEdit} aria-label={onOpen ? `Open ${clip.title}` : `Edit ${clip.title}`} className="relative block aspect-[9/16] w-full overflow-hidden rounded-[20px] bg-black ring-1 ring-white/[0.08] transition group-hover:ring-white/40"
         onMouseEnter={() => v.current?.play().catch(() => {})} onMouseLeave={() => { if (v.current) { v.current.pause(); v.current.currentTime = 0; } }}>
         <video ref={v} src={clip.video_url ?? undefined} poster={clip.thumb_url ?? undefined} muted playsInline loop preload="none" className="h-full w-full object-cover" />
         <span className="absolute left-2.5 top-2.5 rounded-[8px] bg-black/70 px-2 py-0.5 text-[12px] font-medium text-white">#{clip.rank}</span>

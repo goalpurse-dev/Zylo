@@ -37,6 +37,9 @@ export function useFind(id) {
 
 /** the account's searches, newest first */
 // kinds (owner 2026-12-09): ["find", "render"] = every Clipping video (searches + story videos), newest first
+/** (owner 2026-12-11) a finished video's "Ready to post" page (x = an edited export of it) */
+export const postPath = (findId, clipId, exportId = null) => `/create/clipping?find=${findId}&post=${encodeURIComponent(clipId)}${exportId ? `&x=${exportId}` : ""}`;
+
 export function useFinds(enabled = true, kinds = null) {
   const [jobs, setJobs] = useState(null);
   const want = kinds ? kinds.join(",") : "";

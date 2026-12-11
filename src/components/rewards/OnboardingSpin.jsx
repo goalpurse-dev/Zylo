@@ -14,12 +14,12 @@ export default function OnboardingSpin({ state }) {
   if (state === "loading") return <div className="grid place-items-center py-24"><Loader2 className="h-6 w-6 animate-spin text-white/60" aria-label="Loading" /></div>;
   const prize = won ?? state.prize ?? null;
   return (
-    <main className="mx-auto flex w-full max-w-[640px] flex-col items-center px-4 pb-14 pt-7 text-center sm:px-6 sm:pt-10" data-testid="onboarding-spin">
+    <main className="mx-auto flex w-full max-w-[640px] flex-col items-center px-4 pb-14 pt-4 text-center sm:px-6 sm:pt-6" data-testid="onboarding-spin">
       {!prize ? (
         <>
           <h1 className="text-[30px] font-black leading-tight tracking-tight text-white sm:text-[38px]">You've earned a spin!</h1>
-          <p className="mb-9 mt-2 text-[16px] text-white/70">Spin the wheel and win your first free video.</p>
-          <SpinWheel label="Spin the wheel" onSpin={async () => (await wheelCall("spin", { spinId: state.spin.id })).prize} onWon={(p) => setTimeout(() => { setWon(p); wheelChanged(); }, 900)} />
+          <p className="mb-7 mt-1.5 text-[15px] text-white/70 sm:text-[16px]">Spin the wheel and win your first free video.</p>
+          <SpinWheel fitScreen label="Spin the wheel" onSpin={async () => (await wheelCall("spin", { spinId: state.spin.id })).prize} onWon={(p) => setTimeout(() => { setWon(p); wheelChanged(); }, 900)} />
         </>
       ) : (
         <div className="w-full">

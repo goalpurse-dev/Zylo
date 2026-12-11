@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
-import { Check, ChevronDown, ChevronLeft, CircleHelp, Download, Home, LayoutGrid, Loader2, MessageCircle, Pause, Play, Redo2, Scissors, Sparkles, Undo2, Upload, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ChevronLeft, CircleHelp, Download, Home, LayoutGrid, Loader2, MessageCircle, Pause, Play, Redo2, Scissors, Sparkles, Undo2, Upload, Volume2, VolumeX, X } from "lucide-react";
 import { LAYOUTS, cleanSections, cleanSpec, cutWords, outLength, priceBucket, maxExportSeconds } from "../../../data/clippingRequests";
 import { GAMEPLAY } from "../../../data/clipping";
 import { clipCall, friendly, LOCAL } from "../../../lib/clippingApi";
@@ -176,6 +176,8 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
       const done = await waitJob(r.job.id, (j) => setExp((e) => ({ ...e, progress: j.progress ?? e.progress, step: j.step ?? e.step })));
       setExp({ status: "done", progress: 100, url: done.video_url, charged: r.charged });
       loadQuote();
+      // (owner 2026-12-11) Continue: the edited video goes straight on to "Ready to post"
+      navigate(`?find=${findId}&post=${clip.id}&x=${r.job.id}`);
     } catch (e) {
       setExp({ status: "failed", error: friendly(e.code ?? e.message, e.message) });
     }
@@ -218,13 +220,15 @@ function Editor({ findId, clip, demo, template, back: backTo = null }) {
           {demo ? (
             <Primary onClick={() => navigate(`?new=1&t=${template ?? "find"}`)} icon={Upload} className="!h-10 !rounded-[12px] !px-4 !text-[14px]" data-testid="clip-editor-export">{template ? "Make your own" : "Use your own video"}</Primary>
           ) : (
+            // (owner 2026-12-11) "Continue" -> the "Ready to post" page. Nothing changed: straight there (the finished video,
+            // free). Edited: the export first, at the usual price (first export after editing free, then by length).
             plainDownload ? (
-              <a href={clip.video_url} download className="inline-flex h-10 items-center gap-2 rounded-[12px] bg-white px-4 text-[14px] font-medium text-black hover:bg-white/90" data-testid="clip-editor-export" data-free="true" title="Your finished video, as it was made. Free.">
-                <Download className="h-4 w-4" />Download · Free
-              </a>
+              <Primary onClick={() => navigate(`?find=${findId}&post=${clip.id}`)} icon={ArrowRight} className="!h-10 !rounded-[12px] !px-4 !text-[14px]" data-testid="clip-editor-export" data-free="true" title="Your finished video: add the texts and download it. Free.">
+                Continue
+              </Primary>
             ) : (
-            <Primary onClick={doExport} disabled={tooLong || short || exp?.status === "running"} busy={exp?.status === "running"} icon={Download} className="!h-10 !rounded-[12px] !px-4 !text-[14px]" data-testid="clip-editor-export" data-free={cost === 0 ? "true" : "false"} title={cost === 0 ? "Your first export after editing is free" : undefined}>
-              Export{cost === 0 ? " · Free" : cost != null ? ` · ${cost} credits` : ""}
+            <Primary onClick={doExport} disabled={tooLong || short || exp?.status === "running"} busy={exp?.status === "running"} icon={ArrowRight} className="!h-10 !rounded-[12px] !px-4 !text-[14px]" data-testid="clip-editor-export" data-free={cost === 0 ? "true" : "false"} title={cost === 0 ? "Your first export after editing is free" : undefined}>
+              Continue{cost === 0 ? " · Free" : cost != null ? ` · ${cost} credits` : ""}
             </Primary>
             )
           )}

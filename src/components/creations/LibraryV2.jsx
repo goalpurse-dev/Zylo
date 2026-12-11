@@ -30,17 +30,17 @@ function clipRows(jobs) {
       rows.push({ id: `clip:${j.id}`, shelf: done ? ["clipping", "finished"] : ["clipping"], kind: "video", tag: CLIP_TAG[j.params?.template] ?? "Clipping",
         url: done ? j.video_url ?? null : null, poster: c?.thumb_url ?? null, at: j.created_at, state: done ? "done" : "making",
         title: j.result?.title || String(j.params?.story?.text ?? "").split("\n")[0].slice(0, 90) || "Story video",
-        edit: done && c ? `${clipBase}?find=${j.id}&edit=${c.id}` : null, ...(done ? {} : { to: `${clipBase}?new=1&t=${encodeURIComponent(j.params?.template ?? "clipping-reddit")}` }) });
+        edit: done && c ? `${clipBase}?find=${j.id}&edit=${c.id}` : null, ...(done ? (c ? { to: `${clipBase}?find=${j.id}&post=${c.id}` } : {}) : { to: `${clipBase}?new=1&t=${encodeURIComponent(j.params?.template ?? "clipping-reddit")}` }) });
     } else if (j.kind === "find") {
       if (!done) { rows.push({ id: `clipf:${j.id}`, shelf: ["clipping"], kind: "video", tag: "Finder clips", url: null, title: j.params?.source?.title || j.params?.source?.name || "Finding your clips", at: j.created_at, state: "making", to: `${clipBase}?find=${j.id}` }); continue; }
       for (const c of j.result?.clips ?? []) {
         rows.push({ id: `clipf:${j.id}:${c.id}`, shelf: ["clipping"], kind: "video", tag: "Finder clip", url: c.video_url ?? null, poster: c.thumb_url ?? null,
-          title: c.title || "Clip", sub: c.score != null ? `Score ${c.score} · ${when(j.created_at)}` : null, at: j.created_at, state: "done", edit: `${clipBase}?find=${j.id}&edit=${c.id}` });
+          title: c.title || "Clip", sub: c.score != null ? `Score ${c.score} · ${when(j.created_at)}` : null, at: j.created_at, state: "done", edit: `${clipBase}?find=${j.id}&edit=${c.id}`, ...(c.video_url ? { to: `${clipBase}?find=${j.id}&post=${c.id}` } : {}) });
       }
     } else if (j.kind === "export") {
       rows.push({ id: `clipx:${j.id}`, shelf: done ? ["clipping", "finished"] : ["clipping"], kind: "video", tag: "Edited clip", url: done ? j.video_url ?? null : null,
         title: "Edited clip", at: j.created_at, state: done ? "done" : "making", edit: j.params?.findId && j.params?.clipId ? `${clipBase}?find=${j.params.findId}&edit=${j.params.clipId}` : null,
-        ...(done ? {} : { to: j.params?.findId && j.params?.clipId ? `${clipBase}?find=${j.params.findId}&edit=${j.params.clipId}` : clipBase }) });
+        ...(done ? (j.params?.findId && j.params?.clipId ? { to: `${clipBase}?find=${j.params.findId}&post=${j.params.clipId}&x=${j.id}` } : {}) : { to: j.params?.findId && j.params?.clipId ? `${clipBase}?find=${j.params.findId}&edit=${j.params.clipId}` : clipBase }) });
     }
   }
   return rows;

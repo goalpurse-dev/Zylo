@@ -21,7 +21,7 @@ import { ExampleVideo, TipAnim } from "./media";
 const PROJECT_KINDS = ["find", "render"];
 /** where a project opens: a story video in the editor (or its page while it is being made), a search in its folder */
 const projectPath = (j) => (j.kind !== "render" ? `?find=${j.id}`
-  : j.status === "done" && j.result?.clips?.[0] ? `?find=${j.id}&edit=${j.result.clips[0].id}` : `?new=1&t=${encodeURIComponent(j.params?.template ?? "clipping-reddit")}`);
+  : j.status === "done" && j.result?.clips?.[0] ? `?find=${j.id}&post=${j.result.clips[0].id}` : `?new=1&t=${encodeURIComponent(j.params?.template ?? "clipping-reddit")}`);
 
 export default function ClipHome() {
   const navigate = useNavigate();

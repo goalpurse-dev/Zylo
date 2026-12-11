@@ -673,7 +673,7 @@ function ClipJobs({ jobs, onClear }) {
             <div className="flex items-center justify-between gap-1 px-2 py-1 text-[11px] text-white/60">
               <span className="truncate">{j.title ?? `${j.params?.options?.length ?? ""}s`}</span>
               <span className="flex shrink-0 items-center gap-2">
-                {j.status === "done" && j.result?.clips?.length > 0 && <Link to={`/create/clipping?find=${j.id}&edit=${j.result.clips[0].id}`} className="font-semibold text-white hover:text-lime-200" data-testid="clip-job-edit">Edit</Link>}
+                {j.status === "done" && j.result?.clips?.length > 0 && <Link to={`/create/clipping?find=${j.id}&post=${j.result.clips[0].id}`} className="font-semibold text-white hover:text-lime-200" data-testid="clip-job-edit">Open</Link>}
                 {j.status === "done" && j.video_url && <a href={j.video_url} download className="inline-flex items-center gap-0.5 text-lime-300"><Download className="h-3 w-3" />Save</a>}
               </span>
             </div>

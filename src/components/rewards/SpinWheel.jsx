@@ -6,7 +6,7 @@
 // grand prize and creeps the last few degrees over the line into Reddit, all in the same motion. Confetti and the prize
 // card follow (the parent draws the card).
 // The odds are real and one tap away ("i").
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Info, X } from "lucide-react";
 import { PRIZES, activePrizes, oddsText, prizeById } from "../../../supabase/functions/_shared/wheel/config.js";
 import { useWheelSnapshot } from "../../lib/wheel";
@@ -137,7 +137,39 @@ const angleFor = (phi) => (((360 - phi) % 360) + 360) % 360;
  * spin(): asks the server (onSpin -> the prize) and plays the whole thing; onWon(prize) after the confetti starts.
  * startAt: a prize already known (a spin done before: shown again, never rolled again)
  */
-export default function SpinWheel({ onSpin, onWon, size = 420, label = "Spin the wheel", disabled = false }) {
+/**
+ * (owner 2026-12-11) fitScreen: on a page (the onboarding spin) the title, the wheel AND the button fit the first screen
+ * without scrolling: the wheel takes what is left below its top edge after the button and the phone's bottom bar.
+ */
+function useScreenFit(on, boxRef) {
+  const [px, setPx] = useState(null);
+  useLayoutEffect(() => {
+    if (!on) return undefined;
+    const measure = () => {
+      const el = boxRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      // the phone's bottom bar is position: fixed (offsetParent is always null): count it when it has a size on screen
+      const nav = [...document.querySelectorAll(".ftg-bottom-nav")].map((n) => n.getBoundingClientRect())
+        .filter((r) => r.height > 0 && r.top < window.innerHeight).reduce((h, r) => Math.max(h, window.innerHeight - r.top), 0);
+      // below the wheel: the rim (4.5 %), the gap, the button (54 px) and a little air, then the phone's bottom bar
+      const free = window.innerHeight - top - nav - 20 - 54 - 22;
+      setPx(Math.max(150, Math.floor(free / 1.05)));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    // the top bar, a banner or fonts arriving later move the wheel down: measure again whenever the page changes size
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => measure()) : null;
+    ro?.observe(document.body);
+    const ts = [300, 1200, 2500].map((ms) => setTimeout(measure, ms));
+    return () => { window.removeEventListener("resize", measure); ro?.disconnect(); ts.forEach(clearTimeout); };
+  }, [on, boxRef]);
+  return px;
+}
+
+export default function SpinWheel({ onSpin, onWon, size = 420, label = "Spin the wheel", disabled = false, fitScreen = false }) {
+  const boxRef = useRef(null);
+  const fitPx = useScreenFit(fitScreen, boxRef);
   const [rot, setRot] = useState(0);
   const [phase, setPhase] = useState("idle"); // idle | spinning | won
   const [won, setWon] = useState(null);
@@ -183,10 +215,10 @@ export default function SpinWheel({ onSpin, onWon, size = 420, label = "Spin the
     onWon?.(prize);
   };
 
-  const wheelPx = `min(${size}px, 86vw, calc(100dvh - 300px))`;
+  const wheelPx = fitScreen && fitPx ? `min(${size}px, 86vw, ${fitPx}px)` : `min(${size}px, 86vw, calc(100dvh - 300px))`;
   return (
     <div className="relative flex flex-col items-center" data-testid="spin-wheel" data-phase={phase}>
-      <div className="relative" style={{ width: wheelPx, height: wheelPx }}>
+      <div ref={boxRef} className="relative" style={{ width: wheelPx, height: wheelPx }}>
         {/* glow + rim with lights */}
         <div aria-hidden className="absolute -inset-[7%] rounded-full bg-[radial-gradient(circle,rgba(190,242,94,.28),transparent_62%)] blur-xl" />
         <div aria-hidden className="absolute -inset-[4.5%] rounded-full bg-[conic-gradient(from_0deg,#3a2a05,#F5C542,#fff1bf,#E0A21B,#3a2a05,#F5C542,#fff1bf,#E0A21B,#3a2a05)] shadow-[0_18px_60px_rgba(0,0,0,.6),inset_0_0_14px_rgba(0,0,0,.5)]" />
@@ -209,8 +241,8 @@ export default function SpinWheel({ onSpin, onWon, size = 420, label = "Spin the
         <button type="button" onClick={() => setOdds((v) => !v)} aria-label="The real odds" data-testid="spin-wheel-odds"
           className="absolute -right-1 bottom-0 z-10 grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/60 text-white/85 backdrop-blur hover:bg-black/80"><Info className="h-4 w-4" /></button>
       </div>
-      {phase === "idle" && <button type="button" onClick={spin} disabled={disabled} className="mt-8 rounded-full bg-[#BEF25E] px-9 py-3.5 text-[17px] font-black text-[#11150D] shadow-[0_10px_30px_rgba(190,242,94,.35)] transition hover:brightness-105 active:scale-95" data-testid="spin-wheel-button">{label}</button>}
-      {phase === "spinning" && <p className="mt-8 h-[52px] text-[15px] font-semibold text-white/60">Good luck…</p>}
+      {phase === "idle" && <button type="button" onClick={spin} disabled={disabled} className={`${fitScreen ? "mt-5" : "mt-8"} rounded-full bg-[#BEF25E] px-9 py-3.5 text-[17px] font-black text-[#11150D] shadow-[0_10px_30px_rgba(190,242,94,.35)] transition hover:brightness-105 active:scale-95`} data-testid="spin-wheel-button">{label}</button>}
+      {phase === "spinning" && <p className={`${fitScreen ? "mt-5" : "mt-8"} h-[52px] text-[15px] font-semibold text-white/60`}>Good luck…</p>}
       {err && <p role="alert" className="mt-3 text-[14px] text-red-200">{err}</p>}
       {oddsOpen && (
         <div className="absolute bottom-16 right-0 z-20 w-[260px] rounded-2xl border border-white/15 bg-[#1b1d22] p-4 text-left shadow-2xl" data-testid="spin-wheel-odds-panel">
