@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const OPENAI_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
@@ -47,7 +48,7 @@ Deno.serve(async (req) => {
     const count = Math.max(1, Math.min(9, Number(body?.count) || 1));
     const requestCount = Math.min(20, count + 6);
 
-    const aiRes = await fetch(OPENAI_CHAT, {
+    const aiRes = await aiFetch(OPENAI_CHAT, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_KEY}`,

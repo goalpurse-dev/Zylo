@@ -14,7 +14,7 @@ import { clippingBrief, clippingTemplate } from "../clipping/config.js";
 import { totalSeconds, narrationOf } from "../director/storyboard.js";
 import { isTownStyle, lengthFit, paceOf } from "../director/pace.js";
 import { cleanInputs, missingInputs, questionsLine, TEMPLATE_INPUTS } from "../director/templateInputs.js";
-import { CLAUDE_PRICES } from "../openaiBackup.js";
+import { CLAUDE_PRICES } from "../aiModels.js";
 import { PLAN_NAMES, PLAN_ORDER, accountLine, packFacts, planFacts, videoPrices, videosFor, zyvoKnowledge } from "./knowledge.js";
 import { PLAN_FIT, PLAN_LINES } from "../billingPolicy.js";
 import { planEquivalents } from "../planEquivalents.js";

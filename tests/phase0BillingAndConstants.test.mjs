@@ -22,10 +22,13 @@ test("longFormPipelineConstants.ts is the one shared source for WORDS_PER_MINUTE
   const text = await source("src/lib/longFormPipelineConstants.ts");
   assert.match(text, /export const WORDS_PER_MINUTE = 145;/);
   assert.match(text, /export const RECIPE_BEATS_PER_MINUTE: Record<string, number> = \{\s*STICKMAN_DOODLE_EXPLAINER_V1: 15,/);
-  assert.match(text, /export const GPT5_MINI_INPUT_PER_M = 0\.25;/);
-  assert.match(text, /export const GPT5_MINI_OUTPUT_PER_M = 2\.0;/);
-  assert.match(text, /export const GPT4O_MINI_INPUT_PER_M = 0\.15;/);
-  assert.match(text, /export const GPT4O_MINI_OUTPUT_PER_M = 0\.6;/);
+  // 2026-12-12: these calls run on Claude Haiku 5.5 (ai.js); the GPT* names point at its prices.
+  assert.match(text, /export const CLAUDE_HAIKU_INPUT_PER_M = 0\.10;/);
+  assert.match(text, /export const CLAUDE_HAIKU_OUTPUT_PER_M = 0\.50;/);
+  assert.match(text, /export const GPT5_MINI_INPUT_PER_M = CLAUDE_HAIKU_INPUT_PER_M;/);
+  assert.match(text, /export const GPT5_MINI_OUTPUT_PER_M = CLAUDE_HAIKU_OUTPUT_PER_M;/);
+  assert.match(text, /export const GPT4O_MINI_INPUT_PER_M = CLAUDE_HAIKU_INPUT_PER_M;/);
+  assert.match(text, /export const GPT4O_MINI_OUTPUT_PER_M = CLAUDE_HAIKU_OUTPUT_PER_M;/);
   assert.match(text, /export const QA_CALL_ESTIMATED_COST_USD/);
 });
 

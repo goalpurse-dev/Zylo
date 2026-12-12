@@ -4,7 +4,7 @@
 // Every call is meant to be logged (fruit_ai_calls) by the caller with these
 // exact request/response bodies.
 
-import { openaiFetch } from "../openaiBackup.js";
+import { aiFetch } from "../ai.js";
 
 // USD per 1M tokens (confirmed Sep 2026; same figures the Long Form code uses).
 export const LLM_PRICES = Object.freeze({
@@ -31,8 +31,8 @@ export class LlmError extends Error {
 
 async function post(url, headers, body, timeoutMs) {
   const t0 = Date.now();
-  // OpenAI calls go through the Claude backup (openaiBackup.js): same answer shape if OpenAI fails.
-  const res = await (url.startsWith("https://api.openai.com/") ? (u, init) => openaiFetch(u, init, { caller: "fruit/llm.js" }) : fetch)(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+  // OpenAI-shaped calls are answered by Claude (ai.js), in the same answer shape.
+  const res = await (url.startsWith("https://api.openai.com/") ? (u, init) => aiFetch(u, init, { caller: "fruit/llm.js" }) : fetch)(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
   const text = await res.text();
   let json = null;
   try { json = JSON.parse(text); } catch { /* keep text */ }
@@ -84,7 +84,7 @@ async function callOpenAI({ model, apiKey, system, user, schema, name, maxOutput
   const u = response?.usage ?? {};
   const cached = u.input_tokens_details?.cached_tokens ?? 0;
   const usage = { inputTokens: Math.max(0, (u.input_tokens ?? 0) - cached), outputTokens: u.output_tokens ?? 0, cacheReadTokens: cached, cacheWriteTokens: 0, reasoningTokens: u.output_tokens_details?.reasoning_tokens ?? 0 };
-  const base = { request, response, httpStatus, latencyMs, usage, costUsd: llmCostUsd(model, usage) };
+  const base = { request, response, httpStatus, latencyMs, usage, costUsd: response?.zyvo_ai?.usd ?? llmCostUsd(model, usage) };   // Claude answers these now (ai.js): its real cost
   if (httpStatus >= 400) throw new LlmError(`openai ${httpStatus}`, base);
   if (response?.status === "incomplete") throw new LlmError(`openai incomplete: ${response?.incomplete_details?.reason ?? "?"}`, base);
   const text = response?.output_text

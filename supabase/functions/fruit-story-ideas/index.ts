@@ -1,5 +1,5 @@
 // deno-lint-ignore-file no-explicit-any
-import { openaiFetch } from "../_shared/openaiBackup.js";
+import { aiFetch } from "../_shared/ai.js";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { requirePaidFruitUser, consumeFruitRateLimit } from "../_shared/fruitStoryAccess.ts";
 
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
   if (limited) return limited;
 
   try {
-    const aiRes = await openaiFetch(OPENAI_CHAT, {
+    const aiRes = await aiFetch(OPENAI_CHAT, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_KEY}`,

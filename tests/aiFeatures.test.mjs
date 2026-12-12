@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import * as shared from "../supabase/functions/_shared/openaiBackup.js";
-import * as blockyCopy from "../supabase/functions/_shared/blocky/openaiBackup.js";
+import * as shared from "../supabase/functions/_shared/ai.js";
+import * as blockyCopy from "../supabase/functions/_shared/blocky/ai.js";
 import { runSceneQA } from "../supabase/functions/_shared/sceneQA.ts";
 import { runCanonicalReferenceQA, runCharacterPackQA, runCharacterReferenceSheetQA, runSheetQA } from "../supabase/functions/_shared/referenceQA.ts";
 import { pickHeadlines, placementLook } from "../supabase/functions/_shared/stickman/headlines.ts";
@@ -9,11 +9,11 @@ import { compileContractBatch } from "../supabase/functions/_shared/narrationVis
 import { callLlm as fruitLlm } from "../supabase/functions/_shared/fruit/llm.js";
 import { callLlm as blockyLlm } from "../supabase/functions/_shared/blocky/llm.js";
 
-// Each feature's real OpenAI call, with the Claude backup forced on (owner, 2026-11-05: "test each
-// feature with the backup forced on"). OpenAI is never reached; "Claude" answers with a valid example of
-// the very JSON schema the feature sent, and the feature's own code must take that answer as it takes
-// OpenAI's. Free: nothing leaves the machine. (The Long Form script engine is covered the same way by the
-// replay suite: npx deno test -A --no-check --preload tests/backupForced.preload.mjs tests/replay/)
+// Each feature's real request, answered by Claude (ai.js; owner, 2026-12-12: every OpenAI text call moved
+// to Claude). OpenAI is never reached; "Claude" answers with a valid example of the very JSON schema the
+// feature sent, and the feature's own code must take that answer as it took OpenAI's. Free: nothing leaves
+// the machine. (The Long Form script engine is covered the same way by the replay suite:
+// npx deno test -A --no-check --preload tests/backupForced.preload.mjs tests/replay/)
 
 // A valid example of a JSON schema: every property, the fewest list items allowed (at least one), the first
 // enum value, numbers inside their range.
@@ -39,26 +39,25 @@ async function forced(run, answer = (plan) => (plan.schema ? JSON.stringify(exam
   const realFetch = globalThis.fetch;
   process.env.ANTHROPIC_API_KEY = "test-key";
   for (const m of [shared, blockyCopy]) {
-    m.setBackupModeForTests("force");
     m.setClaudeTransportForTests(async (plan) => {
       plans.push(plan);
       return { status: 200, ms: 0, error: null, json: { id: "msg_t", type: "message", role: "assistant", stop_reason: "end_turn", content: [{ type: "text", text: answer(plan) }], usage: { input_tokens: 1200, output_tokens: 300 } } };
     });
   }
   globalThis.fetch = async (url) => {
-    if (String(url).includes("api.openai.com")) throw new Error("OpenAI must not be reached with the backup forced on");
+    if (String(url).includes("api.openai.com")) throw new Error("OpenAI must not be reached: Claude answers");
     return new Response(PNG, { status: 200, headers: { "content-type": "image/png" } });   // pictures the feature downloads
   };
-  const failedBefore = shared.backupStats.backup_failed_forced + blockyCopy.backupStats.backup_failed_forced;
+  const failedBefore = shared.aiStats.backup_failed + blockyCopy.aiStats.backup_failed;
   try {
     const result = await run();
     assert.ok(plans.length >= 1, "the call went to Claude");
     for (const p of plans) assert.match(p.request.model, /^claude-(haiku|sonnet|opus)-5-5$/);
-    assert.equal(shared.backupStats.backup_failed_forced + blockyCopy.backupStats.backup_failed_forced, failedBefore, "Claude's answer was taken (no backup failure)");
+    assert.equal(shared.aiStats.backup_failed + blockyCopy.aiStats.backup_failed, failedBefore, "Claude's answer was taken (no failure)");
     return { result, plans };
   } finally {
     globalThis.fetch = realFetch;
-    for (const m of [shared, blockyCopy]) { m.setBackupModeForTests(null); m.setClaudeTransportForTests(null); }
+    for (const m of [shared, blockyCopy]) m.setClaudeTransportForTests(null);
     delete process.env.ANTHROPIC_API_KEY;
   }
 }
@@ -102,19 +101,19 @@ test("narration → visual contract (Responses API): Claude's answer goes throug
 });
 
 for (const [product, callLlm] of [["Fruit", fruitLlm], ["Blocky", blockyLlm]]) {
-  test(`${product}: the picture check and the writing calls (gpt-5-mini) are covered, cost code unchanged`, async () => {
+  test(`${product}: the picture check and the writing calls (gpt-5-mini) go to Claude, priced at Claude's real cost`, async () => {
     const schema = { type: "object", additionalProperties: false, required: ["characters", "drawnText"], properties: {
       characters: { type: "array", items: { type: "object", additionalProperties: false, required: ["name", "visible"], properties: { name: { type: "string" }, visible: { type: "boolean" } } } },
       drawnText: { type: "string" } } };
     const { result, plans } = await forced(() => callLlm({ provider: "openai", model: "gpt-5-mini", apiKey: "sk-test", system: "Check the picture.", name: "picture_check", schema,
       user: [{ type: "input_text", text: "Who is in it?" }, { type: "input_image", image_url: "https://x/frame.png" }] }));
     assert.deepEqual(result.data, { characters: [{ name: "x", visible: true }], drawnText: "x" });
-    assert.ok(result.costUsd >= 0, "priced with the OpenAI model's table, as before (Claude's real cost is in the backup log)");
-    assert.equal(result.response.zyvo_backup.provider, "anthropic", "the logged response says Claude answered");
+    assert.equal(result.response.zyvo_ai.provider, "anthropic", "the logged response says Claude answered");
+    assert.equal(result.costUsd, 0.00027, "Claude Haiku's real cost (1,200 in + 300 out), not the OpenAI table's");
     assert.equal(plans[0].request.model, "claude-haiku-5-5");
     assert.equal(images(plans[0]), 1);
     const writer = await forced(() => callLlm({ provider: "openai", model: "gpt-5.6-sol", apiKey: "sk-test", system: "Write.", user: "A story.", name: "story", schema: { type: "object", additionalProperties: false, required: ["title"], properties: { title: { type: "string" } } } }));
-    assert.equal(writer.plans[0].request.model, "claude-opus-5-5");
+    assert.equal(writer.plans[0].request.model, "claude-sonnet-5-5");
     assert.deepEqual(writer.result.data, { title: "x" });
   });
 }

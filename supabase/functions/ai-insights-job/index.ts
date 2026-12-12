@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // supabase/functions/ai-insights-job/index.ts
 // Generates AI-powered social media insights for a user using GPT-4o-mini.
 //
@@ -150,7 +151,7 @@ Return this exact JSON shape:
 
   let content: Record<string, unknown> = {};
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method:  "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_KEY}`,

@@ -1,67 +1,41 @@
-// openaiBackup.js — Claude covers when OpenAI fails (owner, 2026-11-05: "retry the same request with
-// Claude automatically, so the user never sees a failure"). Plain JS with no imports (Deno + node: fetch
-// only). The one in _shared is used by Long Form and the picture checks; Blocky's engine folder holds an
-// identical copy (_shared/blocky/openaiBackup.js: Blocky imports only from its own folder). Change both
-// together: a test checks they match.
+// ai.js — every AI text call in Zyvo goes to Claude through this file (owner, 2026-12-12: "move every
+// OpenAI text/chat call in Zyvo over to Claude, so we drop OpenAI"). The model names and prices live in
+// aiModels.js and nowhere else. Blocky's engine folder holds IDENTICAL copies of both files
+// (_shared/blocky/ai.js + aiModels.js: Blocky imports only from its own folder); a test checks they
+// match, so change both together.
 //
-// openaiFetch(url, init, { caller }) is a drop-in for fetch() on api.openai.com chat/completions and
-// responses calls:
-//   - OpenAI answers fine → that answer, untouched
-//   - no answer in time, a 5xx, a rate limit, an empty balance or a refused key → the same request,
-//     translated, to Claude; Claude's answer comes back in OpenAI's exact shape (same JSON fields, the
-//     JSON schema's shape enforced, and the OpenAI model name kept so every caller's parsing and cost
-//     code runs unchanged). Claude's real cost is in the log.
-//   - our own bad request (any other 4xx) → OpenAI's answer, untouched: it would fail on Claude too
-//   - a call Claude can't take the same way (web search and other tools, streaming, several answers)
-//     → OpenAI's answer, untouched
-// Every switch is logged (system_logs, source "openai-backup"). The owner's email comes from ops-health,
-// which reads these rows every 10 minutes ("OpenAI is failing, Claude is covering"; one per 6 hours at
-// most). OPENAI_BACKUP=off turns it off; =force sends straight to Claude (the owner's test switch).
+// aiFetch(url, init, { caller }) is a drop-in for fetch() on an api.openai.com chat/completions or
+// responses call. The request is translated and sent to Claude with the Anthropic SDK; Claude's answer
+// comes back in OpenAI's exact shape (same JSON fields, the JSON schema's shape enforced, web search
+// calls and url_citation annotations included), so every caller's parsing runs unchanged. The real
+// Claude model, token counts and cost are on the answer as zyvo_ai.
+//
+//   - text, JSON mode, json_schema      → Claude structured output (output_config.format), or the schema
+//                                          in the prompt when Claude can't take that schema
+//   - images (image_url, input_image)   → Claude image blocks
+//   - web_search tool (Responses API)   → Claude's web search tool
+//   - a long fixed system prompt        → cached (cache_control), so repeated calls read it at 0.1x
+//   - Claude fails (after the SDK's own 2 retries) → the same request to OpenAI while OPENAI_API_KEY is
+//     still set (rollback safety, owner 2026-12-12: keep the key for now); every such switch is logged
+//     (system_logs, source "ai") and ops-health emails it
+//
+// Switches (Supabase secrets):
+//   AI_PROVIDER=openai       roll back: every call goes to OpenAI as before this change
+//   AI_OPENAI_BACKUP=off     no OpenAI fallback when Claude fails (the caller sees Claude's error)
+
+import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 
 const OPENAI_HOST = "https://api.openai.com/";
-const ANTHROPIC_MESSAGES = "https://api.anthropic.com/v1/messages";
 const CLAUDE_TIMEOUT_MS = 120_000;
-const OPENAI_DOWN_MS = 60_000;   // after a switch, this instance goes straight to Claude for a minute
+const CACHE_SYSTEM_MIN_CHARS = 6000;   // shorter system prompts are under Claude's minimum cacheable size anyway
 
-// USD per 1M tokens (Anthropic, Nov 2026).
-export const CLAUDE_PRICES = Object.freeze({
-  "claude-haiku-5-5": { input: 0.10, output: 0.50 },
-  "claude-sonnet-5-5": { input: 2.0, output: 10.0 },
-  "claude-opus-5-5": { input: 4.0, output: 20.0 },
-});
-
-// The Claude model of the same tier: mini/nano → Haiku 5.5, gpt-5.6-sol (OpenAI's top writer) → Opus 5.5,
-// the rest (gpt-4o, gpt-4.1, gpt-5) → Sonnet 5.5. Each costs about the same as or less than the model it covers.
-export function claudeModelFor(openaiModel) {
-  const m = String(openaiModel ?? "");
-  if (/mini|nano/.test(m)) return "claude-haiku-5-5";
-  if (/^gpt-5\.[1-9]/.test(m)) return "claude-opus-5-5";
-  return "claude-sonnet-5-5";
-}
-
-export function claudeCostUsd(model, usage) {
-  const p = CLAUDE_PRICES[model];
-  if (!p) return null;
-  const input = Number(usage?.input_tokens ?? 0) + Number(usage?.cache_read_input_tokens ?? 0) + Number(usage?.cache_creation_input_tokens ?? 0);
-  return Number(((input * p.input + Number(usage?.output_tokens ?? 0) * p.output) / 1e6).toFixed(6));
-}
-
-// Why OpenAI's answer calls for the backup, in plain words; null when it doesn't (our own request was
-// wrong: it would fail on Claude too). status 0: no answer at all (text: the thrown error).
-export function backupReason(status, text = "") {
-  const t = String(text ?? "");
-  if (!status) return /timed? ?out|timeout|abort/i.test(t) ? "OpenAI didn't respond in time" : "OpenAI couldn't be reached";
-  if (status === 402 || /insufficient_quota|billing_hard_limit_reached|billing_not_active|exceeded your current quota/i.test(t)) return "OpenAI credit is empty";
-  if (status === 429) return "OpenAI rate limit";
-  if (status === 408) return "OpenAI didn't respond in time";
-  if (status >= 500) return `OpenAI error ${status}`;
-  if (status === 401 || status === 403) return "OpenAI refused our API key";
-  return null;
-}
+// Model names and prices live in aiModels.js (no imports there: the browser reads the prices too).
+import { AI_MODELS, CLAUDE_PRICES, WEB_SEARCH_USD, claudeModelFor, isReasoningModel, claudeCostUsd } from "./aiModels.js";
+export { AI_MODELS, CLAUDE_PRICES, WEB_SEARCH_USD, claudeModelFor, isReasoningModel, claudeCostUsd };
 
 // ---------------------------------------------------------------------------------------------
-// Request: OpenAI (chat/completions or responses) → Claude Messages. → { kind, model, request, schema, jsonMode }
-// or { skip: why } when the call can't be made the same way on Claude.
+// Request: OpenAI (chat/completions or responses) → Claude Messages. → { kind, model, request, schema,
+// jsonMode, structured, webSearch } or { skip: why } when the call can't be made the same way on Claude.
 
 const CLAUDE_UNSUPPORTED = new Set(["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf", "minLength", "maxLength",
   "minItems", "maxItems", "uniqueItems", "pattern", "minProperties", "maxProperties", "$schema", "default", "examples", "strict"]);
@@ -113,13 +87,17 @@ function claudeContent(content) {
 }
 
 const textOf = (blocks) => (blocks ?? []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+const WEB_SEARCH_TOOLS = new Set(["web_search", "web_search_preview"]);
 
 export function toClaudeRequest(url, body) {
   const kind = /\/v1\/responses(\?|$)/.test(url) ? "responses" : /\/v1\/chat\/completions(\?|$)/.test(url) ? "chat" : null;
   if (!kind) return { skip: "not a chat or responses call" };
   if (!body || typeof body !== "object") return { skip: "no JSON body" };
   if (body.stream) return { skip: "streaming" };
-  if ((body.tools?.length ?? 0) > 0 || body.functions?.length) return { skip: "uses tools (web search or functions)" };
+  const tools = body.tools ?? [];
+  if (body.functions?.length || tools.some((t) => !WEB_SEARCH_TOOLS.has(t?.type))) return { skip: "uses function tools" };
+  const webSearch = tools.length > 0;
+  if (webSearch && kind !== "responses") return { skip: "web search outside the Responses API" };
   if ((body.n ?? 1) > 1) return { skip: "asks for several answers" };
   if (body.previous_response_id) return { skip: "continues an earlier OpenAI response" };
 
@@ -153,23 +131,37 @@ export function toClaudeRequest(url, body) {
   if (format?.type === "json_schema" && !schema) return { skip: "a JSON schema format without a schema" };
 
   const model = claudeModelFor(body.model);
+  const reasoning = isReasoningModel(body.model);
   const effort = { minimal: "low", none: "low", low: "low", medium: "medium", high: "high", xhigh: "high" }[body.reasoning?.effort ?? body.reasoning_effort] ?? "low";
   const asked = Number(body.max_output_tokens ?? body.max_completion_tokens ?? body.max_tokens ?? 0);
   const structured = !!schema && !hasOpenObjects(schema);
   const rules = [];
   if (jsonMode) rules.push("Answer with one JSON object only: no other text, no code fences.");
   if (schema && !structured) rules.push(`Answer with JSON only (no other text, no code fences), matching this JSON schema exactly:\n${JSON.stringify(schema)}`);
+  // Claude may answer a known fact from memory; these callers keep only facts with real search citations.
+  if (webSearch) rules.push("Use the web_search tool before you answer, even when you think you know: base every fact on what the search returns and cite those pages. Never answer from memory alone.");
   const systemText = [...system, ...rules].join("\n\n");
+  // The same fixed instructions come with every call of a feature: a long one is cached.
+  const systemParam = !systemText ? null
+    : systemText.length >= CACHE_SYSTEM_MIN_CHARS ? [{ type: "text", text: systemText, cache_control: { type: "ephemeral" } }] : systemText;
+  // A model that didn't reason on OpenAI doesn't think on Claude either (same speed, never dearer):
+  // Haiku 5.5 takes "disabled", Sonnet 5.5 "between_tools" (its thinking-off mode).
+  const thinking = reasoning ? null : model === AI_MODELS.cheap ? { type: "disabled" } : { type: "between_tools" };
+  const searchTool = webSearch ? [{ type: model === AI_MODELS.cheap ? "web_search_20250305" : "web_search_20260209", name: "web_search",
+    max_uses: Math.max(1, Math.min(10, Number(body.max_tool_calls ?? 5))) }] : null;
   const request = {
     model,
-    max_tokens: Math.min(64_000, Math.max(16_000, asked)),   // Claude's thinking counts here too; a higher cap costs nothing unused
-    ...(systemText ? { system: systemText } : {}),
+    max_tokens: Math.min(64_000, Math.max(16_000, asked)),   // thinking counts here too; a higher cap costs nothing unused
+    ...(systemParam ? { system: systemParam } : {}),
     messages,
+    ...(thinking ? { thinking } : {}),
+    ...(searchTool ? { tools: searchTool } : {}),
     output_config: { effort, ...(structured ? { format: { type: "json_schema", schema: claudeSchema(schema) } } : {}) },
-    // A Sonnet or Opus refusal is retried by the API on another Claude model (Haiku has no such fallback).
-    ...(model === "claude-haiku-5-5" ? {} : { fallbacks: "default" }),
+    // A Sonnet/Opus refusal is retried by the API on another Claude model (Haiku has no such fallback;
+    // between_tools is Sonnet 5.5's own mode, so no fallback with it).
+    ...(model !== AI_MODELS.cheap && !thinking ? { fallbacks: "default" } : {}),
   };
-  return { kind, model, request, schema, jsonMode, structured };
+  return { kind, model, request, schema, jsonMode, structured, webSearch };
 }
 
 // The same request with the schema written into the prompt instead of Claude's JSON output (used once
@@ -177,7 +169,9 @@ export function toClaudeRequest(url, body) {
 export function plainJsonRequest(plan) {
   const { format, ...output } = plan.request.output_config;
   const rule = `Answer with JSON only (no other text, no code fences), matching this JSON schema exactly:\n${JSON.stringify(plan.schema)}`;
-  return { ...plan, structured: false, request: { ...plan.request, system: [plan.request.system, rule].filter(Boolean).join("\n\n"), output_config: output } };
+  const sys = plan.request.system;
+  const system = Array.isArray(sys) ? [...sys, { type: "text", text: rule }] : [sys, rule].filter(Boolean).join("\n\n");
+  return { ...plan, structured: false, request: { ...plan.request, system, output_config: output } };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -253,153 +247,200 @@ function parseJsonText(text) {
   throw new Error("Claude's answer is not JSON");
 }
 
+// The answer text with its web citations: only the text after the last search result (the "let me
+// search" lines before it are not the answer). Citations become OpenAI url_citation annotations; when
+// Claude cites nothing (a JSON answer), the pages the search really returned stand in.
+function answerOf(content) {
+  const blocks = content ?? [];
+  let start = 0;
+  blocks.forEach((b, i) => { if (b?.type === "web_search_tool_result") start = i + 1; });
+  let text = "";
+  const annotations = [];
+  for (const b of blocks.slice(start)) {
+    if (b?.type !== "text") continue;
+    const from = text.length;
+    text += b.text ?? "";
+    for (const c of b.citations ?? []) if (c?.url) annotations.push({ type: "url_citation", url: c.url, title: c.title ?? c.url, start_index: from, end_index: text.length });
+  }
+  if (!annotations.length) {
+    const seen = new Set();
+    for (const b of blocks) if (b?.type === "web_search_tool_result" && Array.isArray(b.content)) {
+      for (const r of b.content) if (r?.url && !seen.has(r.url)) { seen.add(r.url); annotations.push({ type: "url_citation", url: r.url, title: r.title ?? r.url, start_index: 0, end_index: 0 }); }
+    }
+  }
+  const searches = blocks.filter((b) => b?.type === "server_tool_use" && b.name === "web_search")
+    .map((b) => ({ type: "web_search_call", id: `ws_${b.id}`, status: "completed", action: { type: "search", query: b.input?.query ?? "" } }));
+  return { text, annotations, searches };
+}
+
 // Claude's answer → the body OpenAI would have sent for this request. Throws when it can't stand in.
 export function toOpenAIResponse(plan, body, claude) {
   if (claude?.stop_reason === "refusal") throw new Error("Claude refused");
   if (claude?.stop_reason === "max_tokens") throw new Error("Claude's answer was cut off");
-  let text = (claude?.content ?? []).filter((b) => b?.type === "text").map((b) => b.text).join("");
+  let { text, annotations, searches } = answerOf(claude?.content);
   if (plan.schema || plan.jsonMode) {
     let data = parseJsonText(text);
     if (plan.schema) data = conform(data, plan.schema);
     else if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Claude's answer is not a JSON object");
     text = JSON.stringify(data);
+    if (!plan.webSearch) annotations = [];
   }
   if (!text) throw new Error("Claude's answer is empty");
   const u = claude?.usage ?? {};
-  const inputTokens = Number(u.input_tokens ?? 0) + Number(u.cache_read_input_tokens ?? 0) + Number(u.cache_creation_input_tokens ?? 0);
+  const cached = Number(u.cache_read_input_tokens ?? 0);
+  const inputTokens = Number(u.input_tokens ?? 0) + cached + Number(u.cache_creation_input_tokens ?? 0);
   const outputTokens = Number(u.output_tokens ?? 0);
-  const backup = { provider: "anthropic", model: plan.model, id: claude?.id ?? null, usd: claudeCostUsd(plan.model, u) };
+  const zyvo_ai = { provider: "anthropic", model: claude?.model ?? plan.model, id: claude?.id ?? null, usd: claudeCostUsd(plan.model, u),
+    usage: { input: Number(u.input_tokens ?? 0), cacheRead: cached, cacheWrite: Number(u.cache_creation_input_tokens ?? 0), output: outputTokens, webSearches: searches.length } };
   const created = Math.floor(Date.now() / 1000);
   if (plan.kind === "chat") {
-    return { id: `chatcmpl-backup-${claude?.id ?? created}`, object: "chat.completion", created, model: body.model,
+    return { id: `chatcmpl-${claude?.id ?? created}`, object: "chat.completion", created, model: body.model,
       choices: [{ index: 0, message: { role: "assistant", content: text, refusal: null }, logprobs: null, finish_reason: "stop" }],
-      usage: { prompt_tokens: inputTokens, completion_tokens: outputTokens, total_tokens: inputTokens + outputTokens, prompt_tokens_details: { cached_tokens: 0 }, completion_tokens_details: { reasoning_tokens: 0 } },
-      zyvo_backup: backup };
+      usage: { prompt_tokens: inputTokens, completion_tokens: outputTokens, total_tokens: inputTokens + outputTokens, prompt_tokens_details: { cached_tokens: cached }, completion_tokens_details: { reasoning_tokens: 0 } },
+      zyvo_ai };
   }
-  return { id: `resp_backup_${claude?.id ?? created}`, object: "response", created_at: created, status: "completed", model: body.model,
-    output: [{ type: "message", id: `msg_backup_${claude?.id ?? created}`, status: "completed", role: "assistant", content: [{ type: "output_text", text, annotations: [] }] }],
+  return { id: `resp_${claude?.id ?? created}`, object: "response", created_at: created, status: "completed", model: body.model,
+    output: [...searches, { type: "message", id: `msg_${claude?.id ?? created}`, status: "completed", role: "assistant", content: [{ type: "output_text", text, annotations }] }],
     output_text: text,
-    usage: { input_tokens: inputTokens, output_tokens: outputTokens, total_tokens: inputTokens + outputTokens, input_tokens_details: { cached_tokens: 0 }, output_tokens_details: { reasoning_tokens: 0 } },
-    zyvo_backup: backup };
+    usage: { input_tokens: inputTokens, output_tokens: outputTokens, total_tokens: inputTokens + outputTokens, input_tokens_details: { cached_tokens: cached }, output_tokens_details: { reasoning_tokens: 0 } },
+    zyvo_ai };
 }
 
 // ---------------------------------------------------------------------------------------------
-// The switch.
+// The call.
 
 const envGet = (k) => { try { return String(globalThis.Deno?.env?.get(k) ?? globalThis.process?.env?.[k] ?? "").trim(); } catch { return ""; } };
-let modeOverride = null;
-let openaiDownUntil = 0;
 let claudeTransport = null;
-/** Tests only: "on" | "off" | "force" (null: back to OPENAI_BACKUP). Also forgets a recent OpenAI failure. */
-export function setBackupModeForTests(mode) { modeOverride = mode; openaiDownUntil = 0; }
 /** Tests only: (plan, url, init) => {status, json, error, ms} in place of the real Claude call (null: the real one). */
 export function setClaudeTransportForTests(fn) { claudeTransport = fn; }
-/** What happened since the start (or the last reset): backup_used / backup_failed / backup_unavailable, with reasons. */
-export const backupStats = { backup_used: 0, backup_failed: 0, backup_unavailable: 0, backup_used_forced: 0, backup_failed_forced: 0, notes: [] };
-export function backupMode() {
-  const m = (modeOverride ?? envGet("OPENAI_BACKUP")).toLowerCase();
-  return m === "off" || m === "force" ? m : "on";
-}
+/** What happened since the start: claude answers, OpenAI fallbacks, failures, with notes. */
+export const aiStats = { claude: 0, backup_used: 0, backup_failed: 0, claude_unavailable: 0, notes: [] };
 
 // Bookkeeping never fails the request it describes, and is not waited for where the runtime allows.
 function background(p) {
-  const done = Promise.resolve(p).catch((e) => console.error("[openai-backup] bookkeeping failed:", String(e?.message ?? e)));
+  const done = Promise.resolve(p).catch((e) => console.error("[ai] bookkeeping failed:", String(e?.message ?? e)));
   const er = globalThis.EdgeRuntime;
   if (er?.waitUntil) { er.waitUntil(done); return Promise.resolve(); }
   return done;
 }
 
 async function logEvent(event, level, message, details) {
-  backupStats[event] = (backupStats[event] ?? 0) + 1;
-  if (backupStats.notes.length < 200) backupStats.notes.push(`${event} ${details?.caller}: ${message}`);
-  if (!claudeTransport) console.warn(`[openai-backup] ${event}: ${message} ${JSON.stringify(details)}`);
+  aiStats[event] = (aiStats[event] ?? 0) + 1;
+  if (aiStats.notes.length < 200) aiStats.notes.push(`${event} ${details?.caller}: ${message}`);
+  if (!claudeTransport) console.warn(`[ai] ${event}: ${message} ${JSON.stringify(details)}`);
   const url = envGet("SUPABASE_URL"), sk = envGet("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !sk) return;
   await fetch(`${url}/rest/v1/system_logs`, { method: "POST", signal: AbortSignal.timeout(5000),
     headers: { apikey: sk, Authorization: `Bearer ${sk}`, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ source: "openai-backup", level, event, message: String(message).slice(0, 300), details }) }).then((r) => r.body?.cancel());
+    body: JSON.stringify({ source: "ai", level, event, message: String(message).slice(0, 300), details }) }).then((r) => r.body?.cancel());
 }
 
 // Which feature called: "sceneQA.ts" or "generate-long-form-ideas/index.ts", from the first stack frame outside this file.
 export function callerFromStack(stack = new Error().stack) {
   for (const line of String(stack ?? "").split("\n").slice(1)) {
     const m = /([\w.-]+\/[\w.-]+\.(?:ts|js|mjs))(?::\d+)+\)?\s*$/.exec(line);
-    if (m && !m[1].endsWith("openaiBackup.js")) return m[1].replace(/^(functions|_shared)\//, "");
+    if (m && !/(^|\/)ai\.js$/.test(m[1])) return m[1].replace(/^(functions|_shared)\//, "");
   }
   return "unknown";
 }
 
-async function askClaude(plan, key, timeoutMs) {
-  const t0 = Date.now();
-  const r = await fetch(ANTHROPIC_MESSAGES, { method: "POST", signal: AbortSignal.timeout(timeoutMs),
-    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json",
-      ...(plan.request.fallbacks ? { "anthropic-beta": "server-side-fallback-2026-07-01" } : {}) },
-    body: JSON.stringify(plan.request) });
-  const text = await r.text();
-  let json = null;
-  try { json = JSON.parse(text); } catch { /* below */ }
-  return { status: r.status, json, error: r.ok ? null : `${r.status} ${String(json?.error?.message ?? text).slice(0, 200)}`, ms: Date.now() - t0 };
+// Why Claude's answer failed, in plain words (the ops-health email reads "credit is empty" as "top up").
+export function claudeFailureReason(status, text = "") {
+  const t = String(text ?? "");
+  if (!status) return /timed? ?out|timeout|abort/i.test(t) ? "Claude didn't respond in time" : "Claude couldn't be reached";
+  if (status === 402 || /credit balance|billing/i.test(t)) return "Claude credit is empty";
+  if (status === 429) return "Claude rate limit";
+  if (status === 529 || /overloaded/i.test(t)) return "Claude is overloaded";
+  if (status >= 500) return `Claude error ${status}`;
+  if (status === 401 || status === 403) return "Claude refused our API key";
+  return `Claude refused the request (${status})`;
 }
 
+let client = null;
+const sdk = (key) => (client && client.apiKey === key ? client : (client = new Anthropic({ apiKey: key, maxRetries: 2, timeout: CLAUDE_TIMEOUT_MS })));
+
+// One Claude call through the SDK (its own 2 retries on 429/5xx/dropped connections), continuing a
+// paused web-search turn up to 3 times. → { status, json, error, ms }
+async function askClaude(plan, key, signal) {
+  const t0 = Date.now();
+  const { fallbacks, ...req } = plan.request;
+  let messages = req.messages, last = null;
+  const content = [], usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, server_tool_use: { web_search_requests: 0 } };
+  try {
+    for (let turn = 0; turn < 4; turn++) {
+      const body = { ...req, messages };
+      last = fallbacks
+        ? await sdk(key).beta.messages.create({ ...body, fallbacks, betas: ["server-side-fallback-2026-07-01"] }, { signal })
+        : await sdk(key).messages.create(body, { signal });
+      content.push(...(last.content ?? []));
+      for (const k of ["input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"]) usage[k] += Number(last.usage?.[k] ?? 0);
+      usage.server_tool_use.web_search_requests += Number(last.usage?.server_tool_use?.web_search_requests ?? 0);
+      if (last.stop_reason !== "pause_turn") break;
+      messages = [...messages, { role: "assistant", content: last.content }];
+    }
+    return { status: 200, json: { ...last, content, usage }, error: null, ms: Date.now() - t0 };
+  } catch (e) {
+    const status = Number(e?.status ?? 0);
+    return { status, json: null, error: `${status || ""} ${String(e?.error?.error?.message ?? e?.message ?? e).slice(0, 200)}`.trim(), ms: Date.now() - t0 };
+  }
+}
+
+const errorResponse = (status, message) => new Response(JSON.stringify({ error: { message, type: "claude_error" } }),
+  { status: status >= 400 ? status : 502, headers: { "content-type": "application/json" } });
+
 /**
- * fetch() for an OpenAI chat/completions or responses call, with Claude as the backup.
+ * fetch() for an OpenAI chat/completions or responses call: answered by Claude, in OpenAI's shape.
  * @param {string} url
  * @param {RequestInit} init
- * @param {{caller?: string, claudeTimeoutMs?: number}} opts caller: which feature, for the log and the email
+ * @param {{caller?: string}} opts caller: which feature, for the log and the email
  * @returns {Promise<Response>}
  */
-export async function openaiFetch(url, init = {}, opts = {}) {
-  const mode = backupMode();
+export async function aiFetch(url, init = {}, opts = {}) {
+  if (!String(url).startsWith(OPENAI_HOST) || envGet("AI_PROVIDER").toLowerCase() === "openai") return fetch(url, init);
   const caller = opts.caller ?? callerFromStack();
-  if (mode === "off" || !String(url).startsWith(OPENAI_HOST)) return fetch(url, init);
   let body = null;
-  try { body = typeof init.body === "string" ? JSON.parse(init.body) : null; } catch { /* not JSON: no backup */ }
+  try { body = typeof init.body === "string" ? JSON.parse(init.body) : null; } catch { /* not JSON */ }
   const plan = body ? toClaudeRequest(String(url), body) : { skip: "no JSON body" };
   const key = envGet("ANTHROPIC_API_KEY");
-  const canBackUp = !plan.skip && !!key;
-
-  // OpenAI first (unless forced, or it failed in this instance a moment ago).
-  let res = null, thrown = null, status = 0, errText = "", reason;
-  if (canBackUp && (mode === "force" || Date.now() < openaiDownUntil)) {
-    reason = mode === "force" ? "backup forced on (OPENAI_BACKUP=force)" : "OpenAI failed moments ago";
-  } else {
-    try { res = await fetch(url, init); } catch (e) { thrown = e; }
-    if (res?.ok) return res;
-    if (res) { status = res.status; errText = await res.text(); } else errText = `${thrown?.name ?? ""} ${thrown?.message ?? thrown}`;
-    reason = backupReason(status, errText);
+  if (plan.skip || !key) {
+    // Not a request Claude can take the same way (none left in Zyvo on 2026-12-12), or no key: OpenAI, logged.
+    await background(logEvent("claude_unavailable", "warn", `sent to OpenAI: ${plan.skip ?? "no ANTHROPIC_API_KEY"}`, { caller, openaiModel: body?.model ?? null }));
+    return fetch(url, init);
   }
-  const openaiAnswer = async () => {
-    if (res) return new Response(errText, { status: res.status, statusText: res.statusText, headers: { "content-type": res.headers.get("content-type") ?? "application/json" } });
-    if (thrown) throw thrown;
-    return fetch(url, init);   // forced or skipped straight to Claude, and Claude failed: OpenAI after all
-  };
-  if (!reason) return openaiAnswer();   // our own request was wrong: Claude would refuse it too
-  const details = { caller, reason, openaiStatus: status, openaiError: errText.slice(0, 200), openaiModel: body?.model ?? null };
-  if (!canBackUp) {
-    await background(logEvent("backup_unavailable", "warn", `${reason}; no backup: ${plan.skip ?? "no ANTHROPIC_API_KEY"}`, details));
-    return openaiAnswer();
-  }
-  if (mode !== "force" && status !== 401 && status !== 403) openaiDownUntil = Date.now() + OPENAI_DOWN_MS;
 
-  const timeoutMs = opts.claudeTimeoutMs ?? CLAUDE_TIMEOUT_MS;
   let p = plan, claude = null, answer = null, failure = null;
-  const ask = (pl) => claudeTransport ? claudeTransport(pl, url, init) : askClaude(pl, key, timeoutMs);
+  const ask = (pl) => claudeTransport ? claudeTransport(pl, url, init) : askClaude(pl, key, init.signal ?? undefined);
   try {
     claude = await ask(p);
     // Claude refused the schema itself (one too large or too complex to compile): once more with the
     // schema in the prompt. A refused request costs nothing, and the answer is checked here either way.
     if (claude.status === 400 && p.structured) { p = plainJsonRequest(p); claude = await ask(p); }
-    if (claude.status >= 400 || !claude.json) throw new Error(`Claude ${claude.error ?? "answered with no JSON"}`);
+    if (claude.status >= 400 || !claude.json) throw new Error(claude.error ?? "Claude answered with no JSON");
     answer = toOpenAIResponse(p, body, claude.json);
   } catch (e) { failure = String(e?.message ?? e).slice(0, 300); }
 
-  const more = { ...details, claudeModel: p.model, claudeMs: claude?.ms ?? null, usd: claudeCostUsd(p.model, claude?.json?.usage), inputTokens: claude?.json?.usage?.input_tokens ?? null, outputTokens: claude?.json?.usage?.output_tokens ?? null, schemaInPrompt: !p.structured && !!p.schema };
-  // A forced run (the owner's test) is logged as a test, so ops-health doesn't report OpenAI as failing.
-  const forced = mode === "force" ? "_forced" : "";
-  if (failure) {
-    await background(logEvent(`backup_failed${forced}`, "error", `${reason}; Claude failed too: ${failure}`, { ...more, claudeError: failure }));
-    return openaiAnswer();
+  if (!failure) {
+    aiStats.claude++;
+    return new Response(JSON.stringify(answer), { status: 200, headers: { "content-type": "application/json", "x-zyvo-ai": "anthropic" } });
   }
-  await background(logEvent(`backup_used${forced}`, "warn", `${reason}; Claude answered (${caller})`, more));
-  return new Response(JSON.stringify(answer), { status: 200, headers: { "content-type": "application/json", "x-zyvo-backup": "anthropic" } });
+
+  // Claude failed. While the OpenAI key is still there, OpenAI answers instead (rollback safety); the
+  // email comes from ops-health ("Claude is failing, OpenAI is covering" / "... failed too").
+  const answered = claude?.status === 200 && !!claude.json;
+  const reason = answered ? `Claude's answer didn't fit: ${failure}` : claudeFailureReason(claude?.status ?? 0, claude?.error ?? failure);
+  const details = { caller, reason, claudeModel: p.model, claudeStatus: claude?.status ?? 0, claudeError: failure, claudeMs: claude?.ms ?? null, openaiModel: body?.model ?? null };
+  const canBackUp = !!envGet("OPENAI_API_KEY") && envGet("AI_OPENAI_BACKUP").toLowerCase() !== "off";
+  if (canBackUp) {
+    let res = null, thrown = null;
+    try { res = await fetch(url, init); } catch (e) { thrown = e; }
+    if (res?.ok) {
+      await background(logEvent("backup_used", "warn", `${reason}; OpenAI answered (${caller})`, details));
+      return res;
+    }
+    await background(logEvent("backup_failed", "error", `${reason}; OpenAI failed too: ${res ? res.status : String(thrown?.message ?? thrown)}`, details));
+    if (res) return res;
+    return errorResponse(claude?.status ?? 0, `Claude: ${failure}`);
+  }
+  await background(logEvent("backup_failed", "error", `${reason}; no OpenAI backup`, details));
+  return errorResponse(claude?.status ?? 0, `Claude: ${failure}`);
 }
