@@ -1,7 +1,7 @@
 // THE DIRECTOR's API (docs/studio-v2-plan.md B): plan, revise, save, get, list, delete, sent. Pure logic over injected
 // deps so the Node tests run it end to end with a fake model and a fake database:
 //   store  the director tables (director_drafts, director_usage, director_claude_videos)
-//   llm    (request) -> the parsed JSON answer (OpenAI shape in, Claude covers when OpenAI fails: openaiFetch)
+//   llm    (request) -> the parsed JSON answer (OpenAI shape in, Claude covers when OpenAI fails: aiFetch)
 //   user   (userId) -> { plan, paid }
 // Planning costs no credits, so it is capped per user per day (LIMITS.plansPerDay / revisionsPerDay).
 import { creditsFor, studioById, styleById, variantOf } from "./styles.js";

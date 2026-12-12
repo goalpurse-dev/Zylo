@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // deno-lint-ignore-file no-explicit-any
 // thirty-days-generation-advance/index.ts
 //
@@ -253,7 +254,7 @@ async function getJobRow(admin: any, jobId: string) {
 
 async function visionQA(imageUrl: string, prompt: string, identityImages: string[] = [], comparisonImages: string[] = []): Promise<{ usable: boolean; reason: string; observedEvent: string; identityChecks: any[]; status: string; nearDuplicate: boolean; duplicateOfSceneIndex: number | null; similarityReason: string }> {
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({

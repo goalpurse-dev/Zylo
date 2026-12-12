@@ -156,7 +156,7 @@ async function collect() {
   // OpenAI / Anthropic: no balance can be read with an API key; do they answer, what we spend.
   {
     const r = await openaiCheck;
-    // How often Claude stood in for OpenAI (openaiBackup.js logs each time): since the last tick → the alert
+    // How often Claude stood in for OpenAI (the old backup's log rows, before 2026-12-12): since the last tick → the alert
     // "OpenAI is failing, Claude is covering"; the last 24 h → the daily report.
     const { count: covered } = await sb.from("system_logs").select("id", { count: "exact", head: true }).eq("source", "openai-backup").eq("event", "backup_used").gte("created_at", hoursAgo(24));
     const { data: lately } = await sb.from("system_logs").select("event, details").eq("source", "openai-backup").in("event", ["backup_used", "backup_failed"]).gte("created_at", hoursAgo(10 / 60)).limit(1000);
@@ -169,7 +169,12 @@ async function collect() {
     // list answered "invalid x-api-key" for a key that writes fine, 2026-10-26).
     const r = await ping("https://api.anthropic.com/v1/messages/count_tokens", { method: "POST", headers: { "x-api-key": env("ANTHROPIC_API_KEY"), "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({ model: "claude-haiku-4-5-20251001", messages: [{ role: "user", content: "ping" }] }) });
-    out.anthropic = { reachable: r.ok, error: r.error, perDay: await ledgerPerDay("anthropic"), perDaySource: "estimate", unit: "usd", note: "balance can't be read by API: keep auto-reload on" };
+    // Since 2026-12-12 every former OpenAI text call runs on Claude (ai.js); when Claude fails, OpenAI covers
+    // while its key is still set. ai.js logs each switch (source "ai"): since the last tick → the alert.
+    const { count: covered } = await sb.from("system_logs").select("id", { count: "exact", head: true }).eq("source", "ai").eq("event", "backup_used").gte("created_at", hoursAgo(24));
+    const { data: lately } = await sb.from("system_logs").select("event, details").eq("source", "ai").in("event", ["backup_used", "backup_failed"]).gte("created_at", hoursAgo(10 / 60)).limit(1000);
+    out.anthropic = { reachable: r.ok, error: r.error, ...summarizeBackup(lately ?? []), perDay: await ledgerPerDay("anthropic"), perDaySource: "estimate", unit: "usd",
+      note: ["balance can't be read by API: keep auto-reload on", covered ? `OpenAI covered ${covered} Claude call${covered === 1 ? "" : "s"} in 24 h` : null].filter(Boolean).join(" · ") };
   }
   // Fly.io: the renderer app answers.
   {

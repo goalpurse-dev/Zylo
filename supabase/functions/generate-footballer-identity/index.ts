@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // supabase/functions/generate-footballer-identity/index.ts
 // Generates a localized alternate-universe player identity for the
 // Footballer Nationality Swap tool using OpenAI gpt-4o-mini.
@@ -61,7 +62,7 @@ Deno.serve(async (req) => {
   const userMessage = `Real footballer for inspiration: ${footballer}\nTarget nationality: ${nationality}`;
 
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${OPENAI_KEY}`,

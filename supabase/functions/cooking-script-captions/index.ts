@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // cooking-script-captions/index.ts
 // AI watches the actual scene images from the generated video, then writes a
 // second-by-second voiceover script grounded in what's literally on screen.
@@ -343,7 +344,7 @@ Deno.serve(async (req) => {
 
   let res: Response;
   try {
-    res = await fetch("https://api.openai.com/v1/chat/completions", {
+    res = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({

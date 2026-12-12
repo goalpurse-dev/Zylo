@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // deno-lint-ignore-file no-explicit-any
 // generate-long-form-research/index.ts
 //
@@ -86,7 +87,7 @@ function parseJson(raw: string) {
 }
 
 async function callOpenAI(request: any, timeoutMs: number) {
-  const response = await fetch(OPENAI_RESPONSES, {
+  const response = await aiFetch(OPENAI_RESPONSES, {
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify(request),
@@ -791,8 +792,9 @@ Deno.serve(async (req) => {
     // model's input rate (no fixed token block for gpt-5-mini, unlike
     // gpt-4o-mini/gpt-4.1-mini). Internal only — never returned to the
     // client, see the destructure right before the final response below.
-    const GPT5_MINI_INPUT_PER_M = 0.25;
-    const GPT5_MINI_OUTPUT_PER_M = 2.0;
+    // 2026-12-12: these calls run on Claude Haiku 5.5 (ai.js): $0.10 / $0.50 per 1M (was gpt-5-mini $0.25 / $2.00).
+    const GPT5_MINI_INPUT_PER_M = 0.10;
+    const GPT5_MINI_OUTPUT_PER_M = 0.50;
     const WEB_SEARCH_PER_CALL = 0.01;
     const estimatedModelCostUsd = (usageTotals.inputTokens * GPT5_MINI_INPUT_PER_M + usageTotals.outputTokens * GPT5_MINI_OUTPUT_PER_M) / 1_000_000;
     const estimatedSearchCostUsd = usageTotals.webSearchCalls * WEB_SEARCH_PER_CALL;

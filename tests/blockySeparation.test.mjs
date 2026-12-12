@@ -94,6 +94,8 @@ const FRUIT_LANDING_BY_OWNER = [
 // Claude as the backup for every OpenAI call of Fruit, asked for by name on 2026-11-05 ("Add the Claude
 // API (Anthropic) as a backup for every feature that uses OpenAI: Long Form scripts, picture checks, Fruit
 // and Blocky"): each OpenAI call goes through openaiFetch (_shared/openaiBackup.js) and nothing else changes.
+// 2026-12-12 (owner: "move every OpenAI text/chat call in Zyvo over to Claude"): the same calls now go
+// through aiFetch (_shared/ai.js), and Fruit's OpenAI path is priced at Claude's real cost (zyvo_ai).
 const FRUIT_OPENAI_BACKUP_BY_OWNER = [
   "supabase/functions/_shared/fruit/llm.js",
   "supabase/functions/fruit-story-ideas/index.ts",
@@ -142,6 +144,8 @@ test("the engine folder imports only from itself", () => {
     for (const spec of importsOf(read(f))) {
       // JSDoc types may point at Blocky's own data contract in the page folder.
       if (/src\/components\/viral-tools\/blocky-stories\//.test(spec)) continue;
+      // The Anthropic SDK (ai.js, 2026-12-12: every OpenAI text call moved to Claude): a package, not another product's code.
+      if (spec === "npm:@anthropic-ai/sdk@1.14.0") continue;
       assert.match(spec, /^\.\/[A-Za-z]+\.js$/, `${f} imports ${spec}`);
     }
   }
@@ -169,8 +173,8 @@ test("Fruit's files are main's, except the changes the owner asked for by name",
   // The backup change: only the openaiFetch import and calls (every other line as on main).
   for (const f of git("diff", "--name-only", base, "--", ...FRUIT_OPENAI_BACKUP_BY_OWNER)) {
     const lines = git("diff", "-U0", base, "--", f).filter((l) => /^[+-](?![+-])/.test(l));
-    for (const l of lines.filter((x) => x.startsWith("+"))) assert.match(l, /openaiFetch|openaiBackup|^\+\s*(\/\/.*)?$/, `${f}: only the backup added (${l.slice(0, 120)})`);
-    for (const l of lines.filter((x) => x.startsWith("-"))) assert.match(l, /\bfetch\(/, `${f}: only a direct fetch replaced (${l.slice(0, 120)})`);
+    for (const l of lines.filter((x) => x.startsWith("+"))) assert.match(l, /aiFetch|ai\.js|zyvo_ai|openaiFetch|openaiBackup|^\+\s*(\/\/.*)?$/, `${f}: only the backup added (${l.slice(0, 120)})`);
+    for (const l of lines.filter((x) => x.startsWith("-"))) assert.match(l, /\bfetch\(|openaiFetch|openaiBackup|costUsd: llmCostUsd\(model, usage\)|^-\s*\/\//, `${f}: only a direct fetch replaced (${l.slice(0, 120)})`);
   }
 });
 

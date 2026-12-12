@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // thirty-days-script/index.ts
 // AI watches the actual rendered scene clips, then writes one continuous
 // short-form story grounded in what's literally on screen. Eight cue fragments
@@ -791,7 +792,7 @@ Deno.serve(async (req) => {
 
       let seriesResponse: Response;
       try {
-        seriesResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+        seriesResponse = await aiFetch("https://api.openai.com/v1/chat/completions", {
           method: "POST",
           headers: { "Authorization": `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1128,7 +1129,7 @@ Deno.serve(async (req) => {
 
   let res: Response;
   try {
-    res = await fetch("https://api.openai.com/v1/chat/completions", {
+    res = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1287,7 +1288,7 @@ Deno.serve(async (req) => {
   ].join("\n\n");
 
   try {
-    const criticRes = await fetch("https://api.openai.com/v1/chat/completions", {
+    const criticRes = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({

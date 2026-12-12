@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // supabase/functions/generate-script/index.ts
 // The Script Builder (/workspace/viral-script): writes a short-video script with OpenAI gpt-4o-mini.
 // Input:  { form, stylePreset }  (the same shapes as src/lib/scriptPrompt.js)
@@ -48,7 +49,7 @@ Deno.serve(async (req) => {
   };
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${OPENAI_KEY}` },
       body: JSON.stringify(buildOpenAIRequest(form, stylePreset)),

@@ -35,7 +35,12 @@ const NPM_STUBS = new Set(["npm:pngjs@7.0.0", "npm:jpeg-js@0.4.4"]);
 const JSR_TYPE_ONLY_STUBS = new Set(["jsr:@supabase/functions-js/edge-runtime.d.ts"]);
 const ESM_SH_STUBS = new Set(["https://esm.sh/@supabase/supabase-js@2"]);
 
+// The real package under Node (2026-12-12: _shared/ai.js calls Claude with the Anthropic SDK, the same
+// version as Deno's npm: specifier; installed as a devDependency).
+const NPM_REAL = new Map([["npm:@anthropic-ai/sdk@1.14.0", "@anthropic-ai/sdk"]]);
+
 export async function resolve(specifier, context, nextResolve) {
+  if (NPM_REAL.has(specifier)) return nextResolve(NPM_REAL.get(specifier), context);
   if (NPM_STUBS.has(specifier)) {
     return { url: "test-npm-stub:" + encodeURIComponent(specifier), shortCircuit: true };
   }

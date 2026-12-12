@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // deno-lint-ignore-file no-explicit-any
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -117,7 +118,7 @@ const CRITIC_SCHEMA = { name: "thirty_days_series_episode_critic", strict: true,
 } };
 
 async function callJson(prompt: string, schema: any, temperature: number, maxTokens: number) {
-  const response = await fetch(OPENAI_CHAT, { method: "POST", headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
+  const response = await aiFetch(OPENAI_CHAT, { method: "POST", headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({ model: "gpt-4o-mini", temperature, max_tokens: maxTokens, messages: [{ role: "user", content: prompt }], response_format: { type: "json_schema", json_schema: schema } }),
     // The scene schema grew (startState/endState/shotType/referenceScopeNotes
     // per scene) — 35s was already close to the line before; give this more

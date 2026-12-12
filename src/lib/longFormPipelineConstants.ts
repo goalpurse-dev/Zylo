@@ -39,8 +39,14 @@ export const RECIPE_BEATS_PER_MINUTE: Record<string, number> = {
 // _shared/narrationVisualContract.ts) — one file's own comment already
 // admitted this. One constant now, imported everywhere.
 // ============================================================================
-export const GPT5_MINI_INPUT_PER_M = 0.25;
-export const GPT5_MINI_OUTPUT_PER_M = 2.0;
+// 2026-12-12 (owner: "move every OpenAI text/chat call over to Claude"): every call these constants
+// price now runs on Claude Haiku 5.5 (supabase/functions/_shared/ai.js), so they hold Haiku's prices.
+// The GPT* names are kept only so the many importers don't change; read them as "the cheap text model".
+// Was gpt-5-mini $0.25 / $2.00 and gpt-4o-mini $0.15 / $0.60 per 1M tokens.
+export const CLAUDE_HAIKU_INPUT_PER_M = 0.10;
+export const CLAUDE_HAIKU_OUTPUT_PER_M = 0.50;
+export const GPT5_MINI_INPUT_PER_M = CLAUDE_HAIKU_INPUT_PER_M;
+export const GPT5_MINI_OUTPUT_PER_M = CLAUDE_HAIKU_OUTPUT_PER_M;
 
 // ============================================================================
 // C.5 — gpt-4o-mini vision QA calls (sceneQA.ts, referenceQA.ts) had NO cost
@@ -52,8 +58,8 @@ export const GPT5_MINI_OUTPUT_PER_M = 2.0;
 // consistent with the low-detail image + short structured-output shape
 // every QA prompt in this codebase uses).
 // ============================================================================
-export const GPT4O_MINI_INPUT_PER_M = 0.15;
-export const GPT4O_MINI_OUTPUT_PER_M = 0.6;
+export const GPT4O_MINI_INPUT_PER_M = CLAUDE_HAIKU_INPUT_PER_M;    // the vision QA calls: Claude Haiku 5.5 since 2026-12-12
+export const GPT4O_MINI_OUTPUT_PER_M = CLAUDE_HAIKU_OUTPUT_PER_M;
 export const QA_CALL_ESTIMATED_INPUT_TOKENS = 600;
 export const QA_CALL_ESTIMATED_OUTPUT_TOKENS = 150;
 export const QA_CALL_ESTIMATED_COST_USD = Number(

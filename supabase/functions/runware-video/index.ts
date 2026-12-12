@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // supabase/functions/runware-video/index.ts
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -420,7 +421,7 @@ async function sanitizePromptWithOpenAI(
     `Output ONLY the rewritten prompt text. No explanation, no quotes, no markdown.`;
 
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_KEY}`,

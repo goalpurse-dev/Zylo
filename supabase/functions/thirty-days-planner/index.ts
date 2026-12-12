@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // deno-lint-ignore-file no-explicit-any
 // thirty-days-planner/index.ts
 // Canon research + world bible + reusable visual references + a strict
@@ -103,7 +104,7 @@ function parseJson(raw: string) {
 }
 
 async function callOpenAI(request: any, timeoutMs: number) {
-  const response = await fetch(OPENAI_RESPONSES, {
+  const response = await aiFetch(OPENAI_RESPONSES, {
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify(request),

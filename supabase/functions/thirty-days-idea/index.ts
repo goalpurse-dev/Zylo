@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // thirty-days-idea/index.ts
 // "AI creates a viral idea" for the 30 Days template — given a universe/world,
 // privately generates eight candidate premises, rejects weak/generic ideas,
@@ -157,7 +158,7 @@ function deterministicRejection(premise: string) {
 }
 
 async function callJson(messages: any[], schema: any, maxTokens: number, temperature: number) {
-  const response = await fetch(OPENAI_CHAT, {
+  const response = await aiFetch(OPENAI_CHAT, {
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({

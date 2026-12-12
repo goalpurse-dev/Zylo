@@ -36,7 +36,7 @@
 // this function's own self-chain, or a future cron sweep — none of which a
 // normal user can reach directly), same as advance-long-form-research.
 
-import { openaiFetch } from "../_shared/openaiBackup.js";
+import { aiFetch } from "../_shared/ai.js";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { logEvent } from "../_shared/systemLog.ts";
@@ -156,8 +156,10 @@ function pricingForModel(model: string): { input: number; output: number; cacheW
   let input: number;
   let output: number;
   if (model === "gpt-5.6-sol") {
-    input = GPT_5_6_SOL_INPUT_PER_M;
-    output = GPT_5_6_SOL_OUTPUT_PER_M;
+    // 2026-12-12: a gpt-5.6-sol request is answered by Claude Sonnet 5.5 (ai.js): Sonnet's price
+    // (was GPT_5_6_SOL_INPUT_PER_M / _OUTPUT_PER_M, $5 / $30).
+    input = CLAUDE_SONNET_5_INPUT_PER_M;
+    output = CLAUDE_SONNET_5_OUTPUT_PER_M;
   } else if (model === "claude-sonnet-5") {
     input = CLAUDE_SONNET_5_INPUT_PER_M;
     output = CLAUDE_SONNET_5_OUTPUT_PER_M;
@@ -358,7 +360,7 @@ function parseJson(raw: string) {
 }
 
 async function callOpenAI(request: any, timeoutMs: number) {
-  const response = await openaiFetch(OPENAI_RESPONSES, {
+  const response = await aiFetch(OPENAI_RESPONSES, {
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify(request),

@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // thirty-days-scene-qa/index.ts
 // Lightweight vision QA gate for a just-generated scene still, run BEFORE the
 // video-animation credit spend. Not a deep art critique — just: does this
@@ -98,7 +99,7 @@ Deno.serve(async (req) => {
   ].filter(Boolean).join("\n");
 
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({

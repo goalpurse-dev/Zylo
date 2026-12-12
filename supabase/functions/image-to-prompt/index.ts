@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // supabase/functions/image-to-prompt/index.ts
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -54,7 +55,7 @@ Rules:
       ? "Generate a viral video script idea based on this image:"
       : "Write an AI image generation prompt for this image:";
 
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${OPENAI_KEY}`,

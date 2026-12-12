@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // supabase/functions/generate-caption/index.ts
 // Generates a social media caption for a video using OpenAI gpt-4o-mini.
 // Input:  { prompt: string, platform: "instagram" | "tiktok" | "youtube" }
@@ -72,7 +73,7 @@ Deno.serve(async (req) => {
 
   let caption = "";
   try {
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    const res = await aiFetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${OPENAI_KEY}`,

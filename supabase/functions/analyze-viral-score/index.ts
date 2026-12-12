@@ -1,3 +1,4 @@
+import { aiFetch } from "../_shared/ai.js";
 // deno-lint-ignore-file no-explicit-any
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -197,7 +198,7 @@ Deno.serve(async (req) => {
 
   let aiJson: any;
   try {
-    const aiRes = await fetch(OPENAI_CHAT, {
+    const aiRes = await aiFetch(OPENAI_CHAT, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${OPENAI_KEY}`,
