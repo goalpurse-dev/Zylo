@@ -2,9 +2,9 @@
 // The Director's Deno glue, shared by director-api (the Create pages) and maestro-api (Maestro's make_plan /
 // change_plan): the tables, the user's plan, and THE PLANNER. The planner is Claude Sonnet 5.5 (owner 2026-11-26:
 // "Sonnet always writes the plans and hooks") with structured outputs on the storyboard schema and the server-side
-// refusal fallback; when Claude can't answer, the same request goes to OpenAI (gpt-5-mini, openaiFetch) as the backup.
+// refusal fallback; when Claude can't answer, the same request goes to OpenAI (gpt-5-mini, aiFetch) as the backup.
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
-import { openaiFetch } from "../openaiBackup.js";
+import { aiFetch } from "../ai.js";
 import { makeDirector } from "./api.js";
 import { SPELL } from "./spelling.js";
 import { canWrite } from "../blockyWorlds/access.js";
@@ -62,7 +62,7 @@ async function viaClaude(request: any, meta: any = {}) {
 }
 async function viaOpenAI(request: any, kind: string, meta: any = {}) {
   if (!OPENAI_KEY) throw new Error("no OpenAI key");
-  const res = await openaiFetch("https://api.openai.com/v1/chat/completions", {
+  const res = await aiFetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${OPENAI_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify(request),
