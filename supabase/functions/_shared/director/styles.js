@@ -228,6 +228,10 @@ export const STYLES = Object.freeze([
     voice: NARRATOR, engine: { path: "/workspace/thirty-days", handoff: "prompt-stash" }, inputKind: "topic",
     formats: ["9:16"], lengths: [45, 60], price: [[45, 250], [60, 250]], included: ALL_VOICE,
     tier: "paid", worksInClaude: false, sort: 6, badge: null,
+    // 30 Days unreleased (owner 2026-12-13): the gate is never open (the Short Form menu hides it:
+    // HIDDEN_SHORT_FORM_TOOLS), so the Create pages, Home and Maestro's tags leave it out (visibleStyles).
+    // Its page is owner-only (src/data/unreleasedFeatures.js THIRTY_DAYS_RELEASED).
+    gate: "thirty-days",
   },
   {
     id: "face-asmr", name: "Face ASMR", category: "satisfying", studios: ["short-form"],

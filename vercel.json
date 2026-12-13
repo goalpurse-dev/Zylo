@@ -424,6 +424,116 @@
       "source": "/workspace/productphotos",
       "destination": "/image-generator",
       "statusCode": 301
+    },
+    {
+      "source": "/30-days-video-maker",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/30-days-series-video-maker",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/what-is-30-days-ai-trend",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-universe-ideas",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-video-series",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-mistakes",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-vs-ai-fruit-story",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-time",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-quality-tiers",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-premise-formula",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-halloween-special",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/is-30-days-worth-it",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/what-is-30-days-series-mode",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-series-world-bible-explained",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-series-days-per-episode",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-series-vs-single-video",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-series-cliffhangers",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-camera-mode",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-character-consistency",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-scene-continuity",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-voiceover-sync",
+      "destination": "/",
+      "statusCode": 302
+    },
+    {
+      "source": "/blog/30-days-series-dashboard-tour",
+      "destination": "/",
+      "statusCode": 302
     }
   ],
   "cleanUrls": true,

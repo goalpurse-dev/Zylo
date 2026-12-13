@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import Footer from "../../../components/workspace/footer.jsx";
 import RelatedArticles from "../RelatedArticles";
+// 30 Days unreleased (owner 2026-12-13): its row is left out until THIRTY_DAYS_RELEASED
+import { THIRTY_DAYS_RELEASED } from "../../../data/unreleasedFeatures.js";
 
 const related = [
   {
@@ -101,7 +103,7 @@ export default function EveryZyvoVideoFormatCompared() {
                   </tr>
                 </thead>
                 <tbody>
-                  {FORMATS.map((f, i) => (
+                  {FORMATS.filter((f) => THIRTY_DAYS_RELEASED || f.name !== "30 Days").map((f, i) => (
                     <tr key={f.name} className={i % 2 === 0 ? "bg-white" : "bg-[#FBFAFE]"}>
                       <td className="px-4 py-3 font-semibold text-[#110829] align-top">
                         <Link to={f.learn} className="hover:text-[#7A3BFF] hover:underline">{f.name}</Link>

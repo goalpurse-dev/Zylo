@@ -33,7 +33,47 @@ const FEATURE_ONLY_POSTS = [
   "/blog/schedule-auto-publish-ai-videos",
   "/blog/zyvo-content-workflow",
 ];
-export const HIDDEN_BLOG_POSTS = PUBLISH_SUITE_RELEASED ? [] : FEATURE_ONLY_POSTS;
+// 30 DAYS is not finished (owner 2026-12-13: "unfinished and must not be public"). While this is false:
+//   - /workspace/thirty-days opens only for the owner accounts (OwnerOnly: blocky-worlds-api `access` says owner);
+//   - it is out of the Short Form menu, the Create pages and Maestro's tags (styles.js gate "thirty-days");
+//   - its two landing pages and the blog posts below go to the home page (vercel.json 302 + App.jsx routes),
+//     and those posts are out of the blog index, the "related" lists and the sitemap.
+// Nothing is deleted: the pages, posts, functions and data are all still there.
+//
+// TO RELEASE IT: set THIRTY_DAYS_RELEASED to true; vercel.json: delete the 302s to "/" for THIRTY_DAYS_PAGES
+// and THIRTY_DAYS_POSTS; src/App.jsx: point the routes marked "30 Days unreleased" back at their pages;
+// scripts/generateSitemap.js: put THIRTY_DAYS_PAGES back in REQUIRED_PUBLIC_PAGES; src/data/routeSeoPolicy.js:
+// publicLanding "/30-days-video-maker" back on /workspace/thirty-days. (The Home list also hides it for its art:
+// HIDDEN_TEMPLATES in src/data/homeContent.js.)
+export const THIRTY_DAYS_RELEASED = false;
+export const THIRTY_DAYS_PAGES = ["/30-days-video-maker", "/30-days-series-video-maker"];
+export const THIRTY_DAYS_POSTS = [
+  "/blog/what-is-30-days-ai-trend",
+  "/blog/30-days-universe-ideas",
+  "/blog/30-days-video-series",
+  "/blog/30-days-mistakes",
+  "/blog/30-days-vs-ai-fruit-story",
+  "/blog/30-days-time",
+  "/blog/30-days-quality-tiers",
+  "/blog/30-days-premise-formula",
+  "/blog/30-days-halloween-special",
+  "/blog/is-30-days-worth-it",
+  "/blog/what-is-30-days-series-mode",
+  "/blog/30-days-series-world-bible-explained",
+  "/blog/30-days-series-days-per-episode",
+  "/blog/30-days-series-vs-single-video",
+  "/blog/30-days-series-cliffhangers",
+  "/blog/30-days-camera-mode",
+  "/blog/30-days-character-consistency",
+  "/blog/30-days-scene-continuity",
+  "/blog/30-days-voiceover-sync",
+  "/blog/30-days-series-dashboard-tour",
+];
+
+export const HIDDEN_BLOG_POSTS = [
+  ...(PUBLISH_SUITE_RELEASED ? [] : FEATURE_ONLY_POSTS),
+  ...(THIRTY_DAYS_RELEASED ? [] : THIRTY_DAYS_POSTS),
+];
 
 export const isHiddenBlogPost = (slug) => HIDDEN_BLOG_POSTS.includes(slug);
 

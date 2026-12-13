@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import Footer from "../../../components/workspace/footer.jsx";
 import RelatedArticles from "../RelatedArticles";
+// 30 Days unreleased (owner 2026-12-13): its row is left out until THIRTY_DAYS_RELEASED
+import { THIRTY_DAYS_RELEASED } from "../../../data/unreleasedFeatures.js";
 
 const related = [
   {
@@ -107,7 +109,7 @@ export default function WhichZyvoTemplate() {
 
           <section>
             <div className="space-y-3">
-              {DECISIONS.map((d) => (
+              {DECISIONS.filter((d) => THIRTY_DAYS_RELEASED || d.then !== "30 Days").map((d) => (
                 <Link key={d.href} to={d.href} className="group block rounded-xl border border-[#E5E0F5] bg-white p-5 hover:border-[#7A3BFF]/40 transition">
                   <p className="text-[13px] text-[#9ca3af] mb-1">If: {d.if_}</p>
                   <p className="text-[16px] font-bold text-[#110829] mb-1.5 group-hover:text-[#7A3BFF]">→ {d.then}</p>

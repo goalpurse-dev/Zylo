@@ -2,6 +2,9 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Footer from "../../../components/workspace/footer.jsx";
 import RelatedArticles from "../RelatedArticles";
+// 30 Days unreleased (owner 2026-12-13): RelatedArticles already leaves hidden posts out; the filter below
+// keeps the 30 Days post out of this list by name too, until THIRTY_DAYS_RELEASED
+import { THIRTY_DAYS_RELEASED, THIRTY_DAYS_POSTS } from "../../../data/unreleasedFeatures.js";
 
 const related = [
   {
@@ -119,7 +122,7 @@ export default function BehindTheScenesHalloween() {
         </div>
 
         <div className="mt-20 -mx-6 rounded-[24px] bg-[#F7F5FA] py-10 sm:mx-0">
-          <RelatedArticles articles={related} />
+          <RelatedArticles articles={related.filter((a) => THIRTY_DAYS_RELEASED || !THIRTY_DAYS_POSTS.includes(a.slug))} />
         </div>
       </div>
       <Footer />
