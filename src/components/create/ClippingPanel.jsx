@@ -4,7 +4,7 @@ import { Check, ChevronDown, Download, FileUp, ImagePlus, Loader2, Shuffle, Slid
 import { useAuth } from "../../context/AuthContext";
 import SignUpOffer from "./SignUpOffer";
 import LimitNotice from "../maestro/LimitNotice";
-import { CAPTION_STYLES, CLIP_AUDIO, CLIP_STORY_MAX, clipPriceFor, CLIP_UPLOAD, CUTOUT_POSITIONS, GAMEPLAY, DOC_LAYOUTS, REDDIT_AVATARS, REDDIT_CARD_STYLES, docNameFor, REDDIT_DEFAULT_USER, REDDIT_LENGTHS, REDDIT_MODES, SPLIT_RATIOS, clipLengthsFor, defaultClipOptions } from "../../data/clipping";
+import { CAPTION_STYLES, CLIP_AUDIO, CLIP_STORY_MAX, clipPriceFor, CLIP_UPLOAD, CUTOUT_POSITIONS, GAMEPLAY, DOC_LAYOUTS, REDDIT_AVATARS, REDDIT_CARD_STYLES, docNameFor, REDDIT_DEFAULT_USER, REDDIT_LENGTHS, REDDIT_MODES, SPLIT_RATIOS, clipLengthsFor, defaultClipOptions, geminiStoryVoices } from "../../data/clipping";
 import { LOCAL, audioSeconds, checkFile, clipCall, fmtTime, uploadClipFile, videoSeconds } from "../../lib/clippingApi";
 import { cleanForVoice, composeStory, splitComposed } from "../../../supabase/functions/_shared/clipping/storyClean.js";
 import RedditInputs from "../clipping/RedditInputs";
@@ -457,7 +457,8 @@ function ClipOptions({ t, o, set, has, price, takeBg, bgUp, takeAvatar, avatarUr
       )}
       {has("cutoutPosition") && <Chips label="You at" items={CUTOUT_POSITIONS} value={o.cutoutPosition} onPick={(v) => set({ cutoutPosition: v })} />}
       {has("splitRatio") && <Chips label="Split" items={SPLIT_RATIOS} value={o.splitRatio} onPick={(v) => set({ splitRatio: v })} />}
-      {has("voice") && <VoicePicker value={o.voice} onChange={(voice) => set({ voice })} />}
+      {/* (owner 2026-12-15) Studio voices (Gemini) only when clipping-api says this account may use them */}
+      {has("voice") && <VoicePicker value={o.voice} onChange={(voice) => set({ voice })} extra={price?.geminiVoices ? geminiStoryVoices(t.id) : []} />}
       {has("gameVolume") && (
         <label className="flex items-center gap-2 text-[12px] text-white/75">Gameplay sound
           <input type="range" min={0} max={40} step={5} value={o.gameVolume} onChange={(e) => set({ gameVolume: Number(e.target.value) })} className="w-36 accent-lime-300" />

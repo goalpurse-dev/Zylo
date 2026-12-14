@@ -47,3 +47,10 @@ Files I own: supabase/functions/_shared/voice/{voiceConfig,provider}.js, tests/v
 scripts/voice/geminiSamples.mjs, package.json/package-lock.json (@google/genai 3.9.0 only), this section.
 Samples (not committed): artifacts/voice-samples-2026-12-14/. No deploys, no template wiring yet: every template stays
 on its current voice (VOICE_CONFIG active "current") until the owner picks voices. Nightmare Wheel Kokoro untouched.
+
+Chat C, round 2 (2026-12-15, local commit on laptop-transfer, NOT pushed or deployed): Gemini voices wired, owner-only
+(GEMINI_TTS_ACCESS, default owner): Cutaway (_shared/cutaway/{runtime.ts,jobs.js}, scripts/cutaway/proto3d/m2/voice.mjs,
+m3/videoJob.mjs), Long Form (generate-long-form-narration-audio), Reddit/Document Story voice picker (_shared/clipping/config.js,
+clipping-api, scripts/clipping/{render.mjs,geminiVoice.mjs,worker/worker.mjs}, src/components/clipping/VoicePicker.jsx,
+src/components/create/ClippingPanel.jsx, public/clipping/voices/*-story_*.mp3). Chat B: ClippingPanel + clipping-api touched
+lightly (voice only); Chat A: generate-long-form-narration-audio changed here, diff live before any deploy.

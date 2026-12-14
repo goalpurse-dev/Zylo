@@ -8,9 +8,24 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { REPLAY, replayVoice } from "./providers.mjs";
 import { allow, add } from "./budget.mjs";
+import { geminiSpeak, forcedAlign } from "../../../../supabase/functions/_shared/voice/provider.js";
+import { MATCH_VOICE_LUFS } from "../../../../supabase/functions/_shared/voice/voiceConfig.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PER_CHAR = 0.0002;
+
+/** a key from the machine's env, else the laptop's .env.local */
+function keyOf(name) {
+  if (process.env[name]) return process.env[name];
+  try {
+    for (const line of fs.readFileSync("C:/Users/Public/Zylo/.env.local", "utf8").split(/\r?\n/)) { const m = line.match(new RegExp(`^\\s*${name}\\s*=\\s*(.*)\\s*$`)); if (m) return m[1].replace(/^["']|["']$/g, ""); }
+  } catch { /* no file on the machines */ }
+  return "";
+}
+/** (owner 2026-12-15) the run's Gemini voice ({ model, voice, style }) set by m3/videoJob.mjs from the job, else null */
+export function geminiVoiceOfRun() {
+  try { const v = JSON.parse(process.env.CUTAWAY_VOICE ?? "null"); return v?.provider === "gemini" && v.voice ? v : null; } catch { return null; }
+}
 
 /**
  * Each sentence's [first, last] word index in a take's word list (the take's words are the text split at spaces, see
@@ -75,6 +90,34 @@ export async function makeVoice({ text, sentences = null, out, ff, wt, log, sect
     // the free harness: a recorded take or a free local one, never ElevenLabs (providers.mjs)
     if (!REPLAY) allow("voice");
     if (REPLAY) { const r = replayVoice({ text: say, mp3, ff, log }); fs.writeFileSync(wordsFile, JSON.stringify(r.words)); if (!line) fs.writeFileSync(path.join(out, "voice.json"), JSON.stringify({ text, model, chars: text.length, replay: true, simulatedUsd: r.simulatedUsd }, null, 1)); return; }
+    // (owner 2026-12-15) Gemini for the accounts the server chose it for: the take levelled to the ElevenLabs takes'
+    // loudness (the mix stays as it is), the same mp3 format, word times from ElevenLabs forced alignment on that mp3.
+    // Any failure: the ElevenLabs take below, as before (the automatic fallback), and the log says why.
+    const gv = geminiVoiceOfRun();
+    if (gv) {
+      let g = null;
+      try {
+        g = await geminiSpeak({ apiKey: keyOf("GEMINI_API_KEY"), text: say, voice: gv.voice, style: gv.style ?? "", model: gv.model });
+        const wavIn = `${mp3}.gemini.wav`;
+        fs.writeFileSync(wavIn, g.wav);
+        execFileSync(ff, ["-v", "error", "-y", "-i", wavIn, "-af", `loudnorm=I=${MATCH_VOICE_LUFS}:TP=-1.5:LRA=11`, "-ar", "44100", "-ac", "1", "-b:a", "128k", mp3]);
+        fs.rmSync(wavIn, { force: true });
+        const al = await forcedAlign({ elevenKey: keyOf("ELEVENLABS_KEY"), audio: fs.readFileSync(mp3), mime: "audio/mpeg", text: say, seconds: g.seconds });
+        const u = +(g.usd + al.usd).toFixed(5); usd += u; add(u);
+        fs.writeFileSync(wordsFile, JSON.stringify(al.words));
+        if (!line) fs.writeFileSync(path.join(out, "voice.json"), JSON.stringify({ text, provider: "gemini", model: g.model, voice: g.voice, chars: text.length, audioSeconds: +g.seconds.toFixed(2), tokens: g.tokens, geminiUsd: g.usd, alignUsd: al.usd, usd }, null, 1));
+        if (log) fs.appendFileSync(log, `${JSON.stringify({ at: new Date().toISOString(), label: `voice (Gemini ${g.model} ${g.voice}${line ? ", one line" : ""})`, provider: "gemini", chars: say.length, audioSeconds: +g.seconds.toFixed(2), tokens: g.tokens, geminiUsd: g.usd, alignUsd: al.usd, costUsd: u })}\n`);
+        console.log(`[voice] template=cutaway provider=gemini model=${g.model} voice=${g.voice} audio_seconds=${g.seconds.toFixed(2)} tokens=${g.tokens} usd=${u} usd_from_2027=${(g.usdFrom2027 + al.usd).toFixed(5)}`);
+        return;
+      } catch (e) {
+        const why = String(e?.message ?? e).slice(0, 200);
+        // a Gemini take that was made (and paid) before the failure still counts
+        const paid = g ? g.usd : 0;
+        if (paid) { usd += paid; add(paid); }
+        console.log(`[voice] template=cutaway provider=elevenlabs reason="gemini failed: ${why}"`);
+        if (log) fs.appendFileSync(log, `${JSON.stringify({ at: new Date().toISOString(), label: "voice: Gemini failed, ElevenLabs instead", error: why, costUsd: paid })}\n`);
+      }
+    }
     let key = process.env.ELEVENLABS_KEY;
     if (!key) for (const line of fs.readFileSync("C:/Users/Public/Zylo/.env.local", "utf8").split(/\r?\n/)) { const m = line.match(/^\s*ELEVENLABS_KEY\s*=\s*(.*)\s*$/); if (m) key = m[1].replace(/^["']|["']$/g, ""); }
     const res = await fetch("https://api.elevenlabs.io/v1/text-to-speech/cjVigY5qzO86Huf0OWal/with-timestamps?output_format=mp3_44100_128", {

@@ -38,10 +38,40 @@ import { logEvent } from "../_shared/systemLog.ts";
 import { recordCost, narrationCost } from "../_shared/costLedger.ts";
 import { releaseReservationIfActive, settleReservationIfActive } from "../_shared/longFormReservations.ts";
 import { refundAddon, chargeAddon, voiceRerecordCredits } from "../_shared/stickman/addons.ts";
+import { geminiSpeakLong, levelWav, forcedAlign, elevenAlignmentFrom } from "../_shared/voice/provider.js";
+import { VOICE_CONFIG, MATCH_VOICE_LUFS } from "../_shared/voice/voiceConfig.js";
+import { geminiForUserId } from "../_shared/voice/access.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ELEVENLABS_KEY = Deno.env.get("ELEVENLABS_KEY") ?? "";
+const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
+
+// (owner 2026-12-15) Long Form's Gemini voice (voiceConfig.js long-form) for the accounts GEMINI_TTS_ACCESS lets in
+// (default: the owner only); null = the profile's ElevenLabs voice as before. No key = nobody gets Gemini.
+type GeminiVoice = { model: string; voice: string; style: string };
+async function geminiNarrationFor(admin: any, userId: string): Promise<GeminiVoice | null> {
+  const t = VOICE_CONFIG["long-form"];
+  if (t.active !== "gemini" || !t.gemini.voice || !GEMINI_KEY) return null;
+  const ok = await geminiForUserId(admin, userId, { mode: Deno.env.get("GEMINI_TTS_ACCESS"), ownersRaw: Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS") });
+  return ok ? { model: t.gemini.model, voice: t.gemini.voice, style: t.gemini.style } : null;
+}
+
+// One Gemini narration: the take (one call per ~3,500 characters, joined), levelled to the ElevenLabs takes' loudness
+// (the Long Form mix stays as it is), timed by ElevenLabs forced alignment and handed on in ElevenLabs' alignment shape,
+// so captions, scenes and reconcile-long-form-narration-alignment run unchanged. A WAV (24 kHz mono): no encoder here.
+async function geminiNarration(text: string, g: GeminiVoice) {
+  // (the provider is plain JS: its defaults would narrow these types, so they are passed as any)
+  const take = await geminiSpeakLong({ apiKey: GEMINI_KEY, text, voice: g.voice, style: g.style, model: g.model as any });
+  const lv = levelWav(take.wav, MATCH_VOICE_LUFS);
+  const al = await forcedAlign({ elevenKey: ELEVENLABS_KEY, audio: lv.wav, text, seconds: take.seconds as any });
+  return {
+    audioBytes: lv.wav, mimeType: "audio/wav",
+    durationSeconds: al.words.reduce((m: number, w: any) => Math.max(m, w.e), 0),
+    rawAlignment: elevenAlignmentFrom(text, al.words), characterCost: null, requestId: null,
+    gemini: { model: take.model, voice: take.voice, chunks: take.chunks, audioSeconds: +take.seconds.toFixed(2), tokens: take.tokens, geminiUsd: take.usd, geminiUsdFrom2027: take.usdFrom2027, alignUsd: al.usd, usd: +(take.usd + al.usd).toFixed(6), levelledFromLufs: lv.before, gainDb: lv.gainDb },
+  };
+}
 const SETTLE_AT_RENDER = (Deno.env.get("LONG_FORM_SETTLE_AT_RENDER") ?? "").trim().toLowerCase() === "true";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -64,24 +94,43 @@ async function isOwnerProject(admin: any, projectId: string): Promise<boolean> {
   }
 }
 
-async function doGeneration(admin: any, projectId: string, rowId: string, text: string, segments: { id: string; text: string }[], voiceId: string, voiceModel: string, voiceSettings: Record<string, unknown> | null, settleAtNarration = true) {
+async function doGeneration(admin: any, projectId: string, rowId: string, text: string, segments: { id: string; text: string }[], voiceId: string, voiceModel: string, voiceSettings: Record<string, unknown> | null, settleAtNarration = true, gemini: GeminiVoice | null = null) {
   try {
-    // 2026-10-07: one quick retry here (a temporary error that failed fast); a provider that is
-    // really down pauses the row in the catch below (stickman/narrationRetry.ts).
-    const t0 = Date.now();
-    const call = () => synthesizeNarrationAudio({ elevenLabsKey: ELEVENLABS_KEY, text, voiceId, voiceModel, voiceSettings: voiceSettings ?? undefined });
-    const synthesis = await call().catch(async (e) => {
-      const fast = Date.now() - t0 < NARRATION_QUICK_RETRY_WITHIN_S * 1000;
-      if (!fast || classifyNarrationFailure(e instanceof Error ? e.message : String(e)) !== "transient") throw e;
-      await sleep(NARRATION_QUICK_RETRY_WAIT_S * 1000);
-      return await call();
-    });
+    // (owner 2026-12-15) Gemini first for the accounts it is on for; any failure = the ElevenLabs take below (the
+    // automatic fallback), and the row then says ElevenLabs (its voice columns are switched back).
+    let synthesis: any = null, audioBytes: Uint8Array | null = null;
+    if (gemini) {
+      try {
+        synthesis = await geminiNarration(text, gemini);
+        audioBytes = synthesis.audioBytes;
+        const gm = synthesis.gemini;
+        console.log(`[voice] template=long-form provider=gemini model=${gm.model} voice=${gm.voice} chunks=${gm.chunks} audio_seconds=${gm.audioSeconds} tokens=${gm.tokens} usd=${gm.usd} usd_from_2027=${(gm.geminiUsdFrom2027 + gm.alignUsd).toFixed(6)}`);
+      } catch (e) {
+        const why = (e instanceof Error ? e.message : String(e)).slice(0, 200);
+        console.log(`[voice] template=long-form provider=elevenlabs reason="gemini failed: ${why}"`);
+        const { data: c0 } = await admin.from("long_form_narration_audio_versions").select("provider_metadata").eq("id", rowId).maybeSingle();
+        await admin.from("long_form_narration_audio_versions").update({ voice_provider: "elevenlabs", voice_id: voiceId, voice_model: voiceModel, provider_metadata: { ...(c0?.provider_metadata ?? {}), geminiFailed: why } }).eq("id", rowId);
+        synthesis = null; audioBytes = null;
+      }
+    }
+    if (!synthesis) {
+      // 2026-10-07: one quick retry here (a temporary error that failed fast); a provider that is
+      // really down pauses the row in the catch below (stickman/narrationRetry.ts).
+      const t0 = Date.now();
+      const call = () => synthesizeNarrationAudio({ elevenLabsKey: ELEVENLABS_KEY, text, voiceId, voiceModel, voiceSettings: voiceSettings ?? undefined });
+      synthesis = await call().catch(async (e) => {
+        const fast = Date.now() - t0 < NARRATION_QUICK_RETRY_WITHIN_S * 1000;
+        if (!fast || classifyNarrationFailure(e instanceof Error ? e.message : String(e)) !== "transient") throw e;
+        await sleep(NARRATION_QUICK_RETRY_WAIT_S * 1000);
+        return await call();
+      });
+    }
     // Heartbeat: the provider answered — extend the lease while we save.
     const { data: cur } = await admin.from("long_form_narration_audio_versions").select("provider_metadata").eq("id", rowId).maybeSingle();
     const prevMeta = cur?.provider_metadata ?? {};
     await admin.from("long_form_narration_audio_versions").update({ lease_until: new Date(Date.now() + 120_000).toISOString(), provider_metadata: { ...prevMeta, phase: "saving", providerCharacterCost: synthesis.characterCost, characterCount: text.length } }).eq("id", rowId);
-    const audioBytes = await decodeBase64Native(synthesis.audioBase64, synthesis.mimeType);
-    const path = `long-form/narration/${rowId}.mp3`;
+    if (!audioBytes) audioBytes = await decodeBase64Native(synthesis.audioBase64, synthesis.mimeType);
+    const path = `long-form/narration/${rowId}.${synthesis.gemini ? "wav" : "mp3"}`;
     const { error: uploadError } = await admin.storage.from("generated").upload(path, audioBytes, { contentType: synthesis.mimeType, upsert: true });
     if (uploadError) throw uploadError;
     const { data: publicUrl } = admin.storage.from("generated").getPublicUrl(path);
@@ -89,10 +138,19 @@ async function doGeneration(admin: any, projectId: string, rowId: string, text: 
     const mapped = mapAlignmentToNarration(synthesis.rawAlignment, segments);
     // Cost ledger: characters sent + ElevenLabs' own character-cost (credits).
     // Phase 6d-1: the credits ElevenLabs actually charged x $/credit (config), not a per-character guess.
-    const nc = narrationCost(text.length, synthesis.characterCost);
-    await recordCost(admin, { projectId, stage: "narration", provider: "elevenlabs", model: voiceModel, units: { calls: 1, characters: text.length, providerCredits: nc.credits }, usd: nc.usd, estimated: nc.estimated, sourceTable: "long_form_narration_audio_versions", sourceId: rowId });
-    const internalCostUsd = Number(nc.usd.toFixed(4));
-    const providerMetadata = { attempts: prevMeta.attempts ?? 1, resumedAt: prevMeta.resumedAt ?? null, characterCount: text.length, model: voiceModel, providerCharacterCost: synthesis.characterCost, providerRequestId: synthesis.requestId, costBasis: nc.estimated ? "credits estimated at 0.20/character x $/credit (no character-cost header)" : "ElevenLabs character-cost header (credits) x $/credit" };
+    let internalCostUsd: number, providerMetadata: Record<string, unknown>;
+    if (synthesis.gemini) {
+      // Gemini: Google's audio tokens (25 a second) at the model's price + ElevenLabs forced alignment ($0.20 an hour)
+      const gm = synthesis.gemini;
+      await recordCost(admin, { projectId, stage: "narration", provider: "google", model: gm.model, units: { calls: gm.chunks, characters: text.length, outputTokens: gm.tokens, audioSeconds: gm.audioSeconds, alignUsd: gm.alignUsd } as any, usd: gm.usd, estimated: false, sourceTable: "long_form_narration_audio_versions", sourceId: rowId });
+      internalCostUsd = Number(Number(gm.usd).toFixed(4));
+      providerMetadata = { attempts: prevMeta.attempts ?? 1, resumedAt: prevMeta.resumedAt ?? null, characterCount: text.length, provider: "gemini", ...gm, costBasis: "Gemini audio tokens x price (voiceConfig.js GEMINI_PRICES) + ElevenLabs forced alignment $0.20/hour" };
+    } else {
+      const nc = narrationCost(text.length, synthesis.characterCost);
+      await recordCost(admin, { projectId, stage: "narration", provider: "elevenlabs", model: voiceModel, units: { calls: 1, characters: text.length, providerCredits: nc.credits }, usd: nc.usd, estimated: nc.estimated, sourceTable: "long_form_narration_audio_versions", sourceId: rowId });
+      internalCostUsd = Number(nc.usd.toFixed(4));
+      providerMetadata = { attempts: prevMeta.attempts ?? 1, resumedAt: prevMeta.resumedAt ?? null, characterCount: text.length, model: voiceModel, providerCharacterCost: synthesis.characterCost, providerRequestId: synthesis.requestId, costBasis: nc.estimated ? "credits estimated at 0.20/character x $/credit (no character-cost header)" : "ElevenLabs character-cost header (credits) x $/credit", ...(prevMeta.geminiFailed ? { geminiFailed: prevMeta.geminiFailed } : {}) };
+    }
 
     if (mapped.ok) {
       await admin.from("long_form_narration_audio_versions").update({
@@ -208,7 +266,12 @@ Deno.serve(async (req) => {
   // silently reusing audio at the old speed. Only explicit actions (lock,
   // retry, regenerate, change voice) ever call this function.
   const effectiveVoiceSettings = { ...DEFAULT_ELEVENLABS_VOICE_SETTINGS, ...(profile.voice_settings ?? {}) };
-  const voiceSpec = { provider: profile.voice_provider ?? "elevenlabs", voiceId: profile.voice_id, voiceModel: profile.voice_model, voiceSettings: effectiveVoiceSettings, language: profile.language ?? null };
+  // (owner 2026-12-15) a Gemini narration has its own voice spec, so its own request hash and row: an ElevenLabs take
+  // of the same script is never reused for it, nor the other way round
+  const gemini = await geminiNarrationFor(admin, project.user_id);
+  const voiceSpec = gemini
+    ? { provider: "gemini", voiceId: gemini.voice, voiceModel: gemini.model, voiceSettings: { style: gemini.style } as Record<string, unknown>, language: profile.language ?? null }
+    : { provider: profile.voice_provider ?? "elevenlabs", voiceId: profile.voice_id, voiceModel: profile.voice_model, voiceSettings: effectiveVoiceSettings as Record<string, unknown>, language: profile.language ?? null };
   const requestHash = await computeRequestHash(scriptInputHash, voiceSpec);
 
   const { data: existing } = await admin.from("long_form_narration_audio_versions").select("*").eq("project_id", projectId).eq("request_hash", requestHash).maybeSingle();
@@ -232,7 +295,9 @@ Deno.serve(async (req) => {
   // mid-run (nothing wrote a result). Resume it ONCE from the saved state
   // (same row, same request); a second stall becomes a clear failure the
   // user can retry for free.
-  const leaseMs = narrationLeaseMs(ttsInputText.length);
+  // Gemini: one call per ~3,500 characters, one after another, then the alignment: a longer lease, so the watchdog
+  // never takes a slow Gemini take for a stalled one (and pays a second time)
+  const leaseMs = narrationLeaseMs(ttsInputText.length) * (gemini ? 3 : 1);
   const attempts = Number(existing?.provider_metadata?.attempts ?? 1);
   if (existing?.status === "generating" && !body?.retry && attempts >= NARRATION_MAX_ATTEMPTS) {
     await admin.from("long_form_narration_audio_versions").update({ status: "failed", last_error_code: "NARRATION_STALLED", last_error_at: new Date().toISOString() }).eq("id", existing.id);
@@ -289,7 +354,8 @@ Deno.serve(async (req) => {
   }
 
   const settleAtNarration = !(SETTLE_AT_RENDER && profile.visual_recipe === "stickman_doodle_explainer");
-  const work = doGeneration(admin, projectId, rowId, ttsInputText, segments, voiceSpec.voiceId, voiceSpec.voiceModel, effectiveVoiceSettings, settleAtNarration);
+  // the ElevenLabs voice is always the profile's (Gemini's fallback); gemini = null for everyone it is not on for
+  const work = doGeneration(admin, projectId, rowId, ttsInputText, segments, profile.voice_id, profile.voice_model, effectiveVoiceSettings, settleAtNarration, gemini);
   const rt = (globalThis as any).EdgeRuntime;
   if (rt?.waitUntil) rt.waitUntil(work); else await work;
 

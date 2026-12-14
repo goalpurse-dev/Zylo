@@ -1,16 +1,20 @@
 // ONE place for every template's voice (owner, 2026-12-14: "every template's model, voice and style in the single config
 // object"). The provider module (provider.js) reads only this. Plain JS: works in Deno (edge functions) and Node (workers).
 //
-// active: which voice a template really uses today.
-//   "current"  the voice it has always used (ElevenLabs or the free local Kokoro), unchanged. EVERY template is here
-//              until the owner picks a Gemini voice (owner: "leave the current voices active until I choose").
-//   "gemini"   Gemini TTS with gemini.voice + gemini.style; ElevenLabs is the automatic fallback when Gemini fails.
-// gemini.voice: the chosen Gemini voice id (null = not chosen yet). candidates: the voices sampled on 2026-12-14
-// (artifacts/voice-samples-2026-12-14/LIST.md); copy one candidate's voice + style into gemini to choose it.
+// active: which voice a template uses.
+//   "current"  the voice it has always used (ElevenLabs or the free local Kokoro), unchanged.
+//   "gemini"   Gemini TTS with gemini.voice + gemini.style, for the accounts GEMINI_TTS_ACCESS lets in (default: the
+//              owner only); everyone else, and any Gemini failure, gets the current voice (the automatic fallback).
+//   "choice"   the user picks (Reddit Story, Document Story): the current Kokoro voices plus `choices` (Gemini).
 // style: HOW to speak. It goes in speech_metadata.style and is never spoken: Gemini 3.8 reads the text word for word.
 // Inline vocal tags (<gasp>, <laugh>, <sigh>, <whispers>, <short pause>, <long pause> ...) may go in the text itself.
-// Loudness: unchanged. Each template's mix (narration vs music/SFX levels) stays in its own code; this file only
-// decides who speaks.
+// Word timings: Gemini gives none; a Gemini take is timed by ElevenLabs forced alignment (provider.js forcedAlign).
+// Loudness: every Gemini take is levelled to MATCH_VOICE_LUFS before it reaches the template's own mix, so the
+// narration vs music/SFX levels stay what they are today.
+//
+// Owner decisions 2026-12-15: Cutaway -> Iapetus (lite); Long Form -> en-us-storyteller-9 (lite); In This Town waits for
+// the owner's voice_ id; Reddit + Document Story -> the user chooses; Kokoro templates (Scary Stories, Nightmare Wheel
+// narrator AND names) stay as they are; AI Cooking-matic stays on ElevenLabs.
 
 export const GEMINI_MODELS = Object.freeze({
   flash: "gemini-3.8-flash-tts",          // more expressive: acting, horror, whispers
@@ -29,16 +33,16 @@ export const AUDIO_TOKENS_PER_SECOND = 25;
  * Loudness: Gemini takes vary a lot (measured 2026-12-14 on the samples: -14.4 to -30.3 LUFS, whispers quietest), while
  * the ElevenLabs takes the mixes were tuned on sit near -22.6 LUFS (Long Form fixture) and Kokoro near -23.2. So that
  * every template keeps its current narration-vs-music/SFX levels, a Gemini take is brought to this level BEFORE it
- * reaches the template's mix (ffmpeg loudnorm I=-23 on the worker), and the mix itself is not changed.
+ * reaches the template's mix (ffmpeg loudnorm on the workers, provider.js levelWav in the edge function).
  */
 export const MATCH_VOICE_LUFS = -23;
 
-const c = (voice, style) => Object.freeze({ voice, style });
+const c = (voice, style, label = null, preview = null) => Object.freeze({ voice, style, ...(label ? { label } : {}), ...(preview ? { preview } : {}) });
 
 export const VOICE_CONFIG = Object.freeze({
   "in-this-town": Object.freeze({
     label: "In This Town",
-    active: "current",
+    active: "current",   // switches when the owner pastes the voice id below and sets active: "gemini"
     current: Object.freeze({ provider: "elevenlabs", where: "_shared/blockyWorlds/config.js NARRATOR (Scruffy Duck, eleven_v3)" }),
     gemini: Object.freeze({
       model: GEMINI_MODELS.flash,
@@ -49,82 +53,11 @@ export const VOICE_CONFIG = Object.freeze({
     candidates: Object.freeze([]),
   }),
 
-  "scary-stories": Object.freeze({
-    label: "Scary Stories (narrator)",
-    active: "current",
-    current: Object.freeze({ provider: "kokoro", where: "scripts/horror-template/free-voice.mjs FREE_VOICES.narrator (am_michael, free)" }),
-    gemini: Object.freeze({ model: GEMINI_MODELS.flash, voice: null, style: "" }),
-    candidates: Object.freeze([
-      c("algenib", "low, tense, hushed horror narration, slow, every sentence lands"),
-      c("enceladus", "breathy, intimate, close to the mic, quietly frightened"),
-    ]),
-  }),
-  "scary-stories-villain": Object.freeze({
-    label: "Scary Stories (villain)",
-    active: "current",
-    current: Object.freeze({ provider: "kokoro", where: "scripts/horror-template/villain-voice.mjs VILLAIN_PRESETS (Kokoro + pitch/whisper chain, free)" }),
-    gemini: Object.freeze({ model: GEMINI_MODELS.flash, voice: null, style: "" }),
-    candidates: Object.freeze([
-      c("en-gb-storyteller-4", "calm, cold and menacing, slow, a quiet smile in the voice, never shouting"),
-      c("orus", "low, slow and threatening, very close, patient"),
-      c("en-us-storyteller-13", "amused, intimate, sinister half-whisper, savouring every word"),
-    ]),
-  }),
-
-  "nightmare-wheel": Object.freeze({
-    label: "Nightmare Wheel (narrator)",
-    active: "current",   // the Kokoro narrator stays unless the owner picks a Gemini voice
-    current: Object.freeze({ provider: "kokoro", where: "scripts/nightmare-wheel/render.mjs NARRATOR (am_michael 1.06, free)" }),
-    gemini: Object.freeze({ model: GEMINI_MODELS.flash, voice: null, style: "" }),
-    candidates: Object.freeze([
-      c("enceladus", "slow, hushed campfire storyteller, creeping dread"),
-      c("algenib", "gravelly, low, ominous storyteller, unhurried"),
-      c("en-us-storyteller-12", "old storyteller leaning in close, quiet and unsettling"),
-      c("achernar", "soft, calm, eerie whisper-quiet narration"),
-    ]),
-  }),
-  "nightmare-wheel-names": Object.freeze({
-    label: "Nightmare Wheel (whispered card names)",
-    active: "current",
-    current: Object.freeze({ provider: "elevenlabs", where: "scripts/nightmare-wheel/eleven-names.mjs (made once, cached)" }),
-    gemini: Object.freeze({ model: GEMINI_MODELS.flash, voice: null, style: "" }),
-    candidates: Object.freeze([
-      c("enceladus", "slow, scary whisper, drawn out"),
-      c("en-gb-storyteller-4", "slow, scary whisper, cold and deliberate"),
-      c("achernar", "slow, scary whisper, soft and haunting"),
-    ]),
-  }),
-
-  "reddit-story": Object.freeze({
-    label: "Reddit Story (Clipping)",
-    active: "current",
-    current: Object.freeze({ provider: "kokoro", where: "_shared/clipping/config.js KOKORO_VOICES (default am_michael, free)" }),
-    gemini: Object.freeze({ model: GEMINI_MODELS.lite, voice: null, style: "" }),
-    candidates: Object.freeze([
-      c("en-us-commercial-9", "casual and quick, telling a friend a story, a little amused"),
-      c("zubenelgenubi", "casual, laid-back, conversational, quick pace"),
-      c("callirrhoe", "easy-going and casual, quick, slightly exasperated"),
-      c("leda", "youthful and lively, quick, storytime energy"),
-    ]),
-  }),
-  "document-story": Object.freeze({
-    label: "Document Story (Clipping)",
-    active: "current",
-    current: Object.freeze({ provider: "kokoro", where: "_shared/clipping/config.js KOKORO_VOICES (default am_michael, free)" }),
-    gemini: Object.freeze({ model: GEMINI_MODELS.lite, voice: null, style: "" }),
-    candidates: Object.freeze([
-      c("rasalgethi", "measured true-story documentary narrator, intriguing"),
-      c("charon", "steady, informative documentary narrator"),
-      c("en-us-storyteller-14", "cool, confident documentary narrator, slight intrigue"),
-      c("gacrux", "mature, authoritative narrator of a strange true story"),
-    ]),
-  }),
-
   "cutaway": Object.freeze({
     label: "Cutaway Explainer",
-    active: "current",
-    current: Object.freeze({ provider: "elevenlabs", where: "_shared/cutaway/pricing.js MODELS.voice (TxGEqnHWrfWFTfGW9XjX, eleven_flash_v2_5)" }),
-    gemini: Object.freeze({ model: GEMINI_MODELS.lite, voice: null, style: "" }),
+    active: "gemini",    // owner 2026-12-15 (owner-only through GEMINI_TTS_ACCESS)
+    current: Object.freeze({ provider: "elevenlabs", where: "scripts/cutaway/proto3d/m2/voice.mjs (cjVigY5qzO86Huf0OWal, eleven_multilingual_v2)" }),
+    gemini: Object.freeze({ model: GEMINI_MODELS.lite, voice: "iapetus", style: "clear and crisp explainer, upbeat" }),
     candidates: Object.freeze([
       c("sadaltager", "clear, curious explainer, steady and friendly"),
       c("iapetus", "clear and crisp explainer, upbeat"),
@@ -135,9 +68,9 @@ export const VOICE_CONFIG = Object.freeze({
 
   "long-form": Object.freeze({
     label: "Long Form",
-    active: "current",
+    active: "gemini",    // owner 2026-12-15 (owner-only through GEMINI_TTS_ACCESS)
     current: Object.freeze({ provider: "elevenlabs", where: "the user's pick (src/lib/voiceCatalog.js), default TxGEqnHWrfWFTfGW9XjX eleven_flash_v2_5" }),
-    gemini: Object.freeze({ model: GEMINI_MODELS.lite, voice: null, style: "" }),
+    gemini: Object.freeze({ model: GEMINI_MODELS.lite, voice: "en-us-storyteller-9", style: "documentary narrator putting the listener inside the scene" }),
     candidates: Object.freeze([
       c("algieba", "immersive history narrator, vivid and smooth"),
       c("en-us-storyteller-9", "documentary narrator putting the listener inside the scene"),
@@ -146,28 +79,73 @@ export const VOICE_CONFIG = Object.freeze({
     ]),
   }),
 
-  "ai-cooking": Object.freeze({
-    label: "AI Cooking-matic",
-    active: "current",
-    current: Object.freeze({ provider: "elevenlabs", where: "cooking-voice-generate VALID_VOICES (the user's pick)" }),
+  "reddit-story": Object.freeze({
+    label: "Reddit Story (Clipping)",
+    active: "choice",    // default = the current Kokoro voice; Gemini voices for the accounts GEMINI_TTS_ACCESS lets in
+    current: Object.freeze({ provider: "kokoro", where: "_shared/clipping/config.js KOKORO_VOICES (default am_michael, free)" }),
     gemini: Object.freeze({ model: GEMINI_MODELS.lite, voice: null, style: "" }),
-    candidates: Object.freeze([
-      c("autonoe", "excited, punchy food hook"),
-      c("laomedeia", "upbeat, energetic, can't believe how good this is"),
-      c("fenrir", "high-energy, passionate food hook"),
+    choices: Object.freeze([
+      c("en-us-commercial-9", "casual and quick, telling a friend a story, a little amused", "Casey (US, casual)", "reddit-story_1_en-us-commercial-9"),
+      c("zubenelgenubi", "casual, laid-back, conversational, quick pace", "Zuben (US, laid-back)", "reddit-story_2_zubenelgenubi"),
+      c("callirrhoe", "easy-going and casual, quick, slightly exasperated", "Callie (US, easy-going)", "reddit-story_3_callirrhoe"),
+      c("leda", "youthful and lively, quick, storytime energy", "Leda (US, lively)", "reddit-story_4_leda"),
     ]),
   }),
+  "document-story": Object.freeze({
+    label: "Document Story (Clipping)",
+    active: "choice",
+    current: Object.freeze({ provider: "kokoro", where: "_shared/clipping/config.js KOKORO_VOICES (default am_michael, free)" }),
+    gemini: Object.freeze({ model: GEMINI_MODELS.lite, voice: null, style: "" }),
+    choices: Object.freeze([
+      c("rasalgethi", "measured true-story documentary narrator, intriguing", "Ras (US, documentary)", "document-story_1_rasalgethi"),
+      c("en-us-storyteller-14", "cool, confident documentary narrator, slight intrigue", "Theo (US, confident)", "document-story_3_en-us-storyteller-14"),
+      c("gacrux", "mature, authoritative narrator of a strange true story", "Grace (US, authoritative)", "document-story_4_gacrux"),
+    ]),
+  }),
+
+  // ---- stay as they are (owner 2026-12-15) ----
+  "scary-stories": Object.freeze({
+    label: "Scary Stories (narrator + villain)",
+    active: "current",   // free Kokoro stays
+    current: Object.freeze({ provider: "kokoro", where: "scripts/horror-template/free-voice.mjs + villain-voice.mjs (free)" }),
+    gemini: Object.freeze({ model: GEMINI_MODELS.flash, voice: null, style: "" }),
+    candidates: Object.freeze([]),
+  }),
+  "nightmare-wheel": Object.freeze({
+    label: "Nightmare Wheel (narrator + whispered names)",
+    active: "current",   // Kokoro for both; no Gemini candidate was good (owner 2026-12-15)
+    current: Object.freeze({ provider: "kokoro", where: "scripts/nightmare-wheel/render.mjs NARRATOR (am_michael 1.06) + audio.mjs cached name whispers" }),
+    gemini: Object.freeze({ model: GEMINI_MODELS.flash, voice: null, style: "" }),
+    candidates: Object.freeze([]),
+  }),
+  "ai-cooking": Object.freeze({
+    label: "AI Cooking-matic",
+    active: "current",   // stays on ElevenLabs (owner 2026-12-15)
+    current: Object.freeze({ provider: "elevenlabs", where: "cooking-voice-generate VALID_VOICES (the user's pick)" }),
+    gemini: Object.freeze({ model: GEMINI_MODELS.lite, voice: null, style: "" }),
+    candidates: Object.freeze([]),
+  }),
 });
+
+/** "gemini:<voice>" = a Gemini voice the user picked (Reddit / Document Story options.voice). */
+export const GEMINI_CHOICE_PREFIX = "gemini:";
+/** the Gemini voices a user may pick for this template: [{ id: "gemini:<voice>", voice, label, style, model, preview }] */
+export function geminiChoices(templateKey, config = VOICE_CONFIG) {
+  const t = config[templateKey];
+  if (!t || t.active !== "choice") return [];
+  return (t.choices ?? []).map((x) => ({ id: `${GEMINI_CHOICE_PREFIX}${x.voice}`, voice: x.voice, label: x.label ?? x.voice, style: x.style, model: t.gemini.model, preview: x.preview ?? null }));
+}
 
 /** Problems with the config, as sentences (empty = fine). Pure. */
 export function voiceConfigProblems(config = VOICE_CONFIG) {
   const out = [];
   const models = new Set(Object.values(GEMINI_MODELS));
   for (const [key, t] of Object.entries(config)) {
-    if (!["current", "gemini"].includes(t.active)) out.push(`${key}: active must be "current" or "gemini"`);
+    if (!["current", "gemini", "choice"].includes(t.active)) out.push(`${key}: active must be "current", "gemini" or "choice"`);
     if (!models.has(t.gemini?.model)) out.push(`${key}: unknown Gemini model ${t.gemini?.model}`);
     if (t.active === "gemini" && (!t.gemini.voice || /PASTE/.test(t.gemini.voice))) out.push(`${key}: active is gemini but no voice is chosen`);
-    for (const s of [t.gemini?.style, ...(t.candidates ?? []).map((x) => x.style)]) {
+    if (t.active === "choice" && !(t.choices ?? []).length) out.push(`${key}: active is choice but there are no choices`);
+    for (const s of [t.gemini?.style, ...[...(t.candidates ?? []), ...(t.choices ?? [])].map((x) => x.style)]) {
       if (/[<>[\]]/.test(String(s ?? ""))) out.push(`${key}: a style is a plain direction (no tags or brackets)`);
     }
   }

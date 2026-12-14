@@ -87,6 +87,9 @@ async function main() {
   const job = input.job ?? input, role = job.role ?? "video", mode = job.mode ?? (role === "video" ? "gpu" : "cpu");
   // the run's spending limit (budget.mjs): every paid call checks it before it is sent
   if (job.capUsd) setRunCap(job.capUsd);
+  // (owner 2026-12-15) the voice the server chose for this run: { provider: "gemini", model, voice, style } for the accounts
+  // GEMINI_TTS_ACCESS lets in, else none (the ElevenLabs voice as before). m2/voice.mjs reads it.
+  if (job.voice?.provider === "gemini") process.env.CUTAWAY_VOICE = JSON.stringify(job.voice); else delete process.env.CUTAWAY_VOICE;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cutaway-")), out = path.join(dir, "run");
   const version = job.endCard === false ? "noend" : "end", t0 = Date.now(), costs = { planUsd: 0, voiceUsd: 0, checksUsd: 0, postUsd: 0 };
   fs.mkdirSync(out, { recursive: true });

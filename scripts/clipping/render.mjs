@@ -13,7 +13,8 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildAss, nameTagAss } from "./captions.mjs";
-import { clippingTemplate, cleanClipOptions, docNameFor, redditAvatarFor, REDDIT_AVATARS, REDDIT_COMMUNITY, CLIP_AUDIO } from "../../supabase/functions/_shared/clipping/config.js";
+import { clippingTemplate, cleanClipOptions, docNameFor, redditAvatarFor, REDDIT_AVATARS, REDDIT_COMMUNITY, CLIP_AUDIO, geminiStoryVoice, defaultClipOptions } from "../../supabase/functions/_shared/clipping/config.js";
+import { geminiStoryVoice as geminiVoiceTake } from "./geminiVoice.mjs";
 import { cleanForVoice, cleanTitle } from "../../supabase/functions/_shared/clipping/storyClean.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -280,8 +281,20 @@ async function story(job, t, o, work, step) {
     voice = { seconds: Math.min(CLIP_AUDIO.maxSeconds, asr.duration ?? asr.words.at(-1).e), words: asr.words, sentences: asr.segments?.length ?? 0, starts: [] };
   } else {
     const pauses = Object.fromEntries(answerStarts.map((i) => [i, ASK_PAUSE]));
-    await writeFile(vjob, JSON.stringify({ sentences, voice: o.voice, speed: 1.08, max_seconds: o.length, out: wav, pauses }));
-    voice = await step("voice", () => py("voice.py", [vjob, KOKORO]));
+    // (owner 2026-12-15) a Gemini voice the user picked (clipping-api kept it only for the accounts it is on for);
+    // a failed Gemini take = the free default Kokoro voice, and the log says why
+    const gv = geminiStoryVoice(t.id, o.voice);
+    if (gv) {
+      voice = await step("voice", () => geminiVoiceTake({ sentences, voice: gv, pauses, maxSeconds: o.length, out: wav })).catch((e) => {
+        console.log(`[voice] template=clipping-story provider=kokoro reason="gemini failed: ${String(e?.message ?? e).slice(0, 200)}"`);
+        return null;
+      });
+    }
+    if (!voice) {
+      const kokoroVoice = gv ? defaultClipOptions(t).voice : o.voice;
+      await writeFile(vjob, JSON.stringify({ sentences, voice: kokoroVoice, speed: 1.08, max_seconds: o.length, out: wav, pauses }));
+      voice = await step("voice", () => py("voice.py", [vjob, KOKORO]));
+    }
   }
   // own voice: the page picks the smallest paid length that holds the recording; never longer than what was paid
   const seconds = Math.min(o.length, Math.ceil((voice.seconds + (ownVoice ? 0.4 : 0.5)) * 10) / 10);
@@ -355,7 +368,7 @@ async function story(job, t, o, work, step) {
   const out = await finish({ job, inputs, filters, audio, audioLabels: ["[a0]", gpAudio && "[a1]"].filter(Boolean), assFiles, seconds, step, work, logo });
   // round 7: what the editor needs to open this video (a caption-free copy is written next to it when job.editorOut is set)
   const editor = job.editorOut && v2 ? { file: job.editorOut, duration: seconds, words: capWords.map(({ w, s: ws, e }) => ({ w, s: ws, e })), marks: marks.map(({ text, s: ms, e }) => ({ text, s: ms, e })), captionStyle: o.captionStyle, docPage } : null;
-  return { out, seconds, captions: voice.words.length, voice: { seconds: voice.seconds, sentences: voice.sentences, of: sentences.length }, cardEnd, marks, editor };
+  return { out, seconds, captions: voice.words.length, voice: { seconds: voice.seconds, sentences: voice.sentences, of: sentences.length, ...(voice.provider === "gemini" ? { provider: "gemini", model: voice.model, name: voice.name, audioSeconds: voice.audioSeconds, tokens: voice.tokens, usd: voice.usd } : {}) }, cardEnd, marks, editor };
 }
 
 /** captions + name tag + watermark on [v0], the audio mix, the encode */

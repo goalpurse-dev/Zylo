@@ -5,6 +5,7 @@
 // Kept OUT of STYLES (like Nightmare Wheel) so no one else's Create page or Maestro prompt ever lists it.
 
 import { showcaseVideos } from "./showcase.js";
+import { geminiChoices, GEMINI_CHOICE_PREFIX } from "../voice/voiceConfig.js";
 
 // (round 7) the studio's three covers: the first showcase video of the story templates (showcase.js is the one list)
 const SHOW_COVERS = [...showcaseVideos("clipping-reddit").slice(0, 2), ...showcaseVideos("clipping-document").slice(0, 1)];
@@ -81,6 +82,15 @@ export const KOKORO_VOICES = Object.freeze([
   { id: "bm_george", label: "George (UK)" },
   { id: "bf_emma", label: "Emma (UK)" },
 ]);
+// (owner 2026-12-15) Reddit Story + Document Story: the user may also pick a Gemini voice (voiceConfig.js choices), stored
+// as options.voice "gemini:<voice>". Only the accounts GEMINI_TTS_ACCESS lets in (default: the owner) see or keep one:
+// clipping-api swaps it for the default Kokoro voice for anyone else. Preview: public/clipping/voices/<preview>.mp3.
+const GEMINI_KEY_OF = Object.freeze({ "clipping-reddit": "reddit-story", "clipping-document": "document-story" });
+/** the Gemini voices offered for this Clipping template: [{ id: "gemini:<voice>", voice, label, style, model, preview }] */
+export const geminiStoryVoices = (templateId) => (GEMINI_KEY_OF[templateId] ? geminiChoices(GEMINI_KEY_OF[templateId]) : []);
+export const isGeminiVoice = (id) => String(id ?? "").startsWith(GEMINI_CHOICE_PREFIX);
+/** the Gemini voice behind options.voice for this template, or null (a Kokoro voice, or not offered for it) */
+export const geminiStoryVoice = (templateId, id) => geminiStoryVoices(templateId).find((v) => v.id === id) ?? null;
 export const CUTOUT_POSITIONS = Object.freeze([
   { id: "top", label: "Top" },
   { id: "middle", label: "Middle" },
@@ -194,7 +204,7 @@ export function cleanClipOptions(t, raw = {}) {
   o.findMoments = raw.findMoments === true;
   if (CUTOUT_POSITIONS.some((p) => p.id === raw.cutoutPosition)) o.cutoutPosition = raw.cutoutPosition;
   if (SPLIT_RATIOS.some((p) => p.id === raw.splitRatio)) o.splitRatio = raw.splitRatio;
-  if (KOKORO_VOICES.some((v) => v.id === raw.voice)) o.voice = raw.voice;
+  if (KOKORO_VOICES.some((v) => v.id === raw.voice) || geminiStoryVoice(t?.id, raw.voice)) o.voice = raw.voice;
   o.moments = String(raw.moments ?? "").replace(/[<>]/g, "").trim().slice(0, 200);
   return o;
 }

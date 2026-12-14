@@ -59,7 +59,7 @@ async function processJob(job) {
   await mkdir(work, { recursive: true });
   const p = job.params ?? {};
   log(job.id, job.kind, JSON.stringify({ ...p, story: p.story ? "(text)" : undefined }));
-  let patch = {}, haikuUsd = 0;
+  let patch = {}, haikuUsd = 0, voiceCost = null; // voiceCost: a Gemini story voice (owner 2026-12-15), else null (free Kokoro)
   try {
     if (job.kind === "analyze" && p.url) {
       // a link: only its length and title (yt-dlp / ffprobe metadata, nothing downloaded)
@@ -105,6 +105,7 @@ async function processJob(job) {
         beforeRender: async (g) => { if (g) await gameplayFile(g); },
         onStep: (s) => update(job.id, { step: s, progress: steps[s] ?? 50 }),
       });
+      voiceCost = r.voice?.provider === "gemini" ? { provider: "gemini", model: r.voice.model, voice: r.voice.name, audioSeconds: r.voice.audioSeconds, tokens: r.voice.tokens, usd: r.voice.usd } : null;
       const video = await upload(`${job.user_id}/${job.id}/video.mp4`, out, "video/mp4");
       // round 7: story videos open in the editor (a caption-free copy + its words, one clip like a found one)
       let clips = null;
@@ -119,9 +120,10 @@ async function processJob(job) {
     }
     const seconds = Math.round((Date.now() - t0) / 1000);
     const machineUsd = +(seconds * USD_PER_SEC).toFixed(4);
-    await update(job.id, { ...patch, status: "done", progress: 100, cost: { machineSeconds: seconds, machineUsd, haikuUsd, total: +(machineUsd + haikuUsd).toFixed(4) } });
+    const voiceUsd = voiceCost?.usd ?? 0;
+    await update(job.id, { ...patch, status: "done", progress: 100, cost: { machineSeconds: seconds, machineUsd, haikuUsd, ...(voiceCost ? { voice: voiceCost, voiceUsd } : {}), total: +(machineUsd + haikuUsd + voiceUsd).toFixed(4) } });
     if (job.kind === "find") await notify(job.id);
-    log(job.id, `${job.kind} done in ${seconds} s ($${machineUsd} machine, $${haikuUsd} Haiku)`);
+    log(job.id, `${job.kind} done in ${seconds} s ($${machineUsd} machine, $${haikuUsd} Haiku${voiceCost ? `, $${voiceUsd} Gemini voice, ${voiceCost.audioSeconds} s audio` : ""})`);
   } catch (e) {
     log(job.id, "FAILED", e?.stack ?? e);
     const seconds = Math.round((Date.now() - t0) / 1000);

@@ -52,7 +52,7 @@ export function sameToken(a, b) {
 export const RUN_CAP_USD = Object.freeze({ premade: 0.6, custom30: 1.5, custom60: 2.2 });
 export const runCapFor = (run) => (run.kind === "custom" ? (Number(run.length_sec) >= 60 ? RUN_CAP_USD.custom60 : RUN_CAP_USD.custom30) : RUN_CAP_USD.premade);
 
-export function jobFor(run, { role, mode, urls, callback, layout = null, chunk = null, library = null }) {
+export function jobFor(run, { role, mode, urls, callback, layout = null, chunk = null, library = null, voice = null }) {
   const job = {
     v: 1, runId: run.id, role, mode, attempt: run.attempt ?? 1, topic: run.topic, lengthSec: run.length_sec, kind: run.kind,
     endCard: run.end_card !== false, callback, capUsd: runCapFor(run),
@@ -71,5 +71,7 @@ export function jobFor(run, { role, mode, urls, callback, layout = null, chunk =
   // a free preview: only the first seconds, watermarked, and no full file to download
   if (run.free_preview) { job.previewSec = PREVIEW.seconds; if (job.out) delete job.out.final; }
   if (role === "mix") job.segments = urls.segments;
+  // (owner 2026-12-15) the run's voice when it is not the default ElevenLabs one (runtime.ts voiceFor)
+  if (voice && (role === "video" || role === "plan")) job.voice = voice;
   return job;
 }

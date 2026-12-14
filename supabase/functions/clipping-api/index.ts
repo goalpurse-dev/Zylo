@@ -30,7 +30,8 @@ import { cors, ok, err } from "../shared/cors.ts";
 import { requireUser } from "../shared/auth.ts";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js";
-import { CLIP_AUDIO, CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, CLIP_STORY_PRICES, clipPriceFor, clippingTemplate, isStoryV2 } from "../_shared/clipping/config.js";
+import { CLIP_AUDIO, CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, CLIP_STORY_PRICES, clipPriceFor, clippingTemplate, isStoryV2, isGeminiVoice, defaultClipOptions } from "../_shared/clipping/config.js";
+import { geminiForUser } from "../_shared/voice/access.js";
 import { importRedditPost } from "../_shared/clipping/redditImport.js";
 import { writeRequest, readWrite, REDDIT_IDEA_MAX, REDDIT_WRITES_PER_DAY } from "../_shared/clipping/redditWrite.js";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
@@ -150,6 +151,8 @@ Deno.serve(async (req) => {
     const streamers = studioV2Allowed({ mode: Deno.env.get("CLIPPING_STREAMER_ACCESS") ?? "owner", user: u.user, owners: OWNERS, testers: TESTERS });
     const userId = u.user.id;
     const isOwner = OWNERS.includes(String(u.user.email ?? "").toLowerCase());
+    // (owner 2026-12-15) Gemini story voices: GEMINI_TTS_ACCESS owner (default) | all | off, verified owner email
+    const geminiVoices = geminiForUser({ user: u.user, mode: Deno.env.get("GEMINI_TTS_ACCESS"), ownersRaw: Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS") });
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action ?? "");
     const own = async (id: string) => (UUID.test(id) ? (await admin.from("clip_jobs").select("*").eq("id", id).eq("user_id", userId).maybeSingle()).data : null);
@@ -183,7 +186,7 @@ Deno.serve(async (req) => {
     if (action === "price") {
       const p = await prices();
       const { data: free } = await admin.rpc("clip_free_find_status", { p_user: userId, p_cap: FREE_CAP() });
-      return ok(req, { prices: p, storyPrices: await storyPrices(), findPer30: p.moments, free: { find: free === "ok", reason: free, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: await balanceOf(userId), buy_url: "/billing" });
+      return ok(req, { prices: p, storyPrices: await storyPrices(), findPer30: p.moments, free: { find: free === "ok", reason: free, maxSeconds: CLIP_FIND.freeMaxSeconds }, balance: await balanceOf(userId), buy_url: "/billing", geminiVoices });
     }
 
     if (action === "upload_url") {
@@ -232,6 +235,8 @@ Deno.serve(async (req) => {
       let params: any;
       try { params = renderParams(body, analysis); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
       if (up) params.path = up.path;
+      // (owner 2026-12-15) a Gemini voice only for the accounts it is on for; anyone else gets the default free voice
+      if (isGeminiVoice(params.options.voice) && !geminiVoices) params.options.voice = defaultClipOptions(clippingTemplate(params.template)).voice;
       // Reddit Story: the user's own background video and avatar picture (their own uploads only)
       if (params.options.bgUpload) {
         const bg = await ownUpload(params.options.bgUpload);

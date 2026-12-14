@@ -16,6 +16,8 @@ import { costBasisUsd, RUNTIME_RATES } from "./pricing.js";
 import { canGenerate } from "./access.js";
 import { endCardFor } from "./endCard.js";
 import { alertOnce } from "../adminAlert.ts";
+import { VOICE_CONFIG } from "../voice/voiceConfig.js";
+import { geminiForUserId } from "../voice/access.js";
 
 const env = (k: string) => (Deno.env.get(k) ?? "").trim();
 const SUPABASE_URL = env("SUPABASE_URL");
@@ -26,7 +28,18 @@ export const CONFIG = {
   flyToken: env("CUTAWAY_FLY_API_TOKEN"), flyApp: env("CUTAWAY_FLY_APP") || "zyvo-cutaway-render", image: env("CUTAWAY_RENDER_IMAGE"),
   callbackSecret: env("CUTAWAY_CALLBACK_SECRET"),
   anthropic: env("CUTAWAY_ANTHROPIC_API_KEY") || env("ANTHROPIC_API_KEY"), elevenlabs: env("CUTAWAY_ELEVENLABS_KEY") || env("ELEVENLABS_KEY"),
+  // (owner 2026-12-15) the Gemini voice key: passed to the plan machine when set here; else the Fly app's own secret
+  gemini: env("GEMINI_API_KEY"),
 };
+
+/** (owner 2026-12-15) the voice of this run: Gemini (voiceConfig.js cutaway) for the accounts GEMINI_TTS_ACCESS lets in
+ *  (default: the owner only), else null = the ElevenLabs voice as before. A failed Gemini take falls back on the worker. */
+export async function voiceFor(admin: any, run: any) {
+  const t = VOICE_CONFIG.cutaway;
+  if (t.active !== "gemini" || !t.gemini.voice) return null;
+  const ok = await geminiForUserId(admin, run.user_id, { mode: env("GEMINI_TTS_ACCESS"), ownersRaw: env("BLOCKY_WORLDS_OWNER_EMAILS") });
+  return ok ? { provider: "gemini", model: t.gemini.model, voice: t.gemini.voice, style: t.gemini.style } : null;
+}
 const CALLBACK_URL = `${SUPABASE_URL}/functions/v1/cutaway-callback`;
 const DAY = 86400;
 
@@ -86,7 +99,7 @@ export async function runpodStatus(jobId: string) { try { return await rp(`/stat
 async function dispatchRunPod(admin: any, run: any) {
   if (!CONFIG.runpodKey || !CONFIG.endpoint) throw Object.assign(new Error("RunPod is not configured"), { code: "NOT_CONFIGURED" });
   const token = await tokenFor(CONFIG.callbackSecret, run.id);
-  const job = jobFor(run, { role: "video", mode: "gpu", urls: await urlsFor(admin, run, "video"), callback: { url: CALLBACK_URL, token }, layout: await approvedLayout(admin, run), library: run.layout_key ? null : await partsLibrary(admin) });
+  const job = jobFor(run, { role: "video", mode: "gpu", urls: await urlsFor(admin, run, "video"), callback: { url: CALLBACK_URL, token }, layout: await approvedLayout(admin, run), library: run.layout_key ? null : await partsLibrary(admin), voice: await voiceFor(admin, run) });
   const res = await rp("/run", { method: "POST", body: JSON.stringify({ input: { job }, webhook: `${CALLBACK_URL}?src=runpod&run=${run.id}&token=${token}`, policy: { executionTimeout: 2700000, ttl: 3600000 } }) });
   return { provider: "runpod", provider_job_id: res.id, dispatched_at: new Date().toISOString() };
 }
@@ -103,7 +116,7 @@ async function startFly(run: any, role: string, job: any, name: string) {
       config: {
         image: CONFIG.image, guest: FLY_GUEST[role], auto_destroy: true, restart: { policy: "no" },
         init: { cmd: ["node", "/app/wt/scripts/cutaway/proto3d/m3/videoJob.mjs"] },
-        env: { CUTAWAY_JOB: JSON.stringify(job), ...(role === "plan" ? { ANTHROPIC_API_KEY: CONFIG.anthropic, ELEVENLABS_KEY: CONFIG.elevenlabs } : {}) },
+        env: { CUTAWAY_JOB: JSON.stringify(job), ...(role === "plan" ? { ANTHROPIC_API_KEY: CONFIG.anthropic, ELEVENLABS_KEY: CONFIG.elevenlabs, ...(CONFIG.gemini ? { GEMINI_API_KEY: CONFIG.gemini } : {}) } : {}) },
       },
     }),
   });
@@ -126,7 +139,7 @@ async function dispatchFly(admin: any, run: any, role: string, index?: number) {
     await startFly(run, "chunk", jobFor(run, { role: "chunk", mode: "cpu", urls: await urlsFor(admin, run, "chunk", index), callback, chunk: c }), `cutaway-${String(run.id).slice(0, 8)}-c${index}-${Date.now().toString(36)}`);
     return {};
   }
-  const id = await startFly(run, role, jobFor(run, { role, mode: "cpu", urls: await urlsFor(admin, run, role), callback, layout: role === "plan" ? await approvedLayout(admin, run) : null, library: role === "plan" && !run.layout_key ? await partsLibrary(admin) : null }), `cutaway-${String(run.id).slice(0, 8)}-${role}-${Date.now().toString(36)}`);
+  const id = await startFly(run, role, jobFor(run, { role, mode: "cpu", urls: await urlsFor(admin, run, role), callback, layout: role === "plan" ? await approvedLayout(admin, run) : null, library: role === "plan" && !run.layout_key ? await partsLibrary(admin) : null, voice: role === "plan" ? await voiceFor(admin, run) : null }), `cutaway-${String(run.id).slice(0, 8)}-${role}-${Date.now().toString(36)}`);
   return { provider_job_id: id };
 }
 
