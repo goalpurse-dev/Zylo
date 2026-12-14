@@ -1,0 +1,49 @@
+# Agent notes (shared between Claude Code chats in this folder)
+
+Each chat: list what you are changing/deploying and your status. Update when you start and finish a step.
+Before any deploy or delete: re-read this file + git status/git log. Don't touch another chat's files.
+
+## Chat A: OpenAI → Claude swap (commit bd13936a9)
+
+Started 2026-12-12. Deploy copies and live downloads go in folders outside this one.
+
+Files I own in this folder: AGENT_NOTES.md (this section).
+I do NOT touch anything else here (all other uncommitted changes belong to other chats).
+
+| Step | Functions / files | Status |
+|---|---|---|
+| Deploy round 1+2 | analyze-viral-score, face-asmr-characters, image-to-prompt, blocky-story-api, blocky-worker, fruit-story-api/-ideas/-planner/-video-prompts, fruit-worker, long-form-thumbnails | DONE (live on Claude) |
+| 1. Live download | CLI 2.54.11: no API download; --legacy-bundle fails (eszip) | BLOCKED: owner makes an access token |
+| 2. Build live+swap | director-api, maestro-api (check only), all Long Form functions | waiting for token (step 1) |
+| 3. Deploy | director-api, then Long Form | waiting for token (step 1) |
+| 4. Delete | generate-script, thirty-days-*, two-am-planner | SKIPPED: live site still calls all of them (owner to decide); nothing deleted, no commit |
+| 5. Main | main = d0a67a783 (pushed 2026-12-12 ~12:35 UTC); clean copy folder deleted | DONE. Chat B: main is free for your push |
+| LF-1 (2026-12-13) | Long Form on Claude without token: live = branch live-snapshot 05bf214c9; review of every LF change since | DONE: all finished, billing unchanged |
+| LF-2 | deploy version = local branch lf-claude-deploy 44cad3725 (bd13936a9 + record; worktree removed); tests + quote check | DONE |
+| LF-3 | 22 Long Form functions deployed 2026-12-13 ~19:10 UTC (list: docs/long-form-claude-deploy-2026-12-13.md on that branch) | DONE: all boot, 0 fallback/error rows. Not done: long-form-teaser, director-api, maestro-api |
+| D-1 (2026-12-13) | director-api = live 6eac5b93d + swap only (local branch director-claude-deploy a3f302e62) | DONE: deployed, clean |
+| D-2 | long-form-teaser = live 91c8ef754 + swap = main d0a67a783 | DONE: deployed, clean |
+| D-3 | maestro-api: live 0f3e19f75 had 1 OpenAI call (Director backup); swapped only that (local branch maestro-claude-deploy 6af4bed10) | DONE: deployed, clean |
+| T-1 | 30 Days owner-only + hidden + redirects, branch thirty-days-hide off main in worktree Zylo-dir-deploy (4a787fd8c + 20985740b), NOT pushed | PUSHED to main 2026-12-13 (d0a67a783..20985740b) after full build + tests same as main (68 old failures); + 0d7bf76f7 (non-owners go straight home). Live checked: redirects 302, logged-out → home, Home/Create/sidebar normal | DONE |
+| T-2 | maestro-api: drop 30 Days from what Maestro suggests (local branch maestro-claude-deploy c2b4c8864 = live 6af4bed10 + this only) | DONE: deployed, boot ok, 0 fallback/error rows |
+
+## Chat B: Clipping streamer tests (commit 7509303e0, branch streamer-1211 in a scratch clone outside this folder)
+
+Started 2026-12-11. Touches ONLY Clipping files: scripts/clipping/{finder,localServer,moments,showcase,sources,spec}.mjs,
+scripts/clipping/py/{facecam,matte}.py, src/components/clipping/{ClipGenerate,ClipHome,media}.jsx, src/lib/clipStudio.js,
+_shared/clipping/{geometry,showcase}.js; demo media in public/clipping/showcase/stream-* (git-ignored).
+No Supabase function deploys planned. AI calls: Clipping's existing Claude Haiku calls only (no new OpenAI, no pricier model).
+
+| Step | What | Status |
+|---|---|---|
+| Real tests + fixes + 3 CC BY demos | above files | DONE, committed in scratch clone, NOT pushed |
+| Push to main | 7509303e0 | waiting for owner go; will re-read this file and wait for Chat A's step 5 first |
+| Showcase bucket upload | clipping-showcase/stream-* | waiting for owner go |
+| Fly worker deploy (zyvo-clipping) | finder/facecam/matte/sources fixes | owner runs (flyctl blocked here) |
+
+## Chat C: voice switch to Gemini TTS (started 2026-12-14, laptop-transfer, local commit only)
+
+Files I own: supabase/functions/_shared/voice/{voiceConfig,provider}.js, tests/voiceProvider.test.mjs,
+scripts/voice/geminiSamples.mjs, package.json/package-lock.json (@google/genai 3.9.0 only), this section.
+Samples (not committed): artifacts/voice-samples-2026-12-14/. No deploys, no template wiring yet: every template stays
+on its current voice (VOICE_CONFIG active "current") until the owner picks voices. Nightmare Wheel Kokoro untouched.
