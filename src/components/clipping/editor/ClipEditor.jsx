@@ -9,6 +9,7 @@ import { useFind, waitJob, STAGES } from "../../../lib/clippingFinds";
 import { applyKit, kitForFind, kitMedia, useBrandKits, useTour, useTourReplay } from "../../../lib/clipStudio";
 import { ClipStyles, ErrorLine, Glow, Panel, Popover, Primary, ScoreNum, TipCard, fmt, usePopover } from "../ui";
 import { TipAnim } from "../media";
+import { KEEP_LINE } from "../../../lib/storageKeep";
 import Preview from "./Preview";
 import Transcript from "./Transcript";
 import Timeline from "./Timeline";
@@ -39,6 +40,24 @@ function Loaded({ findId, clipId, job, error, demo = false }) {
     return (
       <Frame back={demo ? `?demo=${findId}` : `?find=${findId}`}>
         <div className="grid flex-1 place-items-center">{error ? <ErrorLine>{error}</ErrorLine> : <Loader2 className="h-7 w-7 animate-spin text-[#BEF25E]" />}</div>
+      </Frame>
+    );
+  }
+  // (owner 2026-12-16) the editor's copy of a clip is temporary (3 days): after that, a clear message, never a broken editor
+  if (!demo && (clip.editing_expired || clip.expired)) {
+    const newClip = `?new=1&t=${job?.params?.template ?? job?.template ?? "find"}`;
+    return (
+      <Frame back={`?find=${findId}`}>
+        <div className="grid flex-1 place-items-center px-6 text-center" data-testid="clip-editing-expired">
+          <div className="max-w-[420px]">
+            <p className="text-[22px] font-semibold text-white">{clip.expired ? "Expired" : "Editing expired – make a new clip"}</p>
+            <p className="mt-2 text-[14px] text-white/65">{clip.expired ? "This clip's files are gone." : "Clips can be edited for 3 days after they're made."} {KEEP_LINE}</p>
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {!clip.expired && clip.video_url && <a href={clip.video_url} download className="inline-flex h-10 items-center gap-2 rounded-[12px] bg-white/[0.1] px-4 text-[14px] font-medium text-white hover:bg-white/[0.16]"><Download className="h-4 w-4" />Download</a>}
+              <Link to={newClip} className="inline-flex h-10 items-center gap-2 rounded-[12px] bg-white px-4 text-[14px] font-medium text-black hover:bg-white/90"><Scissors className="h-4 w-4" />Make a new clip</Link>
+            </div>
+          </div>
+        </div>
       </Frame>
     );
   }

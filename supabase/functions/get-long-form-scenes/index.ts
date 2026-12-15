@@ -70,11 +70,8 @@ Deno.serve(async (req) => {
   const imgBySeq = new Map((images ?? []).map((i: any) => [i.beat_sequence, i]));
   // True near-duplicates only (image difference hash), never "similar subject nearby".
   const dups = duplicateScenes((images ?? []).filter((i: any) => i.status === "ready").map((i: any) => ({ n: i.beat_sequence, hash: i.qa?.dhash })));
-  // Small WebP thumbnails through Supabase image transforms (the full image opens on click).
-  // Width AND height with resize=contain: a width-only transform keeps the source height and
-  // centre-crops (a 640-wide "thumbnail" came back 640x1080 portrait) — scenes are never cropped.
-  // The cache key carries the image version: a redrawn scene is never served from a stale cache.
-  const thumb = (url: string | null, w: number, v?: number | null) => (url && url.includes("/storage/v1/object/public/") ? `${url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/")}?width=${w}&height=${Math.round((w * 9) / 16)}&resize=contain&quality=72${v != null ? `&v=${v}` : ""}` : url);
+  // (2026-12-16) no Supabase image transforms (billed per image): the stored file; the version stays in the cache key
+  const thumb = (url: string | null, _w: number, v?: number | null) => (url && v != null ? `${url}${url.includes("?") ? "&" : "?"}v=${v}` : url);
   const scenes = (beats ?? []).map((b: any, i: number) => {
     const img: any = imgBySeq.get(b.sequence) ?? null;
     const seg = segmentForWord(segments, b.start_word ?? 0);

@@ -14,10 +14,8 @@ export function nicheImageFor(niche) {
   return group?.niches?.[0] ? optUrl(nicheImagePath(group.niches[0].id), 480) : null;
 }
 
-// A card-sized copy of a storage image (the idea thumbnails are ~7 MB PNGs).
-export const smallCover = (url, w = 480) => (url?.includes("/storage/v1/object/public/")
-  ? `${url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/")}?width=${w}&height=${Math.round((w * 9) / 16)}&resize=cover&quality=72`
-  : url);
+// (2026-12-16) no Supabase image transforms (billed per image): the stored file as it is
+export const smallCover = (url) => url;
 
 // The title a neutral cover shows.
 export const projectTitle = (p) => p?.selected_title || p?.selected_idea_title || p?.topic || "Untitled video";

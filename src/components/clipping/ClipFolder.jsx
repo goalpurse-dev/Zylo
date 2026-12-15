@@ -7,6 +7,7 @@ import { friendly } from "../../lib/clippingApi";
 import { useTour, useTourReplay } from "../../lib/clipStudio";
 import { ErrorLine, Glow, Panel, Primary, ScoreBars, ScoreNum, ShowcaseVideo, TipCard, fmt } from "./ui";
 import { TipAnim } from "./media";
+import { KEEP_LINE } from "../../lib/storageKeep";
 
 /**
  * ONE FOLDER OF CLIPS (UI round 2, 2026-12-07): the progress screen while the search runs, then the clips best first,
@@ -146,7 +147,9 @@ function ClipCard({ clip, best, delay, demo, onEdit, editRef }) {
     <article className="clip-rise group min-w-0" style={{ animationDelay: `${delay}ms` }} data-testid="clip-card">
       <button type="button" onClick={onEdit} aria-label={`Edit ${clip.title}`} className="relative block aspect-[9/16] w-full overflow-hidden rounded-[20px] bg-black ring-1 ring-white/[0.08] transition group-hover:ring-white/40"
         onMouseEnter={() => v.current?.play().catch(() => {})} onMouseLeave={() => { if (v.current) { v.current.pause(); v.current.currentTime = 0; } }}>
-        <video ref={v} src={clip.video_url ?? undefined} poster={clip.thumb_url ?? undefined} muted playsInline loop preload="none" className="h-full w-full object-cover" />
+        {clip.expired
+          ? <span className="grid h-full w-full place-items-center bg-white/[0.04]" data-testid="clip-card-expired"><span className="rounded-full bg-black/60 px-3 py-1 text-[12px] font-bold text-white/80">Expired</span></span>
+          : <video ref={v} src={clip.video_url ?? undefined} poster={clip.thumb_url ?? undefined} muted playsInline loop preload="none" className="h-full w-full object-cover" />}
         <span className="absolute left-2.5 top-2.5 rounded-[8px] bg-black/70 px-2 py-0.5 text-[12px] font-medium text-white">#{clip.rank}</span>
         {best && <span className="absolute right-2.5 top-2.5 inline-flex items-center gap-1 rounded-[8px] bg-[#BEF25E] px-2 py-0.5 text-[12px] font-semibold text-black"><Sparkles className="h-3 w-3" />Top pick</span>}
         <span className="absolute bottom-2.5 right-2.5 rounded-[8px] bg-black/70 px-2 py-0.5 text-[12px] font-medium tabular-nums text-white">{fmt(clip.seconds)}</span>
@@ -162,8 +165,9 @@ function ClipCard({ clip, best, delay, demo, onEdit, editRef }) {
       {clip.scores && <div className="mt-3 px-0.5"><ScoreBars scores={clip.scores} /></div>}
       <div className="relative mt-3 flex gap-2">
         <button ref={editRef} type="button" onClick={onEdit} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-white text-[13px] font-medium text-black hover:bg-white/90" data-testid="clip-card-edit"><Pencil className="h-3.5 w-3.5" />Edit</button>
-        {!demo && clip.video_url && <a href={clip.video_url} download={`${clip.title || clip.id}.mp4`} aria-label="Download" className="grid h-9 w-10 place-items-center rounded-[10px] bg-white/[0.08] text-white/85 hover:bg-white/[0.14]"><Download className="h-4 w-4" /></a>}
+        {!demo && clip.video_url && <a href={clip.video_url} download={`${clip.title || clip.id}.mp4`} aria-label="Download" title={KEEP_LINE} className="grid h-9 w-10 place-items-center rounded-[10px] bg-white/[0.08] text-white/85 hover:bg-white/[0.14]"><Download className="h-4 w-4" /></a>}
       </div>
+      {!demo && clip.video_url && <p className="mt-1.5 px-0.5 text-[11px] leading-[15px] text-white/45">{KEEP_LINE}</p>}
     </article>
   );
 }

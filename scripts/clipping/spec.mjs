@@ -10,7 +10,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { FFMPEG, probe, py, run, levelTo, KOKORO_DIR, FONTS_DIR, WATERMARK_SPEC } from "./render.mjs";
+import { FFMPEG, probe, py, run, levelTo, KOKORO_DIR, FONTS_DIR, WATERMARK_SPEC, FINAL_VIDEO, FINAL_AUDIO } from "./render.mjs";
 import { aspectWindow, restWindow, cutoutDst, SPLIT_TOP } from "../../supabase/functions/_shared/clipping/geometry.js";
 import { buildAss, assColor } from "./captions.mjs";
 import { cleanSections, outLength, wordsOut, CAPTION_POSITIONS, OUT } from "../../supabase/functions/_shared/clipping/spec.js";
@@ -321,8 +321,8 @@ export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = a
   const main = hasEnds ? join(work, "main.mp4") : out;
   await mkdir(join(main, ".."), { recursive: true });
   await step("encode", () => run(FFMPEG, ["-v", "error", "-y", ...in2, "-filter_complex", G.join(";"), "-map", "[vout]", "-map", "[aout]",
-    "-t", f3(len), "-r", String(FPS), "-c:v", "libx264", "-preset", process.env.CLIP_X264_PRESET ?? "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
-    "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", main]));
+    "-t", f3(len), "-r", String(FPS), ...(hasEnds ? ["-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"] : FINAL_VIDEO),
+    ...FINAL_AUDIO, "-movflags", "+faststart", main]));
 
   // ---- pass 3: intro / outro
   let seconds = len;
@@ -343,7 +343,7 @@ export async function renderSpec({ spec, sourceFile, work, out, resolveMedia = a
     });
     K.push(`${parts.map((_, i) => `[cv${i}][ca${i}]`).join("")}concat=n=${parts.length}:v=1:a=1[v][a]`);
     await step("encode", () => run(FFMPEG, ["-v", "error", "-y", ...in3, "-filter_complex", K.join(";"), "-map", "[v]", "-map", "[a]",
-      "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", out]));
+      ...FINAL_VIDEO, ...FINAL_AUDIO, "-movflags", "+faststart", out]));
     seconds = parts.reduce((x, p) => x + p.duration, 0);
   }
   await levelTo(out, -14);

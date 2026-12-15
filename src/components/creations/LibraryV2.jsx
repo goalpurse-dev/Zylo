@@ -12,6 +12,7 @@ import { worldsCall } from "../viral-tools/blocky-worlds/api/blockyWorldsApi";
 import { chatOfDraft } from "../../lib/maestro";
 import { titleFilename } from "../../lib/townLive";
 import { reviewPath } from "../maestro/TownReviewReminder";
+import { KEEP_LINE } from "../../lib/storageKeep";
 
 /** which plan (director draft) a video came from: the chat's own record on this device, else the same title */
 function planOf(run, drafts) {
@@ -24,7 +25,7 @@ function townRows(runs, drafts) {
   return (runs ?? []).filter((r) => r?.id && r.status !== "failed").map((r) => {
     const plan = planOf(r, drafts), done = r.status === "done";
     return { id: `town:${r.id}`, shelf: done ? ["finished", "video"] : ["video"], kind: "video", town: true, runId: r.id, planId: plan?.id ?? null,
-      url: done ? r.finalUrl ?? r.downloadUrl ?? null : null, download: r.downloadUrl ?? r.finalUrl ?? null, poster: r.poster ?? r.thumbUrl ?? null,
+      url: done ? r.finalUrl ?? r.downloadUrl ?? null : null, expired: done && !(r.finalUrl ?? r.downloadUrl), download: r.downloadUrl ?? r.finalUrl ?? null, poster: r.poster ?? r.thumbUrl ?? null,
       title: r.title || "In This Town video", at: r.doneAt ?? r.createdAt ?? new Date().toISOString(), state: done ? "done" : "making", ...(done ? {} : { to: reviewPath(r.id) }) };
   });
 }
@@ -57,10 +58,17 @@ async function loadAll(userId) {
       ...drafts.map(planRow),
     ];
   }
-  const base = () => supabase.from("jobs").select("id, created_at, status, result_url, prompt, type, tool_key, input").eq("user_id", userId);
+  const cols = "id, created_at, status, result_url, prompt, type, tool_key, input";
+  const base = (extra = "") => supabase.from("jobs").select(cols + extra).eq("user_id", userId);
+  // files_expired_at (storage cleanup, 2026-12-16): read when the column exists, else the same query without it
+  const done = async (type, more) => {
+    const q = (extra) => more(base(extra).eq("type", type).eq("status", "succeeded").not("result_url", "is", null)).order("created_at", { ascending: false }).limit(60);
+    const r = await q(", files_expired_at");
+    return r.error ? q("") : r;
+  };
   const [videos, images, making, lf, drafts, town] = await Promise.all([
-    base().eq("type", "video").eq("status", "succeeded").not("result_url", "is", null).order("created_at", { ascending: false }).limit(60),
-    base().eq("type", "image").eq("status", "succeeded").is("settings->>long_form_internal", null).not("result_url", "is", null).order("created_at", { ascending: false }).limit(60),
+    done("video", (q) => q),
+    done("image", (q) => q.is("settings->>long_form_internal", null)),
     base().in("status", ["queued", "running", "processing"]).is("settings->>long_form_internal", null).gte("created_at", new Date(Date.now() - 86_400_000).toISOString()).order("created_at", { ascending: false }).limit(12),
     supabase.functions.invoke("long-form-render", { body: { action: "list_done" } }).catch(() => null),
     listDrafts().then((r) => r.drafts ?? []).catch(() => []),
@@ -70,9 +78,9 @@ async function loadAll(userId) {
   const townItems = townRows(town, drafts), madePlans = new Set(townItems.map((t) => t.planId).filter(Boolean));
   return [
     ...(making.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: [j.type === "image" ? "image" : "video"], kind: j.type, url: null, title: title(j, "Making…"), at: j.created_at, state: "making" })),
-    ...(videos.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: [j.tool_key === FULL_VIDEO_TOOL_KEY ? "finished" : "video"], kind: "video", url: j.result_url, title: title(j, "Video"), at: j.created_at, state: "done" })),
-    ...(images.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: ["image"], kind: "image", url: j.result_url, title: title(j, "Image"), at: j.created_at, state: "done" })),
-    ...((lf?.data?.videos ?? []).map((v) => ({ id: `lf:${v.id}`, shelf: ["long", "finished"], kind: "video", url: v.videoUrl, poster: null, title: `${v.title} · ${v.resolution}`, at: v.finishedAt, state: "done" }))),
+    ...(videos.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: [j.tool_key === FULL_VIDEO_TOOL_KEY ? "finished" : "video"], kind: "video", url: j.result_url, expired: !!j.files_expired_at, title: title(j, "Video"), at: j.created_at, state: "done" })),
+    ...(images.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: ["image"], kind: "image", url: j.result_url, expired: !!j.files_expired_at, title: title(j, "Image"), at: j.created_at, state: "done" })),
+    ...((lf?.data?.videos ?? []).map((v) => ({ id: `lf:${v.id}`, shelf: ["long", "finished"], kind: "video", url: v.videoUrl, expired: !v.videoUrl, poster: null, title: `${v.title} · ${v.resolution}`, at: v.finishedAt, state: "done" }))),
     ...townItems,
     // a plan that became a video is that video now (never a "Plan" next to it)
     ...drafts.filter((d) => !madePlans.has(d.id)).map(planRow),
@@ -83,8 +91,15 @@ function planRow(d) {
 }
 
 function Media({ item, className, controls = false }) {
-  if (item.kind === "image" && item.url) return <img src={item.url} alt="" className={className} loading="lazy" />;
-  if (item.kind === "video" && item.url) return <video src={item.url} poster={item.poster ?? undefined} className={className} muted={!controls} controls={controls} autoPlay={controls} playsInline preload="metadata" />;
+  // a file the storage cleanup removed (marked in the database, or simply gone): "Expired", never a broken player
+  const [gone, setGone] = useState(false);
+  if (item.expired || gone) return (
+    <span className={`${className} grid place-items-center bg-gradient-to-br from-white/[0.06] to-white/[0.02]`} data-testid="library-expired">
+      <span className="rounded-full bg-black/60 px-3 py-1 text-[12px] font-bold text-white/80">Expired</span>
+    </span>
+  );
+  if (item.kind === "image" && item.url) return <img src={item.url} alt="" className={className} loading="lazy" onError={() => setGone(true)} />;
+  if (item.kind === "video" && item.url) return <video src={item.url} poster={item.poster ?? undefined} className={className} muted={!controls} controls={controls} autoPlay={controls} playsInline preload="metadata" onError={() => setGone(true)} />;
   if (item.poster) return <img src={item.poster} alt="" className={className} loading="lazy" />;
   const Icon = item.kind === "plan" ? FileText : item.kind === "image" ? ImageIcon : Clapperboard;
   return <span className={`${className} grid place-items-center bg-gradient-to-br from-white/[0.06] to-white/[0.02]`}><Icon className="h-6 w-6 text-white/35" /></span>;
@@ -110,7 +125,7 @@ export default function LibraryV2() {
   const counts = useMemo(() => Object.fromEntries(SHELVES.map((s) => [s.id, (items ?? []).filter((it) => s.id === "all" || it.shelf.includes(s.id)).length])), [items]);
   const shown = (items ?? []).filter((it) => shelf === "all" || it.shelf.includes(shelf));
 
-  const openItem = (it) => (it.to ? navigate(it.to) : it.state === "done" ? setOpen(it) : null);
+  const openItem = (it) => (it.to ? navigate(it.to) : it.state === "done" && !it.expired ? setOpen(it) : null);
 
   return (
     <div className="relative isolate min-h-full overflow-x-clip">
@@ -122,6 +137,7 @@ export default function LibraryV2() {
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-lime-300" />
           <p>Everything you make in every studio shows up here: <span className="font-bold text-white">plans, images, clips, finished videos and long videos</span>. Tap one to watch it or download it.</p>
         </div>
+        <p className="mt-2 text-[12.5px] text-white/55" data-testid="library-keep-line">{KEEP_LINE}</p>
 
         <div className="mt-5 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Shelves">
           {SHELVES.map((s) => (
@@ -191,6 +207,7 @@ export default function LibraryV2() {
                 <button type="button" onClick={() => navigate(AI_STUDIO_PATH, { state: { mode: "video", refImage: { id: open.id, url: open.url } } })}
                   className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-[14px] font-bold text-white"><Clapperboard className="h-4 w-4" />Make a video from this</button>
               )}
+              <p className="basis-full text-[12px] text-white/55" data-testid="library-keep-line-download">{KEEP_LINE}</p>
             </div>
           </section>
         </div>,

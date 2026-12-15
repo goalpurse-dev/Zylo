@@ -156,6 +156,8 @@ function HorizontalRow({ title, items, getUrl, selected, onToggle }) {
   decoding="async"
   draggable={false}
   className="h-[120px] w-[120px] object-cover"
+  // (2026-12-16) old files are removed by the storage cleanup: a picture that is gone hides its tile, never a broken image
+  onError={(e) => { const b = e.currentTarget.closest("button"); if (b) b.style.display = "none"; }}
  />
 
 

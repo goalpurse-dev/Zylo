@@ -54,3 +54,17 @@ m3/videoJob.mjs), Long Form (generate-long-form-narration-audio), Reddit/Documen
 clipping-api, scripts/clipping/{render.mjs,geminiVoice.mjs,worker/worker.mjs}, src/components/clipping/VoicePicker.jsx,
 src/components/create/ClippingPanel.jsx, public/clipping/voices/*-story_*.mp3). Chat B: ClippingPanel + clipping-api touched
 lightly (voice only); Chat A: generate-long-form-narration-audio changed here, diff live before any deploy.
+
+## Chat D: storage cleanup (started 2026-12-15)
+
+Storage at ~299 GB (100 GB quota). Step 1 dry run DONE. Owner OK 2026-12-16 -> one-off delete (scripts/storage/deleteList.mjs,
+Storage API only) of A >30 d / B >3 d. MISTAKE: generated/long-form/* and long-form-renders/<projectId>/ carry no user id, so
+1,096 owner Long Form files (incl. 6 final videos, 4 projects, Sep 29-Oct 11) were deleted before I caught it; rest re-checked.
+generated/blocky-worlds-test/ taken OUT of every rule (engine kits/tests). Supabase is at 106 secrets: R2 uses ONE secret.
+Files I own: scripts/storage/*, supabase/functions/storage-cleanup/*, supabase/functions/_shared/storageCleanup/*,
+_shared/clipping/r2.js, the storage migration, Clipping R2 + encode changes (worker.mjs, render.mjs, spec.mjs, clipping-api,
+clippingApi.js), Creations Expired UI (LibraryV2.jsx). Chat C: your Gemini code in clipping-api/worker ships with mine.
+Status 2026-12-16: one-off delete DONE (88.25 GB; storage 299 -> 208 GB). Code committed locally on laptop-transfer, NOT pushed,
+NOT deployed. Waiting on owner: migration 20270103100000, secret R2_S3_URL, R2 CORS, deploys (clipping-api, storage-cleanup,
+Fly zyvo-clipping), then the new-rule run (dry run: 22.75 GB). Long Form transform edits (get-long-form-scenes,
+render-long-form-scene, _shared/stickman/flatness.ts): diff live before deploying (Chat A's live LF versions differ).

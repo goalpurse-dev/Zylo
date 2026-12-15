@@ -70,7 +70,8 @@ test("6c-polish 2: never crop (16:9 + contain, thumbnails with width AND height)
   const visuals = read("src/pages/workspace/long-form/sceneVisuals.jsx");
   assert.doesNotMatch(visuals, /object-cover/);
   assert.match(visuals, /aspect-video overflow-hidden rounded-xl bg-black/);
-  assert.match(read("supabase/functions/get-long-form-scenes/index.ts"), /\?width=\$\{w\}&height=\$\{Math\.round\(\(w \* 9\) \/ 16\)\}&resize=contain/);
+  // (2026-12-16) no Supabase image transforms anywhere (billed per image): the stored file, never cropped (contain in the page)
+  assert.doesNotMatch(read("supabase/functions/get-long-form-scenes/index.ts"), /render\/image/);
   const player = read("src/pages/workspace/long-form/StickmanPlayer.jsx");
   assert.match(player, /document\.querySelector\("\[data-long-form-footer\]"\)/);
   assert.match(player, /data-testid="player-scrub"/);

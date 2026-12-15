@@ -7,7 +7,7 @@
 // Clips come out one by one (onClip), so the page can show "2 of 10 ready". Same code on the laptop and the worker.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { FFMPEG, probe, py, run } from "./render.mjs";
+import { FFMPEG, probe, py, run, thumbArgs } from "./render.mjs";
 import { renderSpec } from "./spec.mjs";
 import { sourceAudio, sourceSegment, linkInfo } from "./sources.mjs";
 import { rankCandidates } from "./moments.mjs";
@@ -128,8 +128,8 @@ export async function findClips({ source, range = null, prompt = "", lengthPick 
     }, { source: sp, words: cw.words, watermark });
     const out = join(dir, "clip.mp4");
     const r = await tick("render", () => renderSpec({ spec, sourceFile: seg, work: join(dir, "work"), out }));
-    const thumb = join(dir, "thumb.jpg");
-    await run(FFMPEG, ["-v", "error", "-y", "-ss", String(Math.min(1.5, r.seconds / 3)), "-i", out, "-frames:v", "1", "-vf", "scale=360:-2", "-q:v", "4", thumb]);
+    const thumb = join(dir, "thumb.webp");
+    await run(FFMPEG, thumbArgs(Math.min(1.5, r.seconds / 3), out, thumb));
     const clip = { id, rank: i + 1, start: c.start, end: c.end, seconds: r.seconds, title: c.title, why: c.why, score: c.score, scores: c.scores, layout: lay.layout, language: tr.language, spec, trackPoints: r.trackPoints, files: { video: out, thumb, source: seg } };
     clips.push(await upload(clip));
     onClip(clips.at(-1), { ready: clips.length, total: ranked.clips.length });
