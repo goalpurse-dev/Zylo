@@ -484,11 +484,8 @@ function IdeaSkeleton() {
 // cards sat blank grey while loading). Cards load a 640 px copy from the
 // storage image transform (~40–300 KB); a failed load retries once, then the
 // original file, and only then the niche art.
-const ideaThumbSrc = (url, attempt) => {
-  if (!url?.includes("/storage/v1/object/public/") || attempt >= 2) return url;
-  const small = `${url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/")}?width=640&height=360&resize=cover&quality=72`;
-  return attempt === 1 ? `${small}&r=1` : small;
-};
+// (2026-12-16) no Supabase image transforms (billed per image): the stored file; a failed load retries once
+const ideaThumbSrc = (url, attempt) => (url && attempt === 1 ? `${url}${url.includes("?") ? "&" : "?"}r=1` : url);
 function IdeaThumbImage({ idea, fallbackSrc, fallbackGroupId }) {
   const url = idea.thumbnail.imageUrl;
   const [attempt, setAttempt] = useState(0);

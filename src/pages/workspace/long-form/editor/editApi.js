@@ -22,6 +22,5 @@ export async function uploadFile(projectId, kind, file, extra = {}) {
   return invoke("long-form-edit", { projectId, action: "upload", kind, data, contentType: file.type, name: file.name, ...extra });
 }
 
-// Small WebP thumbnails through Supabase image transforms (16:9, never cropped).
-// The cache key carries the image version, so a redrawn picture is never served from a stale cache.
-export const thumbOf = (url, w = 320, v = null) => (url && url.includes("/storage/v1/object/public/") ? `${url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/")}?width=${w}&height=${Math.round((w * 9) / 16)}&resize=contain&quality=70${v != null ? `&v=${v}` : ""}` : url);
+// (2026-12-16) no Supabase image transforms (billed per image): the stored file itself, version still in the cache key
+export const thumbOf = (url, _w, v = null) => (url && v != null ? `${url}${url.includes("?") ? "&" : "?"}v=${v}` : url);

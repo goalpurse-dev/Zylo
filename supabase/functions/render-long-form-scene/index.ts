@@ -19,6 +19,7 @@
 //
 // POST { projectId, userId, sceneId? }
 import { aiFetch } from "../_shared/ai.js";
+import { Image } from "https://deno.land/x/imagescript@1.3.0/mod.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { ok, err, cors } from "../shared/cors.ts";
@@ -85,11 +86,18 @@ async function aiQa(imageURL: string, contract: any, castNames: string[]): Promi
 // through a Supabase image transform (no decode/encode at the edge).
 async function qaCopyUrl(bytes: Uint8Array, name: string): Promise<string | null> {
   const path = `long-form/qa/${name}.jpg`;
-  const { error } = await admin.storage.from("generated").upload(path, bytes, { contentType: "image/jpeg", upsert: true });
+  // (2026-12-16) no Supabase image transforms: the QA copy is shrunk here once (imagescript) and stored small, so the
+  // checker gets a light file at its plain address (a slow full-size download timed out in the 6c-polish check)
+  let small = bytes;
+  try {
+    const im = await Image.decode(bytes) as Image;
+    const w = STICKMAN_QA.imageWidth, h = Math.round((w * 9) / 16);
+    if (im.width > w || im.height > h) { const k = Math.min(w / im.width, h / im.height); im.resize(Math.round(im.width * k), Math.round(im.height * k)); }
+    small = await im.encodeJPEG(85);
+  } catch { /* keep the original bytes */ }
+  const { error } = await admin.storage.from("generated").upload(path, small, { contentType: "image/jpeg", upsert: true });
   if (error) return null;
-  const url = `${SUPABASE_URL}/storage/v1/render/image/public/generated/${path}?width=${STICKMAN_QA.imageWidth}&height=${Math.round((STICKMAN_QA.imageWidth * 9) / 16)}&resize=contain&quality=85`;
-  // Warm the transform first: OpenAI gives up on slow downloads (a cold full-size
-  // storage URL timed out in the 6c-polish check); a warmed, cached copy is instant.
+  const url = `${SUPABASE_URL}/storage/v1/object/public/generated/${path}`;
   const warm = await fetch(url).catch(() => null);
   if (!warm?.ok) return null;
   await warm.body?.cancel();

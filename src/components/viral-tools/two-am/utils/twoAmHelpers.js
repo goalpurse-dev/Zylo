@@ -22,21 +22,9 @@ function concat(parts) {
   return out;
 }
 
-export function displayImageUrl(url, width = 720) {
-  if (typeof url !== "string" || !url.includes("/storage/v1/object/public/")) return url;
-  try {
-    const transformed = new URL(url);
-    transformed.pathname = transformed.pathname.replace(
-      "/storage/v1/object/public/",
-      "/storage/v1/render/image/public/",
-    );
-    transformed.searchParams.set("width", String(width));
-    transformed.searchParams.set("quality", "82");
-    transformed.searchParams.set("resize", "contain");
-    return transformed.toString();
-  } catch {
-    return url;
-  }
+// (2026-12-16) no Supabase image transforms (billed per image): the stored file as it is
+export function displayImageUrl(url) {
+  return url;
 }
 
 export async function downloadFile(url, filename) {

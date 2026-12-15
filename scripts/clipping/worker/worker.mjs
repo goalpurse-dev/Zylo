@@ -4,12 +4,16 @@
 //   analyze : the upload -> facecam box + preview frame (+ best moments: whisper base + one Claude Haiku call)
 //   render  : one 1080x1920 video -> clipping/<user>/<job>/video.mp4
 //   doctext : the text of a PDF / Word / text file
-//   find    : v2 AI clip finder -> clipping/<user>/<job>/<clip>/{clip.mp4, thumb.jpg, source.mp4} + clips.zip, then
+//   find    : v2 AI clip finder -> clipping/<user>/<job>/<clip>/{clip.mp4, thumb.webp, source.mp4} + clips.zip, then
 //             pings clipping-api (worker_done) for the "your clips are ready" email
 //   export  : v2 editor export of one clip (its edit spec) -> clipping/<user>/<job>/video.mp4
 // Uploads and gameplay are downloaded to /tmp (gameplay is cached for the machine's life). With nothing queued for
 // IDLE_SEC it exits: the machine stops and costs nothing but its disk. Uploads older than KEEP_UPLOAD_DAYS are removed.
 // Env: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY, WORKER_TOKEN, MACHINE_USD_PER_SEC, IDLE_SEC.
+// (owner 2026-12-16) NEW files go to Cloudflare R2 (R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_ENDPOINT [, R2_BUCKET,
+// R2_PUBLIC_URL], or one R2_S3_URL) under clipping/<path>, stored in the row as "r2:clipping/<path>" and served from
+// https://media.tryzyvo.com. Old paths (no "r2:") stay in the Supabase bucket and keep working until they expire.
+// Without R2 env (or CLIP_STORAGE=supabase) everything stays in Supabase as before.
 import http from "node:http";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -17,12 +21,13 @@ import { tmpdir, hostname } from "node:os";
 import { join, extname } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { analyzeUpload, renderJob, pickGameplay } from "../job.mjs";
-import { FFMPEG, py, run } from "../render.mjs";
+import { FFMPEG, py, run, thumbArgs } from "../render.mjs";
 import { storyEditorClip } from "../storyEditor.mjs";
 import { findClips, zipClips } from "../finder.mjs";
 import { renderSpec } from "../spec.mjs";
 import { parseLink, linkInfo } from "../sources.mjs";
 import { gameplayById } from "../../../supabase/functions/_shared/clipping/gameplay.js";
+import { r2Config, r2Put, r2Get, r2Delete, isR2Path, r2Key, clipKey, isOwnClipUpload } from "../../../supabase/functions/_shared/clipping/r2.js";
 
 const IDLE_SEC = Number(process.env.IDLE_SEC ?? 90);
 const USD_PER_SEC = Number(process.env.MACHINE_USD_PER_SEC ?? 0.0000496);
@@ -31,6 +36,7 @@ const WORKER = process.env.FLY_MACHINE_ID ?? hostname();
 const BUCKET = "clipping", GAMEPLAY_BUCKET = "clipping-gameplay";
 const TMP = join(tmpdir(), "clip");
 const GP_CACHE = join(tmpdir(), "clip-gameplay");
+const R2 = process.env.CLIP_STORAGE === "supabase" ? null : r2Config((k) => process.env[k]);
 const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 const update = async (id, patch) => {
@@ -39,13 +45,19 @@ const update = async (id, patch) => {
 };
 async function download(bucket, path, file) {
   if (existsSync(file)) return file;
+  await mkdir(join(file, ".."), { recursive: true });
+  if (isR2Path(path)) {
+    if (!R2) throw new Error(`DOWNLOAD ${path}: R2 is not set up on this worker`);
+    await writeFile(file, await r2Get(R2, r2Key(path)));
+    return file;
+  }
   const { data, error } = await db.storage.from(bucket).download(path);
   if (error) throw new Error(`DOWNLOAD ${path}: ${error.message}`);
-  await mkdir(join(file, ".."), { recursive: true });
   await writeFile(file, Buffer.from(await data.arrayBuffer()));
   return file;
 }
 const upload = async (path, file, type) => {
+  if (R2) return r2Put(R2, clipKey(path), await readFile(file), type);
   const { error } = await db.storage.from(BUCKET).upload(path, await readFile(file), { contentType: type, upsert: true });
   if (error) throw new Error(`UPLOAD ${path}: ${error.message}`);
   return path;
@@ -75,7 +87,7 @@ async function processJob(job) {
       const r = await renderSpec({
         spec: p.spec, sourceFile: clipSource, work, out,
         // the user's own uploads only (logo, b-roll, intro, outro): clipping-api checked the prefix too
-        resolveMedia: async (path) => (/^https:/.test(path) ? fetchMedia(path, join(dir, "media")) : String(path).startsWith(`${job.user_id}/uploads/`) ? download(BUCKET, path, join(dir, "media", path.replace(/[^\w.-]+/g, "_"))) : null),
+        resolveMedia: async (path) => (/^https:/.test(path) ? fetchMedia(path, join(dir, "media")) : isOwnClipUpload(path, job.user_id) ? download(BUCKET, path, join(dir, "media", path.replace(/[^\w.-]+/g, "_"))) : null),
         gameplay: async (g, len) => { const pick = pickGameplay(g?.id ?? "random", len, { resolveFile: (x) => join(GP_CACHE, `${x.id}${extname(x.file).toLowerCase()}`) }); if (pick) await gameplayFile(gameplayById(pick.id)); return pick; },
         onStep: (s) => update(job.id, { step: s, progress: steps[s] ?? 50 }),
       });
@@ -97,7 +109,7 @@ async function processJob(job) {
       const out = join(dir, "video.mp4");
       const steps = { transcribe: 20, matte: 45, voice: 30, card: 60, document: 60, encode: 80 };
       // Reddit Story: the user's own background video / avatar picture / voiceover (paths checked by clipping-api: their own uploads)
-      const own = (k) => (p[k] && String(p[k]).startsWith(`${job.user_id}/uploads/`) ? download(BUCKET, p[k], join(dir, `${k}${extname(p[k])}`)) : null);
+      const own = (k) => (p[k] && isOwnClipUpload(p[k], job.user_id) ? download(BUCKET, p[k], join(dir, `${k}${extname(p[k])}`)) : null);
       const bgFile = await own("bgPath"), avatarFile = await own("avatarPath"), voiceFile = await own("voicePath"), logoFile = await own("logoPath");
       const r = await renderJob({
         job: { ...p, source, bgFile, avatarFile, voiceFile, logoFile, watermark: job.watermark === true, editorOut: join(dir, "editor-source.mp4") }, work, out,
@@ -110,9 +122,9 @@ async function processJob(job) {
       let clips = null;
       const clip = r.editor && existsSync(r.editor.file) ? storyEditorClip({ result: r, title: r.title ?? String(p.story?.text ?? "").split("\n")[0], watermark: job.watermark === true }) : null;
       if (clip) {
-        const thumb = join(dir, "thumb.jpg");
-        await run(FFMPEG, ["-v", "error", "-y", "-ss", String(Math.max(0.5, (r.cardEnd || 2) - 0.6)), "-i", out, "-frames:v", "1", "-vf", "scale=360:-2", "-q:v", "4", thumb]);
-        const files = { video, source: await upload(`${job.user_id}/${job.id}/editor-source.mp4`, r.editor.file, "video/mp4"), thumb: await upload(`${job.user_id}/${job.id}/thumb.jpg`, thumb, "image/jpeg") };
+        const thumb = join(dir, "thumb.webp");
+        await run(FFMPEG, thumbArgs(Math.max(0.5, (r.cardEnd || 2) - 0.6), out, thumb));
+        const files = { video, source: await upload(`${job.user_id}/${job.id}/editor-source.mp4`, r.editor.file, "video/mp4"), thumb: await upload(`${job.user_id}/${job.id}/thumb.webp`, thumb, "image/webp") };
         clips = [{ ...clip, files }];
       }
       patch = { video_path: video, result: { seconds: r.seconds, captions: r.captions, gameplay: r.gameplay, steps: r.steps, mask: r.mask ?? null, ...(clips ? { title: clip.title, clips } : {}) } };
@@ -157,7 +169,7 @@ async function runFind(job, dir, work) {
       const base = `${job.user_id}/${job.id}/${c.id}`;
       const files = {
         video: await upload(`${base}/clip.mp4`, c.files.video, "video/mp4"),
-        thumb: await upload(`${base}/thumb.jpg`, c.files.thumb, "image/jpeg"),
+        thumb: await upload(`${base}/thumb.webp`, c.files.thumb, "image/webp"),
         source: await upload(`${base}/source.mp4`, c.files.source, "video/mp4"),
       };
       return { ...c, files };
@@ -187,7 +199,9 @@ async function cleanup() {
   const before = new Date(Date.now() - KEEP_UPLOAD_DAYS * 86_400_000).toISOString();
   const { data } = await db.from("clip_uploads").select("id, path").lt("created_at", before).limit(200);
   if (!data?.length) return;
-  await db.storage.from(BUCKET).remove(data.map((u) => u.path));
+  const old = data.filter((u) => !isR2Path(u.path)).map((u) => u.path);
+  if (old.length) await db.storage.from(BUCKET).remove(old);
+  for (const u of data.filter((x) => isR2Path(x.path))) if (R2) await r2Delete(R2, r2Key(u.path)).catch((e) => log("r2 delete failed", u.path, e?.message ?? e));
   await db.from("clip_uploads").delete().in("id", data.map((u) => u.id));
   log("cleanup: removed", data.length, "old uploads");
 }

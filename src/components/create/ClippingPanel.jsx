@@ -16,6 +16,7 @@ import { CaptionSample, PopIn } from "../clipping/media";
 import VoicePicker from "../clipping/VoicePicker";
 import { prizeUsed } from "../../lib/wheel";
 import { SPOKEN_WPS } from "../../../supabase/functions/_shared/clipping/redditWrite.js";
+import { KEEP_LINE } from "../../lib/storageKeep";
 
 /**
  * CLIPPING STUDIO inside the shared prompt bar (owner 2026-12-07): the same bar, different contents.
@@ -658,12 +659,14 @@ const STEP = { transcribe: "Writing captions", matte: "Cutting you out", voice: 
 function ClipJobs({ jobs, onClear }) {
   return (
     <div className="mt-3 space-y-2" data-testid="clip-jobs">
-      <div className="flex items-center justify-between text-[12px] text-white/55"><span>Your videos</span>{jobs.some((j) => !busyStatus(j.status)) && <button type="button" onClick={onClear} className="hover:text-white">Clear finished</button>}</div>
+      <div className="flex items-center justify-between text-[12px] text-white/55"><span>Your videos <span className="text-white/40">· {KEEP_LINE}</span></span>{jobs.some((j) => !busyStatus(j.status)) && <button type="button" onClick={onClear} className="hover:text-white">Clear finished</button>}</div>
       <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
         {jobs.map((j) => (
           <div key={j.id} className="overflow-hidden rounded-xl border border-white/10 bg-black/30">
-            {j.status === "done" && j.video_url ? (
-              <video src={j.video_url} controls playsInline preload="metadata" className="aspect-[9/16] w-full bg-black object-cover" />
+            {j.status === "done" && (j.expired || !j.video_url) ? (
+              <div className="grid aspect-[9/16] place-items-center bg-white/[0.04]" data-testid="clip-job-expired"><span className="rounded-full bg-black/60 px-3 py-1 text-[12px] font-bold text-white/80">Expired</span></div>
+            ) : j.status === "done" && j.video_url ? (
+              <video src={j.video_url} poster={j.result?.clips?.[0]?.thumb_url ?? undefined} controls playsInline preload="none" className="aspect-[9/16] w-full bg-black object-cover" />
             ) : (
               <div className="flex aspect-[9/16] flex-col items-center justify-center gap-2 p-2 text-center text-[12px] text-white/70">
                 {j.status === "failed" ? <span className="text-rose-300">Failed{j.credits_refunded ? ` · ${j.credits_refunded} credits back` : ""}<br /><span className="text-white/45">{j.error}</span></span>
@@ -673,8 +676,8 @@ function ClipJobs({ jobs, onClear }) {
             <div className="flex items-center justify-between gap-1 px-2 py-1 text-[11px] text-white/60">
               <span className="truncate">{j.title ?? `${j.params?.options?.length ?? ""}s`}</span>
               <span className="flex shrink-0 items-center gap-2">
-                {j.status === "done" && j.result?.clips?.length > 0 && <Link to={`/create/clipping?find=${j.id}&post=${j.result.clips[0].id}`} className="font-semibold text-white hover:text-lime-200" data-testid="clip-job-edit">Open</Link>}
-                {j.status === "done" && j.video_url && <a href={j.video_url} download className="inline-flex items-center gap-0.5 text-lime-300"><Download className="h-3 w-3" />Save</a>}
+                {j.status === "done" && !j.expired && j.result?.clips?.length > 0 && <Link to={`/create/clipping?find=${j.id}&post=${j.result.clips[0].id}`} className="font-semibold text-white hover:text-lime-200" data-testid="clip-job-edit">Open</Link>}
+                {j.status === "done" && !j.expired && j.video_url && <a href={j.video_url} download title={KEEP_LINE} className="inline-flex items-center gap-0.5 text-lime-300"><Download className="h-3 w-3" />Save</a>}
               </span>
             </div>
           </div>

@@ -7,12 +7,16 @@
 import { Image } from "https://deno.land/x/imagescript@1.3.0/mod.ts";
 import { pictureStats } from "../../../../src/lib/stickmanEdit.js";
 
-const tiny = (url: string) => (url.includes("/storage/v1/object/public/") ? `${url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/")}?width=64&height=36&resize=contain&quality=70&format=origin` : url);
+// (2026-12-16) no Supabase image transforms (billed per image): the stored file, shrunk here after decoding. Full-size
+// decodes cost CPU, so fewer at a time and a time budget per call (the rest are measured on the next call).
+const tiny = (url: string) => url;
+const BUDGET_MS = 4000;
 
-export async function fillCenterFlatness(clips: any[], limit = 8): Promise<number> {
+export async function fillCenterFlatness(clips: any[], limit = 3): Promise<number> {
+  const t0 = Date.now();
   const todo = clips.filter((c) => c.image && (c.frameWhite == null || c.centerFlatFor !== c.image));
   let done = 0;
-  for (let i = 0; i < todo.length; i += limit) {
+  for (let i = 0; i < todo.length && Date.now() - t0 < BUDGET_MS; i += limit) {
     await Promise.all(todo.slice(i, i + limit).map(async (c) => {
       try {
         const r = await fetch(tiny(c.image));

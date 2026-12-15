@@ -40,6 +40,8 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { POST_TEXTS_PER_DAY, basicPostTexts, cleanSavedTexts, postTextsRequest, readPostTexts } from "../_shared/clipping/postTexts.js";
 import { renderParams, findParams, exportParams, linkKind } from "../_shared/clipping/requests.js";
 import { mediaHostOk } from "../_shared/clipping/spec.js";
+import { r2Config, r2Presign, r2PublicUrl, isR2Path, clipKey, isOwnClipUpload, R2_PREFIX } from "../_shared/clipping/r2.js";
+import { EDITOR_SOURCE_DAYS } from "../_shared/storageCleanup/rules.js";
 import { claimEmail, sendClaimedEmail } from "../_shared/userEmail.ts";
 import { APP_URL } from "../_shared/emailRules.js";
 import { PrizeError, attachPrize, releasePrize, takePrize } from "../_shared/wheel/prize.js";
@@ -49,6 +51,11 @@ const OWNERS = blockyOwners(Deno.env.get("BLOCKY_WORLDS_OWNER_EMAILS")).map((e: 
 const TESTERS = studioV2Testers(Deno.env.get("STUDIO_V2_TESTERS"));
 const WORKER_URL = Deno.env.get("CLIP_WORKER_URL") ?? "https://zyvo-clipping.fly.dev";
 const BUCKET = "clipping";
+// (owner 2026-12-16) new Clipping files live in Cloudflare R2 (stored as "r2:<key>", public at media.tryzyvo.com); old
+// paths stay in the private Supabase bucket (signed links) until the daily cleanup removes them. CLIP_STORAGE=supabase = old way.
+const R2 = Deno.env.get("CLIP_STORAGE") === "supabase" ? null : r2Config((k: string) => Deno.env.get(k));
+/** the editor copy of a clip is temporary: gone after EDITOR_SOURCE_DAYS (or once the cleanup marked it) */
+const editingExpired = (job: any) => !!job?.source_expired_at || Date.parse(job?.created_at ?? "") < Date.now() - EDITOR_SOURCE_DAYS * 86_400_000;
 const UUID = /^[0-9a-f-]{36}$/i;
 const ANALYZE_PER_DAY = 30;
 
@@ -101,6 +108,7 @@ const fail = (req: Request, code: string, status = 400) => err(req, code, status
 
 async function sign(path: string | null | undefined) {
   if (!path) return null;
+  if (isR2Path(path)) return R2 ? r2PublicUrl(R2, path) : null;
   const { data } = await admin.storage.from(BUCKET).createSignedUrl(path, 60 * 60 * 6);
   return data?.signedUrl ?? null;
 }
@@ -109,13 +117,18 @@ async function view(job: any) {
   const { cost: _cost, worker: _w, ...rest } = job; // internal cost stays on the server
   // (round 7) a story render with an editor clip: its clip is signed like a found one (and its own video_url stays)
   if ((job.kind === "find" || job.kind === "render") && job.result?.clips?.length) {
-    const paths = job.result.clips.flatMap((c: any) => [c.files?.video, c.files?.thumb, c.files?.source]).filter(Boolean);
-    const { data } = await admin.storage.from(BUCKET).createSignedUrls(paths, 60 * 60 * 6);
-    const url = new Map((data ?? []).map((d: any) => [d.path, d.signedUrl]));
-    const clips = job.result.clips.map(({ files, ...c }: any) => ({ ...c, video_url: url.get(files?.video) ?? null, thumb_url: url.get(files?.thumb) ?? null, source_url: url.get(files?.source) ?? null }));
-    return { ...rest, result: { ...job.result, clips }, zip_url: await sign(job.result.zip), ...(job.kind === "render" ? { video_url: await sign(job.video_path) } : {}) };
+    // (owner 2026-12-16) expired files get no link: the page shows "Expired" / "Editing expired" instead of a broken player
+    const expired = !!job.files_expired_at, noEdit = editingExpired(job);
+    const all = job.result.clips.flatMap((c: any) => [expired ? null : c.files?.video, expired ? null : c.files?.thumb, noEdit ? null : c.files?.source]).filter(Boolean);
+    const old = all.filter((p: string) => !isR2Path(p));
+    const { data } = old.length ? await admin.storage.from(BUCKET).createSignedUrls(old, 60 * 60 * 6) : { data: [] };
+    const url = new Map<string, string | null>((data ?? []).map((d: any) => [d.path, d.signedUrl]));
+    for (const p of all) if (isR2Path(p)) url.set(p, R2 ? r2PublicUrl(R2, p) : null);
+    const clips = job.result.clips.map(({ files, ...c }: any) => ({ ...c, video_url: url.get(files?.video) ?? null, thumb_url: url.get(files?.thumb) ?? null, source_url: url.get(files?.source) ?? null, expired, editing_expired: noEdit }));
+    return { ...rest, expired, editing_expired: noEdit, result: { ...job.result, clips }, zip_url: expired ? null : await sign(job.result.zip), ...(job.kind === "render" ? { video_url: expired ? null : await sign(job.video_path) } : {}) };
   }
-  return { ...rest, preview_url: await sign(job.preview_path), video_url: await sign(job.video_path) };
+  const expired = !!job.files_expired_at;
+  return { ...rest, expired, preview_url: expired ? null : await sign(job.preview_path), video_url: expired ? null : await sign(job.video_path) };
 }
 
 // Quick Generate results (b-roll) may come from these hosts only: our storage + the makers' CDNs
@@ -223,11 +236,19 @@ Deno.serve(async (req) => {
       if (!video && !doc && !image && !audio) return fail(req, "BAD_FILE_TYPE");
       if (Number(body.size) > (video ? CLIP_UPLOAD.maxBytes : image ? CLIP_MEDIA.maxImageBytes : audio ? CLIP_AUDIO.maxBytes : CLIP_DOC_TYPES.maxBytes)) return fail(req, "FILE_TOO_BIG", 413);
       const id = crypto.randomUUID();
-      const path = `${userId}/uploads/${id}/source.${ext}`;
-      const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(path);
-      if (error) throw new Error(error.message);
+      const bare = `${userId}/uploads/${id}/source.${ext}`;
+      let path = bare, signedUrl = "", store = "supabase";
+      if (R2) {
+        // a presigned PUT straight into R2 (1 hour); the bucket's CORS rule allows PUT from the site
+        path = `${R2_PREFIX}${clipKey(bare)}`; store = "r2";
+        signedUrl = await r2Presign(R2, "PUT", clipKey(bare), { expires: 3600 });
+      } else {
+        const { data, error } = await admin.storage.from(BUCKET).createSignedUploadUrl(bare);
+        if (error) throw new Error(error.message);
+        signedUrl = data.signedUrl;
+      }
       await admin.from("clip_uploads").insert({ id, user_id: userId, path, name, bytes: Number(body.size) || null, kind: video ? "video" : image ? "media" : audio ? "audio" : "doc" });
-      return ok(req, { uploadId: id, signedUrl: data.signedUrl, path });
+      return ok(req, { uploadId: id, signedUrl, path, store });
     }
 
     if (action === "analyze" && body.url) {
@@ -437,9 +458,10 @@ Deno.serve(async (req) => {
       const f = await own(String(body.findId ?? ""));
       // a found clip, or (round 7) the editor clip of a finished story video
       const clip = (f?.kind === "find" || (f?.kind === "render" && f.status === "done")) ? (f.result?.clips ?? []).find((c: any) => c.id === body.clipId) : null;
+      if (clip && (editingExpired(f) || f.files_expired_at)) return fail(req, "EDITING_EXPIRED", 410);
       const { data: neverPaid } = await admin.rpc("clip_never_paid", { p_user: userId });
       let r;
-      try { r = exportParams(body, clip, { watermark: neverPaid === true, mediaOk: (p: string) => /^https:/.test(p) ? mediaHostOk(p, MEDIA_HOSTS()) : p.startsWith(`${userId}/uploads/`) }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
+      try { r = exportParams(body, clip, { watermark: neverPaid === true, mediaOk: (p: string) => /^https:/.test(p) ? mediaHostOk(p, MEDIA_HOSTS()) : isOwnClipUpload(p, userId) }); } catch (e) { return fail(req, (e as Error).message, (e as any).status ?? 400); }
       const firstFree = (await priorExports(f.id, clip.id)) === 0;
       // a story video's export: the price of the VIDEO's length (owner 2026-12-09); a found clip's: its length bucket
       const storyVideo = f.kind === "render" && isStoryV2(f.params?.template);

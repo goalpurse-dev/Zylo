@@ -19,6 +19,12 @@ import { cleanForVoice, cleanTitle } from "../../supabase/functions/_shared/clip
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
 export const FFMPEG = process.env.FFMPEG ?? "ffmpeg";
+// (owner 2026-12-16) every final clip: H.264 CRF 24 capped at 5 Mbps for 1080x1920 + AAC 128k + faststart.
+// Tested on a 60 s clip: 87.3 MB -> 38.8 MB, SSIM 0.98, no visible difference on a phone. Old clips are not re-encoded.
+export const FINAL_VIDEO = ["-c:v", "libx264", "-preset", process.env.CLIP_X264_PRESET ?? "veryfast", "-crf", "24", "-maxrate", "5M", "-bufsize", "10M", "-pix_fmt", "yuv420p", "-profile:v", "high"];
+export const FINAL_AUDIO = ["-c:a", "aac", "-b:a", "128k", "-ar", "48000"];
+// (owner 2026-12-16) the card/poster still of a clip: made once, 360 px wide WebP (cards show it at ~180 css px), saved next to the video
+export const thumbArgs = (atSec, input, out) => ["-v", "error", "-y", "-ss", String(atSec), "-i", input, "-frames:v", "1", "-vf", "scale=360:-2", "-c:v", "libwebp", "-quality", "75", out];
 export const FFPROBE = process.env.FFPROBE ?? "ffprobe";
 export const PYTHON = process.env.PYTHON ?? "python";
 const FONTS = process.env.CLIP_FONTS ?? join(root, "render-worker/assets/fonts");
@@ -401,8 +407,8 @@ async function finish({ job, inputs, filters, audio, audioLabels, assFiles, seco
   }
   const fc = join(work, "filter.txt");
   await writeFile(fc, filters.join(";\n"));
-  const args = ["-v", "error", "-y", ...inputs, "-filter_complex", filters.join(";"), "-map", "[vout]", ...(amap ? ["-map", amap, "-c:a", "aac", "-b:a", "160k", "-ar", "48000"] : ["-an"]),
-    "-t", seconds.toFixed(3), "-r", String(FPS), "-c:v", "libx264", "-preset", process.env.CLIP_X264_PRESET ?? "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", job.out,
+  const args = ["-v", "error", "-y", ...inputs, "-filter_complex", filters.join(";"), "-map", "[vout]", ...(amap ? ["-map", amap, ...FINAL_AUDIO] : ["-an"]),
+    "-t", seconds.toFixed(3), "-r", String(FPS), ...FINAL_VIDEO, "-movflags", "+faststart", job.out,
     ...(ed ? ["-map", "[vedo]", ...(amap ? ["-map", "[aout2]", "-c:a", "aac", "-b:a", "128k", "-ar", "48000"] : ["-an"]), "-t", seconds.toFixed(3), "-r", String(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart", ed] : [])];
   await mkdir(dirname(job.out), { recursive: true });
   await step("encode", () => run(FFMPEG, args));
@@ -417,7 +423,7 @@ export async function levelTo(file, target = -14) {
   const now = m ? Number(m[1]) : null;
   if (now == null || !Number.isFinite(now) || now < -60 || Math.abs(now - target) <= 0.5) return now;
   const tmp = file.replace(/\.mp4$/i, ".lvl.mp4");
-  await run(FFMPEG, ["-v", "error", "-y", "-i", file, "-c:v", "copy", "-af", `volume=${(target - now).toFixed(2)}dB,alimiter=limit=0.84:level=false`, "-c:a", "aac", "-b:a", "160k", "-ar", "48000", "-movflags", "+faststart", tmp]);
+  await run(FFMPEG, ["-v", "error", "-y", "-i", file, "-c:v", "copy", "-af", `volume=${(target - now).toFixed(2)}dB,alimiter=limit=0.84:level=false`, ...FINAL_AUDIO, "-movflags", "+faststart", tmp]);
   await rename(tmp, file);
   return target;
 }

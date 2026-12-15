@@ -137,7 +137,8 @@ export function uploadClipFile(file, onProgress = () => {}) {
   if (LOCAL) return put(`${LOCAL_URLS.clipping}/upload?name=${encodeURIComponent(file.name)}`, "POST");
   return (async () => {
     const u = await clipCall("upload_url", { name: file.name, size: file.size, type: file.type });
-    await put(u.signedUrl, "PUT", { "content-type": file.type || "application/octet-stream", "x-upsert": "false" });
+    // (2026-12-16) new uploads go straight to R2 (presigned PUT; only content-type, so the bucket's CORS rule stays small)
+    await put(u.signedUrl, "PUT", u.store === "r2" ? { "content-type": file.type || "application/octet-stream" } : { "content-type": file.type || "application/octet-stream", "x-upsert": "false" });
     return { uploadId: u.uploadId, path: u.path };
   })();
 }
