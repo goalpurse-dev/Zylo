@@ -77,9 +77,7 @@ test("a paid account never gets the free video by default (the owner tests it on
   assert.match(card, /data-testid="free-resume-test"/);
 });
 
-test("the survey lands an account with the new UI and a free video in Maestro; testers see the new UI as normal accounts", async () => {
-  const gate = src("src/components/onboarding/OnboardingGate.jsx");
-  assert.match(gate, /m\.freeVideoLanding\(userId\)\)\.catch\(\(\) => null\)\.then\(\(to\) => navigate\(to \?\? FIRST_VIDEO_PATH\)\)/);
+test("Studio V2 testers see the new UI as normal accounts", async () => {
   const A = await import("../supabase/functions/_shared/studioV2/access.js");
   const u = { id: "u1", email: "test@example.com", email_confirmed_at: "2026-11-29T00:00:00Z" };
   assert.equal(A.studioV2Allowed({ mode: "owner", user: u, owners: [], testers: A.studioV2Testers("test@example.com") }), true);

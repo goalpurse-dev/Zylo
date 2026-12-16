@@ -3,7 +3,7 @@
 export const db: Record<string, any[]> = { profiles: [], credit_grants: [], billing_events_processed: [], offer_redemptions: [], signup_bonuses: [], commissions: [], affiliate_calls: [], funnel_events: [], cutaway_free_previews: [] };
 /** The affiliate functions (migration 20261217100000), modelled just enough: referred users, one commission each. missing: not installed. */
 export const affiliateFake: { missing: boolean; referred: Set<string> } = { missing: false, referred: new Set() };
-/** Rewards (migration 20261218100000): invited users; the first paid event rewards them once; a refund reverses it. */
+/** Rewards (migration 20261218150000): invited users; the first paid event rewards them once; a refund reverses it. */
 export const rewardsFake: { invited: Set<string>; rewarded: { user: string; payment_id: string; payment_intent: string | null; status: string; args: any }[] } = { invited: new Set(), rewarded: [] };
 /** Return an error message to make the matching call fail. */
 export const inject: { fail: ((call: { table?: string; op: string; payload?: any }) => string | null) | null } = { fail: null };
