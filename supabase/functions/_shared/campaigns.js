@@ -25,7 +25,9 @@ export const SCARY_URL = `${APP_URL}/create/short-form?template=the-witness`;
 export const NW_URL = `${APP_URL}/create/nightmare-wheel`;
 // The launch spin link (owner, 2026-12-10; main src/lib/wheel.js hasSpinLink): signed in = their gift spin opens straight
 // away; signed out = the login page first, then back to the same link. The UTM tags stay in the address (firstTouch).
-export const SPIN_URL = `${APP_URL}/?spin=1&utm_source=email&utm_medium=email&utm_campaign=launch_dec_spin`; // the owner's tag (2026-12-11), matches the launch tracking
+export const SPIN_URL = `${APP_URL}/?spin=1&utm_source=email&utm_medium=email&utm_campaign=launch_dec_spin`;
+// The Christmas email's one link (owner, 2026-12-16): the pricing page, where the deal shows; shown as tryzyvo.com/pricing.
+export const XMAS_URL = `${APP_URL}/pricing?utm_source=email&utm_medium=email&utm_campaign=xmas_dec`; // the owner's tag (2026-12-11), matches the launch tracking
 // The one picture: a Reddit Story demo (5 s, 240 px, 815 KB), cut from the clipping-showcase preview reddit-classic-city;
 // in public-assets because clipping-showcase takes only mp4/webp.
 export const SPIN_GIF = "https://ilpiwoxubnevmxxikyvx.supabase.co/storage/v1/object/public/public-assets/email/spin-dec-reddit.gif";
@@ -51,13 +53,13 @@ ${footer.html}
 // live at `opts.at` (default: now, the moment the email is rendered = sent; _shared/offer.js).
 // opts.offer === false leaves the line out even while the offer is live (a test copy without it).
 // fullLinkText: the link shows the whole address (tryzyvo.com/workspace/…), as the plain text does, not just "tryzyvo.com".
-function plainEmailInlineLink(allParagraphs, signature, { offerBefore, fullLinkText = false } = {}) {
+function plainEmailInlineLink(allParagraphs, signature, { offerBefore, fullLinkText = false, linkText } = {}) {
   return (footer, opts = {}) => {
     const href = opts.link ?? APP_URL;
     const paragraphs = offerBefore && opts.offer !== false && offerLive(opts.at ?? Date.now())
       ? allParagraphs.flatMap((p) => (p === offerBefore ? [OFFER_EMAIL_LINE, p] : [p]))
       : allParagraphs;
-    const shown = fullLinkText ? href.replace(/^https:\/\/www\./, "") : "tryzyvo.com";
+    const shown = linkText ?? (fullLinkText ? href.replace(/^https:\/\/www\./, "") : "tryzyvo.com");
     const para = (p) => {
       const at = p.indexOf("tryzyvo.com");
       const body = at < 0 ? esc(p) : `${esc(p.slice(0, at))}<a href="${esc(href)}" style="color:#1a56db;">${esc(shown)}</a>${esc(p.slice(at + "tryzyvo.com".length))}`;
@@ -67,7 +69,7 @@ function plainEmailInlineLink(allParagraphs, signature, { offerBefore, fullLinkT
     return {
       html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#222222;max-width:560px;">
 ${paragraphs.map(para).join("\n")}
-<p style="margin:0;">${esc(signature)}</p>
+<p style="margin:0;">${esc(signature).replace(/\n/g, "<br>")}</p>
 ${footer.html}
 </div>`,
       text: `${paragraphs.map((p) => p.replace("tryzyvo.com", href.replace(/^https:\/\/www\./, ""))).join("\n\n")}\n\n${signature}\n\n--\n${footer.text}`,
@@ -437,6 +439,30 @@ const spin1 = {
   perTick: 2,
 };
 
+// "a little christmas gift from me" (owner, 2026-12-16): Thu 17 Dec 12:00–17:00 Finnish, plain, no images, one link
+// (/pricing, where the Christmas deal shows) plus the unsubscribe. The owner's text word for word. Only people without an
+// active paid plan (the pick in the migration). No Runware/voice start check: the link needs neither.
+export const XMAS1_LINES = [
+  "Hey,",
+  "It's Niko from Zyvo.",
+  "A lot happened on Zyvo this month:\n- Nightmare Wheel, the horror shorts that are going viral\n- Scary Stories, horror stories in episodes\n- Clipping: Reddit Story and Document Story videos",
+  "For Christmas, you get 20% off your first month on any plan, until 24 December.",
+  "Pick yours here: tryzyvo.com",
+];
+export const XMAS1_SIGNATURE = "Merry Christmas,\nNiko";
+const xmas1 = {
+  from: ROOT_NIKO,
+  replyTo: REPLY_TO.niko,
+  subject: "a little christmas gift from me",
+  why: CAMPAIGN_WHY,
+  plain: true,
+  opensTracked: true,
+  linkTo: "xmas",
+  render: plainEmailInlineLink(XMAS1_LINES, XMAS1_SIGNATURE, { linkText: "tryzyvo.com/pricing" }),
+  skipProviderCheck: true,
+  perTick: 2,
+};
+
 export const CAMPAIGNS = {
   // Day 1 (2026-10-11): the 200 newest people who are ON. Sent before open tracking was switched on.
   warmup_day1: warmup("You signed up recently"),
@@ -502,6 +528,8 @@ export const CAMPAIGNS = {
   nw1,
   // Owner, 2026-12-10: the launch email (the free wheel spin), Fri 11 Dec 13:00–18:00 Finnish.
   spin1,
+  // Owner, 2026-12-16: the Christmas email (20% off the first month), Thu 17 Dec 12:00–17:00 Finnish.
+  xmas1,
 };
 
 // The 12-hour open check (owner, 2026-10-29): opens of a day under its min_open_rate 12 hours after
