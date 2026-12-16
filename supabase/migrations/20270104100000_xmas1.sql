@@ -284,10 +284,13 @@ revoke all on function public.xmas1_group5_check() from public, anon, authentica
 insert into public.email_campaigns (id, status, planned, starts_at, ends_at, depends_on) values
   ('xmas1', 'waiting', 0, timestamptz '2026-12-17 10:00+00', timestamptz '2026-12-17 15:00+00', null)
 on conflict (id) do nothing;
+-- the pick takes longer than the default statement limit: its own statement with a longer limit
+set statement_timeout = '10min';
 select public.fill_xmas1('xmas1', 30000);
 
 -- 11:40 Finnish: a last re-pick (only while nothing has gone out: new opens, unsubscribes, people who bought a plan).
 select cron.schedule('xmas1-repick', '40 9 17 12 *', $job$
+set statement_timeout = '10min';
 select public.fill_xmas1('xmas1', 30000);
 select cron.unschedule('xmas1-repick');
 $job$);
