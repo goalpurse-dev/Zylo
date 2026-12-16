@@ -8,6 +8,7 @@
 //     r2                             r2Config(...) or null (then R2 is skipped)
 //     dry                            true = decide and count, delete nothing, mark nothing
 //     deadline                       ms timestamp; stops starting new pages/batches after it (the next run continues)
+//     onPick(item)                   optional: called for every file picked for deletion (a dry run's list)
 //     page                           rows per candidate page (keyset on created_at, name; every page is decided and deleted
 //                                    before the next is read, so kept files at the front never stall the job)
 import { RULES, ruleFor, bucketsToScan, decide, OWNER_USER_IDS, CLIP_R2_PREFIX } from "./rules.js";
@@ -109,8 +110,8 @@ async function markExpired(query, done, log) {
   return rows;
 }
 
-/** @param {{ query: (sql: string, params: any[]) => Promise<any[]>, storage: any, r2?: any, dry?: boolean, deadline?: number, log?: (l: string) => void, page?: number }} opts */
-export async function runCleanup({ query, storage, r2 = null, dry = true, deadline = Date.now() + 300_000, log = console.log, page = 2000 }) {
+/** @param {{ query: (sql: string, params: any[]) => Promise<any[]>, storage: any, r2?: any, dry?: boolean, deadline?: number, log?: (l: string) => void, page?: number, onPick?: (it: any) => void }} opts */
+export async function runCleanup({ query, storage, r2 = null, dry = true, deadline = Date.now() + 300_000, log = console.log, page = 2000, onPick = null }) {
   const now = Date.now();
   const sum = { dry, files: 0, bytes: 0, matched: 0, pages: 0, kept: {}, byRule: {}, marked: 0, errors: [], stoppedEarly: false };
   const keep = (why) => { sum.kept[why] = (sum.kept[why] ?? 0) + 1; };
@@ -129,6 +130,7 @@ export async function runCleanup({ query, storage, r2 = null, dry = true, deadli
       const d = decide(it.rule, (now - it.t) / DAY, { userId: it.userId, everPaid: paid.has(it.userId) });
       if (d.del) go.push(it); else keep(d.why);
     }
+    if (onPick) for (const it of go) onPick(it); // every file it deletes (or would delete, when dry)
     if (dry) { for (const it of go) tally(it); return; }
     const done = [];
     for (let i = 0; i < go.length; ) {
