@@ -65,12 +65,27 @@ function TownSlide({ onGo }) {
   );
 }
 
+const PHONE_QUERY = "(max-width: 767px)";
+function usePhoneWidth() {
+  const [phone, setPhone] = useState(() => { try { return window.matchMedia(PHONE_QUERY).matches; } catch { return false; } });
+  useEffect(() => {
+    let mq;
+    try { mq = window.matchMedia(PHONE_QUERY); } catch { return undefined; }
+    const on = () => setPhone(mq.matches);
+    on();
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  return phone;
+}
+
 export default function NewsPopup() {
   const location = useLocation();
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
   const xmas = useXmasDealForMe();
   const townAccess = useBlockyWorldsAccess();
+  const phone = usePhoneWidth();
 
   // "Don't show this again": the account's list when signed in, the browser when not. null = still being read.
   const [off, setOff] = useState(null);
@@ -94,9 +109,10 @@ export default function NewsPopup() {
   }, []);
 
   const slides = useMemo(() => [
-    ...(xmas.forMe ? ["xmas"] : []),
+    // phones: the Christmas deal is already in the top bar, so no Christmas card here (owner, 2026-12-16)
+    ...(xmas.forMe && !phone ? ["xmas"] : []),
     ...(townAccess === "allowed" ? ["town"] : []),
-  ], [xmas.forMe, townAccess]);
+  ], [xmas.forMe, phone, townAccess]);
   const decided = off !== null && xmas.ready && townAccess !== "loading";
 
   // closed on this page: it opens again on the next page (every page opens it)

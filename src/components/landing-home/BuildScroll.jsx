@@ -10,7 +10,7 @@ const STEPS = [
   { name: "Materials", line: "Colours, windows, signs and shop fronts." },
   { name: "Lighting", line: "Sun, shadows and sky for the mood of the story." },
   { name: "Characters", line: "Our own blocky cast walks in and acts the line." },
-  { name: "Final frame", line: "Captions on, every frame checked against the script." },
+  { name: "Final frame", line: "Captions on, every shot checked against the script." },
 ];
 const src = (shape, i) => `/media/how-its-built/steps/${shape}-${i + 1}.webp`;
 
@@ -49,7 +49,7 @@ export default function BuildScroll() {
             <p className="text-[12px] font-black uppercase tracking-[0.18em] text-lime-300">How it's built</p>
             <h2 id="real-3d" className="mt-2 text-[30px] font-black leading-[1.02] tracking-[-0.03em] text-white md:text-[46px]">Not AI slop.<br />Real 3D worlds.</h2>
             <p className="mt-3 max-w-[440px] text-[15px] leading-snug text-white/80 md:text-[16.5px]">
-              Every story is shot in a real 3D world with our own characters. An AI director plans every shot and checks every frame before the video is yours.
+              Every story is shot in a real 3D world with our own characters. An AI director plans and checks every shot before the video is yours.
             </p>
             <ol className="mt-5 hidden space-y-1.5 md:block">
               {STEPS.map((s, i) => (

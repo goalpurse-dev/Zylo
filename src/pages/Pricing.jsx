@@ -13,6 +13,7 @@ import { EveryPlanIncludes, Faq, FreePlan, MadeWithZyvo, Topups } from "../compo
 import { OfferBanner } from "../components/offer/OfferBanners.jsx";
 import { LaunchDealBanner } from "../components/offer/LaunchDealBanners.jsx";
 import XmasDealBanner from "../components/offer/XmasDealBanner.jsx";
+import { useCreatorCount } from "../lib/creatorCount";
 
 // Pricing page at /pricing: public, prerendered, in the sitemap (title,
 // description and canonical come from data/routeSeoPolicy.js). Logged-out
@@ -108,6 +109,7 @@ function ScheduledChangeNotice() {
 function PricingBody({ billing, setBilling }) {
   const { account } = usePricingData();
   const [askPlan, setAskPlan] = useState(null);
+  const creators = useCreatorCount();
   return (
     <div className="mx-auto flex max-w-[1180px] flex-col gap-14 px-4 pb-28 pt-10 sm:px-6 md:gap-20 md:pb-20 md:pt-16">
       {!account.hasSub && !account.isPaid && <LaunchDealBanner />}
@@ -120,8 +122,8 @@ function PricingBody({ billing, setBilling }) {
             Make more videos <span className="text-lime-300">every month.</span>
           </h1>
           <p className="mx-auto mt-3 max-w-[52ch] text-[14px] text-white/50">Every number on this page comes from today&apos;s live prices.</p>
-          {/* Sign-ups (profiles) were 18,736 on 2026-09-30; a floor, so it stays true as it grows. */}
-          <p className="mt-2 text-[12px] font-semibold text-white/35">18,700+ creators signed up</p>
+          {/* the same real count as the landing page (public_creator_count, rounded down to the thousand) */}
+          <p className="mt-2 text-[12px] font-semibold text-white/35">{creators.toLocaleString("en-US")}+ creators signed up</p>
         </div>
         <BillingToggle billing={billing} setBilling={setBilling} />
       </header>

@@ -16,6 +16,7 @@ import CreatorRewardsModal from "../CreatorRewardsModal.jsx";
 import CreditSpendPopup from "./CreditSpendPopup.jsx";
 
 import { useState, useEffect, useRef } from "react";
+import { xmasDealMsLeft } from "../../../supabase/functions/_shared/xmasDeal.js";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
 import { REWARDS_PATH } from "../../lib/rewards";
@@ -96,6 +97,9 @@ export default function TopRow({ onMenuClick, title }) {
   const { user, loading } = useAuth();
   const nwAccess = useNightmareWheelAccess();
   const scaryOpen = useScaryOpenToAll();
+  // the old Pro 25% card stays hidden while the Christmas deal runs (owner, 2026-12-16)
+  const [xmasRunning, setXmasRunning] = useState(false);
+  useEffect(() => { setXmasRunning(xmasDealMsLeft(Date.now()) > 0); }, []);
   const credits = useProfileCredits();
   const navigate = useNavigate();
 
@@ -405,12 +409,14 @@ export default function TopRow({ onMenuClick, title }) {
             onClick={() => { setGiftOpen(false); setRewardsModalOpen(true); }}
           />
 
-          <PromoCard
-            emoji="🎁"
-            title="Pro Plan — 25% Off"
-            description="Limited time. Upgrade now and save."
-            onClick={() => { setGiftOpen(false); navigate("/pricing"); }}
-          />
+          {!xmasRunning && (
+            <PromoCard
+              emoji="🎁"
+              title="Pro Plan — 25% Off"
+              description="Limited time. Upgrade now and save."
+              onClick={() => { setGiftOpen(false); navigate("/pricing"); }}
+            />
+          )}
         </div>
 
         {/* What's New */}
