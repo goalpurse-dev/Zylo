@@ -19,6 +19,7 @@ const Router = import.meta.env.SSR ? StaticRouter : BrowserRouter;
 import { AccountScope, AuthProvider, useAuth } from "./context/AuthContext";
 import Navbar from "./components/Navbar";
 import { Toaster } from "sonner";
+import NewsPopup from "./components/NewsPopup.jsx";
 import ResumeCheckout from "./components/billing/ResumeCheckout.jsx";
 import PasswordRecoveryRedirect from "./components/auth/PasswordRecoveryRedirect.jsx";
 import LongFormScriptReadyNotifier from "./components/LongFormScriptReadyNotifier";
@@ -526,6 +527,8 @@ return (
   {!hideNav && <Navbar />}
   {/* Phase 6a: toasts + "your script is ready" notifications. */}
   <Toaster theme="dark" position="bottom-right" richColors />
+  {/* (owner 2026-12-16) the news popup on every page: the Christmas deal + In This Town */}
+  <NewsPopup />
   {/* A plan picked while logged out continues to checkout right after sign-up. */}
   <ResumeCheckout />
   {/* Right after any sign-up: the funnel, the welcome email and (in the rollout) the survey. */}

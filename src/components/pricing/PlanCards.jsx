@@ -9,6 +9,16 @@ import { toast } from "sonner";
 import { LoadError, Num, PLAN_BEFORE_PORTAL_KEY, PLAN_COPY, usePricingData } from "./PricingData";
 import { OfferCredits } from "../offer/OfferBanners.jsx";
 import { LAUNCH_DEAL, launchDealForViewer, launchDealPrice, useLaunchDeal } from "../../lib/useLaunchDeal";
+import { XMAS_DEAL, xmasDealForViewer, xmasDealPrice, useXmasDeal } from "../../lib/useXmasDeal";
+
+// (owner 2026-12-16) the Christmas deal's winter touch on the price cards: a few snow dots and a frosty top edge.
+const FROST = "radial-gradient(circle at 14% 10%, rgba(255,255,255,.55) 0 1px, transparent 1.6px), radial-gradient(circle at 62% 6%, rgba(255,255,255,.4) 0 1px, transparent 1.6px), radial-gradient(circle at 86% 16%, rgba(255,255,255,.5) 0 1.2px, transparent 1.8px), radial-gradient(circle at 36% 20%, rgba(255,255,255,.3) 0 1px, transparent 1.6px), linear-gradient(180deg, rgba(214,236,255,.10), transparent 38%)";
+/** The Christmas deal for this viewer on this card's billing: { on, countdown, percentOff }. */
+function useXmasCard(account, billing, planId) {
+  const xmas = useXmasDeal();
+  const forMe = xmasDealForViewer(xmas.live, account) && XMAS_DEAL.plans.includes(planId);
+  return { ...xmas, forMe, onPrice: forMe && billing === XMAS_DEAL.billing };
+}
 
 export const DISPLAY_FONT = { fontFamily: "'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif", fontStretch: "condensed" };
 
@@ -117,9 +127,28 @@ function TierStrip({ planId }) {
 function PriceBlock({ planId }) {
   const { prices, billing, account } = usePricingData();
   const deal = useLaunchDeal();
+  const xmas = useXmasCard(account, billing, planId);
   const view = prices.status === "ready" ? planPriceView(prices.prices, planId, billing) : null;
   if (prices.status === "error") return <LoadError what="prices" onRetry={prices.retry} />;
   const money = (n, opts) => formatMoney(n, prices.prices?.currency, opts);
+  // The Christmas deal (lib/useXmasDeal): monthly, the first month's price with the real one struck through.
+  if (view && xmas.onPrice) {
+    const first = xmasDealPrice(view.perMonth);
+    return (
+      <div data-testid="xmas-deal-price">
+        <div className="flex items-end gap-2">
+          <span className="mb-1.5 text-[18px] font-bold text-white/35 line-through decoration-[#ff9b9b]/70" aria-label={`Normal price ${money(view.perMonth)}`}>{money(view.perMonth)}</span>
+          <span className="text-[46px] font-black leading-none tracking-[-0.04em] text-white tabular-nums">{money(first)}</span>
+          <span className="mb-1.5 text-[13px] font-semibold text-white/45">first month</span>
+        </div>
+        <p className="mt-1.5 inline-flex flex-wrap items-center gap-1.5 text-[12px] font-bold text-[#cfe8ff]">
+          <span className="rounded-md bg-[#ff9b9b] px-1.5 py-0.5 text-[11px] font-black text-[#2a0d0d]">{xmas.percentOff}% off</span>
+          ends in <span className="font-mono tabular-nums">{xmas.countdown}</span>
+        </p>
+        <p className="mt-1 text-[12px] text-white/40">then {money(view.perMonth)}/month · billed monthly</p>
+      </div>
+    );
+  }
   // The launch deal (lib/useLaunchDeal): Starter monthly, the first month's price with the real one struck through.
   if (view && planId === LAUNCH_DEAL.plan && billing === LAUNCH_DEAL.billing && launchDealForViewer(deal, account)) {
     const first = launchDealPrice(view.perMonth);
@@ -181,19 +210,23 @@ export function PlanCard({ planId, onAskDowngrade }) {
   // A downgrade to this plan is already booked for the end of the paid period.
   const switchingHere = Boolean(scheduled) && scheduled.plan === planId && !isCurrent;
   const name = PRICING_PLANS[planId].name;
+  const xmas = useXmasCard(account, billing, planId);
   const label = switchingHere ? `Switching here on ${formatPlanDate(scheduled.date)}`
     : account.pastDue ? "Update card to switch"
     : account.hasSub ? `Switch to ${name}` : `Get ${name}`;
   return (
     <article
       aria-labelledby={`plan-${planId}`}
-      className={cx("relative flex flex-col gap-4 rounded-[24px] border p-5 sm:p-6", TINTS[planId], recommended && "order-first md:order-none")}
+      className={cx("relative flex flex-col gap-4 rounded-[24px] border p-5 sm:p-6", TINTS[planId], recommended && "order-first md:order-none", xmas.forMe && "overflow-hidden")}
+      data-xmas={xmas.forMe ? "1" : undefined}
     >
-      <header>
+      {xmas.forMe && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 rounded-t-[24px] border-t border-[#d6ecff]/40" style={{ backgroundImage: FROST }} />}
+      <header className="relative">
         {/* The badge row keeps every card's name and credits box on the same line on desktop. */}
-        {recommended
-          ? <span className="mb-3 inline-block rounded-full bg-lime-300 px-2.5 py-1 text-[9.5px] font-black uppercase tracking-wide text-[#11150D]">{copy.badge}</span>
-          : <span className="mb-3 hidden h-[23px] md:block" aria-hidden="true" />}
+        <div className="mb-3 flex min-h-[23px] flex-wrap items-center gap-1.5">
+          {recommended && <span className="inline-block rounded-full bg-lime-300 px-2.5 py-1 text-[9.5px] font-black uppercase tracking-wide text-[#11150D]">{copy.badge}</span>}
+          {xmas.forMe && <span className="inline-flex items-center gap-1 rounded-full border border-[#d6ecff]/30 bg-[#d6ecff]/10 px-2.5 py-1 text-[9.5px] font-black uppercase tracking-wide text-[#e3f2ff]" data-testid="xmas-tag"><span aria-hidden="true">❄</span> Christmas deal</span>}
+        </div>
         <h2 id={`plan-${planId}`} style={DISPLAY_FONT} className={cx("text-[34px] font-extrabold uppercase leading-none tracking-[0.01em]", recommended ? "text-lime-300" : "text-white")}>
           {PRICING_PLANS[planId].name}
         </h2>

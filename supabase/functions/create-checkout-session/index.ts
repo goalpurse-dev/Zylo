@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { PLAN_PRICE_IDS, TOPUP_PRICE_IDS } from "../_shared/stripePlanPrices.js";
 import { allowedAppUrl, appOriginFor, originOf, withCheckoutSessionId } from "../_shared/appOrigins.js";
 import { LAUNCH_DEAL, launchDealCheckoutExpiry, launchDealFor } from "../_shared/launchDeal.js";
+import { XMAS_DEAL, xmasDealCheckoutExpiry, xmasDealFor } from "../_shared/xmasDeal.js";
 
 /* ---------- CORS helpers ---------- */
 function cors(req: Request) {
@@ -136,7 +137,7 @@ export default {
 
       const { data: prof, error: profErr } = await sbAdmin
         .from("profiles")
-        .select("email, stripe_customer_id")
+        .select("email, stripe_customer_id, plan_code")
         .eq("id", user.id)
         .maybeSingle();
       if (profErr || !prof) {
@@ -256,6 +257,26 @@ export default {
       };
       if (deal) withDeal();
 
+      // The Christmas deal (_shared/xmasDeal.js, owner 2026-12-16): Starter, Pro or Generative monthly, 20% off the first
+      // month, for accounts without an active paid plan, until Thu 24 Dec 23:59 Finnish. A live Stripe subscription was
+      // already turned away above (409), so "active plan" here = a paid plan_code without one. Added by the server only;
+      // the checkout itself expires by the deadline, so nobody pays with it after 23:59.
+      let xmas = false;
+      if (sold && !deal) {
+        const activePlan = String(prof.plan_code || "free").toLowerCase().trim() !== "free";
+        const x = xmasDealFor({ plan: sold.plan, billing: sold.billing, activePlan });
+        xmas = x.apply;
+        if (!xmas && x.why === "has an active plan") console.log("[create-checkout-session] xmas deal not applied:", user.id, x.why);
+      }
+      const withXmas = () => {
+        body.delete("allow_promotion_codes");
+        body.set("discounts[0][coupon]", XMAS_DEAL.coupon);
+        body.set("expires_at", String(xmasDealCheckoutExpiry()));
+        body.set("metadata[deal]", XMAS_DEAL.id);
+        body.set("subscription_data[metadata][deal]", XMAS_DEAL.id);
+      };
+      if (xmas) withXmas();
+
       let session = await stripe("POST", "/v1/checkout/sessions", body);
 
       // "No such customer": the stored id is dead. Make a new customer and try once more.
@@ -267,9 +288,10 @@ export default {
       }
 
       // Stripe turned the coupon down (it ended a moment ago, or was removed): the normal checkout, never no checkout.
-      if (!session.ok && deal && /coupon|discount/i.test(`${session.data?.error?.message ?? ""} ${session.data?.error?.param ?? ""}`)) {
+      if (!session.ok && (deal || xmas) && /coupon|discount/i.test(`${session.data?.error?.message ?? ""} ${session.data?.error?.param ?? ""}`)) {
         console.warn("[create-checkout-session] launch deal coupon refused, normal checkout:", session.data?.error?.message, "user", user.id);
         deal = false;
+        xmas = false;
         withoutDeal();
         session = await stripe("POST", "/v1/checkout/sessions", body);
       }
@@ -279,7 +301,7 @@ export default {
         return json(req, { error: session.data?.error?.message || "Stripe error", code: "STRIPE_ERROR" }, session.status);
       }
 
-      return json(req, { url: session.data.url, deal });
+      return json(req, { url: session.data.url, deal: deal || xmas });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       console.error("[create-checkout-session] failed:", msg);

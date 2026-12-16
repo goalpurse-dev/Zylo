@@ -10,6 +10,8 @@ import useBlockyWorldsAccess from "../viral-tools/blocky-worlds/api/blockyWorlds
 import { useStudioV2 } from "../../lib/studioV2";
 import { OFFER_TITLE } from "../create/SignUpOffer";
 import { NIGHTMARE_WHEEL_PATH, useNightmareWheelAccess } from "../../lib/nightmareWheelAccess";
+import NewsBar from "../NewsBar.jsx";
+import { useXmasDealForMe } from "../../lib/useXmasDeal";
 
 // One slim bar at a time: the highest-priority announcement not yet dismissed.
 // Dismissals are stored per id on the profile (profiles.seen_announcements,
@@ -90,6 +92,8 @@ function NightmareWheelLaunchBar({ onDismiss }) {
 }
 
 export const ANNOUNCEMENTS = [
+  // (owner 2026-12-16) the Christmas deal's bar: first while the deal runs, only for people without an active plan
+  { id: "xmas_deal_2026", priority: 40, Bar: NewsBar },
   { id: "nightmare_wheel_launch", priority: 30, Bar: NightmareWheelLaunchBar },
   { id: "in_this_town_launch", priority: 20, Bar: InThisTownLaunchBar },
   { id: "free_credits", priority: 10, Bar: TopPromoBanner },
@@ -101,6 +105,7 @@ export default function AnnouncementBar() {
   const { user } = useAuth();
   const townAccess = useBlockyWorldsAccess();
   const nw = useNightmareWheelAccess();
+  const xmas = useXmasDealForMe();
   const [seen, setSeen] = useState(null); // null = loading
   useEffect(() => {
     let live = true;
@@ -112,9 +117,9 @@ export default function AnnouncementBar() {
   }, [user?.id]);
 
   const nwOpen = nw.allowed && nw.open;
-  if (!seen || townAccess === "loading") return null;
+  if (!seen || townAccess === "loading" || !xmas.ready) return null;
   const active = [...ANNOUNCEMENTS].sort((a, b) => b.priority - a.priority)
-    .find((a) => !seen.includes(`bar:${a.id}`) && (a.id !== "in_this_town_launch" || (showBlockyWorlds(townAccess) && !nwOpen)) && (a.id !== "nightmare_wheel_launch" || nwOpen));
+    .find((a) => !seen.includes(`bar:${a.id}`) && (a.id !== "xmas_deal_2026" || xmas.forMe) && (a.id !== "in_this_town_launch" || (showBlockyWorlds(townAccess) && !nwOpen)) && (a.id !== "nightmare_wheel_launch" || nwOpen));
   if (!active) return null;
   const dismiss = () => {
     trackLaunch("bar_dismiss", { placement: "launch_bar", target: active.id });
