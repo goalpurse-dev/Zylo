@@ -59,18 +59,33 @@ export function refreshWheel() {
 export const dismissLevelUps = () => { state = { ...state, newLevels: [] }; emit(); };
 export function resetWheel() { state = EMPTY; emit(); }
 
-/** the wheel state for this signed-in account (null user = nothing); refreshes on mount, focus and every 2 minutes */
+// ONE shared poller for every useWheel on the page (owner 2026-12-16, Edge Function calls: wheel-api was the most called
+// function, ~30k/day: each mounted hook had its own 2-minute timer, hidden tabs kept polling, every focus asked again).
+// Now: every 5 minutes and only while the tab is visible; focus / back to the tab asks again at most once a minute;
+// a change on the page (a spin, a start, a finished video: wheelChanged) always asks at once.
+const POLL_MS = 300_000, FOCUS_MIN_MS = 60_000;
+let lastAsk = 0, users = 0, timer = null, poller = null;
+const ask = () => { lastAsk = Date.now(); return refreshWheel(); };
+function startPoller() {
+  const visible = () => typeof document === "undefined" || document.visibilityState === "visible";
+  const arm = () => { clearInterval(timer); timer = visible() ? setInterval(() => { if (visible()) ask(); }, POLL_MS) : null; };
+  const onBack = () => { arm(); if (visible() && Date.now() - lastAsk > FOCUS_MIN_MS) ask(); };
+  const onChanged = () => ask();
+  window.addEventListener("focus", onBack);
+  document.addEventListener("visibilitychange", onBack);
+  window.addEventListener("zyvo:wheel-changed", onChanged);
+  arm();
+  return () => { clearInterval(timer); timer = null; window.removeEventListener("focus", onBack); document.removeEventListener("visibilitychange", onBack); window.removeEventListener("zyvo:wheel-changed", onChanged); };
+}
+
+/** the wheel state for this signed-in account (null user = nothing); refreshes on mount, on a change, and while visible */
 export function useWheel(userId) {
   const s = useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, wheelState, wheelState);
   useEffect(() => {
     if (!userId) { resetWheel(); return undefined; }
-    refreshWheel();
-    const onFocus = () => refreshWheel();
-    const onChanged = () => refreshWheel();
-    window.addEventListener("focus", onFocus);
-    window.addEventListener("zyvo:wheel-changed", onChanged);
-    const t = setInterval(refreshWheel, 120_000);
-    return () => { window.removeEventListener("focus", onFocus); window.removeEventListener("zyvo:wheel-changed", onChanged); clearInterval(t); };
+    if (!state.ready || Date.now() - lastAsk > FOCUS_MIN_MS) ask();
+    if (users++ === 0) poller = startPoller();
+    return () => { if (--users === 0) { poller?.(); poller = null; } };
   }, [userId]);
   return userId ? s : EMPTY;
 }

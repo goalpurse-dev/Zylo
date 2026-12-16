@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { pollWhileVisible } from "../../lib/visiblePoll";
 import { Link, useNavigate } from "react-router-dom";
 import { Clapperboard, Download, ExternalLink, Image as ImageIcon, Loader2, Maximize2, RotateCcw, Sparkles, X } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -218,7 +219,6 @@ export function GenerateCard({ card, onAsk }) {
   // In This Town's live feed (docs/in-this-town-live-feed.md): the stills as they come, and the last step line
   const [feed, setFeed] = useState(null);
   const [lastStatus, setLastStatus] = useState(null);
-  const timer = useRef(null);
   const cutawayLen = seconds > 45 ? 60 : 30;
 
   // Cutaway: the server's exact price for this topic + length
@@ -296,9 +296,8 @@ export function GenerateCard({ card, onAsk }) {
         if (done) refreshRecent();
       } catch { /* keep trying */ }
     };
-    timer.current = setInterval(tick, MAESTRO_MOCK ? 1500 : 8000);
-    tick();
-    return () => clearInterval(timer.current);
+    // every 8 s while the tab is visible (lib/visiblePoll.js); done/failed ends this effect
+    return pollWhileVisible(tick, 8000);
   }, [run?.runId, run?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fv = useFreeVideo(), fvRaw = useFreeVideo({ raw: true }), planNow = usePlanCode(run?.status);

@@ -110,9 +110,10 @@ export function useProfileCredits() {
         )
         .subscribe();
 
-      // Poll every 10s — catches deductions from Edge Functions that
-      // run under the service role key and may not fire Realtime events
-      pollTimer = setInterval(fetchCredits, 10_000);
+      // Poll — catches deductions from Edge Functions that run under the service role key and may not fire Realtime
+      // events. (owner 2026-12-16, API calls: GET /profiles was the site's most made request, ~119k/day, mostly this
+      // poll in tabs nobody was looking at) every 20 s and only while the tab is visible; coming back reads at once.
+      pollTimer = setInterval(() => { if (document.visibilityState === "visible") fetchCredits(); }, 20_000);
 
       document.addEventListener("visibilitychange", onVisibility);
     })();

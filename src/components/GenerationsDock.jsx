@@ -479,8 +479,12 @@ function GenerationItem({ id }) {
   // fetch + realtime + poll
   useEffect(() => {
     let mounted = true;
+    // (owner 2026-12-16, API calls) every 5 s, only while the tab is visible, and never after the job ended
+    let ended = false, iv = null;
+    const END = ["succeeded", "failed", "error", "canceled", "cancelled"];
 
     async function fetchOnce() {
+      if (ended || (typeof document !== "undefined" && document.visibilityState === "hidden")) return;
       const { data, error } = await supabase
         .from("jobs")
         .select("*")
@@ -490,6 +494,7 @@ function GenerationItem({ id }) {
       if (error) {
         setErr(error.message);
       } else if (data) {
+        if (END.includes(data.status)) { ended = true; clearInterval(iv); }
         apply(data);
       }
     }
@@ -510,7 +515,7 @@ function GenerationItem({ id }) {
       )
       .subscribe();
 
-    const iv = setInterval(fetchOnce, 2500);
+    if (!ended) iv = setInterval(fetchOnce, 5000);
 
     return () => {
       mounted = false;
