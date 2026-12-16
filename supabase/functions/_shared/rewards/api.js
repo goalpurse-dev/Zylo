@@ -43,19 +43,10 @@ export function createRewardsHandler({ sb, getUser, adminEmails = [], salt = "",
     return must(await sb.rpc("affiliate_rate_ok", { p_keys: keys, p_max: AFFILIATE.codeChecksPerMinute, p_window_seconds: 60 }), "rate limit") === true;
   }
 
-  // the live credit price of one In This Town video (cfg.freeVideo.toolKey), for "≈ N free videos"; 10 minutes in memory
-  let priceCache = null;
-  async function videoPrice() {
-    if (priceCache && now() - priceCache.at < 600_000) return priceCache.credits;
-    const { data } = await sb.from("tool_prices").select("flat_credits").eq("tool_key", cfg.freeVideo.toolKey).maybeSingle();
-    const credits = Number(data?.flat_credits) > 0 ? Number(data.flat_credits) : cfg.freeVideo.fallbackCredits;
-    priceCache = { at: now(), credits };
-    return credits;
-  }
-  async function publicConfig() {
+  function publicConfig() {
     return {
       tiers: cfg.videoTiers, submissionsPerWeek: cfg.submissionsPerWeek, invite: cfg.invite, badgePath: cfg.badgePath, paidPlans: cfg.paidPlans,
-      freeVideo: { label: cfg.freeVideo.label, credits: await videoPrice() },
+      freeVideo: cfg.freeVideo,
     };
   }
 
@@ -90,7 +81,7 @@ export function createRewardsHandler({ sb, getUser, adminEmails = [], salt = "",
         bought: invites.filter((i) => ["rewarded", "no_credit", "reversed"].includes(i.status)).length,
         credits: invites.filter((i) => i.status === "rewarded").reduce((a, i) => a + n(i.inviter_credits), 0),
       },
-      config: await publicConfig(),
+      config: publicConfig(),
     };
   }
 
@@ -117,7 +108,7 @@ export function createRewardsHandler({ sb, getUser, adminEmails = [], salt = "",
         id: i.id, inviter: emails.get(i.inviter_user_id) ?? null, friend: emails.get(i.invited_user_id) ?? null, status: i.status, reason: i.reason,
         inviterCredits: i.inviter_credits, friendCredits: i.friend_credits, createdAt: i.created_at, rewardedAt: i.rewarded_at,
       })),
-      config: await publicConfig(),
+      config: publicConfig(),
     };
   }
   async function userIdByEmail(email) {
@@ -134,7 +125,7 @@ export function createRewardsHandler({ sb, getUser, adminEmails = [], salt = "",
 
   async function route(req, body) {
     const action = String(body?.action ?? "");
-    if (action === "config") return await publicConfig(); // the page for signed-out visitors (tiers + the live video price)
+    if (action === "config") return publicConfig(); // the page for signed-out visitors (tiers + the live video price)
     const user = await currentUser(req);
     if (action.startsWith("admin")) {
       if (!isAdmin(user)) fail(404, "NOT_FOUND", "Requested function was not found");

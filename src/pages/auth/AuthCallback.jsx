@@ -1,6 +1,7 @@
 // src/pages/auth/AuthCallback.jsx
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { takeAfterLogin } from "../../lib/afterLogin";
 import { supabase } from "../../lib/supabaseClient";
 
 export default function AuthCallback() {
@@ -32,8 +33,8 @@ export default function AuthCallback() {
           return;
         }
 
-        // ✅ SUCCESS
-        navigate("/", { replace: true });
+        // ✅ SUCCESS (home, or the page that asked for the sign-in: Nightmare Wheel)
+        navigate(takeAfterLogin("/"), { replace: true });
       } catch (err) {
         console.error("Auth callback fatal error:", err);
         navigate("/login", { replace: true });

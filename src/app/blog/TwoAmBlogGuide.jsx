@@ -9,6 +9,7 @@ import { useSEO } from "../../hooks/useSEO.js";
 import { stashPrompt } from "../../lib/promptHandoff.js";
 import MarkdownArticle from "./MarkdownArticle.jsx";
 import { extractFaqs, extractRelatedLinks } from "./markdownBlogUtils.js";
+import { isHiddenBlogPost } from "../../data/unreleasedFeatures.js";
 import aiWorldGeneratorGuide from "./content/ai-world-generator-guide.md?raw";
 import aiWorldGeneratorPrompts from "./content/ai-world-generator-prompts.md?raw";
 import aiNostalgiaVideos from "./content/how-to-make-ai-nostalgia-videos.md?raw";
@@ -730,7 +731,8 @@ export default function TwoAmBlogGuide({ slug }) {
   const guide = GUIDES[slug];
   const published = getSeoBlogPost(slug)?.published !== false;
   const faqs = useMemo(() => guide?.markdown ? extractFaqs(guide.markdown) : (guide?.faqs || []), [guide]);
-  const relatedLinks = useMemo(() => guide?.markdown ? extractRelatedLinks(guide.markdown) : (guide?.links || []), [guide]);
+  // a hidden post (unreleasedFeatures.js: Publish, 30 Days) is never offered as a related link
+  const relatedLinks = useMemo(() => (guide?.markdown ? extractRelatedLinks(guide.markdown) : (guide?.links || [])).filter(([to]) => !isHiddenBlogPost(to)), [guide]);
   const canonicalUrl = `${SITE_URL}/blog/${slug}`;
   const absoluteHero = guide?.hero?.startsWith("http") ? guide.hero : `${SITE_URL}${guide?.hero || ""}`;
   const structuredData = useMemo(() => guide ? ({

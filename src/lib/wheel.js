@@ -6,6 +6,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { supabase } from "./supabaseClient";
 import { useAuth } from "../context/AuthContext";
 import { LOCAL } from "./clippingApi";
+import { onAccountSwitch } from "./accountStorage";
 import { LOCAL_URLS } from "./localTest";
 import { PRIZES, prizeById, prizeForTemplate as prizeByTemplate } from "../../supabase/functions/_shared/wheel/config.js";
 import { studioPath } from "../data/styles";
@@ -39,6 +40,8 @@ let loading = null;
 const subs = new Set();
 const emit = () => subs.forEach((f) => f());
 export const wheelState = () => state;
+/** the shared wheel state without asking the server (for parts drawn inside a signed-in page: the wheel itself) */
+export const useWheelSnapshot = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, wheelState, wheelState);
 /** ask the server again (after a spin, a start, a finished video, focus) */
 export function refreshWheel() {
   if (loading) return loading;
@@ -58,6 +61,8 @@ export function refreshWheel() {
 }
 export const dismissLevelUps = () => { state = { ...state, newLevels: [] }; emit(); };
 export function resetWheel() { state = EMPTY; emit(); }
+// (owner 2026-12-11, PRIVACY) another account (or signed out): the last account's spins and prizes are gone at once
+onAccountSwitch(resetWheel);
 
 // ONE shared poller for every useWheel on the page (owner 2026-12-16, Edge Function calls: wheel-api was the most called
 // function, ~30k/day: each mounted hook had its own 2-minute timer, hidden tabs kept polling, every focus asked again).
@@ -65,7 +70,8 @@ export function resetWheel() { state = EMPTY; emit(); }
 // a change on the page (a spin, a start, a finished video: wheelChanged) always asks at once.
 const POLL_MS = 300_000, FOCUS_MIN_MS = 60_000;
 let lastAsk = 0, users = 0, timer = null, poller = null;
-const ask = () => { lastAsk = Date.now(); return refreshWheel(); };
+// (Part B) an account the server said no to is asked once per page load, never again on focus / the timer / a change
+const ask = () => { if (state.ready && !state.allowed) return undefined; lastAsk = Date.now(); return refreshWheel(); };
 function startPoller() {
   const visible = () => typeof document === "undefined" || document.visibilityState === "visible";
   const arm = () => { clearInterval(timer); timer = visible() ? setInterval(() => { if (visible()) ask(); }, POLL_MS) : null; };
@@ -124,6 +130,19 @@ export function usePrizeFor(template, enabled = true) {
 }
 /** a prize was used by a start: forget it here and ask the server again */
 export function prizeUsed() { disarmPrize(); wheelChanged(); }
+
+// ---------------------------------------------------------------- the email link (LAUNCH 2026-12-10)
+// https://tryzyvo.com/?spin=1 (plus UTM tags): signed in = their spin opens straight away (WheelTopBar); signed out =
+// the login page first, then back to the same link (afterLogin), and the spin opens.
+export function hasSpinLink() {
+  try { return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("spin") === "1"; } catch { return false; }
+}
+/** take ?spin=1 out of the address (the UTM tags stay) so a refresh or Back doesn't open it again */
+export function clearSpinLink() {
+  try { const u = new URL(window.location.href); u.searchParams.delete("spin"); window.history.replaceState(window.history.state, "", `${u.pathname}${u.search}${u.hash}`); } catch { /* old browser */ }
+}
+/** the spin the link opens: the email gift spin first, then any other waiting spin (null = none left) */
+export const linkSpin = (spins = []) => spins.find((s) => s.source === "email-launch-dec") ?? spins[0] ?? null;
 
 /** where a prize is made: Clipping for Reddit / Document Story, the template's own page for the rest */
 export function prizeRoute(p) {

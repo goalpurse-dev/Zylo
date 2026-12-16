@@ -48,7 +48,7 @@ test("reminders until it's used: the bar on every page but Maestro, the popup on
   assert.match(r, /const POPUP_KEY = "zyvo:free-video-popup-shown";/);
   assert.match(r, /new Notification\("You still have one free video"/);
   assert.match(r, /if \(!on\) return null;/);
-  assert.match(src("src/pages/workspace/layout.jsx"), /<FreeVideoReminder \/>/);
+  assert.match(src("src/pages/workspace/layoutStudio.jsx"), /<FreeVideoReminder \/>/);
 });
 
 test("Maestro: the first message is written, it knows about the free video, its limit points to the free video or the plans", () => {

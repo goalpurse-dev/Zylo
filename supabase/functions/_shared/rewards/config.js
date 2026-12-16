@@ -26,10 +26,8 @@ export const REWARDS = Object.freeze({
     Object.freeze({ views: 500_000, credits: 5_000 }),
     Object.freeze({ views: 1_000_000, credits: 10_000 }),
   ]),
-  // "≈ N free videos" next to each tier: credits ÷ the LIVE price of one In This Town video of the default length
-  // (tool_prices row toolKey, read by rewards-api), rounded down, at least 1 for the first tier. fallbackCredits is
-  // only used when the price can't be read (it was 313 on 2026-11-25).
-  freeVideo: Object.freeze({ toolKey: "blocky-worlds:video-90", label: "In This Town video", fallbackCredits: 313 }),
+  // The Rewards cards show how many whole In This Town videos the credits cover at the 200-credit price.
+  freeVideo: Object.freeze({ label: "In This Town video", credits: 200 }),
   submissionsPerWeek: 10,
   invite: Object.freeze({
     inviterCredits: 500,

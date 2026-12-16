@@ -14,13 +14,24 @@ import { busy, STAGES, useFinds } from "../../lib/clippingFinds";
 import { emptyKit, recipeById, setPendingSource, useDemos, useRecipes, useTour, useTourReplay } from "../../lib/clipStudio";
 import { showcaseFiles } from "../../../supabase/functions/_shared/clipping/showcase.js";
 import { BrandKitModal } from "./BrandKit";
+import { NotifyButton, SoonBadge, SoonPopup } from "./ComingSoon";
 import { ErrorLine, Glow, MenuOption, PillButton, Popover, ShowcaseVideo, TipCard, usePopover } from "./ui";
 import { ExampleVideo, TipAnim } from "./media";
+
+const PROJECT_KINDS = ["find", "render"];
+/** where a project opens: a story video in the editor (or its page while it is being made), a search in its folder */
+const projectPath = (j) => (j.kind !== "render" ? `?find=${j.id}`
+  : j.status === "done" && j.result?.clips?.[0] ? `?find=${j.id}&post=${j.result.clips[0].id}` : `?new=1&t=${encodeURIComponent(j.params?.template ?? "clipping-reddit")}`);
 
 export default function ClipHome() {
   const navigate = useNavigate();
   const [url, setUrl] = useState("");
-  const recipes = useRecipes();
+  const all = useRecipes();
+  // (owner 2026-12-09) the streamer templates come back with soon: true for accounts the streamer switch says no to:
+  // shown greyed in a "Coming soon" row, a click opens the popup, never the page
+  const recipes = useMemo(() => all.filter((x) => !x.soon), [all]);
+  const soon = useMemo(() => all.filter((x) => x.soon), [all]);
+  const [soonOpen, setSoonOpen] = useState(null);
   const streamers = recipes.some((x) => x.kind !== "story");
   // (r8) the default template: Reddit Story for normal accounts (the streamer ones are hidden for them); the owner keeps
   // the finder first
@@ -37,7 +48,8 @@ export default function ClipHome() {
   const tourTemplate = useTour("template", ["link"]);
   const replay = useTourReplay();
   const demos = useDemos();
-  const { jobs } = useFinds(true);
+  // (owner 2026-12-09) Your projects = every Clipping video: searches AND story videos, newest first
+  const { jobs } = useFinds(true, PROJECT_KINDS);
   const r = recipeById(recipe, recipes);
   useEffect(() => { document.title = "Clipping Studio | Zyvo"; }, []);
 
@@ -77,6 +89,14 @@ export default function ClipHome() {
                 {recipes.map((x) => <StoryPick key={x.id} r={x} onClick={() => go(x.id)} />)}
                 {tourTemplate.show && <TipCard anchor={rowRef} title={tourTemplate.title} step={tourTemplate.step} of={tourTemplate.of} onDone={tourTemplate.finish} side="bottom" media={<TipAnim id="template" />}>{tourTemplate.text}</TipCard>}
               </div>
+              {soon.length > 0 && (
+                <div className="mx-auto mt-6 max-w-[820px]" data-testid="clip-soon-row">
+                  <h2 className="px-1 pb-3 text-[14px] font-medium text-white/50">Coming soon</h2>
+                  <ScrollRow testid="clip-soon-recipes" className="gap-3 px-1 pb-1">
+                    {soon.map((x) => <RecipeCard key={x.id} r={x} onClick={() => setSoonOpen(x)} />)}
+                  </ScrollRow>
+                </div>
+              )}
               <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
                 <button type="button" onClick={() => sample && navigate(`?demo=${sample.id}`)} disabled={!sample} className="text-[14px] font-medium text-white/70 hover:text-white disabled:opacity-40" data-testid="clip-home-sample">Try a sample project</button>
                 <button type="button" onClick={() => setKitOpen(true)} className="inline-flex items-center gap-1.5 text-[14px] font-medium text-white/70 hover:text-white"><Palette className="h-4 w-4" />Brand kit</button>
@@ -129,7 +149,7 @@ export default function ClipHome() {
       <div className="mx-auto mt-8 w-full max-w-[1240px] space-y-9 px-1 sm:px-4">
         {jobs?.length > 0 ? (
           <Row title="Your projects">
-            {jobs.slice(0, 8).map((j) => <ProjectCard key={j.id} job={j} onOpen={() => navigate(`?find=${j.id}`)} />)}
+            {jobs.slice(0, 8).map((j) => <ProjectCard key={j.id} job={j} onOpen={() => navigate(projectPath(j))} />)}
           </Row>
         ) : jobs && (
           <EmptyProjects template={streamers ? "clipping-reddit" : recipe} onMake={() => go(streamers ? recipe : "clipping-reddit")} streamers={streamers} />
@@ -148,6 +168,7 @@ export default function ClipHome() {
           <LearnCard icon={CircleHelp} title="Show me around again" text={streamers ? "Replay the quick tips: link, template, Create, edit, export." : "Replay the quick tips: template, Create, edit, export."} onClick={replay} />
         </Row>
       </div>
+      {soonOpen && <SoonPopup recipe={soonOpen} onClose={() => setSoonOpen(null)} />}
       {kitOpen && <BrandKitModal kit={emptyKit()} onClose={() => setKitOpen(false)} onSaved={() => setKitOpen(false)} />}
     </div>
   );
@@ -239,9 +260,21 @@ function GrowInput({ inputRef, value, onChange, onEnter, onFile, placeholder }) 
   );
 }
 
-/** a template card: art left, name + one line, "Try it" on hover */
+/** a template card: art left, name + one line, "Try it" on hover; a soon one (owner 2026-12-09) is greyed with a
+ *  "Coming soon" badge and "Notify me" instead of "Try it" */
 function RecipeCard({ r, onClick }) {
   const [hover, setHover] = useState(false);
+  if (r.soon) return (
+    <div role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => { if (e.key === "Enter") onClick(); }} className="relative flex h-[100px] w-[260px] shrink-0 cursor-pointer snap-start items-center gap-4 rounded-[24px] bg-white/[0.03] p-1 pr-4 text-left" data-testid={`clip-recipe-${r.id}`} data-soon="1">
+      <span className="opacity-40 grayscale"><RecipeArt r={r} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-medium text-white/50">{r.name}</span>
+        <span className="mt-0.5 line-clamp-1 block text-[13px] leading-[18px] text-white/35">{r.line}</span>
+        <NotifyButton template={r.id} className="mt-1.5" />
+      </span>
+      <SoonBadge className="absolute right-3 top-2" />
+    </div>
+  );
   return (
     <button type="button" onClick={onClick} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} className="group relative flex h-[100px] w-[260px] shrink-0 snap-start items-center gap-4 rounded-[24px] bg-white/[0.05] p-1 pr-4 text-left shadow-[inset_0_2px_20px_rgba(68,68,68,.3)] transition-colors hover:bg-white/[0.1]" data-testid={`clip-recipe-${r.id}`}>
       <RecipeArt r={r} active={hover} auto />
@@ -309,15 +342,19 @@ function DemoTile({ job, onOpen }) {
 /** a project (or demo) card: thumbnail, title, clip count, "Try it" / status */
 function ProjectCard({ job, demo = false, onOpen }) {
   const clips = useMemo(() => [...(job.result?.clips ?? [])].sort((a, b) => b.score - a.score), [job]);
-  const name = job.result?.title || job.params?.source?.title || job.params?.source?.name || "Your video";
+  const story = job.kind === "render";
+  const name = job.result?.title || job.params?.source?.title || job.params?.source?.name || (story ? String(job.params?.story?.text ?? "").split(/\r?\n/)[0].slice(0, 90) : "") || "Your video";
   const running = busy(job.status);
+  const tplName = story ? recipeById(job.params?.template)?.name ?? "Story video" : null;
   return (
     <button type="button" onClick={onOpen} className="group relative block h-[180px] w-[300px] shrink-0 snap-start overflow-hidden rounded-[24px] border border-white/10 bg-[#151515] text-left transition-[border-color] duration-200 hover:border-white sm:w-[340px]" data-testid={demo ? "clip-demo-card" : "clip-project-card"}>
       {clips[0]?.thumb_url ? (
         <div className="absolute inset-0 flex">
           {clips.slice(0, 3).map((c) => <img key={c.id} src={c.thumb_url} alt="" className="h-full min-w-0 flex-1 object-cover" />)}
         </div>
-      ) : <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_110%,rgba(190,242,94,.18),transparent_60%)]"><FolderOpen className="h-7 w-7 text-white/40" /></div>}
+      ) : story && job.status === "done" && job.video_url ? <video src={job.video_url} muted playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />
+        : <div className="absolute inset-0 grid place-items-center bg-[radial-gradient(circle_at_50%_110%,rgba(190,242,94,.18),transparent_60%)]"><FolderOpen className="h-7 w-7 text-white/40" /></div>}
+      {story && <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white/85 backdrop-blur" data-testid="clip-project-kind">{tplName}</span>}
       <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent" />
       {demo && <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white/85 backdrop-blur">Demo · free</span>}
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4">
@@ -326,10 +363,11 @@ function ProjectCard({ job, demo = false, onOpen }) {
           <p className="mt-1 text-[13px] text-white/60">
             {running ? <span className="clip-pulse text-[#BEF25E]">{STAGES[job.step] ?? "Working"} · {job.progress ?? 0}%</span>
               : job.status === "failed" ? <span className="text-red-300">Didn't finish (refunded)</span>
+              : story ? `${job.params?.options?.length ?? ""} s video · ready`
               : `${clips.length} ${clips.length === 1 ? "clip" : "clips"}${clips[0] ? ` · best ${clips[0].score}` : ""}`}
           </p>
         </div>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[13px] font-medium text-black">{demo ? "Try it" : "Open"}</span>
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[13px] font-medium text-black">{demo ? "Try it" : story && job.status === "done" ? "Edit" : "Open"}</span>
       </div>
     </button>
   );

@@ -1,21 +1,24 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { lazy as studioLazy, Suspense as StudioSuspense } from "react";
+import { useStudioV2 } from "../../lib/studioV2.js";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { rememberAfterLogin } from "../../lib/afterLogin";
+// (the same check as hasSpinLink in src/lib/wheel.js, kept here so the layout doesn't load the wheel's code)
+const hasSpinLink = () => { try { return new URLSearchParams(window.location.search).get("spin") === "1"; } catch { return false; } };
 import { useEffect, useRef, useState } from "react";
 import ToolShell from "../../components/workspace/toolshell.jsx";
 import TopRow from "../../components/workspace/toprow.jsx";
 import MobileBottomNav from "../../components/workspace/MobileBottomNav";
-import DirectorPlanCard from "../../components/create/DirectorPlanCard";
-import WorkspaceRouteSeo from "../../components/seo/LazyWorkspaceRouteSeo.jsx";
+import WorkspaceRouteSeo from "../../components/seo/WorkspaceRouteSeo.jsx";
 import AnnouncementBar from "../../components/launch/AnnouncementBar.jsx";
 import { OfferBar } from "../../components/offer/OfferBanners.jsx";
 import { useOffer } from "../../lib/useOffer";
 import PastDueNotice from "../../components/billing/PastDueNotice.jsx";
-import TownReviewReminder from "../../components/maestro/TownReviewReminder.jsx";
-import FreeVideoReminder from "../../components/maestro/FreeVideoReminder.jsx";
 import { BLOCKY_STORIES_NAME, BLOCKY_STORIES_PATH } from "../../data/blockyStories";
+import { useAuth } from "../../context/AuthContext";
 
 
 // ── Promo banner ──────────────────────────────────────────────
-export default function WorkspaceLayout() {
+function WorkspaceLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const noticeRef = useRef(null);
 
@@ -114,13 +117,7 @@ useEffect(() => {
     "/long-form/new":                "Long Form",
   };
 
-  // Studio v2 pages: Create, its studios, the Director, AI Studio
-  const studioTitle = location.pathname === "/create" ? "Create"
-    : location.pathname.startsWith("/create/director/") ? "Your plan"
-    : location.pathname.startsWith("/create/") ? "Create"
-    : location.pathname.startsWith("/generate") ? "Quick Generate"
-    : location.pathname.startsWith("/maestro") ? "Maestro" : null;
-  const title = titleMap[location.pathname] || studioTitle || (location.pathname.startsWith("/long-form/") ? "Long Form" : "Zyvo");
+  const title = titleMap[location.pathname] || (location.pathname.startsWith("/long-form/") ? "Long Form" : "Workspace");
 
   useEffect(() => {
     const notice = noticeRef.current;
@@ -179,9 +176,6 @@ useEffect(() => {
       <div ref={noticeRef} className="relative z-[70] w-full shrink-0">
         {/* Home: the +50 bonus offer's news bar replaces the usual announcement while it runs. */}
         {!hidePromo && (location.pathname === "/" && offer.live ? <OfferBar /> : <AnnouncementBar />)}
-        {/* a review left open 24 hours: "Your video is waiting for your review" (owner 2026-11-28) */}
-        <TownReviewReminder />
-        <FreeVideoReminder />
         <PastDueNotice />
       </div>
 
@@ -225,8 +219,6 @@ useEffect(() => {
           <Outlet />
         </div>
 
-        {/* Studio v2: a Director plan sent to a template page shows its card there (copy the script, change something) */}
-        <DirectorPlanCard />
 
         {/* MOBILE NAV */}
         <MobileBottomNav hidden={isSelectorOpen} />
@@ -236,4 +228,25 @@ useEffect(() => {
    
     </div>
   );
+}
+
+// Studio v2, OWNER-ONLY (owner 2026-11-27): the owner's account (asked on the server, src/lib/studioV2.js) gets the
+// new version; everyone else, signed out or in, gets the function above exactly as before.
+const LayoutStudio = studioLazy(() => import("./layoutStudio.jsx"));
+// (LAUNCH 2026-12-10) the email link ?spin=1 for a signed-out visitor: the login page, then back to the same link
+// (the UTM tags kept), where the top bar opens their spin (WheelTopBar)
+function SpinLinkSignIn() {
+  const { user, loading } = useAuth() ?? {};
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (loading || user || !hasSpinLink()) return;
+    rememberAfterLogin(`${window.location.pathname}${window.location.search}`);
+    navigate("/login", { replace: true });
+  }, [loading, user, navigate]);
+  return null;
+}
+export default function WorkspaceLayoutSwitch(props) {
+  const { on } = useStudioV2();
+  if (on) return <><SpinLinkSignIn /><StudioSuspense fallback={null}><LayoutStudio {...props} /></StudioSuspense></>;
+  return <><SpinLinkSignIn /><WorkspaceLayout {...props} /></>;
 }

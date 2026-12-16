@@ -1,4 +1,4 @@
--- REWARDS: SPIN THE WHEEL + LEVELS (owner 2026-12-09). NOT RUN: the owner runs it.
+-- REWARDS: SPIN THE WHEEL + LEVELS (owner 2026-12-09). Run on production 2026-12-09 (Part B, after a backup).
 -- New tables and functions only, plus ONE new trigger on profiles (it only reads the balance change and writes
 -- wheel_levels; it never changes profiles). The rules (prizes, odds, levels) are in
 -- supabase/functions/_shared/wheel/config.js; wheel-api is the only caller (service role), behind REWARDS_ACCESS.
@@ -53,20 +53,26 @@ REVOKE ALL ON public.wheel_spins, public.wheel_prizes, public.wheel_levels FROM 
 GRANT ALL ON public.wheel_spins, public.wheel_prizes, public.wheel_levels TO service_role;
 
 -- ------------------------------------------------------------------------------------------------ spending -> levels
--- A balance that goes DOWN is spending. A balance that goes UP is either a purchase / grant (grant_credits_once writes a
--- credit_grants row in the same transaction: ignored) or a refund of a failed job (taken back from what was spent in
--- the last 24 h, never more). Never fails the balance update: any error here is swallowed.
+-- A balance that goes DOWN is spending. A balance that goes UP is either a purchase / grant or a refund of a failed job.
+-- Purchases, grants and clawbacks all write a credit_grants row in the SAME transaction (grant_credits_once,
+-- rewards_take_back; checked 2026-12-09: no edge function changes credit_balance any other way), so a change with
+-- such a row (created_at = now(), the transaction's start) is skipped either way: not spending, not a refund.
+-- A refund is taken back from what was spent in the last 24 h, never more (so the meter can only under-count).
+-- FAILS SAFE: everything runs inside its own exception block (any error = a warning, the balance update goes on),
+-- waits at most 200 ms for the wheel_levels row lock, and it is an AFTER trigger that never changes profiles.
 CREATE OR REPLACE FUNCTION public.wheel_track_spend()
 RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public SET lock_timeout = '200ms'
 AS $$
 DECLARE d bigint; v public.wheel_levels; back bigint;
 BEGIN
-  d := COALESCE(NEW.credit_balance, 0)::bigint - COALESCE(OLD.credit_balance, 0)::bigint;
-  IF d = 0 THEN RETURN NEW; END IF;
-  -- a prize start (wheel_scary_start / wheel_town_start_run) adds the price and takes it again: not spending
-  IF current_setting('wheel.prize', true) = 'on' THEN RETURN NEW; END IF;
   BEGIN
+    d := COALESCE(NEW.credit_balance, 0)::bigint - COALESCE(OLD.credit_balance, 0)::bigint;
+    IF d = 0 THEN RETURN NEW; END IF;
+    -- a prize start (wheel_scary_start / wheel_town_start_run) adds the price and takes it again: not spending
+    IF current_setting('wheel.prize', true) = 'on' THEN RETURN NEW; END IF;
+    -- a purchase, a grant or a clawback (its credit_grants row is from this same transaction): not spending, not a refund
+    IF EXISTS (SELECT 1 FROM public.credit_grants WHERE user_id = NEW.id AND created_at = now()) THEN RETURN NEW; END IF;
     INSERT INTO public.wheel_levels (user_id) VALUES (NEW.id) ON CONFLICT (user_id) DO NOTHING;
     SELECT * INTO v FROM public.wheel_levels WHERE user_id = NEW.id FOR UPDATE;
     IF d < 0 THEN
@@ -75,12 +81,10 @@ BEGIN
       ELSE
         UPDATE public.wheel_levels SET spent = spent + (-d), refundable = refundable + (-d), updated_at = now() WHERE user_id = NEW.id;
       END IF;
-    ELSIF NOT EXISTS (SELECT 1 FROM public.credit_grants WHERE user_id = NEW.id AND created_at >= now() - interval '2 seconds') THEN
-      IF v.window_start IS NOT NULL AND v.window_start >= now() - interval '24 hours' THEN
-        back := LEAST(d, v.refundable);
-        IF back > 0 THEN
-          UPDATE public.wheel_levels SET spent = GREATEST(0, spent - back), refundable = refundable - back, updated_at = now() WHERE user_id = NEW.id;
-        END IF;
+    ELSIF v.window_start IS NOT NULL AND v.window_start >= now() - interval '24 hours' THEN
+      back := LEAST(d, v.refundable);
+      IF back > 0 THEN
+        UPDATE public.wheel_levels SET spent = GREATEST(0, spent - back), refundable = refundable - back, updated_at = now() WHERE user_id = NEW.id;
       END IF;
     END IF;
   EXCEPTION WHEN OTHERS THEN

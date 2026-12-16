@@ -106,5 +106,23 @@ ok("prize start: the balance and today's spend end where they started", after.cr
 ok("prize start: not counted as spending", spentAfter === spentBefore, { spentBefore, spentAfter });
 ok("prize start with a short balance still works (the price is added first)", await (async () => { await q("update profiles set credit_balance = 0 where id = $1", [B]); try { await q("select * from wheel_scary_start($1, gen_random_uuid(), 15, 'prod')", [B]); return (await q("select credit_balance from profiles where id = $1", [B]))[0].credit_balance === 0; } catch { return false; } })());
 
+// 5. (Part B re-check) the profiles trigger: clawbacks are not spending, a purchase right after spending takes nothing
+// back, and any error inside it never blocks the balance update
+const spentOf = async (u) => (await q("select coalesce((select spent from wheel_levels where user_id = $1), 0)::int s", [u]))[0].s;
+await q("update profiles set credit_balance = 500 where id = $1", [B]);
+const b0 = await spentOf(B);
+await q("update profiles set credit_balance = credit_balance - 40 where id = $1", [B]);
+ok("spending 40 counts 40", (await spentOf(B)) === b0 + 40);
+await q("select grant_credits_once($1, 300, 'topup', 'ch_2')", [B]);
+ok("buying right after spending takes nothing back", (await spentOf(B)) === b0 + 40);
+await pg.exec(`do $$ begin insert into credit_grants (user_id, reason, amount, external_id) values ('${B}', 'invite_clawback', -25, 'claw_1');
+  update profiles set credit_balance = credit_balance - 25 where id = '${B}'; end $$;`);
+ok("a clawback (rewards_take_back) is not spending", (await spentOf(B)) === b0 + 40);
+await pg.exec("alter table public.wheel_levels rename to wheel_levels_off");
+const bal = (await q("select credit_balance from profiles where id = $1", [B]))[0].credit_balance;
+const blocked = await raises("update profiles set credit_balance = credit_balance - 7 where id = $1", [B], "");
+ok("an error inside the trigger never blocks the update (fails safe)", !blocked && (await q("select credit_balance from profiles where id = $1", [B]))[0].credit_balance === bal - 7);
+await pg.exec("alter table public.wheel_levels_off rename to wheel_levels");
+
 console.log(`\n${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

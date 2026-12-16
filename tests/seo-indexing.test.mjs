@@ -10,7 +10,7 @@ import {
 } from "../src/data/routeSeoPolicy.js";
 import { getPublicSeoMetadata } from "../src/data/publicSeoMetadata.js";
 import { blogArticles } from "../src/data/blogArticles.js";
-import { HIDDEN_BLOG_POSTS, PUBLISH_SUITE_PAGES, PUBLISH_SUITE_RELEASED } from "../src/data/unreleasedFeatures.js";
+import { HIDDEN_BLOG_POSTS, PUBLISH_SUITE_PAGES, PUBLISH_SUITE_RELEASED, THIRTY_DAYS_PAGES, THIRTY_DAYS_POSTS, THIRTY_DAYS_RELEASED } from "../src/data/unreleasedFeatures.js";
 
 const read = (pathname) => readFileSync(new URL(`../${pathname}`, import.meta.url), "utf8");
 
@@ -135,7 +135,7 @@ test("public pages link straight to the final URL, never to an address that redi
   const folders = ["../src/app/blog/", "../src/app/blog/imagegenerator/", "../src/app/blog/productphotos/", "../src/pages/landing/", "../src/components/home-v2/", "../src/components/blog/", "../src/components/seo/"];
   const files = [new URL("../src/components/workspace/footer.jsx", import.meta.url)];
   // Not on the site while the features are unreleased: the three landing pages (they redirect) and the hidden posts.
-  const off = ["PublishLanding.jsx", "StatsLanding.jsx", "ConnectionsLanding.jsx", "CreatorSuiteLanding.jsx", ...HIDDEN_BLOG_POSTS.map((slug) => `${slug.replace("/blog/", "")}.jsx`)];
+  const off = ["PublishLanding.jsx", "StatsLanding.jsx", "ConnectionsLanding.jsx", "CreatorSuiteLanding.jsx", "ThirtyDaysLanding.jsx", "ThirtyDaysSeriesLanding.jsx", ...HIDDEN_BLOG_POSTS.map((slug) => `${slug.replace("/blog/", "")}.jsx`)];
   for (const folder of folders) {
     const url = new URL(folder, import.meta.url);
     for (const name of readdirSync(url)) if (/\.jsx?$/.test(name) && !off.includes(name)) files.push(new URL(name, url));
@@ -146,6 +146,8 @@ test("public pages link straight to the final URL, never to an address that redi
     const gated = text.includes("PUBLISH_SUITE_RELEASED");
     for (const source of sources) {
       if (gated && [...PUBLISH_SUITE_PAGES, "/workspace/publish"].includes(source)) continue;
+      // 30 Days (unreleased 2026-12-13): a file that leaves its 30 Days links out behind THIRTY_DAYS_RELEASED may name them
+      if (text.includes("THIRTY_DAYS_RELEASED") && [...THIRTY_DAYS_PAGES, ...THIRTY_DAYS_POSTS].includes(source)) continue;
       for (const quote of ['"', "'", "`"]) {
         assert.equal(text.includes(`${quote}${source}${quote}`), false, `${file.pathname.split("/src/")[1]} links to ${source}, which redirects`);
       }
@@ -155,12 +157,21 @@ test("public pages link straight to the final URL, never to an address that redi
   assert.match(read("scripts/validateSeoIndexing.js"), /links to \$\{target\}, which redirects/);
 });
 
-test("unreleased features: six feature-only posts are hidden, other posts drop the pitch, one flag restores it all", () => {
+test("unreleased features: six feature-only posts (and the 30 Days posts) are hidden, other posts drop the pitch, one flag restores it all", () => {
   assert.equal(PUBLISH_SUITE_RELEASED, false);
+  assert.equal(THIRTY_DAYS_RELEASED, false);
   assert.deepEqual(HIDDEN_BLOG_POSTS, [
     "/blog/what-is-zyvo-publish", "/blog/what-is-zyvo-stats", "/blog/what-is-zyvo-connections",
     "/blog/one-click-publishing-playbook", "/blog/schedule-auto-publish-ai-videos", "/blog/zyvo-content-workflow",
+    ...THIRTY_DAYS_POSTS,
   ]);
+  // 30 Days: its landing pages and posts go home (302), out of the sitemap; the pages are kept for release
+  const redirects30 = JSON.parse(read("vercel.json")).redirects;
+  for (const page of [...THIRTY_DAYS_PAGES, ...THIRTY_DAYS_POSTS]) {
+    assert.deepEqual(redirects30.find((r) => r.source === page), { source: page, destination: "/", statusCode: 302 });
+    assert.equal(read("public/sitemap.xml").includes(`${page}<`), false, `${page} is out of the sitemap`);
+  }
+  assert.match(read("src/App.jsx"), /<Route path="\/workspace\/thirty-days" element=\{<OwnerOnly><ThirtyDaysPage \/><\/OwnerOnly>\} \/>/);
   const sitemap = read("public/sitemap.xml");
   for (const slug of HIDDEN_BLOG_POSTS) {
     assert.equal(getWorkspaceRouteSeoPolicy(slug)?.seoVisibility, "noindex", `${slug} is noindex`);

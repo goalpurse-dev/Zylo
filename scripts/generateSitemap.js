@@ -17,6 +17,7 @@ import { getNoindexWorkspaceRoutes, getPublicWorkspaceRoutes } from "../src/data
 import { STICKMAN_LANDING_PAGES } from "../src/data/stickmanLandingPages.js";
 import { blogArticles } from "../src/data/blogArticles.js";
 import { PUBLIC_SEO_METADATA, SUPPORT_PUBLIC_PAGES } from "../src/data/publicSeoMetadata.js";
+import { THIRTY_DAYS_PAGES, THIRTY_DAYS_RELEASED } from "../src/data/unreleasedFeatures.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.join(__dirname, "..");
@@ -30,8 +31,8 @@ const REQUIRED_PUBLIC_PAGES = [
   "/cartoon-drive-by-video-maker",
   "/kit-swap-ai",
   "/behind-the-scenes-video-maker",
-  "/30-days-video-maker",
-  "/30-days-series-video-maker",
+  // 30 Days unreleased (owner 2026-12-13): its landing pages are 302s to "/" until THIRTY_DAYS_RELEASED
+  ...(THIRTY_DAYS_RELEASED ? THIRTY_DAYS_PAGES : []),
   "/face-asmr-maker",
   "/micro-camera-animal-maker",
   "/clay-rescue-maker",

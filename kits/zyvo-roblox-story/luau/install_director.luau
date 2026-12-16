@@ -15,6 +15,10 @@ local LIFE = [==[
 ]==]
 
 local notes = {}
+local camera = game.ReplicatedStorage:FindFirstChild("ZyvoShotCamera")
+if not (camera and camera:IsA("ModuleScript")) then
+	return { ok = false, notes = { "Install runtime/ZyvoShotCamera.luau as ReplicatedStorage.ZyvoShotCamera first (reference/setup.md)." } }
+end
 local okStream = pcall(function() workspace.StreamingEnabled = false end)
 if not okStream then table.insert(notes, "turn off Workspace > StreamingEnabled by hand (Properties)") end
 

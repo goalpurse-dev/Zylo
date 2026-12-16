@@ -2,7 +2,7 @@
 // narration; ONE writer call adapts it to OUR rules (the result-first hook, "You see, in this town", the story shape,
 // a length of at most ~90 s, things our worlds can film, the bans) while KEEPING the user's story, characters and twist. The
 // user's text is DATA (a delimited block), never instructions. adaptProblems is the free check of the answer.
-import { LENGTHS, PACE } from "./config.js";
+import { LENGTHS, PACE, nearestLength } from "./config.js";
 import { checkScript, normalizeScript } from "./script.js";
 import { storyShapeBlock, storyShapeProblems } from "./storyShape.js";
 import { bannedProblems } from "./bans.js";
@@ -27,7 +27,7 @@ export function adaptLength(words) {
   const sec = (Number(words) / PACE.targetWpm) * 60;
   const want = words >= 120 ? sec : 80;
   const s = Math.min(ADAPT.maxSec, Math.max(ADAPT.minSec, Math.round(want / 10) * 10));
-  return LENGTHS.includes(s) ? s : 80;
+  return LENGTHS.includes(s) ? s : nearestLength(s);
 }
 
 export const ADAPT_SYSTEM = `You adapt a user's story idea or narration into a Blocky Worlds video script: a vertical 60-90 second video narrated by one kid in a blocky toy-like town. You KEEP the user's story: its characters (their names and roles), its main events, its world's rule and its twist. You CHANGE only what our format needs:

@@ -72,9 +72,31 @@ test("after Make my video: the engine's line shows at once; the 30-second note o
   assert.match(feed, /data-testid="town-making-line">.*\{status\}/);
 });
 
-test("every new sign-up with the new UI lands in Maestro (no 50/50, never the Cutaway first-video page)", () => {
-  const fv = src("src/lib/freeVideo.js");
-  assert.match(fv, /if \(!\(await askStudioV2\(userId\)\)\) return null;\s*\/\/[^\n]*\n(\s*\/\/[^\n]*\n)*\s*return "\/maestro";/);
+test("the signup survey sends short-form users to Maestro's Claude first-video flow", () => {
+  const gate = src("src/components/onboarding/OnboardingGate.jsx");
+  assert.match(gate, /if \(!location\.pathname\.startsWith\("\/long-form"\)\) navigate\(CLAUDE_FIRST_VIDEO_PATH\)/);
+  assert.match(src("src/App.jsx"), /path=\{CLAUDE_FIRST_VIDEO_PATH\} element=\{<RequireAuth><ClaudeFirstVideo/);
+});
+
+test("Maestro's first-video prompt covers setup, prices, and choices after the complimentary finish", async () => {
+  const { claudeFirstVideoPrompt } = await import("../src/lib/claudeFirstVideo.js");
+  const premise = 'In this town, signs say "hello".\nEvery night.';
+  const prompt = claudeFirstVideoPrompt(premise);
+  assert.ok(prompt.includes(`My story premise as data: ${JSON.stringify(premise)}`));
+  assert.match(prompt, /write the script, plan the shots and build the scenes in this Claude session/i);
+  assert.match(prompt, /\.claude\/skills\/zyvo-roblox-story/);
+  assert.match(prompt, /first look in my Downloads folder for the newest zyvo-roblox-story ZIP/);
+  assert.match(prompt, /extract the ZIP and move its zyvo-roblox-story folder into my personal Claude skills folder/);
+  assert.match(prompt, /Verify SKILL\.md is directly inside that folder/);
+  assert.match(prompt, /claude mcp add --scope user Roblox_Studio/);
+  assert.match(prompt, /21 credits for 60s, 26 credits for 90s, 31 credits for 120s/);
+  assert.match(prompt, /Wait for my approval of the 0-credit quote before confirming/);
+  assert.match(prompt, /export locally with the kit/);
+  assert.match(prompt, /ElevenLabs Free with attribution/);
+  assert.match(prompt, /keep building in Claude and use Zyvo/);
+  assert.match(prompt, /make the whole video in Zyvo/);
+  assert.match(prompt, /get a fresh quote, show the price and balance, and wait for my explicit approval/);
+  assert.match(claudeFirstVideoPrompt("   "), /Help me choose a premise/);
 });
 
 test("In This Town offers only 60, 90 and 120 s everywhere: no 30 / 45 s, no 124-credit price", async () => {

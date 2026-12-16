@@ -68,7 +68,8 @@ function nextTry(run, f, now) {
     return { patch: { provider: "fly", attempt: attempt + 1, error_code: f.code, error_message: tried(run, f), heartbeat_at: null, dispatched_at: iso(now), provider_job_id: null, fallback: { phase, chunks: [], tries: {} } }, actions: [phase === "plan" ? { type: "dispatch", target: "fly", role: "plan" } : { type: "dispatch", target: "fly", role: "chunks" }] };
   }
   // on the fallback: the piece that failed gets one more try
-  const fb = run.fallback ?? { phase: "plan", chunks: [], tries: {} }, key = f.piece ?? fb.phase, tries = (fb.tries?.[key] ?? 1);
+  // (a fallback object may hold only an owner test run's capUsd: the phase defaults to "plan")
+  const fb = { phase: "plan", chunks: [], tries: {}, ...(run.fallback ?? {}) }, key = f.piece ?? fb.phase, tries = (fb.tries?.[key] ?? 1);
   if (tries < LIMITS.pieceTries) {
     const next = { ...fb, tries: { ...(fb.tries ?? {}), [key]: tries + 1 } };
     const role = key.startsWith("chunk") ? "chunk" : key;
@@ -106,7 +107,7 @@ export function onEvent(run, ev, now = Date.now()) {
       return { patch, actions };
     }
     case "chunk": {
-      const fb = run.fallback ?? { phase: "chunks", chunks: [] };
+      const fb = { phase: "chunks", chunks: [], ...(run.fallback ?? {}) };
       const chunks = (fb.chunks ?? []).map((c) => (c.index === ev.index ? { ...c, done: true } : c));
       const done = chunks.filter((c) => c.done).length, all = chunks.length && done === chunks.length;
       const patch = { ...beat, fallback: { ...fb, chunks, ...(all ? { phase: "mix" } : {}) }, pct: chunks.length ? Math.round((done / chunks.length) * 95) : run.pct };

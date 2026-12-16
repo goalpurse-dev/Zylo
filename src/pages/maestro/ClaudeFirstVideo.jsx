@@ -9,6 +9,8 @@ import { MAESTRO_PATH } from "../../data/styles";
 import { claudeFirstVideoPrompt, ELEVENLABS_TTS, TOWN_FINISH_ESTIMATE, TOWN_KIT_PATH } from "../../lib/claudeFirstVideo";
 import { peekPendingPrompt } from "../../lib/pendingPrompt";
 import { CONNECTOR_MOCK, connector } from "../../lib/zyvoConnector";
+import OnboardingSpin from "../../components/rewards/OnboardingSpin";
+import { useOnboardingSpin } from "../../lib/onboardingSpin";
 import FirstVideoChoice from "../../components/onboarding/FirstVideoChoice";
 import { useScaryAccess } from "../../lib/scaryStories";
 
@@ -29,10 +31,14 @@ function SetupStep({ number, title, highlighted = false, children }) {
 export default function ClaudeFirstVideo() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  // (owner 2026-12-03) first: "What video would you like to make first?" while Scary Stories is open for this account.
+  // (owner 2026-12-09) the onboarding step after the survey: while REWARDS_ACCESS lets the account in, the welcome spin
+  // ("You have earned a spin!") comes first, then its prize. Everyone else (and while the answer loads) sees this page as before.
+  const spin = useOnboardingSpin();
+  // (owner 2026-12-03) then: "What video would you like to make first?" while Scary Stories is open for this account.
   // In This Town goes on here (the kit); a Scary Story opens Maestro with its card (the first episode free for new accounts).
   const scary = useScaryAccess();
   const [choice, setChoice] = useState(null);
+  if (spin !== "off" && spin !== "loading") return <OnboardingSpin state={spin} />;
   if (scary.loading) return <div className="grid place-items-center py-16"><Loader2 className="h-5 w-5 animate-spin text-white/60" aria-label="Loading" /></div>;
   if (scary.allowed && !choice) {
     return <FirstVideoChoice freeScary={scary.freeFirst} onPick={(id) => (id === "scary" ? navigate(MAESTRO_PATH, { state: { scaryStart: true } }) : setChoice(id))} />;

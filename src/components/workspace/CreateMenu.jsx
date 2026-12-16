@@ -6,7 +6,7 @@ import { HIDDEN_SHORT_FORM_TOOLS } from "../../data/homeContent";
 import { optImg } from "../../lib/optImage";
 import cartoonDrivePreview from "../../assets/home/latest/image9.16-fast.webp";
 import { getWorkspaceRouteSeoPolicy } from "../../data/routeSeoPolicy.js";
-import { PUBLISH_SUITE_RELEASED } from "../../data/unreleasedFeatures.js";
+import { PUBLISH_SUITE_RELEASED, THIRTY_DAYS_RELEASED } from "../../data/unreleasedFeatures.js";
 import { BLOCKY_STORIES_FLAG, BLOCKY_STORIES_NAME, BLOCKY_STORIES_PATH, BLOCKY_STORIES_THUMBNAIL } from "../../data/blockyStories";
 import { CUTAWAY_ENABLED, CUTAWAY_NAME, CUTAWAY_PATH } from "../../data/cutawayExplainer";
 import { BLOCKY_WORLDS_NAME, BLOCKY_WORLDS_PATH, showBlockyWorlds } from "../../data/blockyWorlds";
@@ -98,6 +98,9 @@ export const CREATE_TOOLS = [
     preview: "/template/thirty-days/preview.png",
     previewPosition: "object-center",
     color: "#c4b5fd",
+    // 30 Days unreleased (owner 2026-12-13): out of the menu (HIDDEN_SHORT_FORM_TOOLS) and, with `enabled`
+    // false, out of a sidebar that pinned it earlier (toolshell's pinned filter)
+    enabled: THIRTY_DAYS_RELEASED,
   },
   {
     id: "behind-the-scenes",

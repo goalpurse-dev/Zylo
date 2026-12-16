@@ -9,6 +9,8 @@ story, builds the town, dresses the cast, places every camera, checks every shot
 film in Play while you screen-record it. Free: the kit costs nothing, and nothing leaves your computer except what
 Claude and Roblox Studio normally send.
 
+**V4:** Narration-aligned shot cards, continuity across cuts, and start and end stills you can review and reshoot in Studio. The framing check and Play camera share the same camera module.
+
 **Start here:** [QUICKSTART.md](QUICKSTART.md), 8 steps in plain English.
 
 **Version 1.4.0: renamed.** Up to 1.3.0 this kit was `/roblox-story` in the folder `skills/roblox-story`, the same
@@ -30,7 +32,7 @@ Studio Kit"); the first `/zyvo-roblox-story` run offers to do it for you.
   shot list, the framing checker (framer + frame_check), the contact-sheet preview, the director installer, the
   end card set (endcard), show_build (moves your Studio camera to what was just built) and backdrop (the packed
   world: far ground, background buildings, hills, street dressing and people around every location).
-- `runtime/`: the three scripts that run during Play: the camera, the life (breathing, yawns, waves) and the actions.
+- `runtime/`: the shared shot-camera module and three Play scripts for the camera, life (breathing, yawns, waves), and actions.
 - `scripts/`: `system_check.*` (can this computer do it?) and `make_vertical.sh` (the recording -> an upright 9:16 mp4),
   `add_captions.sh` (+ the voice and simple white one-word captions -> a postable mp4), `prep_voice.sh` (your own
   voice file -> the recommended pace, with its pauses for timing) and `contact_sheet.sh` (the stills -> sheets).

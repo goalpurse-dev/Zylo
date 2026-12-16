@@ -108,8 +108,10 @@ test("Home's template links and the blog footer point at indexable pages, not th
     ["/workspace/clay-rescue", "/clay-rescue-maker"], ["/workspace/two-am", "/2am-worlds-ai-generator"],
     ["/workspace/micro-camera-animal", "/micro-camera-animal-maker"], ["/workspace/cartoon-drive-by", "/cartoon-drive-by-video-maker"],
     ["/workspace/behind-the-scenes", "/behind-the-scenes-video-maker"], ["/workspace/ai-fruit-story", "/ai-fruit-story-maker"],
-    ["/workspace/face-asmr", "/face-asmr-maker"], ["/workspace/kit-swap", "/kit-swap-ai"], ["/workspace/thirty-days", "/30-days-video-maker"],
+    ["/workspace/face-asmr", "/face-asmr-maker"], ["/workspace/kit-swap", "/kit-swap-ai"],
   ]) assert.equal(publicLandingFor(tool), landing);
+  // 30 Days is unreleased (owner 2026-12-13): no public page to point at (its landing pages go home)
+  assert.equal(publicLandingFor("/workspace/thirty-days"), null);
   // Every public page a tool points at is a real, indexable page.
   for (const { path, publicLanding } of getNoindexWorkspaceRoutes()) {
     if (publicLanding) assert.ok(inSitemap(publicLanding), `${path} -> ${publicLanding} is in the sitemap`);

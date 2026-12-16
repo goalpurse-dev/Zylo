@@ -26,8 +26,6 @@ Facts that are safe to repeat:
 - [Cartoon Drive-By](https://www.tryzyvo.com/cartoon-drive-by-video-maker): a 10-second vertical drive past a fictional cartoon-style place
 - [Behind the Scenes](https://www.tryzyvo.com/behind-the-scenes-video-maker): movie-set footage of a practical disaster on a miniature city
 - [2AM Worlds](https://www.tryzyvo.com/2am-worlds-ai-generator): slideshow images of a fictional world at 2 a.m.
-- [30 Days](https://www.tryzyvo.com/30-days-video-maker): a narrated story of thirty days inside a fictional world
-- [30 Days Series](https://www.tryzyvo.com/30-days-series-video-maker): the same world continued episode by episode
 - [Face ASMR](https://www.tryzyvo.com/face-asmr-maker): a face photo placed into texture close-up scenes
 - [Micro Camera Animal](https://www.tryzyvo.com/micro-camera-animal-maker): bodycam-style scenes of a small animal underground
 - [Clay Rescue](https://www.tryzyvo.com/clay-rescue-maker): a giant hand fixes a small disaster in a clay world

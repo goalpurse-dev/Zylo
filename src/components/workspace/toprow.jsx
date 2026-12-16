@@ -6,20 +6,13 @@ import { useAuth } from "../../context/AuthContext";
 import { NIGHTMARE_WHEEL_PATH, useNightmareWheelAccess } from "../../lib/nightmareWheelAccess";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
 import { supabase } from "../../lib/supabaseClient";
-import AuthModal, { POST_AUTH_RETURN_KEY } from "../AuthModal.jsx";
+import AuthModal from "../AuthModal.jsx";
 import CreatorRewardsModal from "../CreatorRewardsModal.jsx";
 import CreditSpendPopup from "./CreditSpendPopup.jsx";
-import WheelTopBar from "../rewards/WheelTopBar.jsx";
 
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { createPortal } from "react-dom";
-import { REWARDS_PATH } from "../../lib/rewards";
-import { REWARDS } from "../../../supabase/functions/_shared/rewards/config.js";
-import { SIGNUP_BONUS } from "../../../supabase/functions/_shared/signupBonus.js";
-
-// Rewards pays on a paid plan: up to the top video tier, and per friend whose first purchase goes through
-const FREE_CREDITS_LINE = `On any paid plan: up to ${REWARDS.videoTiers.at(-1).credits.toLocaleString("en-US")} credits for a video that gets views, and ${REWARDS.invite.inviterCredits} for each friend who buys. New accounts also get +${SIGNUP_BONUS.credits} credits on a first plan within ${SIGNUP_BONUS.days} days.`;
 
 import {
   Settings,
@@ -30,10 +23,6 @@ import {
   User,
   Gift,
   History,
-  Bell,
-  Plus,
-  Folder,
-  HandCoins,
 } from "lucide-react";
 
 // (owner 2026-12-03) newest first: Scary Stories, In This Town, Cutaway Explainer on top of the older entries
@@ -98,7 +87,6 @@ export default function TopRow({ onMenuClick, title }) {
   const [giftOpen, setGiftOpen] = useState(false);
   const [giftPos, setGiftPos] = useState({ top: 60, left: 0 });
   const [authModal, setAuthModal] = useState(null); // "login" | "signup" | null
-  const [freeCreditsSignUp, setFreeCreditsSignUp] = useState(false);
   const [rewardsModalOpen, setRewardsModalOpen] = useState(false);
 
   const profileRef = useRef(null);
@@ -136,8 +124,7 @@ export default function TopRow({ onMenuClick, title }) {
     return () => document.removeEventListener("mousedown", close);
   }, [giftOpen]);
 
-  // while the login check runs: the bar's own height, empty (it used to be nothing, then pushed the page 60 px down)
-  if (loading) return <section className="z-[60] w-full bg-[#090A0A]" aria-hidden="true" data-testid="toprow-space"><div className="px-4 py-3 lg:px-6"><div className="h-9" /></div></section>;
+  if (loading) return null;
 
   const formattedCredits = Intl.NumberFormat().format(credits);
   const initials = user
@@ -161,8 +148,11 @@ export default function TopRow({ onMenuClick, title }) {
 
           {/* desktop: workspace label when logged in */}
           {user ? (
-            <div className="hidden lg:flex items-center gap-2" title={displayName}>
-              <span className="text-[15px] font-bold tracking-[-0.01em] text-white">{title || "Home"}</span>
+            <div className="hidden lg:flex items-center gap-2 text-sm">
+              <span className="text-white/70 font-medium">{displayName}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-white/30" />
+              <span className="text-white/20">|</span>
+              <span className="text-white/60">{title || "Home"}</span>
             </div>
           ) : (
             /* not-logged-in: just show page label */
@@ -188,17 +178,23 @@ export default function TopRow({ onMenuClick, title }) {
                 <ChevronDown className="w-3 h-3 opacity-60" />
               </button>
 
-              {/* Free credits (owner 2026-11-26): the same pill as signed-in; opens sign-up, then the Rewards page */}
-              <button
-                onClick={() => setFreeCreditsSignUp(true)}
-                data-testid="topbar-free-credits-guest"
-                className="group relative flex items-center gap-1.5 overflow-hidden rounded-full border border-lime-300/30 bg-lime-300/[0.06] px-2.5 py-1.5 text-[13px] font-bold text-lime-200 transition hover:border-lime-300/60 hover:bg-lime-300/[0.1] sm:px-3"
-              >
-                <Gift className="h-4 w-4" />
-                <span className="sm:hidden">Free</span>
-                <span className="hidden sm:inline">Free credits</span>
-                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-8 w-6 rotate-12 bg-white/25 blur-[2px] transition-all duration-700 group-hover:left-[110%]" />
-              </button>
+              {/* Gift notification button */}
+              <div className="relative hidden lg:block" ref={giftRef}>
+                <button
+                  onClick={() => {
+                    if (giftRef.current) {
+                      const r = giftRef.current.getBoundingClientRect();
+                      setGiftPos({ top: r.bottom + 8, left: Math.max(8, r.right - 340) });
+                    }
+                    setGiftOpen((v) => !v);
+                  }}
+                  className="w-8 h-8 flex items-center justify-center rounded-full text-white/40 hover:text-white/70 hover:bg-white/5 transition"
+                >
+                  <Gift className="w-4 h-4" />
+                </button>
+
+                {/* portal rendered further down, shared with logged-in */}
+              </div>
 
               {/* Pricing */}
               <button
@@ -233,25 +229,13 @@ export default function TopRow({ onMenuClick, title }) {
           {/* ══ LOGGED IN ══ */}
           {user && (
             <>
-              {/* Free credits: Rewards (videos + invites). On the phone too, as a small gift pill */}
-              <button
-                onClick={() => navigate("/rewards")}
-                data-testid="topbar-earn-credits"
-                className="group relative flex items-center gap-1.5 overflow-hidden rounded-full border border-lime-300/30 bg-lime-300/[0.06] px-2.5 py-1.5 text-[13px] font-bold text-lime-200 transition hover:border-lime-300/60 hover:bg-lime-300/[0.1] sm:px-3"
-              >
-                <Gift className="h-4 w-4" />
-                <span className="sm:hidden">Free</span>
-                <span className="hidden sm:inline">Free credits</span>
-                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-8 w-6 rotate-12 bg-white/25 blur-[2px] transition-all duration-700 group-hover:left-[110%]" />
-              </button>
-
-              {/* (owner 2026-12-09) the wheel: level meter + prize inbox (REWARDS_ACCESS only; nothing for anyone else) */}
-              <WheelTopBar />
-
-              {/* Credits: the balance, and + to buy more */}
-              <div className="relative">
-                <div className="flex items-center rounded-full border border-white/10 bg-white/[0.04] pl-2.5 pr-1 py-1">
-                  <button onClick={() => navigate("/pricing")} className="flex items-center gap-1.5 pr-2" aria-label={`${formattedCredits} credits`}>
+              {/* Credits + Upgrade grouped */}
+              <div className="flex items-center gap-1.5">
+                <div className="relative">
+                  <button
+                    onClick={() => navigate("/pricing")}
+                    className="flex items-center gap-1.5 rounded-full border border-lime-400/20 bg-gradient-to-r from-lime-300/[0.10] to-lime-500/[0.07] px-3 py-1.5 shadow-[inset_0_1px_0_rgba(217,249,157,0.04)] transition hover:border-lime-400/35 hover:from-lime-300/[0.14] hover:to-lime-500/[0.10]"
+                  >
                     <span
                       aria-hidden="true"
                       className="h-4 w-4 shrink-0 bg-lime-300"
@@ -266,27 +250,45 @@ export default function TopRow({ onMenuClick, title }) {
                         maskSize: "contain",
                       }}
                     />
-                    <span className="text-[13px] font-bold text-white">{formattedCredits}</span>
+                    <span className="text-sm font-semibold text-lime-300">
+                      {formattedCredits}
+                    </span>
                   </button>
-                  <button onClick={() => navigate("/pricing")} className="grid h-6 w-6 place-items-center rounded-full bg-lime-300 text-[#11150D] transition hover:bg-lime-200" aria-label="Buy credits" title="Buy credits">
-                    <Plus className="h-3.5 w-3.5" strokeWidth={3} />
-                  </button>
+                  <CreditSpendPopup />
                 </div>
-                <CreditSpendPopup />
+
+                {/* Upgrade right next to credits — free users only */}
+                {planCode === "free" && (
+                  <button
+                    onClick={() => navigate("/pricing")}
+                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#7A3BFF] to-[#9F5CFF] text-white text-sm font-semibold hover:opacity-90 transition"
+                  >
+                    Upgrade
+                  </button>
+                )}
               </div>
 
-              {/* Upgrade: free accounts only */}
-              {planCode === "free" && (
+              {/* Rewards: free credits for videos and invites (desktop only: the phone has it in More) */}
+              <button
+                onClick={() => navigate("/rewards")}
+                data-testid="topbar-earn-credits"
+                className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-lime-300/25 text-lime-200 text-sm font-semibold hover:border-lime-300/50 hover:bg-lime-300/[0.06] transition"
+              >
+                Earn credits
+              </button>
+
+              {/* Add Credits (credit packs) — paid plans only; free accounts see Upgrade */}
+              {credits > 1 && planCode !== "free" && (
                 <button
                   onClick={() => navigate("/pricing")}
-                  className="hidden sm:flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-gradient-to-r from-[#7A3BFF] to-[#9F5CFF] text-white text-sm font-semibold hover:opacity-90 transition"
+                  className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#14161C] border border-white/10 hover:border-[#7A3BFF]/50 hover:bg-[#181A22] text-white/70 hover:text-white text-sm font-medium transition"
                 >
-                  Upgrade
+                  Add Credits
                 </button>
               )}
 
-              {/* What's new (offers + launches) */}
-              <div className="relative hidden lg:block" ref={giftRef}>
+              {/* Gift — always visible when logged in */}
+              <div className="relative hidden sm:block" ref={giftRef}>
                 <button
                   onClick={() => {
                     if (giftRef.current) {
@@ -295,13 +297,19 @@ export default function TopRow({ onMenuClick, title }) {
                     }
                     setGiftOpen((v) => !v);
                   }}
-                  aria-label="What's new"
-                  className="relative grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-white/[0.04] transition hover:border-white/25"
+                  className="w-8 h-8 flex items-center justify-center rounded-full bg-[#191B1C] border border-white/10 hover:border-purple-500/40 transition"
                 >
-                  <Bell className="h-4 w-4 text-white/60" />
-                  <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-lime-300" aria-hidden="true" />
+                  <Gift className="w-4 h-4 text-white/60" />
                 </button>
               </div>
+
+              {/* Help */}
+              <button
+                onClick={() => navigate("/support")}
+                className="hidden sm:flex w-8 h-8 rounded-full bg-[#191B1C] border border-white/10 items-center justify-center hover:border-purple-500/40 transition"
+              >
+                <HelpCircle className="w-4 h-4 text-white/60" />
+              </button>
 
               {/* Profile avatar */}
               <div className="relative" ref={profileRef}>
@@ -333,10 +341,6 @@ export default function TopRow({ onMenuClick, title }) {
 
                       <div className="flex flex-col gap-0.5 text-[13px]">
                         <MenuItem icon={User} label="View Profile" onClick={() => { setProfileOpen(false); navigate("/settings"); }} />
-                        <MenuItem icon={Folder} label="My creations" onClick={() => { setProfileOpen(false); navigate("/workspace/creations"); }} />
-                        <MenuItem icon={Gift} label="Free credits" onClick={() => { setProfileOpen(false); navigate("/rewards"); }} />
-                        <MenuItem icon={HandCoins} label="Affiliate" onClick={() => { setProfileOpen(false); navigate("/affiliate"); }} />
-                        <MenuItem icon={HelpCircle} label="Help" onClick={() => { setProfileOpen(false); navigate("/support"); }} />
                         <MenuItem icon={CreditCard} label="Subscriptions" onClick={() => { setProfileOpen(false); navigate("/pricing"); }} />
                         <MenuItem icon={Settings} label="Manage Account" onClick={() => { setProfileOpen(false); navigate("/settings"); }} />
                         <div className="border-t border-white/8 my-1.5" />
@@ -426,15 +430,6 @@ export default function TopRow({ onMenuClick, title }) {
 
     {authModal && (
       <AuthModal mode={authModal} onClose={() => setAuthModal(null)} />
-    )}
-
-    {/* only what Rewards really gives (_shared/rewards/config.js) and the real sign-up bonus (_shared/signupBonus.js) */}
-    {freeCreditsSignUp && (
-      <AuthModal mode="signup" title="Sign up and earn free credits" subtitle={FREE_CREDITS_LINE} returnTo={REWARDS_PATH} onClose={(ok) => {
-        setFreeCreditsSignUp(false);
-        // signed in straight away (no email step): to Rewards now; the email and Google routes get there via /auth/callback
-        if (ok) { try { localStorage.removeItem(POST_AUTH_RETURN_KEY); } catch { /* none */ } navigate(REWARDS_PATH); }
-      }} />
     )}
 
     {rewardsModalOpen && (

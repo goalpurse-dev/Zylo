@@ -16,7 +16,7 @@ import {
 // BrowserRouter they always did.
 const Router = import.meta.env.SSR ? StaticRouter : BrowserRouter;
 
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AccountScope, AuthProvider, useAuth } from "./context/AuthContext";
 import Navbar from "./components/Navbar";
 import { Toaster } from "sonner";
 import NewsPopup from "./components/NewsPopup.jsx";
@@ -32,6 +32,10 @@ import { AFFILIATE_PATH, captureRefFromUrl } from "./lib/affiliate";
 import { REWARDS_PATH, captureInviteFromUrl } from "./lib/rewards";
 import BlockyWorldsGate from "./components/viral-tools/blocky-worlds/BlockyWorldsGate";
 import StudioV2Only from "./components/StudioV2Only";
+import OwnerOnly from "./components/OwnerOnly";
+import { THIRTY_DAYS_RELEASED } from "./data/unreleasedFeatures.js";
+// 30 Days unreleased (owner 2026-12-13): its landing pages and blog posts go home until THIRTY_DAYS_RELEASED
+const unreleased30Days = (page) => (THIRTY_DAYS_RELEASED ? page : <Navigate replace to="/" />);
 
 // pages…
 //import Home from "./pages/Home";
@@ -65,11 +69,7 @@ const FeedbackAnalytics = lazy(() => import("./pages/admin/FeedbackAnalytics"));
 const OpsPage = lazy(() => import("./pages/admin/Ops"));
 const FunnelPage = lazy(() => import("./pages/admin/Funnel"));
 const ContentMachinePage = lazy(() => import("./pages/admin/ContentMachine"));
-const AffiliatesAdminPage = lazy(() => import("./pages/admin/Affiliates"));
 const CheckoutRemindersAdminPage = lazy(() => import("./pages/admin/CheckoutReminders"));
-const AffiliatePage = lazy(() => import("./pages/workspace/affiliate/AffiliatePage.jsx"));
-const RewardsPage = lazy(() => import("./pages/workspace/rewards/RewardsPage.jsx"));
-const RewardsAdminPage = lazy(() => import("./pages/admin/Rewards"));
 const TextToVoice = lazy(() => import("./pages/tools/TextToVoice"));
 
 // already lazy
@@ -86,7 +86,7 @@ const BlockyWorlds = lazy(() => import("./pages/workspace/BlockyWorlds"));
 const StudioProjects = lazy(() => import("./pages/studio/StudioProjects"));
 const ConnectClaude = lazy(() => import("./pages/studio/ConnectClaude"));
 const McpLayout = lazy(() => import("./pages/studio/McpLayout"));
-// Studio v2 (docs/studio-v2-plan.md): the Create hub, the studios, the Director
+// Studio v2 (docs/studio-v2-plan.md), OWNER-ONLY for now: the Create hub, the studios, the Director, Quick Generate, Maestro
 const CreateHub = lazy(() => import("./pages/create/CreateHub"));
 const StudioPage = lazy(() => import("./pages/create/StudioPage"));
 const DirectorPage = lazy(() => import("./pages/create/DirectorPage"));
@@ -95,6 +95,10 @@ const MaestroPage = lazy(() => import("./pages/maestro/MaestroPage"));
 const ScaryRunPage = lazy(() => import("./pages/create/ScaryRunPage"));
 const NightmareWheelPage = lazy(() => import("./pages/create/NightmareWheelPage"));
 const ClaudeFirstVideo = lazy(() => import("./pages/maestro/ClaudeFirstVideo"));
+const AffiliatePage = lazy(() => import("./pages/workspace/affiliate/AffiliatePage.jsx"));
+const RewardsPage = lazy(() => import("./pages/workspace/rewards/RewardsPage.jsx"));
+const AffiliatesAdminPage = lazy(() => import("./pages/admin/Affiliates"));
+const RewardsAdminPage = lazy(() => import("./pages/admin/Rewards"));
 const McpTemplates = lazy(() => import("./pages/studio/McpTemplates"));
 const McpTemplateGuide = lazy(() => import("./pages/studio/McpTemplateGuide"));
 const ConnectAuthorize = lazy(() => import("./pages/studio/ConnectAuthorize"));
@@ -449,9 +453,11 @@ export default function App({ ssrPath } = {}) {
   <Router {...routerProps}>
    <ScrollToTop /> {/* 🔥 THIS LINE */}
 
+    <AccountScope>
     <GenerationsProvider>
       <AppWithRouting />
     </GenerationsProvider>
+    </AccountScope>
   </Router>
 </AuthProvider>
   );
@@ -459,6 +465,7 @@ export default function App({ ssrPath } = {}) {
 
 function AppWithRouting() {
   const location = useLocation();
+  React.useEffect(() => { captureRefFromUrl(); captureInviteFromUrl(); }, [location.search]);
   const { user } = useAuth();
   // Prefixes where the top navbar should be hidden
   const HIDE_NAV_PREFIXES = [
@@ -707,30 +714,30 @@ return (
          <Route path="/cartoon-drive-by-video-maker" element={<CartoonDriveByLanding />} />
          <Route path="/kit-swap-ai" element={<FootballerNationalitySwapLanding />} />
          <Route path="/behind-the-scenes-video-maker" element={<BehindTheScenesLanding />} />
-         <Route path="/30-days-video-maker" element={<ThirtyDaysLanding />} />
-         <Route path="/30-days-series-video-maker" element={<ThirtyDaysSeriesLanding />} />
+         <Route path="/30-days-video-maker" element={unreleased30Days(<ThirtyDaysLanding />)} />
+         <Route path="/30-days-series-video-maker" element={unreleased30Days(<ThirtyDaysSeriesLanding />)} />
          {/* Long Form landing pages: one route per entry of src/data/stickmanLandingPages.js */}
          {STICKMAN_LANDING_PAGES.map((page) => <Route key={page.path} path={page.path} element={<StickmanVideoLanding page={page} />} />)}
-         <Route path="/blog/what-is-30-days-ai-trend" element={<WhatIs30DaysAiTrend />} />
-         <Route path="/blog/30-days-universe-ideas" element={<ThirtyDaysUniverseIdeas />} />
-         <Route path="/blog/30-days-video-series" element={<ThirtyDaysVideoSeries />} />
-         <Route path="/blog/30-days-mistakes" element={<ThirtyDaysMistakes />} />
-         <Route path="/blog/30-days-vs-ai-fruit-story" element={<ThirtyDaysVsAiFruitStory />} />
-         <Route path="/blog/30-days-time" element={<ThirtyDaysTime />} />
-         <Route path="/blog/30-days-quality-tiers" element={<ThirtyDaysQualityTiers />} />
-         <Route path="/blog/30-days-premise-formula" element={<ThirtyDaysPremiseFormula />} />
-         <Route path="/blog/30-days-halloween-special" element={<ThirtyDaysHalloweenSpecial />} />
-         <Route path="/blog/is-30-days-worth-it" element={<Is30DaysWorthIt />} />
-         <Route path="/blog/what-is-30-days-series-mode" element={<WhatIs30DaysSeriesMode />} />
-         <Route path="/blog/30-days-series-world-bible-explained" element={<ThirtyDaysSeriesWorldBibleExplained />} />
-         <Route path="/blog/30-days-series-days-per-episode" element={<ThirtyDaysSeriesDaysPerEpisode />} />
-         <Route path="/blog/30-days-series-vs-single-video" element={<ThirtyDaysSeriesVsSingleVideo />} />
-         <Route path="/blog/30-days-series-cliffhangers" element={<ThirtyDaysSeriesCliffhangers />} />
-         <Route path="/blog/30-days-camera-mode" element={<ThirtyDaysCameraMode />} />
-         <Route path="/blog/30-days-character-consistency" element={<ThirtyDaysCharacterConsistency />} />
-         <Route path="/blog/30-days-scene-continuity" element={<ThirtyDaysSceneContinuity />} />
-         <Route path="/blog/30-days-voiceover-sync" element={<ThirtyDaysVoiceoverSync />} />
-         <Route path="/blog/30-days-series-dashboard-tour" element={<ThirtyDaysSeriesDashboardTour />} />
+         <Route path="/blog/what-is-30-days-ai-trend" element={unreleased30Days(<WhatIs30DaysAiTrend />)} />
+         <Route path="/blog/30-days-universe-ideas" element={unreleased30Days(<ThirtyDaysUniverseIdeas />)} />
+         <Route path="/blog/30-days-video-series" element={unreleased30Days(<ThirtyDaysVideoSeries />)} />
+         <Route path="/blog/30-days-mistakes" element={unreleased30Days(<ThirtyDaysMistakes />)} />
+         <Route path="/blog/30-days-vs-ai-fruit-story" element={unreleased30Days(<ThirtyDaysVsAiFruitStory />)} />
+         <Route path="/blog/30-days-time" element={unreleased30Days(<ThirtyDaysTime />)} />
+         <Route path="/blog/30-days-quality-tiers" element={unreleased30Days(<ThirtyDaysQualityTiers />)} />
+         <Route path="/blog/30-days-premise-formula" element={unreleased30Days(<ThirtyDaysPremiseFormula />)} />
+         <Route path="/blog/30-days-halloween-special" element={unreleased30Days(<ThirtyDaysHalloweenSpecial />)} />
+         <Route path="/blog/is-30-days-worth-it" element={unreleased30Days(<Is30DaysWorthIt />)} />
+         <Route path="/blog/what-is-30-days-series-mode" element={unreleased30Days(<WhatIs30DaysSeriesMode />)} />
+         <Route path="/blog/30-days-series-world-bible-explained" element={unreleased30Days(<ThirtyDaysSeriesWorldBibleExplained />)} />
+         <Route path="/blog/30-days-series-days-per-episode" element={unreleased30Days(<ThirtyDaysSeriesDaysPerEpisode />)} />
+         <Route path="/blog/30-days-series-vs-single-video" element={unreleased30Days(<ThirtyDaysSeriesVsSingleVideo />)} />
+         <Route path="/blog/30-days-series-cliffhangers" element={unreleased30Days(<ThirtyDaysSeriesCliffhangers />)} />
+         <Route path="/blog/30-days-camera-mode" element={unreleased30Days(<ThirtyDaysCameraMode />)} />
+         <Route path="/blog/30-days-character-consistency" element={unreleased30Days(<ThirtyDaysCharacterConsistency />)} />
+         <Route path="/blog/30-days-scene-continuity" element={unreleased30Days(<ThirtyDaysSceneContinuity />)} />
+         <Route path="/blog/30-days-voiceover-sync" element={unreleased30Days(<ThirtyDaysVoiceoverSync />)} />
+         <Route path="/blog/30-days-series-dashboard-tour" element={unreleased30Days(<ThirtyDaysSeriesDashboardTour />)} />
         <Route path="/blog/behind-the-scenes-trend-explained" element={<BehindTheScenesTrendExplained/>} />
         <Route path="/blog/behind-the-scenes-how-its-made" element={<BehindTheScenesHowItsMade/>} />
         <Route path="/blog/behind-the-scenes-video-ideas" element={<BehindTheScenesVideoIdeas/>} />
@@ -854,18 +861,19 @@ return (
   <Route path={BLOCKY_WORLDS_PATH} element={<BlockyWorldsGate><BlockyWorlds /></BlockyWorldsGate>} />
   {/* The MCP section (Zyvo Studio Kit + connector, docs/zyvo-studio-kit-plan.md): Connect, Templates, MCP Studio.
       The old addresses redirect to the tabs, keeping ?connected=1 / ?tab=code and a project's #<id>. */}
-  {/* Studio v2: the Create hub (/create), one page per studio (/create/:studioId) and the Director */}
-  {/* OWNER-ONLY for now (owner 2026-11-27): StudioV2Only asks the server (src/lib/studioV2.js); anyone else gets what an
+  {/* Studio v2, OWNER-ONLY (owner 2026-11-27): StudioV2Only asks the server (src/lib/studioV2.js); anyone else gets what an
       unknown address gives today */}
   <Route path="/create" element={<StudioV2Only><CreateHub /></StudioV2Only>} />
   <Route path="/maestro" element={<StudioV2Only><MaestroPage /></StudioV2Only>} />
   <Route path={CLAUDE_FIRST_VIDEO_PATH} element={<RequireAuth><ClaudeFirstVideo /></RequireAuth>} />
   <Route path="/maestro/:chatId" element={<StudioV2Only><MaestroPage /></StudioV2Only>} />
+  <Route path={AFFILIATE_PATH} element={<AffiliatePage />} />
+  <Route path={REWARDS_PATH} element={<RewardsPage />} />
   <Route path="/generate" element={<StudioV2Only><QuickGenerate /></StudioV2Only>} />
   <Route path="/ai-studio" element={<StudioV2Only><Navigate replace to="/generate" /></StudioV2Only>} />
   <Route path="/create/director/:draftId" element={<StudioV2Only><DirectorPage /></StudioV2Only>} />
   <Route path="/create/scary/:runId" element={<StudioV2Only><ScaryRunPage /></StudioV2Only>} />
-  <Route path="/create/nightmare-wheel" element={<StudioV2Only><RequireAuth><NightmareWheelPage /></RequireAuth></StudioV2Only>} />
+  <Route path="/create/nightmare-wheel" element={<StudioV2Only><NightmareWheelPage /></StudioV2Only>} />{/* (owner 2026-12-07) open to signed-out visitors: Start asks them to sign in */}
   <Route path="/create/:studioId" element={<StudioV2Only><StudioPage /></StudioV2Only>} />
   <Route path={MCP_PATH} element={<McpLayout />}>
     <Route index element={<Navigate replace to={MCP_CONNECT_PATH} />} />
@@ -883,7 +891,7 @@ return (
   <Route path="/workspace/ai-cooking-matic" element={<AICookingMaticPage />} />
   <Route path="/workspace/kit-swap" element={<FootballerNationalitySwapPage />} />
   <Route path="/workspace/two-am" element={<TwoAmPage />} />
-  <Route path="/workspace/thirty-days" element={<ThirtyDaysPage />} />
+  <Route path="/workspace/thirty-days" element={<OwnerOnly><ThirtyDaysPage /></OwnerOnly>} />
   <Route path="/workspace/cartoon-drive-by" element={<CartoonDriveByPage />} />
   <Route path="/workspace/behind-the-scenes" element={<BehindTheScenesPage />} />
   <Route path="/workspace/publish"          element={<Navigate to="/" replace />} />

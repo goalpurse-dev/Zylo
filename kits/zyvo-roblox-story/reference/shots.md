@@ -1,5 +1,7 @@
 # The shot list (shots.json)
 
+Start with the narration-aligned cards in [v4.md](v4.md). Use this file to translate them into Studio's shot list.
+
 ## Timing
 
 The timing source comes from the voice step (`reference/voice.md`), best first:
@@ -59,7 +61,7 @@ The timing source comes from the voice step (`reference/voice.md`), best first:
 - `t0` / `t1`: seconds from the end of the lead-in (the voice's time). Shots touch: each `t0` is the previous `t1`.
 - `size`: wide / medium / close / reaction / insert. `angle`: eye / low / high / top.
 - `move`: static, push_slow, push_fast, pull_slow, orbit, track, whip, crash, handheld, dolly_zoom, rack_focus.
-- `spot`: a camera spot (Part in `workspace.ZyvoStory.Spots`); `spotEnd` (optional) glides to a second spot.
+- `spot`: a camera spot (Part in `workspace.ZyvoStory.Spots`); `spotEnd` (optional) glides to a second spot. Set `lensEnd` on that cut to override the end spot's lens.
 - `lens`: mm (24 mm sensor height): the director turns it into Roblox's FieldOfView.
 - Optional: `object` (the prop an insert is about), `reveal` / `hint` (monster shots), `shadow` (a monster's shadow
   statue in the last shot); the top-level `monsters` list ("Monsters on screen" below).

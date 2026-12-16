@@ -12,7 +12,10 @@
 //   analyze { url }            -> job: a Twitch / Kick / Drive / Dropbox link's length + title (the worker reads it; no YouTube)
 //   find { analyzeId, range?, prompt?, length?, captionsLang? } -> job: the AI clip finder (5 credits per started 30 min;
 //                                 the first search of a never-paid account is free on up to 30 min, CLIP_FREE_FINDS_PER_DAY cap)
-//   finds                      -> the account's searches (folders of ranked clips, signed links)
+//   finds { kinds? }           -> the account's searches (folders of ranked clips, signed links); kinds (owner 2026-12-09):
+//                                 any of find | render | export (default find) = every Clipping video for the home + Library
+//   shorten { mode, title, body, answers, seconds } -> { body, answers, left }: "Shorten to fit", one Haiku call, free,
+//                                 SHORTEN_PER_DAY per account (owners unlimited), logged in clip_writes (mode 'shorten')
 //   export { findId, clipId, spec } -> job: one clip rendered from the editor's spec (priced by its length)
 //   worker_done { id }         -> (the worker, with CLIP_WORKER_TOKEN) emails the user that their clips are ready
 // round 6 (owner 2026-12-09), Reddit Story inputs:
@@ -33,8 +36,9 @@ import { studioV2Allowed, studioV2Testers } from "../_shared/studioV2/access.js"
 import { CLIP_AUDIO, CLIP_DOC_TYPES, CLIP_FIND, CLIP_LENGTHS, CLIP_MEDIA, CLIP_UPLOAD, CLIP_STORY_MAX, CLIP_STORY_PRICES, clipPriceFor, clippingTemplate, isStoryV2, isGeminiVoice, defaultClipOptions } from "../_shared/clipping/config.js";
 import { geminiForUser } from "../_shared/voice/access.js";
 import { importRedditPost } from "../_shared/clipping/redditImport.js";
-import { writeRequest, readWrite, REDDIT_IDEA_MAX, REDDIT_WRITES_PER_DAY } from "../_shared/clipping/redditWrite.js";
+import { writeRequest, readWrite, REDDIT_IDEA_MAX, REDDIT_WRITES_PER_DAY, shortenToFit, SHORTEN_PER_DAY } from "../_shared/clipping/redditWrite.js";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
+import { POST_TEXTS_PER_DAY, basicPostTexts, cleanSavedTexts, postTextsRequest, readPostTexts } from "../_shared/clipping/postTexts.js";
 import { renderParams, findParams, exportParams, linkKind } from "../_shared/clipping/requests.js";
 import { mediaHostOk } from "../_shared/clipping/spec.js";
 import { r2Config, r2Presign, r2PublicUrl, isR2Path, clipKey, isOwnClipUpload, R2_PREFIX } from "../_shared/clipping/r2.js";
@@ -56,9 +60,27 @@ const editingExpired = (job: any) => !!job?.source_expired_at || Date.parse(job?
 const UUID = /^[0-9a-f-]{36}$/i;
 const ANALYZE_PER_DAY = 30;
 
+// (LAUNCH 2026-12-10) up to CLIP_MAX_MACHINES workers (default 6) run at once: one per job waiting or running. Their
+// Fly machine ids are CLIP_WORKER_MACHINES (comma separated); each is woken through Fly's proxy with
+// fly-force-instance-id (a stopped machine starts, an idle one stops by itself 90 s after its last job). Jobs beyond
+// that wait in line (status queued: the page says "In line, starting soon") and the next free worker takes them
+// (clip_claim, skip locked). CLIP_WORKER_MACHINES unset = the old single wake.
+async function wakeOne(id?: string) {
+  try {
+    const headers: Record<string, string> = { authorization: `Bearer ${Deno.env.get("CLIP_WORKER_TOKEN") ?? ""}` };
+    if (id) headers["fly-force-instance-id"] = id;
+    return (await fetch(`${WORKER_URL}/wake`, { method: "POST", headers })).status;
+  } catch (e) { return String((e as Error)?.message ?? e); }
+}
+// the zyvo-clipping machines (LAUNCH 2026-12-10; the code default because the project is at the 100-secret limit)
+const CLIP_MACHINES_DEFAULT = "8ed5219a722e68,83d3132cd02048,80ee50da19d1d8,8111930f49e5d8,8ed5399b74d028,82dd771f010e98";
 async function wake() {
-  try { return (await fetch(`${WORKER_URL}/wake`, { method: "POST", headers: { authorization: `Bearer ${Deno.env.get("CLIP_WORKER_TOKEN") ?? ""}` } })).status; }
-  catch (e) { return String((e as Error)?.message ?? e); }
+  const ids = String(Deno.env.get("CLIP_WORKER_MACHINES") ?? CLIP_MACHINES_DEFAULT).split(",").map((s) => s.trim()).filter((s) => /^[0-9a-f]{8,20}$/i.test(s));
+  if (!ids.length) return await wakeOne();
+  const max = Math.max(1, Math.floor(Number(Deno.env.get("CLIP_MAX_MACHINES") ?? "6")) || 6);
+  const { count } = await admin.from("clip_jobs").select("id", { count: "exact", head: true }).in("status", ["queued", "running"]);
+  const want = Math.min(max, ids.length, Math.max(1, count ?? 1));
+  return (await Promise.all(ids.slice(0, want).map((id) => wakeOne(id))))[0];
 }
 async function prices() {
   const { data, error } = await admin.from("tool_prices").select("tool_key, flat_credits, active").like("tool_key", "clipping:%");
@@ -195,6 +217,14 @@ Deno.serve(async (req) => {
     };
 
     if (action === "access") return ok(req, { clipping: true, clippingStreamer: streamers });
+    // (owner 2026-12-09) "Notify me" on a Coming soon streamer template: one row per user + template, no email yet
+    if (action === "notify") {
+      const template = String(body?.template ?? "");
+      if (!["find", "clipping-cutout", "clipping-split"].includes(template)) return fail(req, "UNKNOWN_TEMPLATE");
+      const { error } = await admin.from("clip_interest").upsert({ user_id: userId, template }, { onConflict: "user_id,template", ignoreDuplicates: true });
+      if (error) throw new Error(sqlError(error));
+      return ok(req, { saved: true });
+    }
     if (!streamers && (action === "analyze" || action === "find")) return fail(req, "NOT_FOUND", 404);
     if (action === "price") {
       const p = await prices();
@@ -308,7 +338,7 @@ Deno.serve(async (req) => {
       if (idea.length < 3 || idea.length > REDDIT_IDEA_MAX) return fail(req, "BAD_IDEA");
       const mode = ["ask", "doc"].includes(body.mode) ? body.mode : "story";
       const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
-      const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since);
+      const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).in("mode", ["story", "ask", "doc"]).gte("created_at", since);
       if ((count ?? 0) >= REDDIT_WRITES_PER_DAY && !isOwner) return fail(req, "WRITE_LIMIT", 429);
       let r;
       try {
@@ -320,6 +350,68 @@ Deno.serve(async (req) => {
       }
       await admin.from("clip_writes").insert({ user_id: userId, mode, ok: true, usd: r.usd });
       return ok(req, { title: r.title, body: r.body, answers: r.answers, left: isOwner ? null : Math.max(0, REDDIT_WRITES_PER_DAY - (count ?? 0) - 1) });
+    }
+
+    // "Shorten to fit" (owner 2026-12-09): a story too long for its length is rewritten to fit, never cut off. Free.
+    if (action === "shorten") {
+      const mode = ["ask", "doc"].includes(body.mode) ? body.mode : "story";
+      const seconds = Number(body.seconds);
+      if (!(seconds >= 15 && seconds <= 300)) return fail(req, "BAD_LENGTH");
+      const answers = Array.isArray(body.answers) ? body.answers.slice(0, 8).map((a: unknown) => String(a ?? "").slice(0, 2000)) : [];
+      const text = mode === "ask" ? answers.join(" ") : String(body.body ?? "");
+      if (text.trim().length < 20 || text.length > CLIP_STORY_MAX) return fail(req, "BAD_STORY");
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("mode", "shorten").gte("created_at", since);
+      if ((count ?? 0) >= SHORTEN_PER_DAY && !isOwner) return fail(req, "SHORTEN_LIMIT", 429);
+      let r;
+      try {
+        const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
+        // up to 3 passes, each on the last result, until it fits
+        r = await shortenToFit((req: any) => ai.messages.create(req), { mode, title: String(body.title ?? ""), body: String(body.body ?? ""), answers, seconds });
+      } catch {
+        await admin.from("clip_writes").insert({ user_id: userId, mode: "shorten", ok: false, usd: 0 });
+        return fail(req, "SHORTEN_FAILED", 422);
+      }
+      await admin.from("clip_writes").insert({ user_id: userId, mode: "shorten", ok: true, usd: r.usd });
+      return ok(req, { body: r.body, answers: r.answers, left: isOwner ? null : Math.max(0, SHORTEN_PER_DAY - (count ?? 0) - 1) });
+    }
+
+    // READY TO POST (owner 2026-12-11): the finished video's posting texts (YouTube Shorts, TikTok, Instagram Reels).
+    // post_texts: the saved ones, else ONE Haiku call (free, POST_TEXTS_PER_DAY per account per day; over it or on a
+    // failure: plain texts from the title, not kept). The texts are kept on the video's own job (result.posts[clipId]).
+    // post_save: the user's edited texts, kept the same way. Only the caller's own finished video.
+    if (action === "post_texts" || action === "post_save") {
+      const job = await own(String(body.findId ?? ""));
+      const clipId = String(body.clipId ?? "").slice(0, 40);
+      const clip = job && ["find", "render"].includes(job.kind) && job.status === "done" ? (job.result?.clips ?? []).find((c: any) => c.id === clipId) : null;
+      if (!clip) return fail(req, "NOT_FOUND", 404);
+      const kind = job.kind === "find" ? "clip" : (job.params?.template === "clipping-document" ? "doc" : "story");
+      const title = String(job.kind === "render" ? job.result?.title || clip.title || "" : clip.title || "");
+      const keep = async (entry: Record<string, unknown>) => {
+        const posts = { ...(job.result?.posts ?? {}), [clipId]: { ...(job.result?.posts?.[clipId] ?? {}), ...entry } };
+        await admin.from("clip_jobs").update({ result: { ...job.result, posts } }).eq("id", job.id).eq("user_id", userId);
+      };
+      if (action === "post_save") {
+        const texts = cleanSavedTexts(body.texts);
+        await keep({ texts, saved_at: new Date().toISOString() });
+        return ok(req, { texts, saved: true });
+      }
+      const had = job.result?.posts?.[clipId];
+      if (had?.texts) return ok(req, { texts: had.texts, saved: Boolean(had.saved_at), source: had.source ?? "ai" });
+      const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      const { count } = await admin.from("clip_writes").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("mode", "post").gte("created_at", since);
+      if ((count ?? 0) >= POST_TEXTS_PER_DAY && !isOwner) return ok(req, { texts: basicPostTexts({ title, kind }), saved: false, source: "basic", limit: true });
+      const text = job.kind === "render" ? String(job.params?.story?.text ?? "") : (clip.spec?.words ?? []).map((w: any) => w.w).join(" ");
+      try {
+        const ai = new Anthropic({ apiKey: Deno.env.get("ANTHROPIC_API_KEY") ?? "" });
+        const r = readPostTexts(await ai.messages.create(postTextsRequest({ title, text, kind }) as any));
+        await admin.from("clip_writes").insert({ user_id: userId, mode: "post", ok: true, usd: r.usd });
+        await keep({ texts: r.texts, source: "ai", generated_at: new Date().toISOString() });
+        return ok(req, { texts: r.texts, saved: false, source: "ai" });
+      } catch {
+        await admin.from("clip_writes").insert({ user_id: userId, mode: "post", ok: false, usd: 0 });
+        return ok(req, { texts: basicPostTexts({ title, kind }), saved: false, source: "basic" });
+      }
     }
 
     if (action === "find") {
@@ -348,7 +440,8 @@ Deno.serve(async (req) => {
       return ok(req, { job: await view(data), charged: free ? 0 : credits, free, balance: await balanceOf(userId), wake: await wake() });
     }
     if (action === "finds") {
-      const { data } = await admin.from("clip_jobs").select("*").eq("user_id", userId).eq("kind", "find").order("created_at", { ascending: false }).limit(30);
+      const kinds = Array.isArray(body.kinds) ? body.kinds.filter((k: string) => ["find", "render", "export"].includes(k)) : [];
+      const { data } = await admin.from("clip_jobs").select("*").eq("user_id", userId).in("kind", kinds.length ? kinds : ["find"]).order("created_at", { ascending: false }).limit(kinds.length > 1 ? 60 : 30);
       return ok(req, { jobs: await Promise.all((data ?? []).map(view)) });
     }
     // (round 7 fix) downloading a finished video is free (it was paid for when made); an export after editing: the FIRST

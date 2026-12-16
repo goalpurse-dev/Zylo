@@ -99,12 +99,16 @@ export const TOUR = Object.freeze([
   { id: "template", title: "Pick a template", text: "Find best moments turns a long stream into ranked clips. The others make one video from a clip or a story." },
   { id: "create", title: "Check the cost, then Create", text: "Every line of the price is here before you start. Nothing is charged until you press Create." },
   { id: "edit", title: "Open a clip in the editor", text: "Your clips arrive best first. Press Edit on any clip to change words, layout, captions and more." },
-  { id: "export", title: "Export when it looks right", text: "What you see in the preview is what you get, in 1080p." },
+  { id: "export", title: "Continue when it looks right", text: "What you see in the preview is what you get, in 1080p. Continue takes you to Ready to post: download it and copy your captions." },
 ]);
-// stories only (no streamer templates): no link step, the template tip talks about the two story templates
-const TOUR_STORIES = Object.freeze(TOUR.filter((s) => s.id !== "link").map((s) => (s.id === "template"
-  ? { ...s, title: "Pick a template", text: "Reddit Story reads a post over gameplay. Document Story reads your text or PDF / Word file. Tap one to start." }
-  : s.id === "edit" ? { ...s, title: "Open it in the editor", text: "When your video is ready, press Edit to change the words, captions and more." } : s)));
+// stories only (no streamer templates; owner 2026-12-09: every tip talks about stories, never streams)
+const TOUR_STORIES = Object.freeze([
+  { id: "template", title: "Pick a story template", text: "Reddit Story reads a post over gameplay. Document Story reads your text or a PDF / Word file. Tap one to start." },
+  { id: "story", title: "Write or paste your story here", text: "Add a title and your story, or press Write it for me and type a one-line idea. Too long for the length? We help you fit it." },
+  { id: "create", title: "Check the cost, then Create", text: "Every line of the price is here before you start. Nothing is charged until you press Create." },
+  { id: "edit", title: "Watch it being made", text: "Your video is made right here, then it opens in the editor: change words and captions, or download it free." },
+  { id: "export", title: "Continue when it looks right", text: "Happy with it? Continue takes you to Ready to post: download it free and copy captions for YouTube, TikTok and Instagram. After an edit, Continue makes the new version first." },
+]);
 /** one tip: shows while it is not done and the tips before it (on this screen) are done */
 export function useTour(id, after = []) {
   useVersion();
@@ -157,8 +161,9 @@ export const RECIPES = Object.freeze([
   { id: "clipping-document", name: "Document Story", line: "Your text or file, read out over gameplay.", badge: null, art: show("clipping-document")?.poster, preview: show("clipping-document")?.src, kind: "story", about: "Your pasted text or PDF / Word file is read out: as a scrolling page over gameplay, or full screen with big captions." },
 ]);
 export const recipeById = (id, list = RECIPES) => list.find((r) => r.id === id) ?? list[0];
-/** the templates this account sees: the story ones always, the streamer ones (and the finder) only on the streamer switch */
+/** the templates this account sees: the story ones always; the streamer ones (and the finder) usable only on the streamer
+ *  switch, otherwise listed with soon: true (owner 2026-12-09: greyed "Coming soon" cards, ComingSoon.jsx) */
 export function useRecipes() {
   const { streamers } = useClippingAccess();
-  return useMemo(() => (streamers ? RECIPES : RECIPES.filter((r) => r.kind === "story")), [streamers]);
+  return useMemo(() => (streamers ? RECIPES : RECIPES.map((r) => (r.kind === "story" ? r : { ...r, soon: true }))), [streamers]);
 }

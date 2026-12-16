@@ -19,11 +19,11 @@ const pay = (u, id, intent = null) => sb.rpc("rewards_record_payment", {
   p_max_per_month: REWARDS.invite.maxPerMonth, p_ip_days: REWARDS.invite.ipCooldownDays, p_paid_plans: [...REWARDS.paidPlans],
 }).then((r) => r.data ?? { error: r.error?.message });
 
-console.log("0. Tiers and '≈ N free videos' (live price 313)");
+console.log("0. Tiers and '≈ N free videos' (200-credit price)");
 const cfg = await rw(null, "config");
 check("tiers from config", cfg.tiers.map((t) => [t.views, t.credits]), [[5000, 300], [25000, 600], [100000, 1500], [500000, 5000], [1000000, 10000]]);
-check("the live In This Town price", cfg.freeVideo.credits, 313);
-check("free videos per tier (round down, first at least 1)", cfg.tiers.map((t, i) => freeVideos(t.credits, i, cfg.freeVideo.credits)), [1, 1, 4, 15, 31]);
+check("the Rewards estimate uses the 200-credit price", cfg.freeVideo.credits, 200);
+check("whole videos per tier", cfg.tiers.map((t) => freeVideos(t.credits, cfg.freeVideo.credits)), [1, 3, 7, 25, 50]);
 
 console.log("1. Videos");
 const ana = await newUser("ana@example.com", "Ana", { plan: "pro" });

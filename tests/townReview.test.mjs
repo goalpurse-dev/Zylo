@@ -45,7 +45,7 @@ test("the reminder: an open review is remembered from its first sighting, due af
   assert.deepEqual(noteReview(s, "run1", false), {}, "closed: forgotten");
   const card = readFileSync(new URL("../src/components/maestro/MaestroCards.jsx", import.meta.url), "utf8");
   assert.ok(card.includes("writeReviews(noteReview(readReviews(), run.runId, v?.live?.review?.open === true"));
-  const layout = readFileSync(new URL("../src/pages/workspace/layout.jsx", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../src/pages/workspace/layoutStudio.jsx", import.meta.url), "utf8");
   assert.ok(layout.includes("<TownReviewReminder />"));
   const rem = readFileSync(new URL("../src/components/maestro/TownReviewReminder.jsx", import.meta.url), "utf8");
   assert.ok(rem.includes("Your video is waiting for your review"));
