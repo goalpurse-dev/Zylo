@@ -81,3 +81,10 @@ Until then Clipping stays on Supabase storage (clipping-api falls back when R2_S
 laptop-transfer only (not shipped): 38525e295 fewer API/Edge calls (visiblePoll, wheel poller, credits poll, studio worker idle
 backoff, migration 20270103110000 cron guards, NOT run); c427e4648 WebP thumbnails (webpThumb/, thumbs.js, backfill
 scripts/storage/webpThumbs.mjs; 3 test thumbs uploaded live).
+Update 2026-12-16 ~18:00 UTC: owner deployed zyvo-clipping + R2 secrets; R2 test clip a1d0edb2 PASSED (R2 files, plays from
+media.tryzyvo.com, thumb, live editor opens it). SHIPPED clean (thumbs-polling-ship = main 9ed91191b + 38525e295 + c427e4648,
+wheel.js conflict resolved keeping main's "refused account never asked again"); main = 77dd1bf5b. Migration 20270103110000
+run live (defs matched live first). Deployed: runware-image v339, render-long-form-scene v122, storage-cleanup v4 (live ==
+main checked first). WASM thumb works in Deno (test image 9e48fc9e). Studio worker NOT redeployed: live is built from
+owner-threejs (Zylo-threejs), main has no Three.js engine; the idle-backoff change must be ported there by that chat.
+laptop-transfer 589e8bc9a: clipping Dockerfile downloads Kokoro on Fly (not deployed).
