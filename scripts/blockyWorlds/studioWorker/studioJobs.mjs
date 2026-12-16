@@ -58,7 +58,7 @@ async function makeVoice({ job, project, db, steps, makeLedger, dir, workerId })
   const vdir = path.join(dir, "voice");
   fs.mkdirSync(vdir, { recursive: true });
   const L = makeLedger(path.join(dir, "ledger"), { capUsd: 1.5, agentCapUsd: 0.2 });
-  const v = await steps.voice({ script: { lines: project.script.lines }, dir: vdir, L });
+  const v = await steps.voice({ script: { lines: project.script.lines }, dir: vdir, L, userId: job.user_id });
   const mp3 = path.join(vdir, "voice_final.mp3");
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", v.wav, "-c:a", "libmp3lame", "-b:a", "192k", mp3]);
   const words = v.words.map((w) => ({ word: w.word, start: w.start, end: w.end }));

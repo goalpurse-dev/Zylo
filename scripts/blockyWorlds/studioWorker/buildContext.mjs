@@ -43,6 +43,9 @@ export function contextFiles() {
   for (const f of walk(HERE).filter((f) => /\.(mjs|js)$/.test(f) && !f.includes(`${path.sep}dev${path.sep}`))) add(f);
   for (const f of fs.readdirSync(path.join(ROOT, "supabase/functions/_shared/blockyWorlds")).filter((f) => f.endsWith(".js"))) add(path.join(ROOT, "supabase/functions/_shared/blockyWorlds", f));
   add(path.join(ROOT, "supabase/functions/_shared/contentMachine/adminGuard.js"));
+  // In This Town on Gemini (studio/geminiVoice.mjs, geminiGate.mjs): the one voice config + provider (no SDK in the
+  // image: the provider's REST client is used)
+  for (const f of fs.readdirSync(path.join(ROOT, "supabase/functions/_shared/voice")).filter((f) => f.endsWith(".js"))) add(path.join(ROOT, "supabase/functions/_shared/voice", f));
   // the Zyvo connector's finish (studioFinish.mjs): the caption font, tracked here (engine/assets is not in git)
   add(path.join(ROOT, "supabase/functions/_shared/fonts/LilitaOne-Regular.ttf"));
   // the node_modules / out / assets exclusion is for the engine's own folders only: blenderKit/assets/catalog.json (the

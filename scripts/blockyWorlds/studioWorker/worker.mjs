@@ -78,7 +78,9 @@ const { restStudio } = await import("./studioJobs.mjs");
 const { startLane } = await import("./studioLane.mjs");
 const studioDb = restStudio({ url: cfg.supabaseUrl, key: cfg.serviceKey });
 let studioSweptAt = 0;
-const steps = makeSteps({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey });
+const { geminiGate } = await import("./geminiGate.mjs");
+const steps = makeSteps({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, geminiKey: cfg.geminiKey,
+  geminiFor: geminiGate({ supabaseUrl: cfg.supabaseUrl, serviceKey: cfg.serviceKey, geminiKey: cfg.geminiKey }) });
 // the Blender kit engine (blenderKit/workerSteps.mjs): OFF by default, owner-only. Used for a run only when
 // BLOCKY_WORLDS_RENDER_ENGINE=blender AND the run's user is in BLOCKY_WORLDS_BLENDER_OWNER_IDS; everyone else keeps Studio
 const { makeBlenderSteps, pickSteps } = await import("../blenderKit/workerSteps.mjs");

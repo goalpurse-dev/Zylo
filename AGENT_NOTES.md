@@ -55,6 +55,13 @@ clipping-api, scripts/clipping/{render.mjs,geminiVoice.mjs,worker/worker.mjs}, s
 src/components/create/ClippingPanel.jsx, public/clipping/voices/*-story_*.mp3). Chat B: ClippingPanel + clipping-api touched
 lightly (voice only); Chat A: generate-long-form-narration-audio changed here, diff live before any deploy.
 
+Chat C, round 3 (2026-12-16, local commit on laptop-transfer, NOT pushed or deployed): In This Town on Gemini, owner-only
+(Flash, voice_b0sorrnq5eup, levelled to -16 LUFS = the raw ElevenLabs level, ElevenLabs forced alignment, one call up to 3,500
+chars). New: scripts/blockyWorlds/studio/geminiVoice.mjs, studioWorker/geminiGate.mjs. Touched: studioWorker/{steps,runner,
+worker,studioLane,studioJobs,config,buildContext}.mjs (Zyvo Studio kit voice jobs follow the same gate). Any Gemini failure
+-> the ElevenLabs chunks as before. Worker needs GEMINI_API_KEY as a Fly secret (optional; missing = ElevenLabs). The test
+call got 404 "voice not found": the key's project sees no custom voices; waits on the owner.
+
 ## Chat D: storage cleanup (started 2026-12-15)
 
 Storage at ~299 GB (100 GB quota). Step 1 dry run DONE. Owner OK 2026-12-16 -> one-off delete (scripts/storage/deleteList.mjs,

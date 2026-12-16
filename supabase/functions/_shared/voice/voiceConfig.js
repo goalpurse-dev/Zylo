@@ -42,13 +42,14 @@ const c = (voice, style, label = null, preview = null) => Object.freeze({ voice,
 export const VOICE_CONFIG = Object.freeze({
   "in-this-town": Object.freeze({
     label: "In This Town",
-    active: "current",   // switches when the owner pastes the voice id below and sets active: "gemini"
-    current: Object.freeze({ provider: "elevenlabs", where: "_shared/blockyWorlds/config.js NARRATOR (Scruffy Duck, eleven_v3)" }),
+    active: "gemini",    // owner 2026-12-16 (owner-only through GEMINI_TTS_ACCESS); the ElevenLabs narrator is the automatic fallback
+    current: Object.freeze({ provider: "elevenlabs", where: "_shared/blockyWorlds/config.js NARRATOR (roblox-story) via studio/voiceChunks.mjs" }),
     gemini: Object.freeze({
-      model: GEMINI_MODELS.flash,
-      // The owner makes this voice in Google AI Studio (Voice design or Voice replication) and pastes its id here.
-      voice: "voice_PASTE_ID_FROM_AI_STUDIO",
-      style: "",
+      model: GEMINI_MODELS.flash,   // Flash, not Flash-Lite: the story needs acting (owner 2026-12-16)
+      voice: "voice_b0sorrnq5eup",  // the owner's Voice Design voice (Google AI Studio, same API key)
+      style: "fast, punchy viral storyteller, deadpan punchlines, consistent tone and volume",
+      // the raw ElevenLabs roblox-story takes measure -14 to -18 LUFS: the Gemini take is levelled to that before the mix
+      matchLufs: -16,
     }),
     candidates: Object.freeze([]),
   }),

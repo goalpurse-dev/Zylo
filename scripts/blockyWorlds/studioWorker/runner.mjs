@@ -31,6 +31,9 @@ export class StudioStop extends Error {
 /** the Studio ledger's cost keys -> the cost ledger's stage + provider */
 export const COST_KEYS = Object.freeze({
   voice: { stage: "voice", provider: "elevenlabs", model: "eleven_v3" },
+  // In This Town on Gemini (owner-only, studio/geminiVoice.mjs): the Gemini audio + the ElevenLabs forced alignment
+  voice_gemini: { stage: "voice", provider: "google", model: "gemini-3.8-flash-tts" },
+  voice_align: { stage: "voice", provider: "elevenlabs", model: "forced-alignment" },
   agent: { stage: "director", provider: "anthropic", model: STUDIO.model },
   agent_check: { stage: "checker", provider: "anthropic", model: STUDIO.model },
   runpod_preview: { stage: "previews", provider: "runpod", model: STUDIO.endpoint },

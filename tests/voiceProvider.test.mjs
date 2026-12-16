@@ -24,8 +24,9 @@ test("config: the owner's picks of 2026-12-15", () => {
   assert.deepEqual(voiceConfigProblems(), []);
   assert.deepEqual([VOICE_CONFIG.cutaway.active, VOICE_CONFIG.cutaway.gemini.voice, VOICE_CONFIG.cutaway.gemini.model], ["gemini", "iapetus", GEMINI_MODELS.lite]);
   assert.deepEqual([VOICE_CONFIG["long-form"].active, VOICE_CONFIG["long-form"].gemini.voice, VOICE_CONFIG["long-form"].gemini.model], ["gemini", "en-us-storyteller-9", GEMINI_MODELS.lite]);
-  assert.equal(VOICE_CONFIG["in-this-town"].active, "current");
-  assert.match(VOICE_CONFIG["in-this-town"].gemini.voice, /^voice_/);
+  // owner 2026-12-16: In This Town on Flash with the owner's Voice Design voice
+  assert.deepEqual([VOICE_CONFIG["in-this-town"].active, VOICE_CONFIG["in-this-town"].gemini.voice, VOICE_CONFIG["in-this-town"].gemini.model], ["gemini", "voice_b0sorrnq5eup", GEMINI_MODELS.flash]);
+  assert.equal(VOICE_CONFIG["in-this-town"].gemini.style, "fast, punchy viral storyteller, deadpan punchlines, consistent tone and volume");
   for (const k of ["scary-stories", "nightmare-wheel", "ai-cooking"]) assert.equal(VOICE_CONFIG[k].active, "current", k);
   assert.equal(VOICE_CONFIG["nightmare-wheel"].current.provider, "kokoro");
   assert.deepEqual(geminiChoices("reddit-story").map((v) => v.voice), ["en-us-commercial-9", "zubenelgenubi", "callirrhoe", "leda"]);

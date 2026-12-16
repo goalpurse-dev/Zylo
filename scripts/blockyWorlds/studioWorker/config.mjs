@@ -13,7 +13,9 @@ export const SECRET_NAMES = Object.freeze(["SUPABASE_URL", "SUPABASE_SERVICE_ROL
 /** optional settings (not secret) */
 export const OPTION_NAMES = Object.freeze(["BLOCKY_WORLDS_STUDIO_ENDPOINT", "BLOCKY_WORLDS_WORK_DIR", "BLOCKY_WORLDS_WORKER_VERSION", "BLOCKY_WORLDS_POLL_SEC", "BLOCKY_WORLDS_KEEP_WORK",
   // the Blender kit engine (blenderKit/workerSteps.mjs): off unless BOTH are set; owner ids only
-  "BLOCKY_WORLDS_RENDER_ENGINE", "BLOCKY_WORLDS_BLENDER_OWNER_IDS", "BLOCKY_WORLDS_KIT_DIR"]);
+  "BLOCKY_WORLDS_RENDER_ENGINE", "BLOCKY_WORLDS_BLENDER_OWNER_IDS", "BLOCKY_WORLDS_KIT_DIR",
+  // In This Town on Gemini (owner-only): without the key every run keeps the ElevenLabs narrator
+  "GEMINI_API_KEY", "GEMINI_TTS_ACCESS", "BLOCKY_WORLDS_OWNER_EMAILS"]);
 
 const has = (env, k) => String(env[k] ?? "").trim().length > 0;
 
@@ -54,6 +56,7 @@ export function loadConfig(env = process.env, { endpointFile } = {}) {
     serviceKey: String(env.SUPABASE_SERVICE_ROLE_KEY).trim(),
     anthropicKey: String(env.ANTHROPIC_API_KEY).trim(),
     elevenKey: String(env.ELEVENLABS_API_KEY).trim(),
+    geminiKey: String(env.GEMINI_API_KEY ?? "").trim() || null,
     runpodKey: String(env.RUNPOD_API_KEY).trim(),
     endpoint,
     workerId: `${machine ? `fly-${machine}` : `local-${os.hostname()}`}-${process.pid}-${Date.now().toString(36)}`,
