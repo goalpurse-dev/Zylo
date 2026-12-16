@@ -16,7 +16,7 @@
 // files outside a user folder, long-form/style-previews: deliberately NOT here.
 
 export const OWNER_USER_IDS = ["a8ad2f35-6ad4-4071-bdae-4555afd13f51"];
-export const OUTPUT_DAYS = 30, TEMP_DAYS = 3, CLIP_PAID_DAYS = 30, CLIP_FREE_DAYS = 7, EDITOR_SOURCE_DAYS = 3, REFERENCE_FREE_DAYS = 30;
+export const OUTPUT_DAYS = 30, TEMP_DAYS = 3, CLIP_PAID_DAYS = 30, CLIP_FREE_DAYS = 7, EDITOR_SOURCE_DAYS = 3, REFERENCE_FREE_DAYS = 15; // refs: owner 2026-12-16 = 15 days for never-paid users
 
 const U = "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})";
 const re = (s) => new RegExp(s);

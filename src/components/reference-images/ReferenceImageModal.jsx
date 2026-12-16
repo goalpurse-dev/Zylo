@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../../lib/supabaseClient";
 import { CREATION_TYPES } from "../../lib/creations";
+import usePlanCode from "../../hooks/usePlanCode";
 
 /* =========================================================
    WHY YOUR SCROLL "SNAPS" (REAL FIX)
@@ -193,6 +194,7 @@ export default function ReferenceImageModal({
   maxSelectable,
 }) {
   const [activeTab, setActiveTab] = useState("import");
+  const plan = usePlanCode(); // owner 2026-12-16: free-plan reference images are deleted after 15 days (storage cleanup)
   const [libraryImages, setLibraryImages] = useState([]);
   const [libraryProducts, setLibraryProducts] = useState([]);
   const [libraryRefs, setLibraryRefs] = useState([]);
@@ -265,6 +267,10 @@ flex flex-col">
               ✕
             </button>
           </div>
+
+          {!plan.loading && plan.signedIn && !plan.isPaid && (
+            <p className="text-white/50 text-xs mt-1">Reference images are kept for 15 days on the free plan.</p>
+          )}
 
           <div className="relative flex gap-6 mt-5 text-sm font-medium">
             <button
