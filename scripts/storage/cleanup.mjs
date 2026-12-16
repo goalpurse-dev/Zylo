@@ -17,6 +17,9 @@ const env = Object.fromEntries(
     .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1).trim().replace(/^"|"$/g, "")]),
 );
 const go = process.argv.includes("--go");
+// --list <file>: write every picked file as one JSON line (bucket/store, path, rule, user, age days, size)
+const listAt = process.argv.indexOf("--list");
+const list = listAt > 0 ? fs.createWriteStream(process.argv[listAt + 1]) : null;
 const lit = (v) => (typeof v === "number" ? String(v) : `'${String(v).replace(/'/g, "''")}'`);
 const tmp = path.join(os.tmpdir(), `zyvo-cleanup-${process.pid}.sql`);
 function query(text, params = []) {
@@ -34,6 +37,8 @@ const sum = await runCleanup({
   r2: r2Config((k) => env[k]),
   dry: !go,
   deadline: Date.now() + 3 * 3600_000,
+  onPick: list ? (it) => list.write(JSON.stringify({ store: it.store, bucket: it.bucket ?? null, name: it.name, rule: it.rule.id, user: it.userId ?? null, days: +((Date.now() - it.t) / 86_400_000).toFixed(1), size: it.size }) + "\n") : null,
 });
+list?.end();
 fs.rmSync(tmp, { force: true });
 console.log(JSON.stringify({ ...sum, gb: +(sum.bytes / 1e9).toFixed(2), byRule: Object.fromEntries(Object.entries(sum.byRule).map(([k, v]) => [k, { files: v.files, gb: +(v.bytes / 1e9).toFixed(2) }])) }, null, 1));
