@@ -40,6 +40,7 @@ import { checkRunwareGuard, markOutOfBalance, markProviderDown } from "../_share
 import { logEvent } from "../_shared/systemLog.ts";
 import { recordCost } from "../_shared/costLedger.ts";
 import { nudgeAutopilot } from "../_shared/stickman/autopilotNudge.ts";
+import { putWebpThumb } from "../_shared/webpThumb/deno.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -327,6 +328,8 @@ async function drawScene(scene: any) {
     if (attempt < 3) await sleep(attempt * 2000);
   }
   if (upErr) throw new Error(`upload: ${upErr.message}`);
+  // a 480 px WebP next to it for the editor's timeline and the cards (never fails the scene; webpThumb/core.js)
+  await timed("thumbMs", () => putWebpThumb(admin.storage, "generated", path, r!.base, "image/jpeg", (m) => console.warn("[render-long-form-scene]", m)));
   const imageUrl = admin.storage.from("generated").getPublicUrl(path).data.publicUrl;
   const soft = r.log.some((l) => l.qa?.soft && !l.qa?.pass);
   // Phase 6c-polish: the only user-facing flags are real image problems.

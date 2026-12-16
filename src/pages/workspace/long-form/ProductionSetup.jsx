@@ -32,6 +32,7 @@ import { REGENERATE_IDEAS_COST, REFRESH_THUMBNAILS_COST } from "../../../lib/lon
 import { STICKMAN_RECIPE } from "./recipe";
 import { startAutopilot } from "./autopilot";
 import { cleanText } from "./textClean";
+import { thumbUrl } from "../../../lib/thumbs";
 
 // 2026-10-02 "Create New Video" UX rework — Section 7: rendered as three
 // primary option cards now (moved out of Advanced Settings). Quality/cost are
@@ -485,7 +486,8 @@ function IdeaSkeleton() {
 // storage image transform (~40–300 KB); a failed load retries once, then the
 // original file, and only then the niche art.
 // (2026-12-16) no Supabase image transforms (billed per image): the stored file; a failed load retries once
-const ideaThumbSrc = (url, attempt) => (url && attempt === 1 ? `${url}${url.includes("?") ? "&" : "?"}r=1` : url);
+// (2026-12-16) first the 480 px WebP made once next to the file (lib/thumbs.js), then the original, then once more
+const ideaThumbSrc = (url, attempt) => (!url ? url : attempt === 0 ? thumbUrl(url) : attempt === 2 ? `${url}${url.includes("?") ? "&" : "?"}r=1` : url);
 function IdeaThumbImage({ idea, fallbackSrc, fallbackGroupId }) {
   const url = idea.thumbnail.imageUrl;
   const [attempt, setAttempt] = useState(0);

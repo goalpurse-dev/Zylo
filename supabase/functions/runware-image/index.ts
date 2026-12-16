@@ -8,6 +8,7 @@ import {
   assertProviderAccessibleImageUrl,
 } from "../_shared/referenceImages.ts";
 import { snapToSupportedDimensions, clampReferenceImageCount } from "../_shared/imageDimensionPolicy.ts";
+import { putWebpThumb } from "../_shared/webpThumb/deno.ts";
 
 function logEvent(level: LogLevel, event: string, ctx: Record<string, unknown> = {}) {
   const safeCtx = JSON.parse(JSON.stringify(ctx, (_key, value) =>
@@ -365,6 +366,8 @@ async function persistImageResult(
       });
 
     if (uploadError) throw uploadError;
+    // a 480 px WebP next to it for lists and cards (never fails the job; webpThumb/core.js)
+    await putWebpThumb(sb.storage, "generated", path, blob, contentType, (m) => logEvent("warn", "webp_thumb_failed", { jobId, message: m }));
 
     const { data } = sb.storage.from("generated").getPublicUrl(path);
     return data?.publicUrl || sourceUrl;

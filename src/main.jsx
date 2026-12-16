@@ -3,8 +3,10 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./index.css";
 import { installViewportZoom } from "./lib/viewportZoom.js";
+import { installThumbFallback } from "./lib/thumbs.js";
 
 installViewportZoom();
+installThumbFallback(); // a missing .thumb.webp loads the original (lib/thumbs.js)
 
 const container = document.getElementById("root");
 const app = (

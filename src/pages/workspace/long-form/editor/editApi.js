@@ -1,6 +1,7 @@
 // editApi.js — Phase 6d-1. The Edit step's server calls (long-form-edit) + the
 // Scenes step's per-scene actions the editor reuses (update-long-form-scene).
 import { supabase } from "../../../../lib/supabaseClient";
+import { thumbUrl } from "../../../../lib/thumbs";
 
 async function invoke(name, body) {
   const { data, error } = await supabase.functions.invoke(name, { body });
@@ -23,4 +24,5 @@ export async function uploadFile(projectId, kind, file, extra = {}) {
 }
 
 // (2026-12-16) no Supabase image transforms (billed per image): the stored file itself, version still in the cache key
-export const thumbOf = (url, _w, v = null) => (url && v != null ? `${url}${url.includes("?") ? "&" : "?"}v=${v}` : url);
+// (2026-12-16) up to 640 px wide: the 480 px WebP thumbnail (lib/thumbs.js; a missing one loads the original); wider: the original
+export const thumbOf = (url, w, v = null) => { const u = url && Number(w) <= 640 ? thumbUrl(url) : url; return u && v != null ? `${u}${u.includes("?") ? "&" : "?"}v=${v}` : u; };
