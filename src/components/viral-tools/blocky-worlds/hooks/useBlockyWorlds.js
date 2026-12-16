@@ -9,7 +9,7 @@ import { prizeUsed, usePrizeFor } from "../../../../lib/wheel";
 export const ideaText = (card) => card?.opener ?? "";
 
 const EMPTY_IDEAS = { status: "idle", items: [], error: null, fromLibrary: false, libraryDone: false };
-const POLL_MS = 3000;
+const POLL_MS = 5000; // (owner 2026-12-16, API calls) 5 s, and no polling while the tab is hidden (it asks on return)
 /** Below this many ideas for the picked mood, the page asks for more by itself (once per mood). */
 const IDEAS_SHOWN = 6;
 
@@ -82,6 +82,7 @@ export default function useBlockyWorlds({ enabled = true } = {}) {
     let stopped = false, inFlight = false, misses = 0;
     const tick = async () => {
       if (stopped || inFlight) return;
+      if (document.visibilityState === "hidden") { clearTimeout(poll.current); return; } // wake() asks on return
       inFlight = true;
       clearTimeout(poll.current);
       let more = true;

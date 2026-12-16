@@ -17,6 +17,7 @@ import VoicePicker from "../clipping/VoicePicker";
 import { prizeUsed } from "../../lib/wheel";
 import { SPOKEN_WPS } from "../../../supabase/functions/_shared/clipping/redditWrite.js";
 import { KEEP_LINE } from "../../lib/storageKeep";
+import { pollWhileVisible } from "../../lib/visiblePoll";
 
 /**
  * CLIPPING STUDIO inside the shared prompt bar (owner 2026-12-07): the same bar, different contents.
@@ -105,8 +106,7 @@ const ClippingPanelInner = forwardRef(function ClippingPanel({ style, prefill = 
   useEffect(() => {
     const active = (analysis && busyStatus(analysis.status)) || jobs.some((j) => busyStatus(j.status));
     if (!active) return undefined;
-    const iv = setInterval(poll, 3000);
-    return () => clearInterval(iv);
+    return pollWhileVisible(poll, 5000, { immediate: false }); // every 5 s, paused while hidden (lib/visiblePoll.js)
   }, [analysis, jobs, poll]);
 
   // ------------------------------------------------------------ upload + analysis

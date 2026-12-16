@@ -2,7 +2,8 @@
 // any device or chat). /maestro?review=<runId>: the run's live feed with the director review, the same as under the
 // Generate card (TownLiveFeed); its actions go to blocky-worlds-api with this run id. The server says whose run it is:
 // another account's run (or a gone one) shows a plain line, never someone else's shots.
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { pollWhileVisible } from "../../lib/visiblePoll";
 import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { MAESTRO_PATH } from "../../data/styles";
@@ -14,7 +15,6 @@ export default function RunReview({ runId }) {
   const [feed, setFeed] = useState(null);
   const [run, setRun] = useState(null);   // { title, status, pct, stage, progress, url }
   const [gone, setGone] = useState(null);
-  const timer = useRef(null);
   useEffect(() => {
     let live = true;
     const tick = async () => {
@@ -23,14 +23,15 @@ export default function RunReview({ runId }) {
         if (!live) return;
         setFeed((prev) => mergeLive(prev, v?.live));
         setRun({ title: v?.title ?? "", status: v?.status, pct: Number(v?.pct ?? 0), stage: v?.stage, progress: v?.progress, url: v?.finalUrl ?? null });
-        if (["done", "failed"].includes(v?.status)) clearInterval(timer.current);
+        return !["done", "failed"].includes(v?.status);
       } catch (e) {
         if (live) setGone(e?.code === "NOT_FOUND" || e?.code === "FORBIDDEN" ? "We couldn't find this video on your account." : "We couldn't load this review right now. Try again in a moment.");
+        return !(e?.code === "NOT_FOUND" || e?.code === "FORBIDDEN");
       }
     };
-    tick();
-    timer.current = setInterval(tick, 8000);
-    return () => { live = false; clearInterval(timer.current); };
+    // every 8 s while the tab is visible, until done / failed / not found (lib/visiblePoll.js)
+    const stop = pollWhileVisible(tick, 8000);
+    return () => { live = false; stop(); };
   }, [runId]);
   const onReview = (action, body = {}) => worldsCall(action, { runId, ...body });
   return (

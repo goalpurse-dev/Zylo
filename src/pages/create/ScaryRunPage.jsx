@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { removalDay, scaryStatus } from "../../lib/scaryStories";
 import NextEpisodePopup from "../../components/scary/NextEpisodePopup";
+import { pollWhileVisible } from "../../lib/visiblePoll";
 
 const STEP = { queued: "Waiting for the studio…", writing: "Writing a fresh script…", rendering: "Drawing and voicing your episode…", done: "Ready", failed: "Not made" };
 
@@ -15,19 +16,17 @@ export default function ScaryRunPage() {
   const [popup, setPopup] = useState(false);
   useEffect(() => {
     let live = true;
-    let timer;
-    const tick = async () => {
+    // every 5 s while visible, stops at done/failed (lib/visiblePoll.js)
+    const stop = pollWhileVisible(async () => {
       try {
         const r = await scaryStatus(runId);
-        if (!live) return;
-        setS(r);
-        if (r.run.status === "done") { if (r.next) setPopup(true); return; }
-        if (r.run.status === "failed") return;
-      } catch (e) { if (live) setError(e.message); }
-      timer = setTimeout(tick, 4000);
-    };
-    tick();
-    return () => { live = false; clearTimeout(timer); };
+        if (!live) return false;
+        setS(r); setError(null);
+        if (r.run.status === "done") { if (r.next) setPopup(true); return false; }
+        return r.run.status !== "failed";
+      } catch (e) { if (live) setError(e.message); throw e; }
+    }, 5000);
+    return () => { live = false; stop(); };
   }, [runId]);
 
   if (error) return <div className="mx-auto max-w-[560px] px-4 py-16 text-center text-rose-300">{error}</div>;

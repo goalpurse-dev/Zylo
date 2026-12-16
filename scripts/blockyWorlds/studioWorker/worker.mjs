@@ -110,13 +110,19 @@ process.on("SIGINT", () => shutdown("SIGINT"));
 
 say(`worker ${cfg.workerId} (version ${cfg.version}) up; polling every ${cfg.pollSec} s`);
 let hello = 0, idleNote = 0;
+// IDLE BACKOFF (owner 2026-12-16, API calls): each poll is 4 requests (settings + guard + 2 claims), every 10 s on every
+// worker made ~390k of the project's ~1.3M daily API requests. While nothing waits the wait grows 10 -> 15 -> 23 -> 30 s
+// (IDLE_MAX_SEC); any claimed run or studio job resets it. The gate (paid switch + emergency cap) is read at most once a
+// minute while idle: runner.mjs reads it again before every paid step, so a run is never started on a stale "open".
+const IDLE_MAX_SEC = Math.max(cfg.pollSec, Number(process.env.BLOCKY_WORLDS_IDLE_MAX_SEC) || 30), GATE_TTL_MS = 60_000;
+let idleSec = cfg.pollSec, gate = null, gateAt = 0;
 while (!stopping) {
   try {
     if (Date.now() - hello > STUDIO.heartbeatSec * 1000) { await db.workerSeen(cfg.workerId, { version: cfg.version, busyRun: null }); hello = Date.now(); }
     // the paid switch and the emergency cap: closed -> take nothing (the run waits in line)
-    const g = await db.gateState();
-    const d = decide(g.settings, g.counts, 0, { kind: "studio" });
-    if (!d.ok) { if (Date.now() - idleNote > 600000) { say(`not taking runs: ${d.reason}`); idleNote = Date.now(); } await sleep(60000); continue; }
+    if (!gate || Date.now() - gateAt > GATE_TTL_MS) { gate = await db.gateState(); gateAt = Date.now(); }
+    const d = decide(gate.settings, gate.counts, 0, { kind: "studio" });
+    if (!d.ok) { if (Date.now() - idleNote > 600000) { say(`not taking runs: ${d.reason}`); idleNote = Date.now(); } gate = null; await sleep(60000); continue; }
     const run = await db.claim(cfg.workerId);
     if (!run) {
       // THE ZYVO CONNECTOR (studioJobs.mjs): a voice or a finish when no video run waits (video runs always first;
@@ -135,6 +141,7 @@ while (!stopping) {
           say(`took studio job ${job.id} (${job.kind}) into the studio lane`);
           currentStudio = job;
           lane = startLane(job, { workerId: cfg.workerId, workDir: cfg.workDir, log: say });
+          idleSec = cfg.pollSec;
           lane.promise.then(async (r) => {
             say(`studio job ${job.id}: ${r.ok ? "done" : `failed ${r.code}`} ($${(+r.usd || 0).toFixed(4)})`);
             // the lane died before it could write the job's end (a crash, not a refused finish): fail + refund now
@@ -146,8 +153,11 @@ while (!stopping) {
         }
       }
       if (argv.includes("--once")) { if (lane) await lane.promise; break; }
-      await sleep(cfg.pollSec * 1000); continue;
+      await sleep(idleSec * 1000);
+      if (!lane) idleSec = Math.min(IDLE_MAX_SEC, Math.round(idleSec * 1.5));
+      continue;
     }
+    idleSec = cfg.pollSec; gate = null; // busy again: poll at the normal pace and read the gate fresh after this run
     current = run;
     say(`took run ${run.id} ("${String(run.title).slice(0, 60)}", ${run.length_sec} s)`);
     await db.workerSeen(cfg.workerId, { version: cfg.version, busyRun: run.id }).catch(() => {});
