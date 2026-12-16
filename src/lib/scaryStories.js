@@ -48,6 +48,25 @@ async function guestAccess() {
   if (error) throw new ScaryError("SERVER", "Scary Stories is not available right now.");
   return data ?? {};
 }
+/** (owner 2026-12-16) is Scary Stories open to EVERYONE (SCARY_STORIES_ACCESS=all)? The server's answer to a visitor who
+ * is not signed in, asked without the login, so promos stay hidden while it is owner-only, for the owner too. Once per
+ * page load; any error = no. */
+let openToAll = null, openToAllAsk = null;
+export function useScaryOpenToAll() {
+  const [open, setOpen] = useState(openToAll === true);
+  useEffect(() => {
+    if (openToAll !== null) { setOpen(openToAll); return undefined; }
+    const url = import.meta.env.VITE_SUPABASE_URL, key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+    if (!url || !key) { openToAll = false; return undefined; }
+    let live = true;
+    openToAllAsk ??= fetch(`${url}/functions/v1/scary-api`, { method: "POST", headers: { "Content-Type": "application/json", apikey: key, Authorization: `Bearer ${key}` }, body: JSON.stringify({ action: "access" }) })
+      .then((r) => (r.ok ? r.json() : {})).then((d) => (openToAll = d?.guest === true && d?.allowed === true)).catch(() => (openToAll = false));
+    openToAllAsk.then((v) => { if (live) setOpen(v === true); });
+    return () => { live = false; };
+  }, []);
+  return open;
+}
+
 /** may this account make Scary Stories videos? (owner-only until the switch opens it) + the price of one episode */
 export function useScaryAccess(enabled = true) {
   const { user, loading: authLoading } = useAuth();

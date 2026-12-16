@@ -106,7 +106,7 @@ export default function CookieConsent() {
         {/* small privacy link */}
         <p className="text-xs text-white/60 mt-4">
           Learn more in our{" "}
-          <a href="/privacy" className="underline hover:text-white/70">
+          <a href="/support/policies/privacy" className="underline hover:text-white/70">
             privacy policy
           </a>
           .

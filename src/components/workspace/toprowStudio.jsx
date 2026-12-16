@@ -6,6 +6,7 @@ const Credit = optUrl("/icons/credits.png", 96);
 
 import { useAuth } from "../../context/AuthContext";
 import { NIGHTMARE_WHEEL_PATH, useNightmareWheelAccess } from "../../lib/nightmareWheelAccess";
+import { useScaryOpenToAll } from "../../lib/scaryStories";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
 import { supabase } from "../../lib/supabaseClient";
 import AuthModal from "../AuthModal.jsx";
@@ -46,7 +47,24 @@ const NW_ANNOUNCEMENT = {
   date: "2026.12.06",
   desc: "Spin two wheels: one legend hunts you, one saves you. A 60 to 120 second cartoon horror story, from 35 credits.",
 };
+// (owner 2026-12-03 / 2026-12-16) Scary Stories on top only while it is open to everyone (never while owner-only)
+const SCARY_TEMPLATE_PATH = "/create/short-form?template=the-witness";
+const SCARY_ANNOUNCEMENT = {
+  title: "👻 Scary Stories is Live",
+  date: "2026.12.03",
+  desc: "First-person horror shorts. Pick a story and a twist, get a 75-second episode. Up to 5 episodes, each ending on a cliffhanger.",
+};
 const ANNOUNCEMENTS = [
+  {
+    title: "🏘️ In This Town is Live",
+    date: "2026.11.17",
+    desc: "Type one strange town rule. Get a narrated story video, built in real 3D, with a twist.",
+  },
+  {
+    title: "🏗️ Cutaway Explainer is Live",
+    date: "2026.10.31",
+    desc: "See inside how things work: one cutaway scene, step by step, narrated.",
+  },
   {
     title: "Clay Rescue is Live",
     date: "2026.06.01",
@@ -77,6 +95,7 @@ const ANNOUNCEMENTS = [
 export default function TopRow({ onMenuClick, title }) {
   const { user, loading } = useAuth();
   const nwAccess = useNightmareWheelAccess();
+  const scaryOpen = useScaryOpenToAll();
   const credits = useProfileCredits();
   const navigate = useNavigate();
 
@@ -370,6 +389,15 @@ export default function TopRow({ onMenuClick, title }) {
             />
           )}
 
+          {scaryOpen && (
+            <PromoCard
+              emoji="👻"
+              title="New: Scary Stories"
+              description="Pick a story, get a 75-second horror episode."
+              onClick={() => { setGiftOpen(false); navigate(SCARY_TEMPLATE_PATH); }}
+            />
+          )}
+
           <PromoCard
             emoji="🔥"
             title="Earn Free Zyvo Credits"
@@ -389,7 +417,7 @@ export default function TopRow({ onMenuClick, title }) {
         <div className="px-4 pb-4 pt-1">
           <p className="text-white/40 text-[11px] font-bold tracking-widest uppercase mb-3">What's New</p>
           <div className="flex flex-col divide-y divide-white/5">
-            {(nwAccess.allowed ? [NW_ANNOUNCEMENT, ...ANNOUNCEMENTS] : ANNOUNCEMENTS).map((item) => (
+            {[...(nwAccess.allowed ? [NW_ANNOUNCEMENT] : []), ...(scaryOpen ? [SCARY_ANNOUNCEMENT] : []), ...ANNOUNCEMENTS].map((item) => (
               <div key={item.title} className="py-3 first:pt-0 last:pb-0">
                 <div className="flex items-start justify-between gap-2 mb-1">
                   <span className="text-white/90 text-[13px] font-semibold leading-tight">{item.title}</span>

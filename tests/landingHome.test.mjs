@@ -69,7 +69,7 @@ test("Maestro's face is the owner's AI Zyvo robot, on the greeting, next to its 
   assert.ok(exists("/assets/ai/robot.webp"));
   const page = read("src/pages/maestro/MaestroPage.jsx");
   assert.ok((page.match(/src=\{MAESTRO_AVATAR\}/g) || []).length >= 3);
-  assert.match(read("src/components/workspace/toolshell.jsx"), /src=\{MAESTRO_AVATAR\}/);
+  assert.match(read("src/components/workspace/toolshellStudio.jsx"), /src=\{MAESTRO_AVATAR\}/);
 });
 
 test("every template picture the cards load is web-sized (some originals were 2-10 MB)", async () => {
@@ -111,7 +111,7 @@ test("cold load: Supabase, the SEO data and every route but Home stay out of the
 test("Home hydrates in place: nothing renders differently in the browser's first pass, nothing jumps", () => {
   assert.match(read("src/components/workspace/CreateMenu.jsx"), /if \(import\.meta\.env\.SSR \|\| !mounted\) return null;/);
   assert.match(read("src/components/landing-home/LandingHome.jsx"), /isHydratingFirstRender\(\)/);
-  assert.match(read("src/components/workspace/toprow.jsx"), /if \(loading\) return <section [^>]*data-testid="toprow-space"/, "the top bar keeps its height while loading");
+  assert.match(read("src/components/workspace/toprowStudio.jsx"), /if \(loading\) return <section [^>]*data-testid="toprow-space"/, "the top bar keeps its height while loading");
   assert.match(read("src/components/launch/AnnouncementBar.jsx"), /data-testid="launch-bar-space"/, "the launch bar keeps its space");
   const hero = read("src/components/landing-home/LandingHero.jsx");
   assert.match(hero, /useCountUp\(creators, onScreen && settled\)/, "the count waits until the page has settled");
@@ -127,7 +127,7 @@ test("the chat demo: everything mounted from the start, a real small clip, the c
 });
 
 test("Free credits for guests: sign-up first, then Rewards; only the real amounts", async () => {
-  const top = read("src/components/workspace/toprow.jsx");
+  const top = read("src/components/workspace/toprowStudio.jsx");
   assert.match(top, /title="Sign up and earn free credits"/);
   assert.match(top, /returnTo=\{REWARDS_PATH\}/);
   assert.match(top, /REWARDS\.videoTiers\.at\(-1\)\.credits/);

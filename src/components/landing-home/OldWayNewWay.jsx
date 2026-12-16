@@ -95,7 +95,7 @@ function NewWay({ active }) {
           <div className={`flex min-h-0 gap-2 ${fade(step >= 1 && step < 4, "translate-y-3")}`} style={{ transitionDelay: step === 1 ? "350ms" : "0ms" }}>
             <img src={MAESTRO_AVATAR} alt="" width="24" height="24" className="h-6 w-6 shrink-0 rounded-full" loading="lazy" />
             <div className="min-w-0 flex-1 overflow-hidden rounded-[14px] border border-white/10 bg-white/[0.04] p-2.5">
-              <p className="text-[12px] font-bold text-white">Here's the plan: 5 scenes, 30 seconds</p>
+              <p className="text-[12px] font-bold text-white">Here's the plan: 5 scenes, {BLENDER_FLAT.priceRowSec} seconds</p>
               <ul className="mt-1.5 space-y-0.5">{PLAN.map((x) => <li key={x} className="flex gap-1.5 text-[11.5px] leading-snug text-white/80"><Check className="mt-0.5 h-3 w-3 shrink-0 text-lime-300" />{x}</li>)}</ul>
               {/* one button, three looks: offer -> making -> done (same size every step) */}
               <div className="relative mt-2 h-7 w-full max-w-[220px] overflow-hidden rounded-lg">

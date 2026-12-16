@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import ToolShell from "../../components/workspace/toolshell.jsx";
 import TopRow from "../../components/workspace/toprow.jsx";
 import MobileBottomNav from "../../components/workspace/MobileBottomNav";
-import WorkspaceRouteSeo from "../../components/seo/WorkspaceRouteSeo.jsx";
+import WorkspaceRouteSeo from "../../components/seo/LazyWorkspaceRouteSeo.jsx";
 import AnnouncementBar from "../../components/launch/AnnouncementBar.jsx";
 import { OfferBar } from "../../components/offer/OfferBanners.jsx";
 import { useOffer } from "../../lib/useOffer";

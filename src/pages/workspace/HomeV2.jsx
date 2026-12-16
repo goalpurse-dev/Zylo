@@ -1,5 +1,7 @@
 import { lazy as studioLazy, Suspense as StudioSuspense } from "react";
 import { useStudioV2 } from "../../lib/studioV2.js";
+import LandingHome from "../../components/landing-home/LandingHome.jsx";
+import { useAuth } from "../../context/AuthContext";
 // Home (the site root, "/"): the Long Form launch layout, built from the previous
 // Home's pieces (gradient headline, zyvo suite coverflow). The previous Home is
 // home.jsx, behind USE_LEGACY_HOME (src/data/homeContent.js) for one release.
@@ -110,8 +112,19 @@ function HomeV2() {
 // Studio v2, OWNER-ONLY (owner 2026-11-27): the owner's account (asked on the server, src/lib/studioV2.js) gets the
 // new version; everyone else, signed out or in, gets the function above exactly as before.
 const HomeStudio = studioLazy(() => import("./HomeV2Studio.jsx"));
-export default function HomeV2Switch(props) {
+// (owner 2026-12-16, option B) visitors who aren't signed in get the landing page (components/landing-home); the server
+// render and the browser's first render are the landing page too (crawlers, no hydration mismatch); a browser with a saved
+// session switches to the signed-in Home straight after. Signed in: main's switch above, unchanged.
+const hasSavedSession = () => { try { return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k)); } catch { return false; } };
+export default function HomeV2Switch() {
+  const { user, loading } = useAuth() ?? {};
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  const signedIn = mounted && (Boolean(user) || (loading && hasSavedSession()));
+  return signedIn ? <SignedInHome /> : <LandingHome />;
+}
+function SignedInHome() {
   const { on } = useStudioV2();
-  if (on) return <StudioSuspense fallback={null}><HomeStudio {...props} /></StudioSuspense>;
-  return <HomeV2 {...props} />;
+  if (on) return <StudioSuspense fallback={null}><HomeStudio /></StudioSuspense>;
+  return <HomeV2 />;
 }
