@@ -64,7 +64,13 @@ generated/blocky-worlds-test/ taken OUT of every rule (engine kits/tests). Supab
 Files I own: scripts/storage/*, supabase/functions/storage-cleanup/*, supabase/functions/_shared/storageCleanup/*,
 _shared/clipping/r2.js, the storage migration, Clipping R2 + encode changes (worker.mjs, render.mjs, spec.mjs, clipping-api,
 clippingApi.js), Creations Expired UI (LibraryV2.jsx). Chat C: your Gemini code in clipping-api/worker ships with mine.
-Status 2026-12-16: one-off delete DONE (88.25 GB; storage 299 -> 208 GB). Code committed locally on laptop-transfer, NOT pushed,
-NOT deployed. Waiting on owner: migration 20270103100000, secret R2_S3_URL, R2 CORS, deploys (clipping-api, storage-cleanup,
-Fly zyvo-clipping), then the new-rule run (dry run: 22.75 GB). Long Form transform edits (get-long-form-scenes,
-render-long-form-scene, _shared/stickman/flatness.ts): diff live before deploying (Chat A's live LF versions differ).
+Status 2026-12-16 evening (owner's go): SHIPPED from a clean branch (storage-ship = main 0d7bf76f7 + my 3 commits only),
+main fast-forwarded to 9ed91191b. Migration 20270103100000 run live (cron storage-cleanup 03:30 UTC). Deployed from that
+branch: storage-cleanup, clipping-api, get-long-form-scenes, render-long-form-scene, long-form-render (live == main before;
+rollback = redeploy from 0d7bf76f7). New-rule run DONE for real: 8,425 files, 26.58 GB, 0 owner files; storage now 193.6 GB.
+NOT DONE (flyctl blocked by Windows App Control): Fly zyvo-clipping worker deploy + its R2 secrets, then the Supabase
+secret R2_S3_URL (scripts/storage/r2Secrets.mjs fly|supabase, in that order; staged build in my scratchpad clip-stage).
+Until then Clipping stays on Supabase storage (clipping-api falls back when R2_S3_URL is unset).
+laptop-transfer only (not shipped): 38525e295 fewer API/Edge calls (visiblePoll, wheel poller, credits poll, studio worker idle
+backoff, migration 20270103110000 cron guards, NOT run); c427e4648 WebP thumbnails (webpThumb/, thumbs.js, backfill
+scripts/storage/webpThumbs.mjs; 3 test thumbs uploaded live).
