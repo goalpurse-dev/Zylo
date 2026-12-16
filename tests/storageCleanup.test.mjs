@@ -10,6 +10,8 @@ const rule = (bucket, p) => ruleFor({ bucket })(p)?.rule.id ?? null;
 
 test("allow-list: outputs and temp files are matched to the right rule", () => {
   assert.equal(rule("generated", `runware/images/${J}.png`), "runware-output");
+  assert.equal(rule("generated", `runware/images/${J}.png.thumb.webp`), "runware-output"); // the WebP thumbnail goes with it
+  assert.equal(rule("generated", `long-form/scenes/${J}/001-v2.jpg.thumb.webp`), "long-form-assets");
   assert.equal(rule("generated", "long-form/qa/proof-3-1.jpg"), "long-form-qa");
   assert.equal(rule("generated", `long-form/scenes/${J}/1-v2.jpg`), "long-form-assets");
   assert.equal(rule("cutaway-renders", `prod/${U}/${J}/final.mp4`), "cutaway-output");

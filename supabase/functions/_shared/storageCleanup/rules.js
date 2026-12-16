@@ -23,7 +23,7 @@ const re = (s) => new RegExp(s);
 
 export const RULES = [
   // generated (Image Gen / Video Gen job outputs, Long Form assets, Fruit, Blocky Stories)
-  { id: "runware-output", bucket: "generated", re: re(`^runware/(?:images|videos)/${U}\\.[a-z0-9]+$`), days: OUTPUT_DAYS, owner: { job: 1 }, expire: { table: "jobs", column: "files_expired_at", idGroup: 1 } },
+  { id: "runware-output", bucket: "generated", re: re(`^runware/(?:images|videos)/${U}\\.[a-z0-9]+(?:\\.thumb\\.webp)?$`), days: OUTPUT_DAYS, owner: { job: 1 }, expire: { table: "jobs", column: "files_expired_at", idGroup: 1 } },
   { id: "long-form-qa", bucket: "generated", re: re(`^long-form/qa/[^/]+$`), days: TEMP_DAYS, owner: { longForm: true } },
   { id: "long-form-assets", bucket: "generated", re: re(`^long-form/(?:scenes|narration|teasers|thumbnails|uploads)/`), days: OUTPUT_DAYS, owner: { longForm: true } },
   { id: "fruit", bucket: "generated", re: re(`^fruit/${U}/`), days: OUTPUT_DAYS, owner: { user: 1 } },

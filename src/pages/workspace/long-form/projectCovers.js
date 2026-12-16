@@ -1,6 +1,7 @@
 import { supabase } from "../../../lib/supabaseClient";
 import { NICHE_GROUPS, findNiche, nicheImagePath } from "./niches";
 import { optUrl } from "../../../lib/optImage";
+import { thumbUrl } from "../../../lib/thumbs";
 
 // A project's cover: its chosen YouTube thumbnail, else its first finished
 // scene, else the chosen idea's thumbnail, else null -> a neutral cover with
@@ -14,8 +15,9 @@ export function nicheImageFor(niche) {
   return group?.niches?.[0] ? optUrl(nicheImagePath(group.niches[0].id), 480) : null;
 }
 
-// (2026-12-16) no Supabase image transforms (billed per image): the stored file as it is
-export const smallCover = (url) => url;
+// (2026-12-16) no Supabase image transforms (billed per image): the 480 px WebP made once next to the file
+// (lib/thumbs.js; a missing one loads the original)
+export const smallCover = (url) => thumbUrl(url);
 
 // The title a neutral cover shows.
 export const projectTitle = (p) => p?.selected_title || p?.selected_idea_title || p?.topic || "Untitled video";
