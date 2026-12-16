@@ -1,28 +1,18 @@
 import { Outlet, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "../../lib/supabaseClient";
 import ToolShell from "../../components/workspace/toolshell.jsx";
 import TopRow from "../../components/workspace/toprow.jsx";
 import MobileBottomNav from "../../components/workspace/MobileBottomNav";
 import DirectorPlanCard from "../../components/create/DirectorPlanCard";
-import WelcomeScreen from "../../components/WelcomeScreen";
 import WorkspaceRouteSeo from "../../components/seo/LazyWorkspaceRouteSeo.jsx";
-import { WhatsNewModal } from "../../components/launch/LaunchUI.jsx";
 import AnnouncementBar from "../../components/launch/AnnouncementBar.jsx";
 import { OfferBar } from "../../components/offer/OfferBanners.jsx";
 import { useOffer } from "../../lib/useOffer";
 import PastDueNotice from "../../components/billing/PastDueNotice.jsx";
 import TownReviewReminder from "../../components/maestro/TownReviewReminder.jsx";
 import FreeVideoReminder from "../../components/maestro/FreeVideoReminder.jsx";
-import { trackLaunch } from "../../components/launch/launch";
-import { COOKIE_CONSENT_EVENT, hasCookieConsent } from "../../lib/cookieConsent";
 import { BLOCKY_STORIES_NAME, BLOCKY_STORIES_PATH } from "../../data/blockyStories";
-import { useAuth } from "../../context/AuthContext";
-import { fetchOnboardingStatus } from "../../lib/onboarding";
 
-import useBlockyWorldsAccess from "../../components/viral-tools/blocky-worlds/api/blockyWorldsAccess";
-
-const TOWN_ANNOUNCEMENT = "in_this_town_launch";
 
 // ── Promo banner ──────────────────────────────────────────────
 export default function WorkspaceLayout() {
@@ -30,20 +20,11 @@ export default function WorkspaceLayout() {
   const noticeRef = useRef(null);
 
   const location = useLocation();
-  const { user: authUser, loading: authLoading } = useAuth();
-  const userId = authUser?.id;
-  const visitor = userId || "guest";
-  const preferenceKey = `zyvo:whats-new:${TOWN_ANNOUNCEMENT}:${visitor}`;
-  const townAccess = useBlockyWorldsAccess();
   const offer = useOffer();
   // Phase 6d-1: the mobile Edit page is a full-screen editor — no promo banner there.
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
   useEffect(() => { const mq = window.matchMedia("(max-width: 767px)"); const on = () => setNarrow(mq.matches); mq.addEventListener("change", on); return () => mq.removeEventListener("change", on); }, []);
   const hidePromo = narrow && /\/long-form\/project\/[^/]+\/(edit|publish)\/?$/.test(location.pathname);
-  const [showWelcome, setShowWelcome] = useState(false);
-  const [showWhatsNew, setShowWhatsNew] = useState(false);
-  // Track eligibility per visitor so an account switch cannot reuse the previous preference.
-  const [whatsNew, setWhatsNew] = useState(null);
 
   // Clean up trailing # left by Supabase OAuth token exchange
   useEffect(() => {
@@ -56,64 +37,8 @@ export default function WorkspaceLayout() {
   const [showTopRow, setShowTopRow] = useState(true);
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
 
-  /* ================= WELCOME / WHAT'S NEW ================= */
-  useEffect(() => {
-    let live = true;
-    setWhatsNew(null);
-    setShowWhatsNew(false);
-    setShowWelcome(false);
-    if (authLoading) return;
-    async function loadPreferences() {
-      let optedOut = false;
-      try { optedOut = localStorage.getItem(preferenceKey) === "1"; } catch { /* storage unavailable */ }
-      if (userId) {
-        const [{ data: profile }, { enrolled }] = await Promise.all([
-          supabase.from("profiles").select("plan_code, seen_announcements").eq("id", userId).single(),
-          fetchOnboardingStatus(userId),
-        ]);
-        if (!live) return;
-        const welcomeKey = `zyvo_workspace_welcome:${userId}`;
-        if (!enrolled && (profile?.plan_code || "free").toLowerCase() === "free" && !localStorage.getItem(welcomeKey)) setShowWelcome(true);
-        if (profile?.seen_announcements?.includes(TOWN_ANNOUNCEMENT)) optedOut = true;
-        else if (optedOut) supabase.rpc("mark_announcement_seen", { p_key: TOWN_ANNOUNCEMENT }).then(() => {}, () => {});
-      }
-      if (live && !optedOut) setWhatsNew(visitor);
-    }
-    loadPreferences();
-    return () => { live = false; };
-  }, [authLoading, userId, visitor, preferenceKey]);
-
-  // Setting up a video or watching its free preview (a new account lands here
-  // straight after the sign-up): the Welcome screen waits for the next page.
-  const makingVideo = location.pathname === "/long-form/create" || location.pathname.startsWith("/long-form/teaser/");
-
-  // The cookie banner comes first: "What's new" waits until it has been answered.
-  const [cookieAnswered, setCookieAnswered] = useState(() => hasCookieConsent());
-  useEffect(() => {
-    const on = () => setCookieAnswered(true);
-    window.addEventListener(COOKIE_CONSENT_EVENT, on);
-    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, on);
-  }, []);
-
-  // A normal dismissal lasts for this visit to Home. Returning or reloading opens it again.
-  useEffect(() => {
-    setShowWhatsNew(false);
-    if (whatsNew !== visitor || location.pathname !== "/" || townAccess !== "allowed" || !cookieAnswered || showWelcome) return;
-    let timer;
-    const show = () => {
-      if (document.querySelector("[data-zyvo-modal], [role='dialog']")) {
-        timer = setTimeout(show, 600);
-        return;
-      }
-      setShowWhatsNew(true);
-      trackLaunch("whats_new_shown", { placement: TOWN_ANNOUNCEMENT, guest: !userId });
-      // ONCE per user (owner 2026-11-26): seen the moment it shows, on this device and on the account
-      try { localStorage.setItem(preferenceKey, "1"); } catch { /* storage unavailable */ }
-      if (userId) supabase.rpc("mark_announcement_seen", { p_key: TOWN_ANNOUNCEMENT }).then(() => {}, () => {});
-    };
-    timer = setTimeout(show, 600);
-    return () => clearTimeout(timer);
-  }, [whatsNew, visitor, userId, location.pathname, townAccess, cookieAnswered, showWelcome, preferenceKey]);
+  // (owner 2026-12-16) the "5 free generations" welcome screen is gone and the In This Town popup is now the news popup
+  // (components/NewsPopup.jsx, mounted in App.jsx on every page).
 
   /* ================= RESET HEADER ================= */
   useEffect(() => {
@@ -302,33 +227,6 @@ useEffect(() => {
 
         {/* Studio v2: a Director plan sent to a template page shows its card there (copy the script, change something) */}
         <DirectorPlanCard />
-
-        {/* WELCOME SCREEN — only dismissed by user action, never by page reload */}
-        {showWelcome && !makingVideo && (
-          <WelcomeScreen onClose={async () => {
-            const { data } = await supabase.auth.getUser();
-            const uid = data?.user?.id;
-            if (uid) localStorage.setItem(`zyvo_workspace_welcome:${uid}`, "1");
-            setShowWelcome(false);
-          }} />
-        )}
-
-        {showWhatsNew && whatsNew === visitor && location.pathname === "/" && <WhatsNewModal
-          corner
-          onPreferenceChange={checked => {
-            try {
-              if (checked) localStorage.setItem(preferenceKey, "1");
-              else localStorage.removeItem(preferenceKey);
-            } catch { /* profile storage still works for signed-in users */ }
-          }}
-          onClose={dontShowAgain => {
-            setShowWhatsNew(false);
-            if (dontShowAgain) {
-              setWhatsNew(null);
-              if (userId) supabase.rpc("mark_announcement_seen", { p_key: TOWN_ANNOUNCEMENT }).then(() => {}, () => {});
-            }
-          }}
-        />}
 
         {/* MOBILE NAV */}
         <MobileBottomNav hidden={isSelectorOpen} />

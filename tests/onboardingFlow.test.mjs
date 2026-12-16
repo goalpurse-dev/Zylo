@@ -1,7 +1,7 @@
 // The new-user flow: the free preview's rules, the worker's cut, and the guarantees that live in code and SQL.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { PREVIEW, cliffhangerLine, previewDecision, topicsForGoals } from "../supabase/functions/_shared/cutaway/freePreview.js";
 import { SIGNUP_BONUS, signupBonusEmailLine, signupBonusFor, signupBonusLine, signupBonusTimeLeft } from "../supabase/functions/_shared/signupBonus.js";
 import { funnelStats, hopeGroupsOf } from "../supabase/functions/_shared/funnelStats.js";
@@ -449,7 +449,8 @@ test("every sign-up route is named, the welcome email has one trigger, and conse
   assert.match(read("src/pages/Signup.jsx"), /signup_page_google/);
   assert.match(read("src/lib/onboarding.js"), /functions\.invoke\("send-welcome-email"/);
   assert.doesNotMatch(read("src/lib/auth.js"), /functions\.invoke\("send-welcome-email"/);
-  assert.doesNotMatch(read("src/components/WelcomeScreen.jsx"), /update\(\{ email_updates/);
+  // (owner 2026-12-16) the old "5 free generations" WelcomeScreen is deleted: no file can turn someone off any more
+  assert.ok(!existsSync(new URL("../src/components/WelcomeScreen.jsx", import.meta.url)));
   assert.match(read("supabase/functions/_shared/welcomeEmail.js"), /5 free images/);
 });
 
