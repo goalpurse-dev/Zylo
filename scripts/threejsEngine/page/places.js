@@ -130,7 +130,9 @@ export function buildPlace(renderer, scene, P, set) {
   const brighten = (p) => {
     if (night || p.t !== "box" || !p.s || p.e || p.win || p.part) return p;
     const H = hsl(p.c ?? "#CCCCCC"), [sx, sy, sz] = p.s, face = Math.max(sx, sy) * sz;
-    if (sz >= 1.5 && face >= 6 && H.h > 0.04 && H.h < 0.16 && H.s > 0.12 && H.s < 0.75 && H.l > 0.25 && H.l < 0.9) { const n = Math.abs(Math.round((p.at?.[0] ?? 0) * 0.37 + (p.at?.[1] ?? 0) * 0.61)) % BRIGHT.length; return { ...p, c: BRIGHT[n] }; }
+    // (indoors only the coloured ones: a white room blew the picture out, 2026-11-29 kitchen long take)
+    const pal = P.indoor ? BRIGHT.filter((c) => !["#FFFFFF", "#F7F3EA"].includes(c)) : BRIGHT;
+    if (sz >= 1.5 && face >= 6 && H.h > 0.04 && H.h < 0.16 && H.s > 0.12 && H.s < 0.75 && H.l > 0.25 && H.l < 0.9) { const n = Math.abs(Math.round((p.at?.[0] ?? 0) * 0.37 + (p.at?.[1] ?? 0) * 0.61)) % pal.length; return { ...p, c: pal[n] }; }
     if (sz < 0.5 && Math.max(sx, sy) > 4 && H.h > 0.2 && H.h < 0.42 && H.s > 0.15) { const c = new THREE.Color(p.c); c.setHSL(H.h, Math.min(0.75, H.s + 0.18), Math.max(0.48, H.l)); return { ...p, c: `#${c.getHexString()}` }; }
     return p;
   };

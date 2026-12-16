@@ -1,0 +1,1754 @@
+{
+ "animal_bird_fly": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.5,
+  "iou": 0.994,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "animal_bird_stand": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.7,
+  "iou": 0.984,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "animal_cat_sit": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 6.6,
+  "iou": 0.964,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "animal_cat_stand": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.1,
+  "iou": 0.992,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "animal_dog_sit": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 5.2,
+  "iou": 0.99,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "animal_dog_stand": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 5.5,
+  "iou": 0.98,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "baby": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.133,
+  "iou": 0.985,
+  "faces": {
+   "happy": 4.305,
+   "terrified": 11.893,
+   "scared": 7.38,
+   "angry": 7.159,
+   "smug": 9.086,
+   "sad": 7.257
+  },
+  "anims": {
+   "run": 1.527,
+   "hide": 2.974,
+   "peek": 3.499,
+   "point": 0.213,
+   "reach": 2.229,
+   "press": 2.476,
+   "flinch": 2.369,
+   "carry": 3.806,
+   "look_up": 2.07,
+   "back_away": 2.338
+  },
+  "why": []
+ },
+ "brother": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.333,
+  "iou": 0.988,
+  "faces": {
+   "happy": 2.913,
+   "terrified": 7.003,
+   "scared": 4.185,
+   "angry": 5.102,
+   "smug": 5.84,
+   "sad": 5.319
+  },
+  "anims": {
+   "run": 2.632,
+   "hide": 4.348,
+   "peek": 4.893,
+   "point": 0.32,
+   "reach": 2.593,
+   "press": 3.313,
+   "flinch": 4.676,
+   "carry": 5.883,
+   "look_up": 2.104,
+   "back_away": 3.7
+  },
+  "why": []
+ },
+ "builder": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.7,
+  "iou": 0.981,
+  "faces": {
+   "happy": 1.703,
+   "terrified": 3.778,
+   "scared": 2.359,
+   "angry": 3.13,
+   "smug": 3.223,
+   "sad": 3.061
+  },
+  "anims": {
+   "run": 3.694,
+   "hide": 3.094,
+   "peek": 3.702,
+   "point": 0.228,
+   "reach": 1.794,
+   "press": 1.952,
+   "flinch": 2.725,
+   "carry": 4.553,
+   "look_up": 1.159,
+   "back_away": 3.165
+  },
+  "why": []
+ },
+ "bus_driver": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.6,
+  "iou": 0.981,
+  "faces": {
+   "happy": 1.704,
+   "terrified": 3.779,
+   "scared": 2.359,
+   "angry": 3.13,
+   "smug": 3.223,
+   "sad": 3.061
+  },
+  "anims": {
+   "run": 5.033,
+   "hide": 3.242,
+   "peek": 3.531,
+   "point": 0.218,
+   "reach": 1.594,
+   "press": 1.971,
+   "flinch": 2.486,
+   "carry": 4.723,
+   "look_up": 1.143,
+   "back_away": 3.465
+  },
+  "why": []
+ },
+ "chef": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.933,
+  "iou": 0.979,
+  "faces": {
+   "happy": 1.998,
+   "terrified": 4.963,
+   "scared": 2.962,
+   "angry": 3.89,
+   "smug": 4.078,
+   "sad": 3.79
+  },
+  "anims": {
+   "run": 3.589,
+   "hide": 3.139,
+   "peek": 3.11,
+   "point": 0.227,
+   "reach": 1.6,
+   "press": 1.941,
+   "flinch": 2.444,
+   "carry": 4.219,
+   "look_up": 1.25,
+   "back_away": 3.131
+  },
+  "why": []
+ },
+ "cm1": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.133,
+  "iou": 0.981,
+  "faces": {
+   "happy": 2.218,
+   "terrified": 4.864,
+   "scared": 3.042,
+   "angry": 4.039,
+   "smug": 4.227,
+   "sad": 4.035
+  },
+  "anims": {
+   "run": 2.938,
+   "hide": 3.432,
+   "peek": 4.027,
+   "point": 0.246,
+   "reach": 2.046,
+   "press": 2.589,
+   "flinch": 3.278,
+   "carry": 5.298,
+   "look_up": 1.488,
+   "back_away": 2.828
+  },
+  "why": []
+ },
+ "cm2": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.2,
+  "iou": 0.975,
+  "faces": {
+   "happy": 4.178,
+   "terrified": 11.324,
+   "scared": 6.962,
+   "angry": 7.043,
+   "smug": 8.907,
+   "sad": 7.298
+  },
+  "anims": {
+   "run": 1.968,
+   "hide": 2.818,
+   "peek": 3.139,
+   "point": 0.217,
+   "reach": 1.885,
+   "press": 2.16,
+   "flinch": 2.255,
+   "carry": 3.816,
+   "look_up": 1.708,
+   "back_away": 2.242
+  },
+  "why": []
+ },
+ "cm3": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 8.233,
+  "iou": 0.978,
+  "faces": {
+   "happy": 2.918,
+   "terrified": 7.608,
+   "scared": 4.646,
+   "angry": 5.247,
+   "smug": 6.041,
+   "sad": 5.163
+  },
+  "anims": {
+   "run": 3.016,
+   "hide": 3.113,
+   "peek": 3.31,
+   "point": 0.228,
+   "reach": 1.822,
+   "press": 2.192,
+   "flinch": 2.828,
+   "carry": 4.669,
+   "look_up": 1.368,
+   "back_away": 2.82
+  },
+  "why": []
+ },
+ "cm4": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.5,
+  "iou": 0.973,
+  "faces": {
+   "happy": 2.077,
+   "terrified": 3.706,
+   "scared": 2.399,
+   "angry": 3.099,
+   "smug": 3.415,
+   "sad": 3.362
+  },
+  "anims": {
+   "run": 3.075,
+   "hide": 3.372,
+   "peek": 4.656,
+   "point": 0.241,
+   "reach": 1.599,
+   "press": 2.337,
+   "flinch": 2.836,
+   "carry": 5.704,
+   "look_up": 1.347,
+   "back_away": 2.838
+  },
+  "why": []
+ },
+ "dad": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.1,
+  "iou": 0.973,
+  "faces": {
+   "happy": 1.703,
+   "terrified": 3.778,
+   "scared": 2.359,
+   "angry": 3.13,
+   "smug": 3.223,
+   "sad": 3.061
+  },
+  "anims": {
+   "run": 3.7,
+   "hide": 3.218,
+   "peek": 3.676,
+   "point": 0.229,
+   "reach": 1.776,
+   "press": 2.071,
+   "flinch": 2.666,
+   "carry": 4.576,
+   "look_up": 1.176,
+   "back_away": 3.224
+  },
+  "why": []
+ },
+ "doctor": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.5,
+  "iou": 0.985,
+  "faces": {
+   "happy": 1.832,
+   "terrified": 4.65,
+   "scared": 2.842,
+   "angry": 3.561,
+   "smug": 3.964,
+   "sad": 3.649
+  },
+  "anims": {
+   "run": 4.613,
+   "hide": 3.08,
+   "peek": 3.618,
+   "point": 0.251,
+   "reach": 1.782,
+   "press": 1.981,
+   "flinch": 2.95,
+   "carry": 4.855,
+   "look_up": 1.318,
+   "back_away": 3.545
+  },
+  "why": []
+ },
+ "ent_crawler_eyes": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 9.7,
+  "iou": 0.98,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_crawler_loom": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 5.1,
+  "iou": 0.991,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_crawler_peek": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 10.3,
+  "iou": 0.997,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 10.3 (under 10 wanted)"
+  ]
+ },
+ "ent_crawler_reach": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 9.3,
+  "iou": 0.988,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_crawler_stand": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 10.3,
+  "iou": 0.995,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 10.3 (under 10 wanted)"
+  ]
+ },
+ "ent_crawler_walk": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 9.8,
+  "iou": 0.992,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_ghost_eyes": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 5.7,
+  "iou": 0.993,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_ghost_loom": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 4.9,
+  "iou": 0.989,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_ghost_peek": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 5,
+  "iou": 0.99,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_ghost_reach": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 4.8,
+  "iou": 0.987,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_ghost_stand": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 5,
+  "iou": 0.981,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_ghost_walk": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 5,
+  "iou": 0.996,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_giant_critter_eyes": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 11.8,
+  "iou": 0.997,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 11.8 (under 10 wanted)"
+  ]
+ },
+ "ent_giant_critter_loom": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 11.1,
+  "iou": 0.998,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 11.1 (under 10 wanted)"
+  ]
+ },
+ "ent_giant_critter_peek": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 11.7,
+  "iou": 0.997,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 11.7 (under 10 wanted)"
+  ]
+ },
+ "ent_giant_critter_reach": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 11.7,
+  "iou": 0.996,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 11.7 (under 10 wanted)"
+  ]
+ },
+ "ent_giant_critter_stand": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 9.5,
+  "iou": 0.996,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_giant_critter_walk": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 11,
+  "iou": 0.996,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 11 (under 10 wanted)"
+  ]
+ },
+ "ent_hollow_eyes": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 3,
+  "iou": 0.992,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_hollow_loom": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 12.2,
+  "iou": 0.712,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 12.2 (under 10 wanted)",
+   "silhouette overlap 0.712 (over 0.95 wanted)"
+  ]
+ },
+ "ent_hollow_peek": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 9.4,
+  "iou": 0.501,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "silhouette overlap 0.501 (over 0.95 wanted)"
+  ]
+ },
+ "ent_hollow_reach": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 10.8,
+  "iou": 0.787,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 10.8 (under 10 wanted)",
+   "silhouette overlap 0.787 (over 0.95 wanted)"
+  ]
+ },
+ "ent_hollow_stand": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 9.1,
+  "iou": 0.992,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_hollow_walk": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 11.1,
+  "iou": 0.898,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 11.1 (under 10 wanted)",
+   "silhouette overlap 0.898 (over 0.95 wanted)"
+  ]
+ },
+ "ent_long_one_eyes": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 5.8,
+  "iou": 0.93,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "silhouette overlap 0.93 (over 0.95 wanted)"
+  ]
+ },
+ "ent_long_one_loom": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 7.8,
+  "iou": 0.849,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "silhouette overlap 0.849 (over 0.95 wanted)"
+  ]
+ },
+ "ent_long_one_peek": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.3,
+  "iou": 0.958,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_long_one_reach": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.6,
+  "iou": 0.97,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_long_one_stand": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 7,
+  "iou": 0.782,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "silhouette overlap 0.782 (over 0.95 wanted)"
+  ]
+ },
+ "ent_long_one_walk": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 6.9,
+  "iou": 0.862,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "silhouette overlap 0.862 (over 0.95 wanted)"
+  ]
+ },
+ "ent_many_arms_eyes": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 1.8,
+  "iou": 0.988,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_many_arms_loom": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 4,
+  "iou": 0.984,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_many_arms_peek": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 4,
+  "iou": 0.996,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_many_arms_reach": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 3.9,
+  "iou": 0.992,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_many_arms_stand": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 4.2,
+  "iou": 0.99,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_many_arms_walk": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 4,
+  "iou": 0.978,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_rain_thing_eyes": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 5.4,
+  "iou": 0.969,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_rain_thing_loom": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 8,
+  "iou": 0.981,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_rain_thing_peek": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.7,
+  "iou": 0.977,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_rain_thing_reach": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 9,
+  "iou": 0.938,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "silhouette overlap 0.938 (over 0.95 wanted)"
+  ]
+ },
+ "ent_rain_thing_stand": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 8.7,
+  "iou": 0.987,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_rain_thing_walk": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.8,
+  "iou": 0.959,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_robot_eyes": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.4,
+  "iou": 0.986,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_robot_loom": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 8.2,
+  "iou": 0.973,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_robot_peek": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.5,
+  "iou": 0.97,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_robot_reach": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 8,
+  "iou": 0.99,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_robot_stand": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.4,
+  "iou": 0.991,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_robot_walk": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.7,
+  "iou": 0.978,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_slime_eyes": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 6.4,
+  "iou": 0.994,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_slime_loom": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 6.3,
+  "iou": 0.998,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_slime_peek": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 10.6,
+  "iou": 0.999,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 10.6 (under 10 wanted)"
+  ]
+ },
+ "ent_slime_reach": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 7.1,
+  "iou": 0.998,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_slime_stand": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 10.9,
+  "iou": 0.999,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 10.9 (under 10 wanted)"
+  ]
+ },
+ "ent_slime_walk": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 10.3,
+  "iou": 0.997,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 10.3 (under 10 wanted)"
+  ]
+ },
+ "ent_watcher_eyes": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 19.2,
+  "iou": 0.98,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 19.2 (under 10 wanted)"
+  ]
+ },
+ "ent_watcher_loom": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 19.3,
+  "iou": 0.992,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 19.3 (under 10 wanted)"
+  ]
+ },
+ "ent_watcher_peek": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 20.6,
+  "iou": 0.993,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 20.6 (under 10 wanted)"
+  ]
+ },
+ "ent_watcher_reach": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 20.2,
+  "iou": 0.966,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 20.2 (under 10 wanted)"
+  ]
+ },
+ "ent_watcher_stand": {
+  "pass": true,
+  "thing": true,
+  "deltaE": 5.3,
+  "iou": 0.978,
+  "faces": null,
+  "anims": null,
+  "why": []
+ },
+ "ent_watcher_walk": {
+  "pass": false,
+  "thing": true,
+  "deltaE": 13.4,
+  "iou": 0.991,
+  "faces": null,
+  "anims": null,
+  "why": [
+   "colour difference 13.4 (under 10 wanted)"
+  ]
+ },
+ "firefighter": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.8,
+  "iou": 0.972,
+  "faces": {
+   "happy": 1.691,
+   "terrified": 3.791,
+   "scared": 2.36,
+   "angry": 3.13,
+   "smug": 3.224,
+   "sad": 3.061
+  },
+  "anims": {
+   "run": 5.545,
+   "hide": 4.087,
+   "peek": 4.379,
+   "point": 0.237,
+   "reach": 2.242,
+   "press": 2.128,
+   "flinch": 3.294,
+   "carry": 6.193,
+   "look_up": 1.353,
+   "back_away": 4.338
+  },
+  "why": []
+ },
+ "grandma": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.767,
+  "iou": 0.988,
+  "faces": {
+   "happy": 2.299,
+   "terrified": 6.194,
+   "scared": 3.881,
+   "angry": 3.789,
+   "smug": 4.783,
+   "sad": 3.806
+  },
+  "anims": {
+   "run": 4.502,
+   "hide": 2.479,
+   "peek": 2.474,
+   "point": 0.16,
+   "reach": 1.312,
+   "press": 1.423,
+   "flinch": 1.617,
+   "carry": 3.363,
+   "look_up": 1.018,
+   "back_away": 2.769
+  },
+  "why": []
+ },
+ "grandpa": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.967,
+  "iou": 0.978,
+  "faces": {
+   "happy": 1.465,
+   "terrified": 4.01,
+   "scared": 2.245,
+   "angry": 2.582,
+   "smug": 3.625,
+   "sad": 3.219
+  },
+  "anims": {
+   "run": 5.187,
+   "hide": 3.109,
+   "peek": 3.632,
+   "point": 0.196,
+   "reach": 2.285,
+   "press": 2.033,
+   "flinch": 2.948,
+   "carry": 4.591,
+   "look_up": 1.179,
+   "back_away": 3.541
+  },
+  "why": []
+ },
+ "guard": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.367,
+  "iou": 0.971,
+  "faces": {
+   "happy": 1.709,
+   "terrified": 3.013,
+   "scared": 1.968,
+   "angry": 2.55,
+   "smug": 2.728,
+   "sad": 2.673
+  },
+  "anims": {
+   "run": 5.962,
+   "hide": 4.239,
+   "peek": 5.285,
+   "point": 0.227,
+   "reach": 2.668,
+   "press": 2.391,
+   "flinch": 3.643,
+   "carry": 6.971,
+   "look_up": 1.263,
+   "back_away": 4.382
+  },
+  "why": []
+ },
+ "janitor": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.667,
+  "iou": 0.978,
+  "faces": {
+   "happy": 1.466,
+   "terrified": 4.01,
+   "scared": 2.246,
+   "angry": 2.583,
+   "smug": 3.626,
+   "sad": 3.219
+  },
+  "anims": {
+   "run": 4.518,
+   "hide": 2.628,
+   "peek": 2.746,
+   "point": 0.169,
+   "reach": 1.576,
+   "press": 1.588,
+   "flinch": 1.977,
+   "carry": 3.52,
+   "look_up": 0.998,
+   "back_away": 2.992
+  },
+  "why": []
+ },
+ "mail_carrier": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 8.233,
+  "iou": 0.988,
+  "faces": {
+   "happy": 1.757,
+   "terrified": 3.791,
+   "scared": 2.399,
+   "angry": 2.994,
+   "smug": 3.311,
+   "sad": 3.121
+  },
+  "anims": {
+   "run": 4.786,
+   "hide": 3.497,
+   "peek": 4.318,
+   "point": 0.247,
+   "reach": 2.333,
+   "press": 2.336,
+   "flinch": 3.478,
+   "carry": 5.369,
+   "look_up": 1.431,
+   "back_away": 3.705
+  },
+  "why": []
+ },
+ "mayor": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 8.4,
+  "iou": 0.979,
+  "faces": {
+   "happy": 1.234,
+   "terrified": 3.052,
+   "scared": 1.698,
+   "angry": 1.831,
+   "smug": 2.776,
+   "sad": 2.404
+  },
+  "anims": {
+   "run": 4.97,
+   "hide": 3.595,
+   "peek": 4.297,
+   "point": 0.24,
+   "reach": 2.715,
+   "press": 2.571,
+   "flinch": 3.977,
+   "carry": 5.814,
+   "look_up": 1.556,
+   "back_away": 3.926
+  },
+  "why": []
+ },
+ "me": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.867,
+  "iou": 0.984,
+  "faces": {
+   "happy": 3.242,
+   "terrified": 7.648,
+   "scared": 5.067,
+   "angry": 5.614,
+   "smug": 6.754,
+   "sad": 5.405
+  },
+  "anims": {
+   "run": 2.904,
+   "hide": 3.347,
+   "peek": 3.244,
+   "point": 0.242,
+   "reach": 1.807,
+   "press": 2.357,
+   "flinch": 3.034,
+   "carry": 4.748,
+   "look_up": 1.527,
+   "back_away": 2.844
+  },
+  "why": []
+ },
+ "me_girl": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.333,
+  "iou": 0.979,
+  "faces": {
+   "happy": 2.713,
+   "terrified": 7.006,
+   "scared": 4.197,
+   "angry": 5.292,
+   "smug": 5.794,
+   "sad": 5.23
+  },
+  "anims": {
+   "run": 3.052,
+   "hide": 3.49,
+   "peek": 3.702,
+   "point": 0.301,
+   "reach": 1.981,
+   "press": 2.527,
+   "flinch": 3.316,
+   "carry": 5.217,
+   "look_up": 1.711,
+   "back_away": 3.157
+  },
+  "why": []
+ },
+ "mimic": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.8,
+  "iou": 0.99,
+  "faces": {
+   "happy": 2.925,
+   "terrified": 7.3,
+   "scared": 4.727,
+   "angry": 5.161,
+   "smug": 6.506,
+   "sad": 5.287
+  },
+  "anims": {
+   "run": 2.741,
+   "hide": 3.015,
+   "peek": 2.992,
+   "point": 0.224,
+   "reach": 1.806,
+   "press": 2.134,
+   "flinch": 2.845,
+   "carry": 4.342,
+   "look_up": 1.492,
+   "back_away": 2.762
+  },
+  "why": []
+ },
+ "mom": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.3,
+  "iou": 0.978,
+  "faces": {
+   "happy": 1.745,
+   "terrified": 4.752,
+   "scared": 2.84,
+   "angry": 3.5,
+   "smug": 3.975,
+   "sad": 3.596
+  },
+  "anims": {
+   "run": 4.767,
+   "hide": 3.322,
+   "peek": 3.648,
+   "point": 0.239,
+   "reach": 1.898,
+   "press": 2.302,
+   "flinch": 2.89,
+   "carry": 4.81,
+   "look_up": 1.246,
+   "back_away": 3.539
+  },
+  "why": []
+ },
+ "nb1": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.333,
+  "iou": 0.967,
+  "faces": {
+   "happy": 1.748,
+   "terrified": 2.924,
+   "scared": 1.923,
+   "angry": 2.392,
+   "smug": 2.76,
+   "sad": 2.712
+  },
+  "anims": {
+   "run": 4.585,
+   "hide": 3.596,
+   "peek": 4.672,
+   "point": 0.23,
+   "reach": 1.781,
+   "press": 2.368,
+   "flinch": 2.924,
+   "carry": 5.29,
+   "look_up": 1.186,
+   "back_away": 3.577
+  },
+  "why": []
+ },
+ "nb2": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.467,
+  "iou": 0.967,
+  "faces": {
+   "happy": 2.108,
+   "terrified": 5.529,
+   "scared": 3.369,
+   "angry": 3.963,
+   "smug": 4.378,
+   "sad": 3.849
+  },
+  "anims": {
+   "run": 4.71,
+   "hide": 3.006,
+   "peek": 2.823,
+   "point": 0.204,
+   "reach": 1.398,
+   "press": 1.71,
+   "flinch": 2.038,
+   "carry": 3.995,
+   "look_up": 1.098,
+   "back_away": 3.367
+  },
+  "why": []
+ },
+ "nb3": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.667,
+  "iou": 0.98,
+  "faces": {
+   "happy": 1.58,
+   "terrified": 3.583,
+   "scared": 2.176,
+   "angry": 2.727,
+   "smug": 3.209,
+   "sad": 2.954
+  },
+  "anims": {
+   "run": 4.908,
+   "hide": 3.135,
+   "peek": 3.497,
+   "point": 0.181,
+   "reach": 1.942,
+   "press": 1.979,
+   "flinch": 2.462,
+   "carry": 4.15,
+   "look_up": 1.078,
+   "back_away": 3.262
+  },
+  "why": []
+ },
+ "nb4": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.1,
+  "iou": 0.984,
+  "faces": {
+   "happy": 2.891,
+   "terrified": 7.459,
+   "scared": 4.669,
+   "angry": 5.507,
+   "smug": 6.382,
+   "sad": 5.789
+  },
+  "anims": {
+   "run": 1.997,
+   "hide": 3.912,
+   "peek": 4.534,
+   "point": 0.353,
+   "reach": 2.188,
+   "press": 3.051,
+   "flinch": 3.789,
+   "carry": 5.709,
+   "look_up": 2.149,
+   "back_away": 3.306
+  },
+  "why": []
+ },
+ "nb5": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 8.567,
+  "iou": 0.985,
+  "faces": {
+   "happy": 2.197,
+   "terrified": 6.274,
+   "scared": 3.979,
+   "angry": 3.818,
+   "smug": 4.822,
+   "sad": 3.858
+  },
+  "anims": {
+   "run": 4.455,
+   "hide": 2.531,
+   "peek": 2.444,
+   "point": 0.157,
+   "reach": 1.263,
+   "press": 1.444,
+   "flinch": 1.568,
+   "carry": 3.314,
+   "look_up": 1.003,
+   "back_away": 2.731
+  },
+  "why": []
+ },
+ "nb6": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.4,
+  "iou": 0.987,
+  "faces": {
+   "happy": 1.994,
+   "terrified": 3.55,
+   "scared": 2.409,
+   "angry": 3.166,
+   "smug": 3.103,
+   "sad": 3.046
+  },
+  "anims": {
+   "run": 4.974,
+   "hide": 3.504,
+   "peek": 4.201,
+   "point": 0.191,
+   "reach": 1.858,
+   "press": 2.139,
+   "flinch": 2.637,
+   "carry": 4.603,
+   "look_up": 1.092,
+   "back_away": 3.554
+  },
+  "why": []
+ },
+ "painter": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.5,
+  "iou": 0.984,
+  "faces": {
+   "happy": 3.253,
+   "terrified": 8.08,
+   "scared": 5.256,
+   "angry": 5.616,
+   "smug": 6.782,
+   "sad": 5.406
+  },
+  "anims": {
+   "run": 2.666,
+   "hide": 2.685,
+   "peek": 2.598,
+   "point": 0.19,
+   "reach": 1.532,
+   "press": 1.86,
+   "flinch": 2.196,
+   "carry": 4.003,
+   "look_up": 1.27,
+   "back_away": 2.325
+  },
+  "why": []
+ },
+ "police": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 8.867,
+  "iou": 0.97,
+  "faces": {
+   "happy": 1.712,
+   "terrified": 3.018,
+   "scared": 1.968,
+   "angry": 2.55,
+   "smug": 2.729,
+   "sad": 2.673
+  },
+  "anims": {
+   "run": 5.783,
+   "hide": 3.639,
+   "peek": 4.932,
+   "point": 0.226,
+   "reach": 2.525,
+   "press": 2.309,
+   "flinch": 3.424,
+   "carry": 5.978,
+   "look_up": 1.208,
+   "back_away": 3.996
+  },
+  "why": []
+ },
+ "reporter": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.267,
+  "iou": 0.977,
+  "faces": {
+   "happy": 2.149,
+   "terrified": 6.117,
+   "scared": 3.863,
+   "angry": 3.772,
+   "smug": 4.737,
+   "sad": 3.82
+  },
+  "anims": {
+   "run": 4.954,
+   "hide": 3.082,
+   "peek": 3.547,
+   "point": 0.203,
+   "reach": 2.144,
+   "press": 2.075,
+   "flinch": 2.809,
+   "carry": 4.615,
+   "look_up": 1.182,
+   "back_away": 3.393
+  },
+  "why": []
+ },
+ "scientist": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.867,
+  "iou": 0.973,
+  "faces": {
+   "happy": 2.499,
+   "terrified": 6.858,
+   "scared": 4.387,
+   "angry": 4.233,
+   "smug": 5.145,
+   "sad": 4.056
+  },
+  "anims": {
+   "run": 3.494,
+   "hide": 2.432,
+   "peek": 2.507,
+   "point": 0.163,
+   "reach": 1.308,
+   "press": 1.45,
+   "flinch": 1.537,
+   "carry": 3.314,
+   "look_up": 0.977,
+   "back_away": 2.499
+  },
+  "why": []
+ },
+ "shadow": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 5.433,
+  "iou": 0.954,
+  "faces": {
+   "happy": 5.28,
+   "terrified": 8.674,
+   "scared": 4.177,
+   "angry": 4.461,
+   "smug": 9.374,
+   "sad": 7.128
+  },
+  "anims": {
+   "run": 6.485,
+   "hide": 3.79,
+   "peek": 7.059,
+   "point": 0.211,
+   "reach": 4.395,
+   "press": 3.718,
+   "flinch": 5.488,
+   "carry": 6.448,
+   "look_up": 1.721,
+   "back_away": 5.832
+  },
+  "why": []
+ },
+ "shopkeeper": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.8,
+  "iou": 0.971,
+  "faces": {
+   "happy": 1.702,
+   "terrified": 4.439,
+   "scared": 2.69,
+   "angry": 3.558,
+   "smug": 3.693,
+   "sad": 3.464
+  },
+  "anims": {
+   "run": 3.651,
+   "hide": 3.114,
+   "peek": 3.096,
+   "point": 0.216,
+   "reach": 1.471,
+   "press": 1.888,
+   "flinch": 2.385,
+   "carry": 4.23,
+   "look_up": 1.171,
+   "back_away": 3.078
+  },
+  "why": []
+ },
+ "sister": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.467,
+  "iou": 0.986,
+  "faces": {
+   "happy": 2.792,
+   "terrified": 7.188,
+   "scared": 4.24,
+   "angry": 4.943,
+   "smug": 5.893,
+   "sad": 5.179
+  },
+  "anims": {
+   "run": 1.88,
+   "hide": 3.148,
+   "peek": 3.535,
+   "point": 0.26,
+   "reach": 2.022,
+   "press": 2.459,
+   "flinch": 3,
+   "carry": 4.35,
+   "look_up": 1.933,
+   "back_away": 2.828
+  },
+  "why": []
+ },
+ "stretch_arms": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.233,
+  "iou": 0.974,
+  "faces": {
+   "happy": 3.242,
+   "terrified": 7.648,
+   "scared": 5.067,
+   "angry": 5.614,
+   "smug": 6.754,
+   "sad": 5.405
+  },
+  "anims": {
+   "run": 3.637,
+   "hide": 3.742,
+   "peek": 5.013,
+   "point": 0.331,
+   "reach": 3.252,
+   "press": 3.399,
+   "flinch": 4.767,
+   "carry": 5.491,
+   "look_up": 2.201,
+   "back_away": 3.666
+  },
+  "why": []
+ },
+ "stretch_legs": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.667,
+  "iou": 0.982,
+  "faces": {
+   "happy": 3.242,
+   "terrified": 7.648,
+   "scared": 5.067,
+   "angry": 5.614,
+   "smug": 6.754,
+   "sad": 5.405
+  },
+  "anims": {
+   "run": 2.904,
+   "hide": 3.296,
+   "peek": 3.304,
+   "point": 0.242,
+   "reach": 1.904,
+   "press": 2.291,
+   "flinch": 3.118,
+   "carry": 4.778,
+   "look_up": 1.607,
+   "back_away": 2.932
+  },
+  "why": []
+ },
+ "stretch_neck": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.567,
+  "iou": 0.975,
+  "faces": {
+   "happy": 3.242,
+   "terrified": 7.648,
+   "scared": 5.067,
+   "angry": 5.614,
+   "smug": 6.754,
+   "sad": 5.405
+  },
+  "anims": {
+   "run": 2.904,
+   "hide": 3.296,
+   "peek": 3.304,
+   "point": 0.242,
+   "reach": 1.904,
+   "press": 2.291,
+   "flinch": 3.118,
+   "carry": 4.778,
+   "look_up": 1.607,
+   "back_away": 2.932
+  },
+  "why": []
+ },
+ "taxi_driver": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.667,
+  "iou": 0.988,
+  "faces": {
+   "happy": 1.72,
+   "terrified": 4.419,
+   "scared": 2.689,
+   "angry": 3.557,
+   "smug": 3.692,
+   "sad": 3.463
+  },
+  "anims": {
+   "run": 3.503,
+   "hide": 2.799,
+   "peek": 2.934,
+   "point": 0.216,
+   "reach": 1.485,
+   "press": 1.783,
+   "flinch": 2.327,
+   "carry": 3.788,
+   "look_up": 1.197,
+   "back_away": 2.994
+  },
+  "why": []
+ },
+ "teacher": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 7.4,
+  "iou": 0.977,
+  "faces": {
+   "happy": 1.76,
+   "terrified": 4.723,
+   "scared": 2.795,
+   "angry": 3.55,
+   "smug": 3.942,
+   "sad": 3.649
+  },
+  "anims": {
+   "run": 4.754,
+   "hide": 3.22,
+   "peek": 3.413,
+   "point": 0.226,
+   "reach": 1.938,
+   "press": 2.099,
+   "flinch": 2.93,
+   "carry": 4.649,
+   "look_up": 1.249,
+   "back_away": 3.495
+  },
+  "why": []
+ },
+ "villain_mayor": {
+  "pass": true,
+  "thing": false,
+  "deltaE": 6.6,
+  "iou": 0.966,
+  "faces": {
+   "happy": 1.231,
+   "terrified": 3.048,
+   "scared": 1.697,
+   "angry": 1.83,
+   "smug": 2.774,
+   "sad": 2.403
+  },
+  "anims": {
+   "run": 5.312,
+   "hide": 3.621,
+   "peek": 4.419,
+   "point": 0.234,
+   "reach": 2.78,
+   "press": 2.62,
+   "flinch": 4.21,
+   "carry": 6.177,
+   "look_up": 1.414,
+   "back_away": 3.936
+  },
+  "why": []
+ }
+}

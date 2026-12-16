@@ -1,0 +1,306 @@
+{
+ "green_snake": {
+  "size": [
+   0.1,
+   0.47,
+   0.1
+  ],
+  "where": [
+   "floor",
+   "classroom",
+   "grass"
+  ],
+  "moves": [
+   "slithers"
+  ],
+  "speed": {
+   "slithers": 0.76
+  },
+  "front": "heading",
+  "learnedFrom": "snaptik_7700213927216418061_v3"
+ },
+ "floating_percent_badge": {
+  "size": [
+   0.47,
+   0.15,
+   0.47
+  ],
+  "where": [
+   "above a person's head"
+  ],
+  "moves": [
+   "hovers",
+   "bobs",
+   "number changes"
+  ],
+  "speed": {
+   "hovers": 0.57
+  },
+  "front": "model",
+  "learnedFrom": "snaptik_7712875729075162407_v3"
+ },
+ "office_briefcase": {
+  "size": [
+   0.8,
+   0.19,
+   0.57
+  ],
+  "where": [
+   "with an adult",
+   "at the door",
+   "on the pavement"
+  ],
+  "moves": [
+   "carried",
+   "swings while walking"
+  ],
+  "speed": {
+   "carried": 2.66
+  },
+  "front": "model",
+  "learnedFrom": "snaptik_7712875729075162407_v3"
+ },
+ "giant_cheeseburger": {
+  "size": [
+   0.25,
+   0.25,
+   0.23
+  ],
+  "where": [
+   "in hand",
+   "on a plate",
+   "at a table"
+  ],
+  "moves": [
+   "lifted",
+   "bitten"
+  ],
+  "speed": {
+   "lifted": 0.95
+  },
+  "front": "model",
+  "learnedFrom": "snaptik_7712875729075162407_v3"
+ },
+ "roadside_billboard": {
+  "size": [
+   19,
+   0.95,
+   15.2
+  ],
+  "where": [
+   "roadside",
+   "highway verge",
+   "fields"
+  ],
+  "moves": [
+   "stands still",
+   "picture changes"
+  ],
+  "speed": {
+   "stands still": 0
+  },
+  "front": "model",
+  "learnedFrom": "snaptik_7711472675046034721_v3"
+ },
+ "red_limousine": {
+  "size": [
+   3.8,
+   13.3,
+   2.85
+  ],
+  "where": [
+   "road",
+   "driveway",
+   "street"
+  ],
+  "moves": [
+   "drives",
+   "pulls up",
+   "stops"
+  ],
+  "speed": {
+   "drives": 22.8
+  },
+  "front": "heading",
+  "learnedFrom": "snaptik_7711472675046034721_v3"
+ },
+ "artificial_sun": {
+  "size": [
+   11.4,
+   11.4,
+   11.4
+  ],
+  "where": [
+   "hall ceiling",
+   "underground"
+  ],
+  "moves": [
+   "glows",
+   "flickers",
+   "goes out"
+  ],
+  "speed": {
+   "glows": 0
+  },
+  "front": "model",
+  "learnedFrom": "snaptik_7709868474952191265_v3"
+ },
+ "hooded_shadow_figure": {
+  "size": [
+   1.52,
+   1.14,
+   4.56
+  ],
+  "where": [
+   "ground"
+  ],
+  "moves": [
+   "lurks",
+   "barely moves"
+  ],
+  "speed": {
+   "lurks": 0.38
+  },
+  "front": "heading",
+  "learnedFrom": "snaptik_7705259366164729118_v3"
+ },
+ "red_push_mower": {
+  "size": [
+   0.95,
+   1.52,
+   1.9
+  ],
+  "where": [
+   "lawn",
+   "grass"
+  ],
+  "moves": [
+   "rolls on grass"
+  ],
+  "speed": {
+   "rolls on grass": 2.28
+  },
+  "front": "heading",
+  "learnedFrom": "snaptik_7705259366164729118_v3"
+ },
+ "pale_masked_tall_figure": {
+  "size": [
+   1.14,
+   0.76,
+   4.75
+  ],
+  "where": [
+   "ground",
+   "indoors"
+  ],
+  "moves": [
+   "stands still",
+   "slow turn"
+  ],
+  "speed": {
+   "stands still": 0.19
+  },
+  "front": "heading",
+  "learnedFrom": "snaptik_7705259366164729118_v3"
+ },
+ "hat_hunter": {
+  "size": [
+   0.95,
+   0.57,
+   3.32
+  ],
+  "where": [
+   "ground",
+   "snow"
+  ],
+  "moves": [
+   "walks",
+   "runs in group"
+  ],
+  "speed": {
+   "walks": 4.75
+  },
+  "front": "heading",
+  "learnedFrom": "snaptik_7705259366164729118_v3"
+ },
+ "taxi": {
+  "size": [
+   3.42,
+   8.55,
+   3.04
+  ],
+  "where": [
+   "road",
+   "kerb"
+  ],
+  "moves": [
+   "drive",
+   "park"
+  ],
+  "speed": {
+   "drive": 22.8
+  },
+  "front": "heading",
+  "learnedFrom": "snaptik_7708414813919284493_v3"
+ },
+ "stretched_long_legs": {
+  "size": [
+   1.9,
+   1.9,
+   57
+  ],
+  "where": [
+   "street",
+   "sky"
+  ],
+  "moves": [
+   "grow tall",
+   "bend",
+   "shrink"
+  ],
+  "speed": {
+   "grow tall": 5.7
+  },
+  "front": "model",
+  "learnedFrom": "snaptik_7711764636965588257_v3"
+ },
+ "basketball": {
+  "size": [
+   0.46,
+   0.46,
+   0.46
+  ],
+  "where": [
+   "hand",
+   "court"
+  ],
+  "moves": [
+   "held"
+  ],
+  "speed": {
+   "held": 0
+  },
+  "front": "model",
+  "learnedFrom": "snaptik_7711764636965588257_v3"
+ },
+ "blocky_townsperson": {
+  "size": [
+   0.95,
+   0.57,
+   3.23
+  ],
+  "where": [
+   "street",
+   "shop"
+  ],
+  "moves": [
+   "stiff walking",
+   "arm gestures"
+  ],
+  "speed": {
+   "stiff walking": 2.28
+  },
+  "front": "heading",
+  "learnedFrom": "snaptik_7711543991195438366_v3"
+ }
+}

@@ -1,0 +1,1136 @@
+[
+ {
+  "job": "me_blender_front_mask",
+  "ok": true,
+  "s": 2.67,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\me_blender_front_mask.png"
+ },
+ {
+  "job": "me_blender_side_mask",
+  "ok": true,
+  "s": 0.83,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\me_blender_side_mask.png"
+ },
+ {
+  "job": "me_blender_back_mask",
+  "ok": true,
+  "s": 0.57,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\me_blender_back_mask.png"
+ },
+ {
+  "job": "sister_blender_front_mask",
+  "ok": true,
+  "s": 0.46,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\sister_blender_front_mask.png"
+ },
+ {
+  "job": "sister_blender_side_mask",
+  "ok": true,
+  "s": 0.61,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\sister_blender_side_mask.png"
+ },
+ {
+  "job": "sister_blender_back_mask",
+  "ok": true,
+  "s": 0.52,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\sister_blender_back_mask.png"
+ },
+ {
+  "job": "mom_blender_front_mask",
+  "ok": true,
+  "s": 0.74,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mom_blender_front_mask.png"
+ },
+ {
+  "job": "mom_blender_side_mask",
+  "ok": true,
+  "s": 0.51,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mom_blender_side_mask.png"
+ },
+ {
+  "job": "mom_blender_back_mask",
+  "ok": true,
+  "s": 0.47,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mom_blender_back_mask.png"
+ },
+ {
+  "job": "dad_blender_front_mask",
+  "ok": true,
+  "s": 0.43,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\dad_blender_front_mask.png"
+ },
+ {
+  "job": "dad_blender_side_mask",
+  "ok": true,
+  "s": 0.47,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\dad_blender_side_mask.png"
+ },
+ {
+  "job": "dad_blender_back_mask",
+  "ok": true,
+  "s": 0.58,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\dad_blender_back_mask.png"
+ },
+ {
+  "job": "mayor_blender_front_mask",
+  "ok": true,
+  "s": 0.58,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mayor_blender_front_mask.png"
+ },
+ {
+  "job": "mayor_blender_side_mask",
+  "ok": true,
+  "s": 0.54,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mayor_blender_side_mask.png"
+ },
+ {
+  "job": "mayor_blender_back_mask",
+  "ok": true,
+  "s": 0.5,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mayor_blender_back_mask.png"
+ },
+ {
+  "job": "grandpa_blender_front_mask",
+  "ok": true,
+  "s": 0.53,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\grandpa_blender_front_mask.png"
+ },
+ {
+  "job": "grandpa_blender_side_mask",
+  "ok": true,
+  "s": 0.5,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\grandpa_blender_side_mask.png"
+ },
+ {
+  "job": "grandpa_blender_back_mask",
+  "ok": true,
+  "s": 0.55,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\grandpa_blender_back_mask.png"
+ },
+ {
+  "job": "shadow_blender_front_mask",
+  "ok": true,
+  "s": 0.51,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\shadow_blender_front_mask.png"
+ },
+ {
+  "job": "shadow_blender_side_mask",
+  "ok": true,
+  "s": 0.52,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\shadow_blender_side_mask.png"
+ },
+ {
+  "job": "shadow_blender_back_mask",
+  "ok": true,
+  "s": 0.41,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\shadow_blender_back_mask.png"
+ },
+ {
+  "job": "nb1_blender_front_mask",
+  "ok": true,
+  "s": 0.48,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb1_blender_front_mask.png"
+ },
+ {
+  "job": "nb1_blender_side_mask",
+  "ok": true,
+  "s": 0.43,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb1_blender_side_mask.png"
+ },
+ {
+  "job": "nb1_blender_back_mask",
+  "ok": true,
+  "s": 0.42,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb1_blender_back_mask.png"
+ },
+ {
+  "job": "nb2_blender_front_mask",
+  "ok": true,
+  "s": 0.44,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb2_blender_front_mask.png"
+ },
+ {
+  "job": "nb2_blender_side_mask",
+  "ok": true,
+  "s": 0.42,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb2_blender_side_mask.png"
+ },
+ {
+  "job": "nb2_blender_back_mask",
+  "ok": true,
+  "s": 0.48,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb2_blender_back_mask.png"
+ },
+ {
+  "job": "nb3_blender_front_mask",
+  "ok": true,
+  "s": 0.52,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb3_blender_front_mask.png"
+ },
+ {
+  "job": "nb3_blender_side_mask",
+  "ok": true,
+  "s": 0.51,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb3_blender_side_mask.png"
+ },
+ {
+  "job": "nb3_blender_back_mask",
+  "ok": true,
+  "s": 0.49,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb3_blender_back_mask.png"
+ },
+ {
+  "job": "nb4_blender_front_mask",
+  "ok": true,
+  "s": 0.46,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb4_blender_front_mask.png"
+ },
+ {
+  "job": "nb4_blender_side_mask",
+  "ok": true,
+  "s": 0.59,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb4_blender_side_mask.png"
+ },
+ {
+  "job": "nb4_blender_back_mask",
+  "ok": true,
+  "s": 0.58,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb4_blender_back_mask.png"
+ },
+ {
+  "job": "firefighter_blender_front_mask",
+  "ok": true,
+  "s": 0.53,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\firefighter_blender_front_mask.png"
+ },
+ {
+  "job": "firefighter_blender_side_mask",
+  "ok": true,
+  "s": 0.55,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\firefighter_blender_side_mask.png"
+ },
+ {
+  "job": "firefighter_blender_back_mask",
+  "ok": true,
+  "s": 0.68,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\firefighter_blender_back_mask.png"
+ },
+ {
+  "job": "builder_blender_front_mask",
+  "ok": true,
+  "s": 0.57,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\builder_blender_front_mask.png"
+ },
+ {
+  "job": "builder_blender_side_mask",
+  "ok": true,
+  "s": 0.65,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\builder_blender_side_mask.png"
+ },
+ {
+  "job": "builder_blender_back_mask",
+  "ok": true,
+  "s": 0.68,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\builder_blender_back_mask.png"
+ },
+ {
+  "job": "janitor_blender_front_mask",
+  "ok": true,
+  "s": 0.76,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\janitor_blender_front_mask.png"
+ },
+ {
+  "job": "janitor_blender_side_mask",
+  "ok": true,
+  "s": 0.62,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\janitor_blender_side_mask.png"
+ },
+ {
+  "job": "janitor_blender_back_mask",
+  "ok": true,
+  "s": 0.65,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\janitor_blender_back_mask.png"
+ },
+ {
+  "job": "reporter_blender_front_mask",
+  "ok": true,
+  "s": 1.08,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\reporter_blender_front_mask.png"
+ },
+ {
+  "job": "reporter_blender_side_mask",
+  "ok": true,
+  "s": 0.75,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\reporter_blender_side_mask.png"
+ },
+ {
+  "job": "reporter_blender_back_mask",
+  "ok": true,
+  "s": 0.78,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\reporter_blender_back_mask.png"
+ },
+ {
+  "job": "scientist_blender_front_mask",
+  "ok": true,
+  "s": 0.67,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\scientist_blender_front_mask.png"
+ },
+ {
+  "job": "scientist_blender_side_mask",
+  "ok": true,
+  "s": 0.7,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\scientist_blender_side_mask.png"
+ },
+ {
+  "job": "scientist_blender_back_mask",
+  "ok": true,
+  "s": 0.77,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\scientist_blender_back_mask.png"
+ },
+ {
+  "job": "guard_blender_front_mask",
+  "ok": true,
+  "s": 0.73,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\guard_blender_front_mask.png"
+ },
+ {
+  "job": "guard_blender_side_mask",
+  "ok": true,
+  "s": 0.65,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\guard_blender_side_mask.png"
+ },
+ {
+  "job": "guard_blender_back_mask",
+  "ok": true,
+  "s": 0.62,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\guard_blender_back_mask.png"
+ },
+ {
+  "job": "taxi_driver_blender_front_mask",
+  "ok": true,
+  "s": 0.6,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\taxi_driver_blender_front_mask.png"
+ },
+ {
+  "job": "taxi_driver_blender_side_mask",
+  "ok": true,
+  "s": 0.56,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\taxi_driver_blender_side_mask.png"
+ },
+ {
+  "job": "taxi_driver_blender_back_mask",
+  "ok": true,
+  "s": 0.53,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\taxi_driver_blender_back_mask.png"
+ },
+ {
+  "job": "mail_carrier_blender_front_mask",
+  "ok": true,
+  "s": 0.55,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mail_carrier_blender_front_mask.png"
+ },
+ {
+  "job": "mail_carrier_blender_side_mask",
+  "ok": true,
+  "s": 0.6,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mail_carrier_blender_side_mask.png"
+ },
+ {
+  "job": "mail_carrier_blender_back_mask",
+  "ok": true,
+  "s": 0.56,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mail_carrier_blender_back_mask.png"
+ },
+ {
+  "job": "painter_blender_front_mask",
+  "ok": true,
+  "s": 0.57,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\painter_blender_front_mask.png"
+ },
+ {
+  "job": "painter_blender_side_mask",
+  "ok": true,
+  "s": 0.51,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\painter_blender_side_mask.png"
+ },
+ {
+  "job": "painter_blender_back_mask",
+  "ok": true,
+  "s": 0.54,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\painter_blender_back_mask.png"
+ },
+ {
+  "job": "grandma_blender_front_mask",
+  "ok": true,
+  "s": 0.47,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\grandma_blender_front_mask.png"
+ },
+ {
+  "job": "grandma_blender_side_mask",
+  "ok": true,
+  "s": 0.59,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\grandma_blender_side_mask.png"
+ },
+ {
+  "job": "grandma_blender_back_mask",
+  "ok": true,
+  "s": 0.51,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\grandma_blender_back_mask.png"
+ },
+ {
+  "job": "teacher_blender_front_mask",
+  "ok": true,
+  "s": 0.46,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\teacher_blender_front_mask.png"
+ },
+ {
+  "job": "teacher_blender_side_mask",
+  "ok": true,
+  "s": 0.42,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\teacher_blender_side_mask.png"
+ },
+ {
+  "job": "teacher_blender_back_mask",
+  "ok": true,
+  "s": 0.47,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\teacher_blender_back_mask.png"
+ },
+ {
+  "job": "shopkeeper_blender_front_mask",
+  "ok": true,
+  "s": 0.53,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\shopkeeper_blender_front_mask.png"
+ },
+ {
+  "job": "shopkeeper_blender_side_mask",
+  "ok": true,
+  "s": 0.46,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\shopkeeper_blender_side_mask.png"
+ },
+ {
+  "job": "shopkeeper_blender_back_mask",
+  "ok": true,
+  "s": 0.44,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\shopkeeper_blender_back_mask.png"
+ },
+ {
+  "job": "police_blender_front_mask",
+  "ok": true,
+  "s": 0.46,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\police_blender_front_mask.png"
+ },
+ {
+  "job": "police_blender_side_mask",
+  "ok": true,
+  "s": 0.45,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\police_blender_side_mask.png"
+ },
+ {
+  "job": "police_blender_back_mask",
+  "ok": true,
+  "s": 0.4,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\police_blender_back_mask.png"
+ },
+ {
+  "job": "doctor_blender_front_mask",
+  "ok": true,
+  "s": 0.64,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\doctor_blender_front_mask.png"
+ },
+ {
+  "job": "doctor_blender_side_mask",
+  "ok": true,
+  "s": 0.55,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\doctor_blender_side_mask.png"
+ },
+ {
+  "job": "doctor_blender_back_mask",
+  "ok": true,
+  "s": 0.48,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\doctor_blender_back_mask.png"
+ },
+ {
+  "job": "bus_driver_blender_front_mask",
+  "ok": true,
+  "s": 0.47,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\bus_driver_blender_front_mask.png"
+ },
+ {
+  "job": "bus_driver_blender_side_mask",
+  "ok": true,
+  "s": 0.43,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\bus_driver_blender_side_mask.png"
+ },
+ {
+  "job": "bus_driver_blender_back_mask",
+  "ok": true,
+  "s": 0.41,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\bus_driver_blender_back_mask.png"
+ },
+ {
+  "job": "chef_blender_front_mask",
+  "ok": true,
+  "s": 0.38,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\chef_blender_front_mask.png"
+ },
+ {
+  "job": "chef_blender_side_mask",
+  "ok": true,
+  "s": 0.38,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\chef_blender_side_mask.png"
+ },
+ {
+  "job": "chef_blender_back_mask",
+  "ok": true,
+  "s": 0.45,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\chef_blender_back_mask.png"
+ },
+ {
+  "job": "cm1_blender_front_mask",
+  "ok": true,
+  "s": 0.43,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm1_blender_front_mask.png"
+ },
+ {
+  "job": "cm1_blender_side_mask",
+  "ok": true,
+  "s": 0.41,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm1_blender_side_mask.png"
+ },
+ {
+  "job": "cm1_blender_back_mask",
+  "ok": true,
+  "s": 0.44,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm1_blender_back_mask.png"
+ },
+ {
+  "job": "cm2_blender_front_mask",
+  "ok": true,
+  "s": 0.51,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm2_blender_front_mask.png"
+ },
+ {
+  "job": "cm2_blender_side_mask",
+  "ok": true,
+  "s": 0.42,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm2_blender_side_mask.png"
+ },
+ {
+  "job": "cm2_blender_back_mask",
+  "ok": true,
+  "s": 0.41,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm2_blender_back_mask.png"
+ },
+ {
+  "job": "cm3_blender_front_mask",
+  "ok": true,
+  "s": 0.47,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm3_blender_front_mask.png"
+ },
+ {
+  "job": "cm3_blender_side_mask",
+  "ok": true,
+  "s": 0.41,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm3_blender_side_mask.png"
+ },
+ {
+  "job": "cm3_blender_back_mask",
+  "ok": true,
+  "s": 0.45,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm3_blender_back_mask.png"
+ },
+ {
+  "job": "cm4_blender_front_mask",
+  "ok": true,
+  "s": 0.46,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm4_blender_front_mask.png"
+ },
+ {
+  "job": "cm4_blender_side_mask",
+  "ok": true,
+  "s": 0.46,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm4_blender_side_mask.png"
+ },
+ {
+  "job": "cm4_blender_back_mask",
+  "ok": true,
+  "s": 0.41,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\cm4_blender_back_mask.png"
+ },
+ {
+  "job": "nb5_blender_front_mask",
+  "ok": true,
+  "s": 0.4,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb5_blender_front_mask.png"
+ },
+ {
+  "job": "nb5_blender_side_mask",
+  "ok": true,
+  "s": 0.37,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb5_blender_side_mask.png"
+ },
+ {
+  "job": "nb5_blender_back_mask",
+  "ok": true,
+  "s": 0.37,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb5_blender_back_mask.png"
+ },
+ {
+  "job": "nb6_blender_front_mask",
+  "ok": true,
+  "s": 0.39,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb6_blender_front_mask.png"
+ },
+ {
+  "job": "nb6_blender_side_mask",
+  "ok": true,
+  "s": 0.37,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb6_blender_side_mask.png"
+ },
+ {
+  "job": "nb6_blender_back_mask",
+  "ok": true,
+  "s": 0.39,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\nb6_blender_back_mask.png"
+ },
+ {
+  "job": "baby_blender_front_mask",
+  "ok": true,
+  "s": 0.32,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\baby_blender_front_mask.png"
+ },
+ {
+  "job": "baby_blender_side_mask",
+  "ok": true,
+  "s": 0.32,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\baby_blender_side_mask.png"
+ },
+ {
+  "job": "baby_blender_back_mask",
+  "ok": true,
+  "s": 0.3,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\baby_blender_back_mask.png"
+ },
+ {
+  "job": "villain_mayor_blender_front_mask",
+  "ok": true,
+  "s": 0.38,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\villain_mayor_blender_front_mask.png"
+ },
+ {
+  "job": "villain_mayor_blender_side_mask",
+  "ok": true,
+  "s": 0.37,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\villain_mayor_blender_side_mask.png"
+ },
+ {
+  "job": "villain_mayor_blender_back_mask",
+  "ok": true,
+  "s": 0.37,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\villain_mayor_blender_back_mask.png"
+ },
+ {
+  "job": "stretch_legs_blender_front_mask",
+  "ok": true,
+  "s": 0.42,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\stretch_legs_blender_front_mask.png"
+ },
+ {
+  "job": "stretch_legs_blender_side_mask",
+  "ok": true,
+  "s": 0.39,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\stretch_legs_blender_side_mask.png"
+ },
+ {
+  "job": "stretch_legs_blender_back_mask",
+  "ok": true,
+  "s": 0.39,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\stretch_legs_blender_back_mask.png"
+ },
+ {
+  "job": "stretch_neck_blender_front_mask",
+  "ok": true,
+  "s": 0.38,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\stretch_neck_blender_front_mask.png"
+ },
+ {
+  "job": "stretch_neck_blender_side_mask",
+  "ok": true,
+  "s": 0.4,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\stretch_neck_blender_side_mask.png"
+ },
+ {
+  "job": "stretch_neck_blender_back_mask",
+  "ok": true,
+  "s": 0.39,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\stretch_neck_blender_back_mask.png"
+ },
+ {
+  "job": "stretch_arms_blender_front_mask",
+  "ok": true,
+  "s": 0.4,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\stretch_arms_blender_front_mask.png"
+ },
+ {
+  "job": "stretch_arms_blender_side_mask",
+  "ok": true,
+  "s": 0.4,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\stretch_arms_blender_side_mask.png"
+ },
+ {
+  "job": "stretch_arms_blender_back_mask",
+  "ok": true,
+  "s": 0.39,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\stretch_arms_blender_back_mask.png"
+ },
+ {
+  "job": "mimic_blender_front_mask",
+  "ok": true,
+  "s": 0.43,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mimic_blender_front_mask.png"
+ },
+ {
+  "job": "mimic_blender_side_mask",
+  "ok": true,
+  "s": 0.46,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mimic_blender_side_mask.png"
+ },
+ {
+  "job": "mimic_blender_back_mask",
+  "ok": true,
+  "s": 0.41,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\mimic_blender_back_mask.png"
+ },
+ {
+  "job": "me_girl_blender_front_mask",
+  "ok": true,
+  "s": 0.51,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\me_girl_blender_front_mask.png"
+ },
+ {
+  "job": "me_girl_blender_side_mask",
+  "ok": true,
+  "s": 0.48,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\me_girl_blender_side_mask.png"
+ },
+ {
+  "job": "me_girl_blender_back_mask",
+  "ok": true,
+  "s": 0.44,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\me_girl_blender_back_mask.png"
+ },
+ {
+  "job": "brother_blender_front_mask",
+  "ok": true,
+  "s": 0.42,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\brother_blender_front_mask.png"
+ },
+ {
+  "job": "brother_blender_side_mask",
+  "ok": true,
+  "s": 0.39,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\brother_blender_side_mask.png"
+ },
+ {
+  "job": "brother_blender_back_mask",
+  "ok": true,
+  "s": 0.37,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\brother_blender_back_mask.png"
+ },
+ {
+  "job": "ent_long_one_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.21,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_long_one_stand_blender_front_mask.png"
+ },
+ {
+  "job": "ent_long_one_walk_blender_front_mask",
+  "ok": true,
+  "s": 0.19,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_long_one_walk_blender_front_mask.png"
+ },
+ {
+  "job": "ent_long_one_reach_blender_front_mask",
+  "ok": true,
+  "s": 0.2,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_long_one_reach_blender_front_mask.png"
+ },
+ {
+  "job": "ent_long_one_peek_blender_front_mask",
+  "ok": true,
+  "s": 0.26,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_long_one_peek_blender_front_mask.png"
+ },
+ {
+  "job": "ent_long_one_loom_blender_front_mask",
+  "ok": true,
+  "s": 0.23,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_long_one_loom_blender_front_mask.png"
+ },
+ {
+  "job": "ent_long_one_eyes_blender_front_mask",
+  "ok": true,
+  "s": 0.22,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_long_one_eyes_blender_front_mask.png"
+ },
+ {
+  "job": "ent_crawler_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.23,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_crawler_stand_blender_front_mask.png"
+ },
+ {
+  "job": "ent_crawler_walk_blender_front_mask",
+  "ok": true,
+  "s": 0.25,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_crawler_walk_blender_front_mask.png"
+ },
+ {
+  "job": "ent_crawler_reach_blender_front_mask",
+  "ok": true,
+  "s": 0.24,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_crawler_reach_blender_front_mask.png"
+ },
+ {
+  "job": "ent_crawler_peek_blender_front_mask",
+  "ok": true,
+  "s": 0.23,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_crawler_peek_blender_front_mask.png"
+ },
+ {
+  "job": "ent_crawler_loom_blender_front_mask",
+  "ok": true,
+  "s": 0.28,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_crawler_loom_blender_front_mask.png"
+ },
+ {
+  "job": "ent_crawler_eyes_blender_front_mask",
+  "ok": true,
+  "s": 0.35,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_crawler_eyes_blender_front_mask.png"
+ },
+ {
+  "job": "ent_watcher_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.38,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_watcher_stand_blender_front_mask.png"
+ },
+ {
+  "job": "ent_watcher_walk_blender_front_mask",
+  "ok": true,
+  "s": 0.43,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_watcher_walk_blender_front_mask.png"
+ },
+ {
+  "job": "ent_watcher_reach_blender_front_mask",
+  "ok": true,
+  "s": 0.51,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_watcher_reach_blender_front_mask.png"
+ },
+ {
+  "job": "ent_watcher_peek_blender_front_mask",
+  "ok": true,
+  "s": 0.45,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_watcher_peek_blender_front_mask.png"
+ },
+ {
+  "job": "ent_watcher_loom_blender_front_mask",
+  "ok": true,
+  "s": 0.39,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_watcher_loom_blender_front_mask.png"
+ },
+ {
+  "job": "ent_watcher_eyes_blender_front_mask",
+  "ok": true,
+  "s": 0.36,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_watcher_eyes_blender_front_mask.png"
+ },
+ {
+  "job": "ent_hollow_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.53,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_hollow_stand_blender_front_mask.png"
+ },
+ {
+  "job": "ent_hollow_walk_blender_front_mask",
+  "ok": true,
+  "s": 0.5,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_hollow_walk_blender_front_mask.png"
+ },
+ {
+  "job": "ent_hollow_reach_blender_front_mask",
+  "ok": true,
+  "s": 0.46,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_hollow_reach_blender_front_mask.png"
+ },
+ {
+  "job": "ent_hollow_peek_blender_front_mask",
+  "ok": true,
+  "s": 0.49,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_hollow_peek_blender_front_mask.png"
+ },
+ {
+  "job": "ent_hollow_loom_blender_front_mask",
+  "ok": true,
+  "s": 0.46,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_hollow_loom_blender_front_mask.png"
+ },
+ {
+  "job": "ent_hollow_eyes_blender_front_mask",
+  "ok": true,
+  "s": 0.51,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_hollow_eyes_blender_front_mask.png"
+ },
+ {
+  "job": "ent_many_arms_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.25,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_many_arms_stand_blender_front_mask.png"
+ },
+ {
+  "job": "ent_many_arms_walk_blender_front_mask",
+  "ok": true,
+  "s": 0.25,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_many_arms_walk_blender_front_mask.png"
+ },
+ {
+  "job": "ent_many_arms_reach_blender_front_mask",
+  "ok": true,
+  "s": 0.23,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_many_arms_reach_blender_front_mask.png"
+ },
+ {
+  "job": "ent_many_arms_peek_blender_front_mask",
+  "ok": true,
+  "s": 0.19,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_many_arms_peek_blender_front_mask.png"
+ },
+ {
+  "job": "ent_many_arms_loom_blender_front_mask",
+  "ok": true,
+  "s": 0.22,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_many_arms_loom_blender_front_mask.png"
+ },
+ {
+  "job": "ent_many_arms_eyes_blender_front_mask",
+  "ok": true,
+  "s": 0.21,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_many_arms_eyes_blender_front_mask.png"
+ },
+ {
+  "job": "ent_rain_thing_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.7,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_rain_thing_stand_blender_front_mask.png"
+ },
+ {
+  "job": "ent_rain_thing_walk_blender_front_mask",
+  "ok": true,
+  "s": 0.31,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_rain_thing_walk_blender_front_mask.png"
+ },
+ {
+  "job": "ent_rain_thing_reach_blender_front_mask",
+  "ok": true,
+  "s": 0.26,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_rain_thing_reach_blender_front_mask.png"
+ },
+ {
+  "job": "ent_rain_thing_peek_blender_front_mask",
+  "ok": true,
+  "s": 0.27,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_rain_thing_peek_blender_front_mask.png"
+ },
+ {
+  "job": "ent_rain_thing_loom_blender_front_mask",
+  "ok": true,
+  "s": 0.26,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_rain_thing_loom_blender_front_mask.png"
+ },
+ {
+  "job": "ent_rain_thing_eyes_blender_front_mask",
+  "ok": true,
+  "s": 0.26,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_rain_thing_eyes_blender_front_mask.png"
+ },
+ {
+  "job": "ent_ghost_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.22,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_ghost_stand_blender_front_mask.png"
+ },
+ {
+  "job": "ent_ghost_walk_blender_front_mask",
+  "ok": true,
+  "s": 0.18,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_ghost_walk_blender_front_mask.png"
+ },
+ {
+  "job": "ent_ghost_reach_blender_front_mask",
+  "ok": true,
+  "s": 0.18,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_ghost_reach_blender_front_mask.png"
+ },
+ {
+  "job": "ent_ghost_peek_blender_front_mask",
+  "ok": true,
+  "s": 0.18,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_ghost_peek_blender_front_mask.png"
+ },
+ {
+  "job": "ent_ghost_loom_blender_front_mask",
+  "ok": true,
+  "s": 0.19,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_ghost_loom_blender_front_mask.png"
+ },
+ {
+  "job": "ent_ghost_eyes_blender_front_mask",
+  "ok": true,
+  "s": 0.21,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_ghost_eyes_blender_front_mask.png"
+ },
+ {
+  "job": "ent_robot_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.2,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_robot_stand_blender_front_mask.png"
+ },
+ {
+  "job": "ent_robot_walk_blender_front_mask",
+  "ok": true,
+  "s": 0.2,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_robot_walk_blender_front_mask.png"
+ },
+ {
+  "job": "ent_robot_reach_blender_front_mask",
+  "ok": true,
+  "s": 0.17,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_robot_reach_blender_front_mask.png"
+ },
+ {
+  "job": "ent_robot_peek_blender_front_mask",
+  "ok": true,
+  "s": 0.21,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_robot_peek_blender_front_mask.png"
+ },
+ {
+  "job": "ent_robot_loom_blender_front_mask",
+  "ok": true,
+  "s": 0.21,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_robot_loom_blender_front_mask.png"
+ },
+ {
+  "job": "ent_robot_eyes_blender_front_mask",
+  "ok": true,
+  "s": 0.24,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_robot_eyes_blender_front_mask.png"
+ },
+ {
+  "job": "ent_slime_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.25,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_slime_stand_blender_front_mask.png"
+ },
+ {
+  "job": "ent_slime_walk_blender_front_mask",
+  "ok": true,
+  "s": 0.29,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_slime_walk_blender_front_mask.png"
+ },
+ {
+  "job": "ent_slime_reach_blender_front_mask",
+  "ok": true,
+  "s": 0.28,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_slime_reach_blender_front_mask.png"
+ },
+ {
+  "job": "ent_slime_peek_blender_front_mask",
+  "ok": true,
+  "s": 0.19,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_slime_peek_blender_front_mask.png"
+ },
+ {
+  "job": "ent_slime_loom_blender_front_mask",
+  "ok": true,
+  "s": 0.19,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_slime_loom_blender_front_mask.png"
+ },
+ {
+  "job": "ent_slime_eyes_blender_front_mask",
+  "ok": true,
+  "s": 0.17,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_slime_eyes_blender_front_mask.png"
+ },
+ {
+  "job": "ent_giant_critter_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.56,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_giant_critter_stand_blender_front_mask.png"
+ },
+ {
+  "job": "ent_giant_critter_walk_blender_front_mask",
+  "ok": true,
+  "s": 0.43,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_giant_critter_walk_blender_front_mask.png"
+ },
+ {
+  "job": "ent_giant_critter_reach_blender_front_mask",
+  "ok": true,
+  "s": 0.42,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_giant_critter_reach_blender_front_mask.png"
+ },
+ {
+  "job": "ent_giant_critter_peek_blender_front_mask",
+  "ok": true,
+  "s": 0.43,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_giant_critter_peek_blender_front_mask.png"
+ },
+ {
+  "job": "ent_giant_critter_loom_blender_front_mask",
+  "ok": true,
+  "s": 0.79,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_giant_critter_loom_blender_front_mask.png"
+ },
+ {
+  "job": "ent_giant_critter_eyes_blender_front_mask",
+  "ok": true,
+  "s": 0.47,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\ent_giant_critter_eyes_blender_front_mask.png"
+ },
+ {
+  "job": "animal_dog_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.26,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\animal_dog_stand_blender_front_mask.png"
+ },
+ {
+  "job": "animal_dog_sit_blender_front_mask",
+  "ok": true,
+  "s": 0.17,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\animal_dog_sit_blender_front_mask.png"
+ },
+ {
+  "job": "animal_cat_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.15,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\animal_cat_stand_blender_front_mask.png"
+ },
+ {
+  "job": "animal_cat_sit_blender_front_mask",
+  "ok": true,
+  "s": 0.15,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\animal_cat_sit_blender_front_mask.png"
+ },
+ {
+  "job": "animal_bird_stand_blender_front_mask",
+  "ok": true,
+  "s": 0.21,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\animal_bird_stand_blender_front_mask.png"
+ },
+ {
+  "job": "animal_bird_fly_blender_front_mask",
+  "ok": true,
+  "s": 0.19,
+  "out": "C:\\Users\\Public\\Zylo-threejs\\reference\\blocky-worlds\\threejs\\cast2\\animal_bird_fly_blender_front_mask.png"
+ }
+]

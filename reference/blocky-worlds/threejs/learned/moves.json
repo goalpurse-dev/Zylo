@@ -4,14 +4,14 @@
    "verb": "walk",
    "dir": "away",
    "feel": "eases",
-   "shots": 5,
+   "shots": 6,
    "videos": [
     "snaptik_7712875729075162407_v3",
     "snaptik_7711543991195438366_v3"
    ],
    "byVideo": {
     "snaptik_7712875729075162407_v3": 2,
-    "snaptik_7711543991195438366_v3": 3
+    "snaptik_7711543991195438366_v3": 4
    },
    "at": 0.07,
    "len": 0.86,
@@ -21,7 +21,8 @@
     "this",
     "has",
     "so",
-    "everyone"
+    "everyone",
+    "snuck"
    ],
    "poses": [
     "stand",
@@ -56,8 +57,8 @@
     "snaptik_7711543991195438366_v3": 3
    },
    "at": 0.11,
-   "len": 0.78,
-   "speed": "slow",
+   "len": 0.83,
+   "speed": "normal",
    "face": "neutral",
    "words": [
     "how",
@@ -67,7 +68,9 @@
     "opened",
     "this",
     "except",
-    "the"
+    "the",
+    "was",
+    "everyone"
    ],
    "poses": [
     "stand",
@@ -77,7 +80,7 @@
    "travel": 0.3,
    "timing": {
     "at": 0.11,
-    "split": 0.39,
+    "split": 0.415,
     "snap": false
    },
    "status": "tested",
@@ -92,17 +95,17 @@
    "verb": "walk",
    "dir": "right",
    "feel": "eases",
-   "shots": 14,
+   "shots": 13,
    "videos": [
     "snaptik_7712875729075162407_v3",
     "snaptik_7711543991195438366_v3"
    ],
    "byVideo": {
     "snaptik_7712875729075162407_v3": 7,
-    "snaptik_7711543991195438366_v3": 7
+    "snaptik_7711543991195438366_v3": 6
    },
    "at": 0.05,
-   "len": 0.58,
+   "len": 0.92,
    "speed": "normal",
    "face": "neutral",
    "words": [
@@ -127,7 +130,7 @@
    "travel": 0.3,
    "timing": {
     "at": 0.05,
-    "split": 0.29,
+    "split": 0.46,
     "snap": false
    },
    "status": "tested",
@@ -142,19 +145,19 @@
    "verb": "gesture",
    "dir": "up",
    "feel": "eases",
-   "shots": 5,
+   "shots": 3,
    "videos": [
     "snaptik_7712875729075162407_v3",
     "snaptik_7711543991195438366_v3"
    ],
    "byVideo": {
     "snaptik_7712875729075162407_v3": 2,
-    "snaptik_7711543991195438366_v3": 3
+    "snaptik_7711543991195438366_v3": 1
    },
-   "at": 0.1,
+   "at": 0.07,
    "len": 0.43,
    "speed": "normal",
-   "face": "happy -> big_smile",
+   "face": "worried -> shocked",
    "words": [
     "number",
     "except",
@@ -168,11 +171,11 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.1,
+    "at": 0.07,
     "split": 0.215,
     "snap": false
    },
-   "status": "replaced",
+   "status": "tested",
    "test": {
     "ok": true,
     "why": null,
@@ -185,17 +188,17 @@
    "verb": "lean_in",
    "dir": "toward_camera",
    "feel": "eases",
-   "shots": 8,
+   "shots": 9,
    "videos": [
     "snaptik_7712875729075162407_v3",
     "snaptik_7711543991195438366_v3"
    ],
    "byVideo": {
     "snaptik_7712875729075162407_v3": 6,
-    "snaptik_7711543991195438366_v3": 2
+    "snaptik_7711543991195438366_v3": 3
    },
    "at": 0.22,
-   "len": 0.77,
+   "len": 0.44,
    "speed": "slow",
    "face": "angry",
    "words": [
@@ -206,7 +209,8 @@
     "heard",
     "dropped",
     "anyone",
-    "scream"
+    "scream",
+    "metal"
    ],
    "poses": [
     "stand",
@@ -216,7 +220,7 @@
    "travel": 0,
    "timing": {
     "at": 0.22,
-    "split": 0.385,
+    "split": 0.22,
     "snap": false
    },
    "status": "tested",
@@ -310,7 +314,7 @@
     "snaptik_7712875729075162407_v3": 2,
     "snaptik_7711543991195438366_v3": 2
    },
-   "at": 0.41,
+   "at": 0.04,
    "len": 0.94,
    "speed": "normal",
    "face": "neutral",
@@ -327,7 +331,7 @@
    ],
    "travel": 0.5,
    "timing": {
-    "at": 0.41,
+    "at": 0.04,
     "split": 0.47,
     "snap": false
    },
@@ -352,14 +356,15 @@
     "snaptik_7712875729075162407_v3": 1,
     "snaptik_7711543991195438366_v3": 2
    },
-   "at": 0.47,
-   "len": 0.42,
+   "at": 0.1,
+   "len": 0.96,
    "speed": "normal",
    "face": "angry",
    "words": [
     "refuses",
     "they",
-    "dont"
+    "dont",
+    "if"
    ],
    "poses": [
     "stand",
@@ -368,8 +373,8 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.47,
-    "split": 0.21,
+    "at": 0.1,
+    "split": 0.48,
     "snap": false
    },
    "status": "tested",
@@ -384,26 +389,28 @@
    "verb": "gesture",
    "dir": "none",
    "feel": "eases",
-   "shots": 6,
+   "shots": 8,
    "videos": [
     "snaptik_7712875729075162407_v3",
     "snaptik_7711543991195438366_v3"
    ],
    "byVideo": {
     "snaptik_7712875729075162407_v3": 4,
-    "snaptik_7711543991195438366_v3": 2
+    "snaptik_7711543991195438366_v3": 4
    },
-   "at": 0.08,
-   "len": 0.8,
+   "at": 0.04,
+   "len": 0.94,
    "speed": "normal",
-   "face": "smug -> happy",
+   "face": "neutral",
    "words": [
     "ive",
     "always",
     "im",
     "i",
     "except",
-    "the"
+    "the",
+    "nobody",
+    "if"
    ],
    "poses": [
     "talk",
@@ -412,15 +419,15 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.08,
-    "split": 0.4,
+    "at": 0.04,
+    "split": 0.47,
     "snap": false
    },
-   "status": "replaced",
+   "status": "tested",
    "test": {
     "ok": true,
     "why": null,
-    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7712875729075162407_v3/move_tests/gesture_ease.jpg"
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/gesture_ease.jpg"
    },
    "firstVideo": "snaptik_7712875729075162407_v3",
    "by": "gesture_point"
@@ -468,17 +475,17 @@
    "verb": "look_down",
    "dir": "down",
    "feel": "eases",
-   "shots": 5,
+   "shots": 4,
    "videos": [
     "snaptik_7712875729075162407_v3",
     "snaptik_7711543991195438366_v3"
    ],
    "byVideo": {
     "snaptik_7712875729075162407_v3": 3,
-    "snaptik_7711543991195438366_v3": 2
+    "snaptik_7711543991195438366_v3": 1
    },
-   "at": 0.29,
-   "len": 0.57,
+   "at": 0.05,
+   "len": 0.9,
    "speed": "slow",
    "face": "worried -> scared",
    "words": [
@@ -486,17 +493,18 @@
     "next",
     "looked",
     "my",
-    "is"
+    "is",
+    "to"
    ],
    "poses": [
     "stand",
-    "nod_down",
-    "nod_down"
+    "head_tilt",
+    "head_tilt"
    ],
    "travel": 0,
    "timing": {
-    "at": 0.29,
-    "split": 0.285,
+    "at": 0.05,
+    "split": 0.45,
     "snap": false
    },
    "status": "tested",
@@ -700,14 +708,16 @@
     "snaptik_7712875729075162407_v3": 1,
     "snaptik_7711543991195438366_v3": 2
    },
-   "at": 0.52,
-   "len": 0.35,
-   "speed": "slow",
+   "at": 0.58,
+   "len": 0.52,
+   "speed": "normal",
    "face": "neutral",
    "words": [
     "fitness",
     "so",
-    "shadows"
+    "shadows",
+    "boom",
+    "it"
    ],
    "poses": [
     "stand",
@@ -716,8 +726,8 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.52,
-    "split": 0.175,
+    "at": 0.58,
+    "split": 0.26,
     "snap": false
    },
    "status": "tested",
@@ -774,13 +784,14 @@
     "snaptik_7712875729075162407_v3": 1,
     "snaptik_7711543991195438366_v3": 1
    },
-   "at": 0.13,
-   "len": 0.83,
-   "speed": "normal",
-   "face": "suspicious -> worried",
+   "at": 0.01,
+   "len": 0.64,
+   "speed": "slow",
+   "face": "scared",
    "words": [
     "a",
-    "to"
+    "to",
+    "shaking"
    ],
    "poses": [
     "stand",
@@ -789,8 +800,8 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.13,
-    "split": 0.415,
+    "at": 0.01,
+    "split": 0.32,
     "snap": false
    }
   },
@@ -828,17 +839,17 @@
    "verb": "freeze",
    "dir": "none",
    "feel": "snaps",
-   "shots": 4,
+   "shots": 3,
    "videos": [
     "snaptik_7712875729075162407_v3",
     "snaptik_7711543991195438366_v3"
    ],
    "byVideo": {
     "snaptik_7712875729075162407_v3": 2,
-    "snaptik_7711543991195438366_v3": 2
+    "snaptik_7711543991195438366_v3": 1
    },
    "at": 0.29,
-   "len": 0.65,
+   "len": 0.19,
    "speed": "normal",
    "face": "neutral -> shocked",
    "words": [
@@ -855,10 +866,10 @@
    "travel": 0,
    "timing": {
     "at": 0.29,
-    "split": 0.325,
+    "split": 0.15,
     "snap": true
    },
-   "status": "dropped",
+   "status": "tested",
    "test": {
     "ok": true,
     "why": null,
@@ -961,24 +972,25 @@
    "verb": "gesture",
    "dir": "none",
    "feel": "snaps",
-   "shots": 4,
+   "shots": 2,
    "videos": [
     "snaptik_7712875729075162407_v3",
     "snaptik_7711543991195438366_v3"
    ],
    "byVideo": {
     "snaptik_7712875729075162407_v3": 1,
-    "snaptik_7711543991195438366_v3": 3
+    "snaptik_7711543991195438366_v3": 1
    },
-   "at": 0.04,
-   "len": 0.08,
+   "at": 0.08,
+   "len": 0.8,
    "speed": "normal",
-   "face": "neutral",
+   "face": "smug -> happy",
    "words": [
     "apparently",
     "nobody",
     "we",
-    "if"
+    "if",
+    "except"
    ],
    "poses": [
     "talk",
@@ -987,8 +999,8 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.04,
-    "split": 0.15,
+    "at": 0.08,
+    "split": 0.4,
     "snap": true
    },
    "status": "replaced",
@@ -1184,23 +1196,24 @@
    "verb": "flinch",
    "dir": "none",
    "feel": "snaps",
-   "shots": 3,
+   "shots": 2,
    "videos": [
     "snaptik_7712875729075162407_v3",
     "snaptik_7711543991195438366_v3"
    ],
    "byVideo": {
     "snaptik_7712875729075162407_v3": 1,
-    "snaptik_7711543991195438366_v3": 2
+    "snaptik_7711543991195438366_v3": 1
    },
-   "at": 0.13,
-   "len": 0.8,
+   "at": 0.06,
+   "len": 0.87,
    "speed": "fast",
-   "face": "worried -> shocked",
+   "face": "scared",
    "words": [
     "sorry",
     "bag",
-    "the"
+    "the",
+    "then"
    ],
    "poses": [
     "stand",
@@ -1209,8 +1222,8 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.13,
-    "split": 0.4,
+    "at": 0.06,
+    "split": 0.435,
     "snap": true
    },
    "status": "tested",
@@ -1235,13 +1248,14 @@
     "snaptik_7711543991195438366_v3": 2
    },
    "at": 0.08,
-   "len": 0.9,
-   "speed": "normal",
-   "face": "big_smile",
+   "len": 0.83,
+   "speed": "fast",
+   "face": "happy",
    "words": [
     "sorry",
     "im",
-    "play"
+    "play",
+    "he"
    ],
    "poses": [
     "talk",
@@ -1251,10 +1265,10 @@
    "travel": 0,
    "timing": {
     "at": 0.08,
-    "split": 0.45,
+    "split": 0.415,
     "snap": true
    },
-   "status": "replaced",
+   "status": "tested",
    "test": {
     "ok": true,
     "why": null,
@@ -1327,15 +1341,15 @@
    "verb": "gesture",
    "dir": "toward_camera",
    "feel": "eases",
-   "shots": 2,
+   "shots": 1,
    "videos": [
     "snaptik_7711543991195438366_v3"
    ],
    "byVideo": {
-    "snaptik_7711543991195438366_v3": 2
+    "snaptik_7711543991195438366_v3": 1
    },
-   "at": 0.45,
-   "len": 0.63,
+   "at": 0.04,
+   "len": 0.91,
    "speed": "normal",
    "face": "neutral -> shocked",
    "words": [
@@ -1349,13 +1363,45 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.45,
-    "split": 0.315,
+    "at": 0.04,
+    "split": 0.455,
     "snap": false
    }
   },
   "flinch_ease": {
    "verb": "flinch",
+   "dir": "none",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.13,
+   "len": 0.8,
+   "speed": "fast",
+   "face": "worried -> shocked",
+   "words": [
+    "the",
+    "they",
+    "bag"
+   ],
+   "poses": [
+    "stand",
+    "flinch",
+    "flinch"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.13,
+    "split": 0.4,
+    "snap": false
+   }
+  },
+  "look_around_ease": {
+   "verb": "look_around",
    "dir": "none",
    "feel": "eases",
    "shots": 2,
@@ -1365,45 +1411,15 @@
    "byVideo": {
     "snaptik_7711543991195438366_v3": 2
    },
-   "at": 0.04,
-   "len": 0.63,
-   "speed": "fast",
-   "face": "neutral -> shocked",
-   "words": [
-    "the",
-    "they"
-   ],
-   "poses": [
-    "stand",
-    "flinch",
-    "flinch"
-   ],
-   "travel": 0,
-   "timing": {
-    "at": 0.04,
-    "split": 0.315,
-    "snap": false
-   }
-  },
-  "look_around_ease": {
-   "verb": "look_around",
-   "dir": "none",
-   "feel": "eases",
-   "shots": 3,
-   "videos": [
-    "snaptik_7711543991195438366_v3"
-   ],
-   "byVideo": {
-    "snaptik_7711543991195438366_v3": 3
-   },
-   "at": 0.26,
-   "len": 0.04,
+   "at": 0.54,
+   "len": 0.69,
    "speed": "normal",
-   "face": "neutral -> suspicious",
+   "face": "neutral -> angry",
    "words": [
     "monsters",
     "says",
-    "and"
+    "and",
+    "pulled"
    ],
    "poses": [
     "stand",
@@ -1412,8 +1428,8 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.26,
-    "split": 0.15,
+    "at": 0.54,
+    "split": 0.345,
     "snap": false
    },
    "status": "dropped",
@@ -1467,12 +1483,13 @@
    "byVideo": {
     "snaptik_7711543991195438366_v3": 1
    },
-   "at": 0.08,
-   "len": 0.63,
+   "at": 0.04,
+   "len": 0.93,
    "speed": "slow",
    "face": "neutral",
    "words": [
-    "the"
+    "the",
+    "even"
    ],
    "poses": [
     "stand",
@@ -1481,8 +1498,8 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.08,
-    "split": 0.315,
+    "at": 0.04,
+    "split": 0.465,
     "snap": false
    }
   },
@@ -1497,12 +1514,13 @@
    "byVideo": {
     "snaptik_7711543991195438366_v3": 1
    },
-   "at": 0.04,
-   "len": 0.03,
+   "at": 0.03,
+   "len": 0.91,
    "speed": "slow",
-   "face": "neutral",
+   "face": "neutral -> suspicious",
    "words": [
-    "and"
+    "and",
+    "everything"
    ],
    "poses": [
     "stand",
@@ -1511,8 +1529,8 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.04,
-    "split": 0.15,
+    "at": 0.03,
+    "split": 0.455,
     "snap": false
    }
   },
@@ -1529,7 +1547,7 @@
    },
    "at": 0.06,
    "len": 0.9,
-   "speed": "normal",
+   "speed": "fast",
    "face": "big_smile",
    "words": [
     "im"
@@ -1677,12 +1695,13 @@
    "byVideo": {
     "snaptik_7711543991195438366_v3": 1
    },
-   "at": 0.24,
-   "len": 0.05,
+   "at": 0.14,
+   "len": 0.83,
    "speed": "normal",
    "face": "neutral -> happy",
    "words": [
-    "the"
+    "the",
+    "was"
    ],
    "poses": [
     "stand",
@@ -1691,8 +1710,8 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.24,
-    "split": 0.15,
+    "at": 0.14,
+    "split": 0.415,
     "snap": false
    }
   },
@@ -1767,12 +1786,13 @@
    "byVideo": {
     "snaptik_7711543991195438366_v3": 1
    },
-   "at": 0.12,
-   "len": 0.78,
+   "at": 0.1,
+   "len": 0.82,
    "speed": "fast",
-   "face": "neutral",
+   "face": "neutral -> big_smile",
    "words": [
-    "dove"
+    "dove",
+    "except"
    ],
    "poses": [
     "crouch2",
@@ -1781,8 +1801,8 @@
    ],
    "travel": 0,
    "timing": {
-    "at": 0.12,
-    "split": 0.39,
+    "at": 0.1,
+    "split": 0.41,
     "snap": false
    }
   },
@@ -1973,8 +1993,12 @@
     "split": 0.4,
     "snap": false
    },
-   "status": "rebuilt",
-   "test": null,
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/gesture_point.jpg"
+   },
    "firstVideo": "snaptik_7712875729075162407_v3",
    "from": "gesture_ease"
   },
@@ -2012,8 +2036,12 @@
     "split": 0.15,
     "snap": true
    },
-   "status": "rebuilt",
-   "test": null,
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/gesture_hands_head.jpg"
+   },
    "firstVideo": "snaptik_7711543991195438366_v3",
    "from": "gesture_snap"
   },
@@ -2051,8 +2079,12 @@
     "split": 0.215,
     "snap": false
    },
-   "status": "rebuilt",
-   "test": null,
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/gesture_arm_up.jpg"
+   },
    "firstVideo": "snaptik_7711543991195438366_v3",
    "from": "gesture_up_ease"
   },
@@ -2089,8 +2121,12 @@
     "split": 0.45,
     "snap": true
    },
-   "status": "rebuilt",
-   "test": null,
+   "status": "tested",
+   "test": {
+    "ok": true,
+    "why": null,
+    "strip": "C:/Users/Public/Zylo-threejs/reference/blocky-worlds/threejs/references/snaptik_7711543991195438366_v3/move_tests/gesture_both_up.jpg"
+   },
    "firstVideo": "snaptik_7711543991195438366_v3",
    "from": "gesture_up_snap"
   },
@@ -2114,6 +2150,216 @@
    "status": "rebuilt",
    "from": "owner 2026-11-29",
    "face": "thinking"
+  },
+  "jump_toward_camera_snap": {
+   "verb": "jump",
+   "dir": "toward_camera",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.12,
+   "len": 0.78,
+   "speed": "fast",
+   "face": "neutral",
+   "words": [
+    "dove"
+   ],
+   "poses": [
+    "crouch2",
+    "jump",
+    "stand"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.12,
+    "split": 0.39,
+    "snap": true
+   }
+  },
+  "fall_down_snap": {
+   "verb": "fall",
+   "dir": "down",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.1,
+   "len": 0.82,
+   "speed": "normal",
+   "face": "neutral",
+   "words": [
+    "clang"
+   ],
+   "poses": [
+    "stand",
+    "stumble",
+    "fall"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.1,
+    "split": 0.41,
+    "snap": true
+   }
+  },
+  "freeze_ease": {
+   "verb": "freeze",
+   "dir": "none",
+   "feel": "eases",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.06,
+   "len": 0.87,
+   "speed": "fast",
+   "face": "neutral -> shocked",
+   "words": [
+    "i"
+   ],
+   "poses": [
+    "stand",
+    "freeze",
+    "freeze"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.06,
+    "split": 0.435,
+    "snap": false
+   }
+  },
+  "carry_snap": {
+   "verb": "carry",
+   "dir": "none",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.04,
+   "len": 0.06,
+   "speed": "slow",
+   "face": "neutral",
+   "words": [
+    "and"
+   ],
+   "poses": [
+    "hold_box",
+    "hold_box",
+    "hold_box"
+   ],
+   "travel": 0.25,
+   "timing": {
+    "at": 0.04,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "wave_up_snap": {
+   "verb": "wave",
+   "dir": "up",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.06,
+   "len": 0.9,
+   "speed": "fast",
+   "face": "big_smile",
+   "words": [
+    "im"
+   ],
+   "poses": [
+    "stand",
+    "wave",
+    "wave2"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.06,
+    "split": 0.45,
+    "snap": true
+   }
+  },
+  "push_down_snap": {
+   "verb": "push",
+   "dir": "down",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.13,
+   "len": 0.19,
+   "speed": "fast",
+   "face": "angry",
+   "words": [
+    "to"
+   ],
+   "poses": [
+    "stand",
+    "lean_in",
+    "press"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.13,
+    "split": 0.15,
+    "snap": true
+   }
+  },
+  "flinch_up_snap": {
+   "verb": "flinch",
+   "dir": "up",
+   "feel": "snaps",
+   "shots": 1,
+   "videos": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "byVideo": {
+    "snaptik_7711543991195438366_v3": 1
+   },
+   "at": 0.1,
+   "len": 0.82,
+   "speed": "fast",
+   "face": "shocked -> scared",
+   "words": [
+    "hatched"
+   ],
+   "poses": [
+    "stand",
+    "flinch",
+    "flinch"
+   ],
+   "travel": 0,
+   "timing": {
+    "at": 0.1,
+    "split": 0.41,
+    "snap": true
+   }
   }
  },
  "camera": {

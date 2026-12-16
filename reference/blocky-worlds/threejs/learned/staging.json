@@ -1,0 +1,1398 @@
+{
+ "tiny_person_in_huge_object": {
+  "what": "A tiny figure stands still on top of a giant prop in the middle of the street, seen from high above.",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "lane",
+    "look_x": 0,
+    "look_side": "lane",
+    "pose": "stands still, looking up in wonder",
+    "face": "amazed"
+   }
+  ],
+  "cams": [
+   {
+    "name": "high_down",
+    "x": 0,
+    "side": "pave",
+    "z": 14,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 0,
+    "lens": 24,
+    "shot": "wide"
+   },
+   {
+    "name": "high_close",
+    "x": 3,
+    "side": "kerb",
+    "z": 9,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 1,
+    "lens": 35,
+    "shot": "medium"
+   },
+   {
+    "name": "overhead_far",
+    "x": -6,
+    "side": "lawn",
+    "z": 16,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 0,
+    "lens": 18,
+    "shot": "wide"
+   }
+  ],
+  "learnedFrom": "snaptik_7701393916032978194_v3",
+  "status": "tested"
+ },
+ "tiny_figure_under_giant": {
+  "what": "A huge giant towers over the top of the frame while a tiny person stands or climbs near the lower corner, seen from low.",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": -3,
+    "side": "pave",
+    "look_x": 3,
+    "look_side": "lane",
+    "pose": "stands looking up, ready to climb",
+    "face": "awed"
+   }
+  ],
+  "cams": [
+   {
+    "name": "low_up",
+    "x": -5,
+    "side": "pave",
+    "z": 0.5,
+    "aim_x": 3,
+    "aim_side": "lane",
+    "aim_z": 12,
+    "lens": 18,
+    "shot": "wide"
+   },
+   {
+    "name": "hero_low",
+    "x": -6,
+    "side": "kerb",
+    "z": 0.8,
+    "aim_x": -3,
+    "aim_side": "pave",
+    "aim_z": 2,
+    "lens": 28,
+    "shot": "medium"
+   },
+   {
+    "name": "giant_close",
+    "x": 0,
+    "side": "far_pave",
+    "z": 0.5,
+    "aim_x": 3,
+    "aim_side": "lane",
+    "aim_z": 15,
+    "lens": 22,
+    "shot": "wide"
+   }
+  ],
+  "learnedFrom": "snaptik_7701393916032978194_v3",
+  "status": "tested"
+ },
+ "walker_approaching_castle": {
+  "what": "A person walks or runs down the path toward a castle ahead, followed from behind.",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": -6,
+    "side": "pave",
+    "look_x": 30,
+    "look_side": "pave",
+    "pose": "walks forward",
+    "face": "determined"
+   }
+  ],
+  "cams": [
+   {
+    "name": "behind_follow",
+    "x": -12,
+    "side": "pave",
+    "z": 2,
+    "aim_x": 10,
+    "aim_side": "pave",
+    "aim_z": 4,
+    "lens": 28,
+    "shot": "medium"
+   },
+   {
+    "name": "behind_wide",
+    "x": -18,
+    "side": "kerb",
+    "z": 4,
+    "aim_x": 12,
+    "aim_side": "pave",
+    "aim_z": 5,
+    "lens": 20,
+    "shot": "wide"
+   },
+   {
+    "name": "low_behind",
+    "x": -10,
+    "side": "pave",
+    "z": 0.8,
+    "aim_x": 8,
+    "aim_side": "pave",
+    "aim_z": 3,
+    "lens": 35,
+    "shot": "close"
+   }
+  ],
+  "learnedFrom": "snaptik_7701393916032978194_v3",
+  "status": "tested"
+ },
+ "giant_screen_reveal": {
+  "what": "A huge glowing screen at the end of a dark hall lights up and rows of items appear, while the camera slowly pushes in.",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "pave",
+    "look_x": 0,
+    "look_side": "lane",
+    "pose": "stand and look up",
+    "face": "amazed"
+   }
+  ],
+  "cams": [
+   {
+    "name": "wide_push",
+    "x": -14,
+    "side": "far_pave",
+    "z": 2.5,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 3,
+    "lens": 18,
+    "shot": "wide"
+   },
+   {
+    "name": "mid_front",
+    "x": -8,
+    "side": "far_pave",
+    "z": 1.8,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 3,
+    "lens": 28,
+    "shot": "medium"
+   },
+   {
+    "name": "hero_back",
+    "x": -4,
+    "side": "pave",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 3,
+    "lens": 35,
+    "shot": "close"
+   }
+  ],
+  "learnedFrom": "snaptik_7703647414015511840_v3",
+  "status": "tested"
+ },
+ "counter_chat": {
+  "what": "Two people face each other across a shop counter with a menu board behind them; one leans in or gestures while talking.",
+  "needs": [
+   "two people"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": -1,
+    "side": "pave",
+    "look_x": 1,
+    "look_side": "pave",
+    "pose": "lean in and gesture",
+    "face": "happy"
+   },
+   {
+    "role": "other",
+    "x": 1,
+    "side": "pave",
+    "look_x": -1,
+    "look_side": "pave",
+    "pose": "stand behind counter",
+    "face": "curious"
+   }
+  ],
+  "cams": [
+   {
+    "name": "over_shoulder",
+    "x": -4,
+    "side": "kerb",
+    "z": 1.9,
+    "aim_x": 1,
+    "aim_side": "pave",
+    "aim_z": 1.8,
+    "lens": 35,
+    "shot": "medium"
+   },
+   {
+    "name": "two_shot",
+    "x": 0,
+    "side": "kerb",
+    "z": 1.7,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.7,
+    "lens": 28,
+    "shot": "two"
+   },
+   {
+    "name": "close_other",
+    "x": 3,
+    "side": "kerb",
+    "z": 1.8,
+    "aim_x": 1,
+    "aim_side": "pave",
+    "aim_z": 1.9,
+    "lens": 50,
+    "shot": "close"
+   }
+  ],
+  "learnedFrom": "snaptik_7703647414015511840_v3",
+  "status": "tested"
+ },
+ "face_reaction_rating": {
+  "what": "One character fills the frame facing the camera with a banner of stars floating above the head; stars fill or a red minus pops up while the face reacts.",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "pave",
+    "look_x": 0,
+    "look_side": "kerb",
+    "pose": "react with face",
+    "face": "surprised"
+   }
+  ],
+  "cams": [
+   {
+    "name": "face_close",
+    "x": 0,
+    "side": "kerb",
+    "z": 1.9,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2,
+    "lens": 50,
+    "shot": "close"
+   },
+   {
+    "name": "face_medium",
+    "x": 0,
+    "side": "kerb",
+    "z": 1.8,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2.3,
+    "lens": 35,
+    "shot": "medium"
+   },
+   {
+    "name": "face_wide",
+    "x": 0,
+    "side": "lane",
+    "z": 1.8,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2.4,
+    "lens": 24,
+    "shot": "wide"
+   }
+  ],
+  "learnedFrom": "snaptik_7703647414015511840_v3",
+  "status": "tested"
+ },
+ "monster_waiting_in_street": {
+  "what": "A monster stands still far down the road while a kid walks slowly toward the middle of the street",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": -6,
+    "side": "lane",
+    "look_x": 14,
+    "look_side": "lane",
+    "pose": "walk",
+    "face": "worried"
+   }
+  ],
+  "cams": [
+   {
+    "name": "wide street level",
+    "x": -16,
+    "side": "lane",
+    "z": 1.5,
+    "aim_x": 4,
+    "aim_side": "lane",
+    "aim_z": 2,
+    "lens": 24,
+    "shot": "wide"
+   },
+   {
+    "name": "pavement wide",
+    "x": -8,
+    "side": "pave",
+    "z": 1.6,
+    "aim_x": 8,
+    "aim_side": "lane",
+    "aim_z": 2,
+    "lens": 28,
+    "shot": "wide"
+   },
+   {
+    "name": "far side wide",
+    "x": 0,
+    "side": "far_pave",
+    "z": 1.8,
+    "aim_x": 2,
+    "aim_side": "lane",
+    "aim_z": 2,
+    "lens": 20,
+    "shot": "wide"
+   }
+  ],
+  "learnedFrom": "snaptik_7699347056866905358_v3",
+  "status": "tested"
+ },
+ "monster_looming_behind_kid": {
+  "what": "A kid stands in the middle of the road while a tall monster behind slowly leans in over them",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "lane",
+    "look_x": -8,
+    "look_side": "lane",
+    "pose": "stand frightened",
+    "face": "scared"
+   }
+  ],
+  "cams": [
+   {
+    "name": "low front push in",
+    "x": -5,
+    "side": "lane",
+    "z": 0.6,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 2.5,
+    "lens": 28,
+    "shot": "medium"
+   },
+   {
+    "name": "close face",
+    "x": -3,
+    "side": "lane",
+    "z": 1.8,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 2.2,
+    "lens": 45,
+    "shot": "close"
+   },
+   {
+    "name": "side wide",
+    "x": 0,
+    "side": "pave",
+    "z": 1.5,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 3,
+    "lens": 22,
+    "shot": "wide"
+   }
+  ],
+  "learnedFrom": "snaptik_7699347056866905358_v3",
+  "status": "tested"
+ },
+ "hero_among_tall_necks": {
+  "what": "A small boy stands still in the middle of the street while tall long-necked people flank him on both sides, their necks swaying high above him.",
+  "needs": [
+   "one person",
+   "crowd"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "lane",
+    "look_x": 0,
+    "look_side": "lane",
+    "pose": "stand still, small and a bit worried",
+    "face": "worried"
+   }
+  ],
+  "crowd": {
+   "from_x": -8,
+   "to_x": 8,
+   "side": "pave",
+   "n": 8,
+   "action": "all_look_up",
+   "look_x": 0,
+   "look_side": "lane"
+  },
+  "cams": [
+   {
+    "name": "far_low_down_street",
+    "x": -22,
+    "side": "lane",
+    "z": 0.8,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 2.5,
+    "lens": 24,
+    "shot": "wide"
+   },
+   {
+    "name": "low_mid",
+    "x": -12,
+    "side": "kerb",
+    "z": 0.7,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 2,
+    "lens": 30,
+    "shot": "medium"
+   },
+   {
+    "name": "hero_close",
+    "x": -5,
+    "side": "lane",
+    "z": 1.2,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 1.8,
+    "lens": 42,
+    "shot": "close"
+   }
+  ],
+  "learnedFrom": "snaptik_7711472675046034721_v3",
+  "status": "tested"
+ },
+ "favor_piled_on_helper": {
+  "what": "One helper sits at a desk, centered, while long-necked askers lean over and stack work on them.",
+  "needs": [
+   "one person",
+   "crowd"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "pave",
+    "look_x": 0,
+    "look_side": "lane",
+    "pose": "sit at desk, overwhelmed",
+    "face": "tired"
+   }
+  ],
+  "crowd": {
+   "from_x": -3,
+   "to_x": 3,
+   "side": "lawn",
+   "n": 4,
+   "action": "reach",
+   "look_x": 0,
+   "look_side": "pave"
+  },
+  "cams": [
+   {
+    "name": "eye_level_front",
+    "x": 0,
+    "side": "lane",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 32,
+    "shot": "medium"
+   },
+   {
+    "name": "wide_room",
+    "x": -7,
+    "side": "lane",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.8,
+    "lens": 22,
+    "shot": "wide"
+   },
+   {
+    "name": "helper_close",
+    "x": -2,
+    "side": "lane",
+    "z": 1.5,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 46,
+    "shot": "close"
+   }
+  ],
+  "learnedFrom": "snaptik_7711472675046034721_v3",
+  "status": "tested"
+ },
+ "hero_pulls_lever": {
+  "what": "hero stands beside a big lever in a dark room and pulls it down",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "x": 0,
+    "role": "hero",
+    "side": "pave",
+    "look_x": 1,
+    "look_side": "pave",
+    "pose": "pull lever down with one arm",
+    "face": "determined"
+   }
+  ],
+  "cams": [
+   {
+    "name": "low_hero",
+    "x": -4,
+    "side": "lawn",
+    "z": 0.5,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 3,
+    "lens": 24,
+    "shot": "medium"
+   },
+   {
+    "name": "wide_room",
+    "x": -10,
+    "side": "lane",
+    "z": 2.5,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 18,
+    "shot": "wide"
+   },
+   {
+    "name": "lever_close",
+    "x": 1.5,
+    "side": "kerb",
+    "z": 0.8,
+    "aim_x": 1,
+    "aim_side": "pave",
+    "aim_z": 2.2,
+    "lens": 40,
+    "shot": "close"
+   }
+  ],
+  "learnedFrom": "snaptik_7709868474952191265_v3",
+  "status": "tested"
+ },
+ "visitor_at_grand_doorway": {
+  "what": "A visitor stands facing the hero across a wide hall, the doors behind the visitor. The hero shakes his head and the visitor stays standing.",
+  "needs": [
+   "two people"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": -3,
+    "side": "pave",
+    "look_x": 3,
+    "look_side": "pave",
+    "pose": "shakes head no",
+    "face": "serious"
+   },
+   {
+    "role": "other",
+    "x": 3,
+    "side": "pave",
+    "look_x": -3,
+    "look_side": "pave",
+    "pose": "stands still",
+    "face": "hopeful"
+   }
+  ],
+  "cams": [
+   {
+    "name": "wide",
+    "x": 0,
+    "side": "lane",
+    "z": 3,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 20,
+    "shot": "wide"
+   },
+   {
+    "name": "hero_close",
+    "x": 6,
+    "side": "kerb",
+    "z": 2.5,
+    "aim_x": -3,
+    "aim_side": "pave",
+    "aim_z": 2.6,
+    "lens": 50,
+    "shot": "close"
+   },
+   {
+    "name": "two_shot",
+    "x": 0,
+    "side": "kerb",
+    "z": 2,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.8,
+    "lens": 35,
+    "shot": "two"
+   }
+  ],
+  "learnedFrom": "snaptik_7711472675046034721_v3",
+  "status": "tested"
+ },
+ "crowd_queue_outside": {
+  "what": "A huge crowd packed in rows on the lawn faces the building and shuffles forward, necks swaying.",
+  "needs": [
+   "crowd"
+  ],
+  "people": [],
+  "crowd": {
+   "from_x": -20,
+   "to_x": 20,
+   "side": "lawn",
+   "n": 40,
+   "action": "reach",
+   "look_x": 0,
+   "look_side": "far_pave"
+  },
+  "cams": [
+   {
+    "name": "aerial",
+    "x": 0,
+    "side": "kerb",
+    "z": 30,
+    "aim_x": 0,
+    "aim_side": "lawn",
+    "aim_z": 0,
+    "lens": 22,
+    "shot": "wide"
+   },
+   {
+    "name": "aerial_side",
+    "x": -18,
+    "side": "lane",
+    "z": 22,
+    "aim_x": 5,
+    "aim_side": "lawn",
+    "aim_z": 0,
+    "lens": 28,
+    "shot": "medium"
+   },
+   {
+    "name": "aerial_close",
+    "x": 5,
+    "side": "pave",
+    "z": 14,
+    "aim_x": 5,
+    "aim_side": "lawn",
+    "aim_z": 1,
+    "lens": 40,
+    "shot": "close"
+   }
+  ],
+  "learnedFrom": "snaptik_7711472675046034721_v3",
+  "status": "tested"
+ },
+ "looking_up_towers": {
+  "what": "camera on the ground looking up as towers converge and a cloud descends",
+  "needs": [
+   "crowd"
+  ],
+  "people": [],
+  "crowd": {
+   "from_x": -6,
+   "to_x": 6,
+   "side": "pave",
+   "n": 6,
+   "action": "all_look_up",
+   "look_x": 0,
+   "look_side": "lane"
+  },
+  "cams": [
+   {
+    "name": "low_tilt",
+    "x": 0,
+    "side": "lane",
+    "z": 0.3,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 30,
+    "lens": 18,
+    "shot": "wide"
+   },
+   {
+    "name": "crowd",
+    "x": -12,
+    "side": "kerb",
+    "z": 1.5,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2,
+    "lens": 30,
+    "shot": "medium"
+   },
+   {
+    "name": "side_up",
+    "x": 10,
+    "side": "far_pave",
+    "z": 0.5,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 20,
+    "lens": 24,
+    "shot": "wide"
+   }
+  ],
+  "learnedFrom": "snaptik_7709868474952191265_v3",
+  "status": "tested"
+ },
+ "hunters_trudge_snow": {
+  "what": "A group of hunters trudges away along the street in snow toward the mountain",
+  "needs": [
+   "crowd"
+  ],
+  "people": [],
+  "crowd": {
+   "from_x": -4,
+   "to_x": 14,
+   "side": "lane",
+   "n": 6,
+   "action": "run",
+   "look_x": 40,
+   "look_side": "lane"
+  },
+  "cams": [
+   {
+    "name": "snow_low",
+    "x": -10,
+    "side": "kerb",
+    "z": 0.4,
+    "aim_x": 6,
+    "aim_side": "lane",
+    "aim_z": 1.5,
+    "lens": 35,
+    "shot": "wide"
+   },
+   {
+    "name": "far_wide",
+    "x": -14,
+    "side": "far_pave",
+    "z": 1.6,
+    "aim_x": 8,
+    "aim_side": "lane",
+    "aim_z": 1.5,
+    "lens": 24,
+    "shot": "wide"
+   },
+   {
+    "name": "back_view",
+    "x": -6,
+    "side": "lane",
+    "z": 1.2,
+    "aim_x": 12,
+    "aim_side": "lane",
+    "aim_z": 1.6,
+    "lens": 50,
+    "shot": "medium"
+   }
+  ],
+  "learnedFrom": "snaptik_7705259366164729118_v3",
+  "status": "tested"
+ },
+ "tall_figures_row_hall": {
+  "what": "Pale tall figures stand nearly still in a row",
+  "needs": [
+   "crowd"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "pave",
+    "look_x": 0,
+    "look_side": "lane",
+    "pose": "stand",
+    "face": "calm"
+   }
+  ],
+  "crowd": {
+   "from_x": -8,
+   "to_x": 8,
+   "side": "pave",
+   "n": 7,
+   "action": "freeze_all",
+   "look_x": 0,
+   "look_side": "lane"
+  },
+  "cams": [
+   {
+    "name": "wide_eye",
+    "x": 0,
+    "side": "lawn",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2,
+    "lens": 20,
+    "shot": "wide"
+   },
+   {
+    "name": "left_wide",
+    "x": -12,
+    "side": "lane",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2,
+    "lens": 24,
+    "shot": "wide"
+   },
+   {
+    "name": "right_wide",
+    "x": 12,
+    "side": "lane",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2,
+    "lens": 24,
+    "shot": "wide"
+   }
+  ],
+  "learnedFrom": "snaptik_7705259366164729118_v3",
+  "status": "tested"
+ },
+ "plane_over_clouds": {
+  "what": "plane glides across the frame above clouds, sky still",
+  "needs": [
+   "vehicle"
+  ],
+  "people": [],
+  "vehicle": {
+   "mode": "drive",
+   "x": 0
+  },
+  "cams": [
+   {
+    "name": "wide tracking",
+    "x": -10,
+    "side": "pave",
+    "z": 6,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 6,
+    "lens": 20,
+    "shot": "wide"
+   },
+   {
+    "name": "level mid",
+    "x": 0,
+    "side": "far_pave",
+    "z": 6,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 6,
+    "lens": 28,
+    "shot": "medium"
+   },
+   {
+    "name": "ahead",
+    "x": 12,
+    "side": "pave",
+    "z": 6,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 6,
+    "lens": 24,
+    "shot": "wide"
+   }
+  ],
+  "learnedFrom": "snaptik_7706347297801604382_v3",
+  "status": "tested"
+ },
+ "person_before_sign": {
+  "what": "One character stands centered on the pavement facing a big sign, making small pointing gestures",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "pave",
+    "look_x": 0,
+    "look_side": "far_pave",
+    "pose": "point",
+    "face": "calm"
+   }
+  ],
+  "cams": [
+   {
+    "name": "medium",
+    "x": 0,
+    "side": "lane",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 35,
+    "shot": "medium"
+   },
+   {
+    "name": "wide",
+    "x": -6,
+    "side": "lane",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 24,
+    "shot": "wide"
+   },
+   {
+    "name": "close",
+    "x": 0,
+    "side": "kerb",
+    "z": 1.7,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.7,
+    "lens": 50,
+    "shot": "close"
+   }
+  ],
+  "learnedFrom": "snaptik_7706894821323033889_v3",
+  "status": "tested"
+ },
+ "display_station_hall": {
+  "what": "A wide hall of round display stands with signs spread out, papers floating and an orb glowing",
+  "needs": [
+   "crowd"
+  ],
+  "people": [],
+  "crowd": {
+   "from_x": -10,
+   "to_x": 10,
+   "side": "pave",
+   "n": 6,
+   "action": "all_look_up",
+   "look_x": 0,
+   "look_side": "pave"
+  },
+  "cams": [
+   {
+    "name": "wide",
+    "x": -12,
+    "side": "lane",
+    "z": 1.7,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 18,
+    "shot": "wide"
+   },
+   {
+    "name": "mid",
+    "x": 0,
+    "side": "lane",
+    "z": 1.7,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 28,
+    "shot": "wide"
+   },
+   {
+    "name": "far",
+    "x": 12,
+    "side": "lane",
+    "z": 1.7,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 24,
+    "shot": "wide"
+   }
+  ],
+  "learnedFrom": "snaptik_7706894821323033889_v3",
+  "status": "tested"
+ },
+ "worried_face_cutaway": {
+  "what": "A single worried face fills the frame, shifting to a frown, cabin blurred",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "pave",
+    "look_x": 0,
+    "look_side": "lane",
+    "pose": "standing still",
+    "face": "worry then frown"
+   }
+  ],
+  "cams": [
+   {
+    "name": "eye_close",
+    "x": 0,
+    "side": "lane",
+    "z": 3,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 3,
+    "lens": 50,
+    "shot": "close"
+   },
+   {
+    "name": "eye_close_side",
+    "x": 1,
+    "side": "lane",
+    "z": 3,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 3,
+    "lens": 50,
+    "shot": "close"
+   },
+   {
+    "name": "eye_medium",
+    "x": 0,
+    "side": "lane",
+    "z": 3,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2.8,
+    "lens": 35,
+    "shot": "medium"
+   }
+  ],
+  "learnedFrom": "snaptik_7709417007556365599_v3",
+  "status": "tested"
+ },
+ "screen_clock_insert": {
+  "what": "A glowing phone screen with a clock fills the frame, held steady by a hand",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "pave",
+    "look_x": 0,
+    "look_side": "pave",
+    "pose": "holds device steady",
+    "face": "neutral"
+   }
+  ],
+  "cams": [
+   {
+    "name": "straight_on",
+    "x": 0,
+    "side": "lane",
+    "z": 3,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 3,
+    "lens": 50,
+    "shot": "close"
+   },
+   {
+    "name": "straight_on_wide",
+    "x": 0,
+    "side": "lane",
+    "z": 3,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 3,
+    "lens": 35,
+    "shot": "medium"
+   },
+   {
+    "name": "straight_on_far",
+    "x": 0,
+    "side": "lane",
+    "z": 3,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 3,
+    "lens": 28,
+    "shot": "two"
+   }
+  ],
+  "learnedFrom": "snaptik_7709417007556365599_v3",
+  "status": "tested"
+ },
+ "two_friends_cheering": {
+  "what": "Two friends seen from behind cheer as they face the city, arms raised with a small bounce",
+  "needs": [
+   "two people"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": -0.8,
+    "side": "pave",
+    "look_x": 0,
+    "look_side": "lawn",
+    "pose": "arms raised, small bounce",
+    "face": "happy"
+   },
+   {
+    "role": "other",
+    "x": 0.8,
+    "side": "pave",
+    "look_x": 0,
+    "look_side": "lawn",
+    "pose": "arms raised, small bounce",
+    "face": "happy"
+   }
+  ],
+  "cams": [
+   {
+    "name": "behind_low",
+    "x": 0,
+    "side": "kerb",
+    "z": 0.8,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2,
+    "lens": 28,
+    "shot": "two"
+   },
+   {
+    "name": "wide_back",
+    "x": -4,
+    "side": "kerb",
+    "z": 1.5,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2,
+    "lens": 22,
+    "shot": "wide"
+   },
+   {
+    "name": "side_two",
+    "x": 4,
+    "side": "pave",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 2,
+    "lens": 35,
+    "shot": "two"
+   }
+  ],
+  "learnedFrom": "snaptik_7710983879720520993_v3",
+  "status": "tested"
+ },
+ "diving_for_cover": {
+  "what": "A person leaps through the air above the road toward a drain while buildings tilt behind",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "lane",
+    "look_x": 4,
+    "look_side": "kerb",
+    "pose": "mid-air dive, arms forward",
+    "face": "scared"
+   }
+  ],
+  "cams": [
+   {
+    "name": "tilted_low",
+    "x": -5,
+    "side": "lane",
+    "z": 0.5,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 2,
+    "lens": 18,
+    "shot": "medium"
+   },
+   {
+    "name": "drain_close",
+    "x": 4,
+    "side": "kerb",
+    "z": 0.4,
+    "aim_x": 3,
+    "aim_side": "lane",
+    "aim_z": 0.5,
+    "lens": 24,
+    "shot": "close"
+   },
+   {
+    "name": "wide_street",
+    "x": -10,
+    "side": "pave",
+    "z": 1.5,
+    "aim_x": 0,
+    "aim_side": "lane",
+    "aim_z": 2,
+    "lens": 18,
+    "shot": "wide"
+   }
+  ],
+  "learnedFrom": "snaptik_7710983879720520993_v3",
+  "status": "tested"
+ },
+ "dark_face_push_in": {
+  "what": "kid's face fills the frame in the dark, tight locked camera with a slow push in",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "pave",
+    "look_x": 0,
+    "look_side": "lane",
+    "pose": "still, eyes widen",
+    "face": "wide eyes, scared"
+   }
+  ],
+  "cams": [
+   {
+    "name": "tight_face",
+    "x": 0,
+    "side": "lane",
+    "z": 1.5,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 50,
+    "shot": "close"
+   },
+   {
+    "name": "push_in",
+    "x": 1,
+    "side": "lane",
+    "z": 1.5,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 42,
+    "shot": "close"
+   },
+   {
+    "name": "side_medium",
+    "x": -4,
+    "side": "kerb",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 35,
+    "shot": "medium"
+   }
+  ],
+  "learnedFrom": "snaptik_7711543991195438366_v3",
+  "status": "tested"
+ },
+ "hiding_under_jacket": {
+  "what": "man centered with a pot bulging at his chest under his jacket, pot slips out",
+  "needs": [
+   "one person"
+  ],
+  "people": [
+   {
+    "role": "hero",
+    "x": 0,
+    "side": "pave",
+    "look_x": 3,
+    "look_side": "lane",
+    "pose": "clutching jacket",
+    "face": "nervous"
+   }
+  ],
+  "cams": [
+   {
+    "name": "medium",
+    "x": 0,
+    "side": "lane",
+    "z": 1.6,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.5,
+    "lens": 35,
+    "shot": "medium"
+   },
+   {
+    "name": "wide",
+    "x": -6,
+    "side": "lane",
+    "z": 1.7,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.4,
+    "lens": 24,
+    "shot": "wide"
+   },
+   {
+    "name": "chest_close",
+    "x": 1.5,
+    "side": "kerb",
+    "z": 1.4,
+    "aim_x": 0,
+    "aim_side": "pave",
+    "aim_z": 1.3,
+    "lens": 50,
+    "shot": "close"
+   }
+  ],
+  "learnedFrom": "snaptik_7711543991195438366_v3",
+  "status": "tested"
+ }
+}

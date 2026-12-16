@@ -1,0 +1,391 @@
+{
+ "wind_collector": {
+  "base": "swirl",
+  "color": "#1a1a24",
+  "color2": "#3a3a55",
+  "size": 9,
+  "eyes": {
+   "n": 2,
+   "color": "#ffdd66",
+   "glow": 1,
+   "size": 0.5
+  },
+  "mouth": "wide",
+  "horns": 0,
+  "glow": 0.4,
+  "moves": "swirl",
+  "what": "The Wind Collector",
+  "builtFor": "r4_t5",
+  "at": "2026-11-26T20:14:25.087Z"
+ },
+ "dragon": {
+  "base": "giant",
+  "color": "#3FA34D",
+  "color2": "#2B7A38",
+  "size": 4,
+  "eyes": {
+   "n": 2,
+   "color": "#FFD91A",
+   "glow": 1.5,
+   "size": 0.4
+  },
+  "mouth": "teeth",
+  "horns": 2,
+  "glow": 0.3,
+  "moves": "loom",
+  "what": "Detention Dragon",
+  "builtFor": "r4_t6",
+  "at": "2026-11-26T20:34:16.959Z"
+ },
+ "wind_giant": {
+  "base": "giant",
+  "color": "#9FB8D6",
+  "color2": "#E8F1FA",
+  "size": 14,
+  "eyes": {
+   "n": 2,
+   "color": "#FFFFFF",
+   "glow": 0.3,
+   "size": 0.4
+  },
+  "mouth": "none",
+  "horns": 0,
+  "glow": 0.3,
+  "moves": "loom",
+  "what": "The Wind Giant",
+  "builtFor": "l01",
+  "at": "2026-11-27T22:22:04.726Z"
+ },
+ "anglerfish": {
+  "base": "giant",
+  "color": "#2B3A55",
+  "color2": "#1B2438",
+  "size": 6,
+  "eyes": {
+   "n": 2,
+   "color": "#FFF2A0",
+   "glow": 1,
+   "size": 1.4
+  },
+  "mouth": "wide",
+  "horns": 0,
+  "glow": 0.8,
+  "moves": "sway",
+  "what": "The Anglerfish",
+  "builtFor": "l02",
+  "at": "2026-11-27T22:24:17.144Z"
+ },
+ "shadows": {
+  "base": "swirl",
+  "color": "#111111",
+  "color2": "#2a1a3a",
+  "size": 6,
+  "eyes": {
+   "n": 2,
+   "color": "#ff3030",
+   "glow": 0.6,
+   "size": 0.4
+  },
+  "mouth": "none",
+  "horns": 0,
+  "glow": 0.2,
+  "moves": "swirl",
+  "what": "Shadows",
+  "builtFor": "l05",
+  "at": "2026-11-27T22:30:35.504Z"
+ },
+ "cow": {
+  "base": "furry",
+  "color": "#FFFFFF",
+  "color2": "#222222",
+  "size": 1.8,
+  "eyes": {
+   "n": 2,
+   "color": "#111111",
+   "glow": 0
+  },
+  "mouth": "none",
+  "horns": 2,
+  "glow": 0,
+  "moves": "idle",
+  "what": "Cow",
+  "builtFor": "l06",
+  "at": "2026-11-27T22:33:23.417Z"
+ },
+ "bow_tie_chicken": {
+  "base": "furry",
+  "color": "#F2F2EA",
+  "color2": "#E03030",
+  "size": 1.6,
+  "eyes": {
+   "n": 2,
+   "color": "#111111",
+   "glow": 0
+  },
+  "mouth": "none",
+  "horns": 0,
+  "glow": 0,
+  "moves": "idle",
+  "what": "Bow tie chickens",
+  "builtFor": "l06",
+  "at": "2026-11-27T22:33:31.929Z"
+ },
+ "brown_hen": {
+  "base": "furry",
+  "color": "#8B5A2B",
+  "size": 1.5,
+  "eyes": {
+   "n": 2,
+   "color": "#111111",
+   "glow": 0
+  },
+  "mouth": "none",
+  "horns": 0,
+  "glow": 0,
+  "moves": "idle",
+  "what": "Plain brown hen",
+  "builtFor": "l06",
+  "at": "2026-11-27T22:33:31.930Z"
+ },
+ "pig": {
+  "base": "furry",
+  "color": "#F5A9B8",
+  "size": 1.8,
+  "eyes": {
+   "n": 2,
+   "color": "#111111",
+   "glow": 0
+  },
+  "mouth": "none",
+  "horns": 0,
+  "glow": 0,
+  "moves": "idle",
+  "what": "Pig",
+  "builtFor": "l06",
+  "at": "2026-11-27T22:33:31.931Z"
+ },
+ "goats": {
+  "base": "furry",
+  "color": "#D9D2C0",
+  "size": 1.6,
+  "eyes": {
+   "n": 2,
+   "color": "#111111",
+   "glow": 0
+  },
+  "mouth": "none",
+  "horns": 2,
+  "glow": 0,
+  "moves": "walk",
+  "what": "Goats",
+  "builtFor": "l06",
+  "at": "2026-11-27T22:33:31.932Z"
+ },
+ "goblin": {
+  "base": "furry",
+  "color": "#4CAF50",
+  "color2": "#2E7D32",
+  "size": 2.5,
+  "eyes": {
+   "n": 2,
+   "color": "#FFEB3B",
+   "glow": 0.5,
+   "size": 1
+  },
+  "mouth": "grin",
+  "horns": 0,
+  "glow": 0,
+  "moves": "walk",
+  "what": "Little green goblin",
+  "builtFor": "l07",
+  "at": "2026-11-27T22:34:10.021Z"
+ },
+ "little_cloud": {
+  "base": "blob",
+  "color": "#D8DCE4",
+  "color2": "#8A8F99",
+  "size": 1.5,
+  "eyes": {
+   "n": 2,
+   "color": "#222222",
+   "glow": 0,
+   "size": 0.15
+  },
+  "mouth": "none",
+  "horns": 0,
+  "glow": 0,
+  "moves": "sway",
+  "what": "Little cloud",
+  "builtFor": "l08",
+  "at": "2026-11-27T22:37:10.117Z"
+ },
+ "sleeper": {
+  "base": "giant",
+  "color": "#8a7a6a",
+  "size": 9,
+  "eyes": {
+   "n": 2,
+   "color": "#ffd27a",
+   "glow": 0.3
+  },
+  "mouth": "grin",
+  "horns": 0,
+  "glow": 0,
+  "moves": "loom",
+  "what": "The Sleeper (giant)",
+  "builtFor": "l10",
+  "at": "2026-11-27T22:42:22.200Z"
+ },
+ "scarecrow": {
+  "base": "tall_thin",
+  "color": "#C9A24A",
+  "color2": "#6B4A2A",
+  "size": 2,
+  "eyes": {
+   "n": 2,
+   "color": "#FFB030",
+   "glow": 0.6
+  },
+  "mouth": "grin",
+  "horns": 0,
+  "glow": 0.1,
+  "moves": "walk",
+  "what": "The scarecrow",
+  "builtFor": "l13",
+  "at": "2026-11-27T22:51:07.321Z"
+ },
+ "moon_moth": {
+  "base": "swirl",
+  "color": "#E8E8F0",
+  "color2": "#B8B8D0",
+  "size": 6,
+  "eyes": {
+   "n": 2,
+   "color": "#FFFFFF",
+   "glow": 0.6,
+   "size": 0.3
+  },
+  "mouth": "none",
+  "horns": 0,
+  "glow": 0.5,
+  "moves": "loom",
+  "what": "Moon Moth",
+  "builtFor": "l15",
+  "at": "2026-11-27T22:56:06.398Z"
+ },
+ "echo": {
+  "base": "swirl",
+  "color": "#6A5ACD",
+  "color2": "#B7A8FF",
+  "size": 3,
+  "eyes": {
+   "n": 2,
+   "color": "#FFFFAA",
+   "glow": 1,
+   "size": 0.3
+  },
+  "mouth": "wide",
+  "horns": 0,
+  "glow": 0.8,
+  "moves": "swirl",
+  "what": "The Echo",
+  "builtFor": "l16",
+  "at": "2026-11-27T22:58:32.953Z"
+ },
+ "green_snake": {
+  "base": "crawler",
+  "color": "#3fd13f",
+  "color2": "#2a9a2a",
+  "size": 1.5,
+  "eyes": {
+   "n": 2,
+   "color": "#ffffff",
+   "glow": 0,
+   "size": 0.3
+  },
+  "mouth": "grin",
+  "horns": 0,
+  "glow": 0,
+  "moves": "walk",
+  "what": "green snake",
+  "learnedFrom": "snaptik_7700213927216418061_v3",
+  "builtFor": "reference:snaptik_7700213927216418061_v3",
+  "at": "2026-11-28T09:56:10.810Z"
+ },
+ "hooded_shadow_figure": {
+  "base": "tall_thin",
+  "color": "#1a1a22",
+  "color2": "#2a2a35",
+  "size": 1.5,
+  "eyes": {
+   "n": 2,
+   "color": "#ffffff",
+   "glow": 0.3
+  },
+  "mouth": "none",
+  "horns": 0,
+  "glow": 0.1,
+  "moves": "loom",
+  "what": "dark hooded figure",
+  "learnedFrom": "snaptik_7705259366164729118_v3",
+  "builtFor": "reference:snaptik_7705259366164729118_v3",
+  "at": "2026-11-28T20:32:39.060Z"
+ },
+ "pale_masked_tall_figure": {
+  "base": "tall_thin",
+  "color": "#efe3c4",
+  "color2": "#d8c9a0",
+  "size": 1.5,
+  "eyes": {
+   "n": 2,
+   "color": "#111111",
+   "glow": 0
+  },
+  "mouth": "none",
+  "horns": 0,
+  "glow": 0,
+  "moves": "sway",
+  "what": "tall pale masked figure",
+  "learnedFrom": "snaptik_7705259366164729118_v3",
+  "builtFor": "reference:snaptik_7705259366164729118_v3",
+  "at": "2026-11-28T20:32:42.251Z"
+ },
+ "hat_hunter": {
+  "base": "tall_thin",
+  "color": "#6b4a2f",
+  "color2": "#3d2b1a",
+  "size": 1.5,
+  "eyes": {
+   "n": 2,
+   "color": "#111111",
+   "glow": 0
+  },
+  "mouth": "none",
+  "horns": 0,
+  "glow": 0,
+  "moves": "walk",
+  "what": "hunter",
+  "learnedFrom": "snaptik_7705259366164729118_v3",
+  "builtFor": "reference:snaptik_7705259366164729118_v3",
+  "at": "2026-11-28T20:32:44.216Z"
+ },
+ "blocky_townsperson": {
+  "base": "tall_thin",
+  "color": "#c8a070",
+  "color2": "#4a7ab0",
+  "size": 1.5,
+  "eyes": {
+   "n": 2,
+   "color": "black",
+   "glow": 0
+  },
+  "mouth": "grin",
+  "horns": 0,
+  "glow": 0,
+  "moves": "walk",
+  "what": "blocky townsperson",
+  "learnedFrom": "snaptik_7711543991195438366_v3",
+  "builtFor": "reference:snaptik_7711543991195438366_v3",
+  "at": "2026-11-29T10:21:34.783Z"
+ }
+}

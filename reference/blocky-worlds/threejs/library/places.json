@@ -1,0 +1,451 @@
+{
+ "pig_pen": {
+  "what": "a farm pen with a barn and fence",
+  "kind": "outdoor",
+  "size": "medium",
+  "ground": "#8A6B3F",
+  "light": "warm",
+  "props": [
+   {
+    "kind": "fence",
+    "slot": "back"
+   },
+   {
+    "kind": "crates",
+    "slot": "left"
+   },
+   {
+    "kind": "rock",
+    "slot": "right"
+   }
+  ],
+  "builtFor": "l06",
+  "at": "2026-11-27T22:33:23.418Z"
+ },
+ "town": {
+  "what": "a bakery with an oven, a counter and cakes",
+  "kind": "room",
+  "size": "small",
+  "wall": "#E8C9A0",
+  "floor": "#8A5A3A",
+  "light": "dim",
+  "windows": 2,
+  "door": true,
+  "props": [
+   {
+    "kind": "shelf",
+    "slot": "back_left"
+   },
+   {
+    "kind": "shelf",
+    "slot": "back_right"
+   },
+   {
+    "kind": "counter",
+    "slot": "back"
+   },
+   {
+    "kind": "oven",
+    "slot": "left"
+   },
+   {
+    "kind": "string_lights",
+    "slot": "back"
+   },
+   {
+    "kind": "cake",
+    "slot": "beside_hero"
+   }
+  ],
+  "builtFor": "c1",
+  "at": "2026-11-28T09:59:09.511Z"
+ },
+ "office": {
+  "what": "an office with desks and computers",
+  "kind": "room",
+  "size": "small",
+  "wall": "#B8C4D0",
+  "floor": "#6E7780",
+  "light": "dim",
+  "windows": 2,
+  "door": true,
+  "props": [
+   {
+    "kind": "shelf",
+    "slot": "back_left"
+   },
+   {
+    "kind": "shelf",
+    "slot": "back_right"
+   },
+   {
+    "kind": "computer",
+    "slot": "back"
+   },
+   {
+    "kind": "desk",
+    "slot": "centre"
+   },
+   {
+    "kind": "cabinet",
+    "slot": "left"
+   },
+   {
+    "kind": "lamp",
+    "slot": "right"
+   }
+  ],
+  "builtFor": "c1",
+  "at": "2026-11-28T09:59:09.512Z"
+ },
+ "farm_pen": {
+  "what": "a farmyard with a barn, a fence and hay",
+  "kind": "outdoor",
+  "size": "medium",
+  "ground": "#7DBA55",
+  "light": "warm",
+  "props": [
+   {
+    "kind": "barn",
+    "slot": "far_back"
+   },
+   {
+    "kind": "fence",
+    "slot": "back"
+   },
+   {
+    "kind": "hay bale",
+    "slot": "left"
+   },
+   {
+    "kind": "bucket",
+    "slot": "right"
+   },
+   {
+    "kind": "tractor",
+    "slot": "far_right"
+   },
+   {
+    "kind": "well",
+    "slot": "far_left"
+   }
+  ],
+  "builtFor": "l06",
+  "at": "2026-11-28T10:01:50.023Z"
+ },
+ "garza_garage": {
+  "what": "a factory floor with crates and barrels",
+  "kind": "room",
+  "size": "big",
+  "wall": "#8A9099",
+  "floor": "#6E7780",
+  "light": "cold",
+  "windows": 2,
+  "door": true,
+  "props": [
+   {
+    "kind": "crates",
+    "slot": "back_left"
+   },
+   {
+    "kind": "barrel",
+    "slot": "back_right"
+   },
+   {
+    "kind": "shelf",
+    "slot": "back"
+   },
+   {
+    "kind": "ladder",
+    "slot": "left"
+   },
+   {
+    "kind": "boxes",
+    "slot": "right"
+   },
+   {
+    "kind": "lamp",
+    "slot": "front_right"
+   }
+  ],
+  "builtFor": "l10",
+  "at": "2026-11-28T10:06:30.636Z"
+ },
+ "white_mansion_grounds": {
+  "what": "white mansion grounds",
+  "kind": "outdoor",
+  "size": "big",
+  "ground": "#7fbf6a",
+  "light": "warm",
+  "props": [
+   {
+    "kind": "columns",
+    "slot": "back",
+    "color": "white"
+   },
+   {
+    "kind": "steps",
+    "slot": "back_right",
+    "color": "white"
+   },
+   {
+    "kind": "palm_tree",
+    "slot": "back_left"
+   },
+   {
+    "kind": "palm_tree",
+    "slot": "far_right"
+   },
+   {
+    "kind": "driveway",
+    "slot": "centre",
+    "color": "grey"
+   },
+   {
+    "kind": "car",
+    "slot": "left",
+    "color": "black"
+   },
+   {
+    "kind": "car",
+    "slot": "right",
+    "color": "silver"
+   },
+   {
+    "kind": "car",
+    "slot": "front_left",
+    "color": "blue"
+   }
+  ],
+  "learnedFrom": "snaptik_7711472675046034721_v3",
+  "misses": [
+   "mansion"
+  ],
+  "builtFor": "reference:snaptik_7711472675046034721_v3",
+  "at": "2026-11-28T20:19:42.004Z"
+ },
+ "storm_field": {
+  "what": "a field under a storm",
+  "mood": "storm",
+  "props": [
+   {
+    "kind": "fence",
+    "slot": "back_left"
+   },
+   {
+    "kind": "fence",
+    "slot": "back_right"
+   },
+   {
+    "kind": "tree",
+    "slot": "far_left"
+   },
+   {
+    "kind": "rock",
+    "slot": "right"
+   }
+  ],
+  "kind": "outdoor",
+  "size": "big",
+  "light": "warm",
+  "skyStage": true,
+  "builtFor": "sky stages 2026-11-28",
+  "at": "2026-11-28T21:20:46.689Z"
+ },
+ "red_sky_hill": {
+  "what": "a hill under a red sky",
+  "mood": "red_sky",
+  "props": [
+   {
+    "kind": "rock",
+    "slot": "back_left"
+   },
+   {
+    "kind": "pine",
+    "slot": "far_right"
+   },
+   {
+    "kind": "rock",
+    "slot": "right"
+   }
+  ],
+  "kind": "outdoor",
+  "size": "big",
+  "light": "warm",
+  "skyStage": true,
+  "builtFor": "sky stages 2026-11-28",
+  "at": "2026-11-28T21:20:46.690Z"
+ },
+ "dusk_field": {
+  "what": "a grass field at dusk",
+  "mood": "dusk_haze",
+  "props": [
+   {
+    "kind": "fence",
+    "slot": "back"
+   },
+   {
+    "kind": "tree",
+    "slot": "far_left"
+   },
+   {
+    "kind": "bush",
+    "slot": "left"
+   }
+  ],
+  "kind": "outdoor",
+  "size": "big",
+  "light": "warm",
+  "skyStage": true,
+  "builtFor": "sky stages 2026-11-28",
+  "at": "2026-11-28T21:20:46.692Z"
+ },
+ "golden_meadow": {
+  "what": "a golden meadow",
+  "mood": "golden",
+  "props": [
+   {
+    "kind": "tree",
+    "slot": "back_left"
+   },
+   {
+    "kind": "bush",
+    "slot": "right"
+   },
+   {
+    "kind": "fence",
+    "slot": "far_back"
+   }
+  ],
+  "kind": "outdoor",
+  "size": "big",
+  "light": "warm",
+  "skyStage": true,
+  "builtFor": "sky stages 2026-11-28",
+  "at": "2026-11-28T21:20:46.692Z"
+ },
+ "overcast_park": {
+  "what": "a grey cloudy park",
+  "mood": "overcast",
+  "props": [
+   {
+    "kind": "fence",
+    "slot": "back_left"
+   },
+   {
+    "kind": "tree",
+    "slot": "far_right"
+   },
+   {
+    "kind": "bush",
+    "slot": "left"
+   }
+  ],
+  "kind": "outdoor",
+  "size": "big",
+  "light": "warm",
+  "skyStage": true,
+  "builtFor": "sky stages 2026-11-28",
+  "at": "2026-11-28T21:20:46.693Z"
+ },
+ "fog_woods": {
+  "what": "woods in the fog",
+  "mood": "fog",
+  "props": [
+   {
+    "kind": "pine",
+    "slot": "back_left"
+   },
+   {
+    "kind": "pine",
+    "slot": "back_right"
+   },
+   {
+    "kind": "pine",
+    "slot": "far_left"
+   },
+   {
+    "kind": "rock",
+    "slot": "right"
+   }
+  ],
+  "kind": "outdoor",
+  "size": "big",
+  "light": "warm",
+  "skyStage": true,
+  "builtFor": "sky stages 2026-11-28",
+  "at": "2026-11-28T21:20:46.694Z"
+ },
+ "eerie_green_field": {
+  "what": "a field under an eerie green sky",
+  "mood": "eerie_green",
+  "props": [
+   {
+    "kind": "fence",
+    "slot": "back_left"
+   },
+   {
+    "kind": "tree",
+    "slot": "far_right"
+   },
+   {
+    "kind": "rock",
+    "slot": "left"
+   }
+  ],
+  "kind": "outdoor",
+  "size": "big",
+  "light": "warm",
+  "skyStage": true,
+  "builtFor": "sky stages 2026-11-28",
+  "at": "2026-11-28T21:20:46.694Z"
+ },
+ "clear_field": {
+  "what": "a sunny field",
+  "mood": "clear",
+  "props": [
+   {
+    "kind": "tree",
+    "slot": "back_left"
+   },
+   {
+    "kind": "fence",
+    "slot": "back_right"
+   },
+   {
+    "kind": "bush",
+    "slot": "left"
+   }
+  ],
+  "kind": "outdoor",
+  "size": "big",
+  "light": "warm",
+  "skyStage": true,
+  "builtFor": "sky stages 2026-11-28",
+  "at": "2026-11-28T21:20:46.695Z"
+ },
+ "snow_field": {
+  "what": "a snow field in winter",
+  "mood": "snow",
+  "props": [
+   {
+    "kind": "pine",
+    "slot": "back_left"
+   },
+   {
+    "kind": "pine",
+    "slot": "far_right"
+   },
+   {
+    "kind": "rock",
+    "slot": "right"
+   }
+  ],
+  "kind": "outdoor",
+  "size": "big",
+  "light": "warm",
+  "skyStage": true,
+  "builtFor": "sky stages 2026-11-28",
+  "at": "2026-11-28T21:21:00.607Z"
+ }
+}

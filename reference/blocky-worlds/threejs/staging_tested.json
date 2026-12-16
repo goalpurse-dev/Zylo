@@ -1,0 +1,2001 @@
+{
+ "night": {
+  "vehicle_drive": {
+   "side_pavement": {
+    "pass": true,
+    "fails": []
+   },
+   "front_three_quarter": {
+    "pass": true,
+    "fails": []
+   },
+   "behind_leaving": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "wave_at_vehicle": {
+   "along_the_line": {
+    "pass": true,
+    "fails": []
+   },
+   "vehicle_front_crowd_behind": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "vehicle_stops_at_house": {
+   "from_the_porch": {
+    "pass": true,
+    "fails": []
+   },
+   "across_the_road": {
+    "pass": true,
+    "fails": []
+   },
+   "kerb_three_quarter": {
+    "pass": false,
+    "fails": [
+     "object bus: not visible"
+    ]
+   }
+  },
+  "window_watch": {
+   "porch_watching": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 100% of the picture (too close: its whole front or side must fit)",
+     "dark: subject p90 0.15"
+    ]
+   },
+   "street_from_window": {
+    "pass": true,
+    "fails": []
+   },
+   "from_the_pavement_up": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 100% of the picture (too close: its whole front or side must fit)",
+     "dark: subject p90 0.14"
+    ]
+   }
+  },
+  "alone_before_crowd": {
+   "hero_with_crowd_behind": {
+    "pass": true,
+    "fails": []
+   },
+   "wide_low": {
+    "pass": true,
+    "fails": []
+   },
+   "high_wide": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "two_talk": {
+   "two_side": {
+    "pass": true,
+    "fails": []
+   },
+   "over_a_shoulder": {
+    "pass": true,
+    "fails": []
+   },
+   "over_b_shoulder": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "walk_up": {
+   "side_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "behind_the_walker": {
+    "pass": true,
+    "fails": []
+   },
+   "the_one_waiting": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "run_away": {
+   "from_behind": {
+    "pass": true,
+    "fails": []
+   },
+   "side_on": {
+    "pass": true,
+    "fails": []
+   },
+   "ahead_three_quarter": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "hide": {
+   "from_the_street": {
+    "pass": true,
+    "fails": []
+   },
+   "side_peek": {
+    "pass": true,
+    "fails": []
+   },
+   "high_side": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "tested": "2026-11-29T10:22:00.949Z",
+  "watch_vehicle": {
+   "over_the_shoulder": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "kerb_low_both": {
+    "pass": true,
+    "fails": []
+   },
+   "across_the_road": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 63% of the picture (too close: its whole front or side must fit)",
+     "dark: subject p90 0.07"
+    ]
+   }
+  },
+  "vehicle_door_ending": {
+   "behind_the_kid": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_hf8 between the lens and the head)",
+     "me: chest_hidden (zw_hf8)"
+    ]
+   },
+   "high_and_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "door_three_quarter": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "tiny_person_in_huge_object": {
+   "high_down": {
+    "pass": true,
+    "fails": []
+   },
+   "high_close": {
+    "pass": true,
+    "fails": []
+   },
+   "overhead_far": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "tiny_figure_under_giant": {
+   "low_up": {
+    "pass": true,
+    "fails": []
+   },
+   "hero_low": {
+    "pass": true,
+    "fails": []
+   },
+   "giant_close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "walker_approaching_castle": {
+   "behind_follow": {
+    "pass": true,
+    "fails": []
+   },
+   "behind_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "low_behind": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "dark_figure_looms": {
+   "low_front": {
+    "pass": false,
+    "fails": [
+     "mom: small (body 0.12 of the frame height)",
+     "mom: blocked (nb4_hair_mesh between the lens and the head)"
+    ]
+   },
+   "crowd_side": {
+    "pass": false,
+    "fails": [
+     "mom: blocked (nb1_body between the lens and the head)",
+     "mom: chest_hidden (nb1_body)"
+    ]
+   },
+   "figure_close": {
+    "pass": false,
+    "fails": [
+     "mom: blocked (nb4_hwrap between the lens and the head)",
+     "mom: chest_hidden (nb4_head)"
+    ]
+   }
+  },
+  "hero_poses_beside_kid": {
+   "two_shot": {
+    "pass": false,
+    "fails": [
+     "crowd: only 4 of the townspeople are in the picture (6 wanted, wave)"
+    ]
+   },
+   "wide": {
+    "pass": false,
+    "fails": [
+     "crowd: only 4 of the townspeople are in the picture (6 wanted, wave)"
+    ]
+   },
+   "hero_close": {
+    "pass": false,
+    "fails": [
+     "crowd: only 4 of the townspeople are in the picture (6 wanted, wave)"
+    ]
+   }
+  },
+  "giant_screen_reveal": {
+   "wide_push": {
+    "pass": true,
+    "fails": []
+   },
+   "mid_front": {
+    "pass": true,
+    "fails": []
+   },
+   "hero_back": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_hf8 between the lens and the head)",
+     "me: chest_hidden (zw_hf8)"
+    ]
+   }
+  },
+  "counter_chat": {
+   "over_shoulder": {
+    "pass": true,
+    "fails": []
+   },
+   "two_shot": {
+    "pass": true,
+    "fails": []
+   },
+   "close_other": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "hero_walks_past_danger": {
+   "low_follow": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_swalk between the lens and the head)",
+     "me: chest_hidden (zw_swalk)"
+    ]
+   },
+   "wide_side": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 78% of the picture (too close: its whole front or side must fit)",
+     "dark: subject p90 0.14"
+    ]
+   },
+   "close_beside": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 98% of the picture (too close: its whole front or side must fit)",
+     "dark: subject p90 0.26"
+    ]
+   }
+  },
+  "face_reaction_rating": {
+   "face_close": {
+    "pass": true,
+    "fails": []
+   },
+   "face_medium": {
+    "pass": true,
+    "fails": []
+   },
+   "face_wide": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "arena_crowd_cheering": {
+   "wide_front": {
+    "pass": true,
+    "fails": []
+   },
+   "low_floor": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.10 of the frame height)"
+    ]
+   },
+   "crowd_medium": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.10 of the frame height)"
+    ]
+   }
+  },
+  "grandpa_kid_chat": {
+   "front_wide": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)",
+     "mom: blocked (zs359_obj_mailbox between the lens and the head)"
+    ]
+   },
+   "grandpa_close": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hf8)",
+     "mom: chest_hidden (zw_hf8)"
+    ]
+   },
+   "kid_close": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.09 of the frame height)",
+     "me: blocked (zw_h8 between the lens and the head)"
+    ]
+   }
+  },
+  "kid_front_centre": {
+   "front_eye": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hf8)"
+    ]
+   },
+   "front_close": {
+    "pass": true,
+    "fails": []
+   },
+   "front_wide": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hf8)"
+    ]
+   }
+  },
+  "audience_view_stage": {
+   "behind_seats": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.10 of the frame height)",
+     "me: blocked (nb5_upperL between the lens and the head)"
+    ]
+   },
+   "seats_left": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.11 of the frame height)",
+     "me: blocked (nb4_hair_mesh between the lens and the head)"
+    ]
+   },
+   "stage_zoom": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.11 of the frame height)",
+     "me: blocked (nb4_hair_mesh between the lens and the head)"
+    ]
+   }
+  },
+  "monster_waiting_in_street": {
+   "wide street level": {
+    "pass": true,
+    "fails": []
+   },
+   "pavement wide": {
+    "pass": true,
+    "fails": []
+   },
+   "far side wide": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "monster_looming_behind_kid": {
+   "low front push in": {
+    "pass": true,
+    "fails": []
+   },
+   "close face": {
+    "pass": true,
+    "fails": []
+   },
+   "side wide": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "visitor_arrives_at_door": {
+   "low beside doorway": {
+    "pass": true,
+    "fails": []
+   },
+   "wide street": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "close doorway": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   }
+  },
+  "hero_among_tall_necks": {
+   "far_low_down_street": {
+    "pass": true,
+    "fails": []
+   },
+   "low_mid": {
+    "pass": true,
+    "fails": []
+   },
+   "hero_close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "visitor_at_grand_doorway": {
+   "wide": {
+    "pass": true,
+    "fails": []
+   },
+   "hero_close": {
+    "pass": true,
+    "fails": []
+   },
+   "two_shot": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "favor_piled_on_helper": {
+   "eye_level_front": {
+    "pass": true,
+    "fails": []
+   },
+   "wide_room": {
+    "pass": true,
+    "fails": []
+   },
+   "helper_close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "hero_pulls_lever": {
+   "low_hero": {
+    "pass": true,
+    "fails": []
+   },
+   "wide_room": {
+    "pass": true,
+    "fails": []
+   },
+   "lever_close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "visitor_at_front_door": {
+   "low_doorway": {
+    "pass": false,
+    "fails": [
+     "me: out_of_frame",
+     "mom: out_of_frame"
+    ]
+   },
+   "wide": {
+    "pass": false,
+    "fails": [
+     "mom: chest_hidden (zw_hf8)"
+    ]
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "me: out_of_frame",
+     "mom: out_of_frame"
+    ]
+   }
+  },
+  "sneak_behind_cover": {
+   "low_cover": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_hf8 between the lens and the head)",
+     "me: chest_hidden (zw_hf8)"
+    ]
+   },
+   "wide": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zs359_obj_mailbox between the lens and the head)",
+     "me: chest_hidden (zs358_obj_mailbox)"
+    ]
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.00-0.30, captions below 0.62)",
+     "me: blocked (zw_hf8 between the lens and the head)"
+    ]
+   }
+  },
+  "worker_desk_boxes": {
+   "front_locked": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zs364_obj_mailbox between the lens and the head)",
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "wide": {
+    "pass": true,
+    "fails": []
+   },
+   "badge": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)",
+     "mom: chest_hidden (zw_hf8)"
+    ]
+   }
+  },
+  "food_table_person": {
+   "across_table": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.04-0.25, captions below 0.62)",
+     "me: blocked (zw_hf8 between the lens and the head)"
+    ]
+   },
+   "wide": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.09-0.22, captions below 0.62)",
+     "me: chest_hidden (zw_hf8)"
+    ]
+   }
+  },
+  "crowd_queue_outside": {
+   "aerial": {
+    "pass": false,
+    "fails": [
+     "crowd: only 3 of the townspeople are in the picture (6 wanted, reach)"
+    ]
+   },
+   "aerial_side": {
+    "pass": true,
+    "fails": []
+   },
+   "aerial_close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "neck_bursts_roof": {
+   "ground_wide": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "tilt_up": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_hf8 between the lens and the head)",
+     "me: chest_hidden (zw_hf8)"
+    ]
+   },
+   "hero_close": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   }
+  },
+  "follow_cables_to_machine": {
+   "behind": {
+    "pass": false,
+    "fails": [
+     "me: small for a medium (body 0.16 of the frame height; 0.25 wanted)",
+     "frame: the bus fills 52% of the picture (too close: its whole front or side must fit)"
+    ]
+   },
+   "wide": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 87% of the picture (too close: its whole front or side must fit)",
+     "dark: subject p90 0.25"
+    ]
+   },
+   "glow": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 63% of the picture (too close: its whole front or side must fit)",
+     "dark: subject p90 0.15"
+    ]
+   }
+  },
+  "looking_up_towers": {
+   "low_tilt": {
+    "pass": false,
+    "fails": [
+     "crowd: only 2 of the townspeople are in the picture (6 wanted, all_look_up)",
+     "flat: 61% of the picture is one flat colour"
+    ]
+   },
+   "crowd": {
+    "pass": true,
+    "fails": []
+   },
+   "side_up": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "hunters_trudge_snow": {
+   "snow_low": {
+    "pass": true,
+    "fails": []
+   },
+   "far_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "back_view": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "tall_figures_row_hall": {
+   "wide_eye": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_hf8 between the lens and the head)",
+     "me: chest_hidden (zw_hhedge8)"
+    ]
+   },
+   "left_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "right_wide": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "step_off_plane_onto_grass": {
+   "foot of stairs": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.11 of the frame height)",
+     "me: blocked (bush between the lens and the head)"
+    ]
+   },
+   "man bottom": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zs359_obj_mailbox between the lens and the head)",
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "stairs top": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zs359_obj_mailbox between the lens and the head)",
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   }
+  },
+  "storm_hits_wing": {
+   "window handheld": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 85% of the picture (too close: its whole front or side must fit)"
+    ]
+   },
+   "wing wide": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 87% of the picture (too close: its whole front or side must fit)",
+     "dark: frame p90 0.24 mean 0.18"
+    ]
+   },
+   "wing close": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 100% of the picture (too close: its whole front or side must fit)",
+     "flat: 81% of the picture is one flat colour"
+    ]
+   }
+  },
+  "plane_over_clouds": {
+   "wide tracking": {
+    "pass": true,
+    "fails": []
+   },
+   "level mid": {
+    "pass": true,
+    "fails": []
+   },
+   "ahead": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "person_before_sign": {
+   "medium": {
+    "pass": true,
+    "fails": []
+   },
+   "wide": {
+    "pass": true,
+    "fails": []
+   },
+   "close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "display_station_hall": {
+   "wide": {
+    "pass": true,
+    "fails": []
+   },
+   "mid": {
+    "pass": false,
+    "fails": [
+     "crowd: only 4 of the townspeople are in the picture (6 wanted, all_look_up)"
+    ]
+   },
+   "far": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "empty_lot_aftermath": {
+   "aerial_high": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.03 of the frame height)"
+    ]
+   },
+   "aerial_left": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.10 of the frame height)"
+    ]
+   },
+   "aerial_close": {
+    "pass": false,
+    "fails": [
+     "me: small for a medium (body 0.22 of the frame height; 0.25 wanted)"
+    ]
+   }
+  },
+  "avenue_chase": {
+   "tracking_behind": {
+    "pass": true,
+    "fails": []
+   },
+   "kerb_side": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v 0.43-0.53, captions below 0.62)",
+     "me: chest_hidden (nb1_cuffR)"
+    ]
+   },
+   "pave_low": {
+    "pass": false,
+    "fails": [
+     "me: blocked (nb4_head between the lens and the head)",
+     "me: chest_hidden (nb4_head)"
+    ]
+   }
+  },
+  "plane_under_moon": {
+   "far_wide": {
+    "pass": false,
+    "fails": [
+     "object bus: not visible",
+     "dark: frame p90 0.10 mean 0.07"
+    ]
+   },
+   "far_wide_left": {
+    "pass": false,
+    "fails": [
+     "object bus: not visible",
+     "dark: frame p90 0.13 mean 0.09"
+    ]
+   },
+   "far_wide_right": {
+    "pass": false,
+    "fails": [
+     "object bus: not visible",
+     "dark: frame p90 0.14 mean 0.10"
+    ]
+   }
+  },
+  "peeking_over_seat_back": {
+   "behind_seat": {
+    "pass": false,
+    "fails": [
+     "mom: blocked (Me_hcap between the lens and the head)",
+     "mom: chest_hidden (Me_head)"
+    ]
+   },
+   "over_shoulder": {
+    "pass": false,
+    "fails": [
+     "mom: blocked (Me_hcap between the lens and the head)",
+     "mom: chest_hidden (Me_head)"
+    ]
+   },
+   "tap_close": {
+    "pass": false,
+    "fails": [
+     "mom: blocked (Me_hcap between the lens and the head)",
+     "mom: chest_hidden (Me_head)"
+    ]
+   }
+  },
+  "worried_face_cutaway": {
+   "eye_close": {
+    "pass": true,
+    "fails": []
+   },
+   "eye_close_side": {
+    "pass": true,
+    "fails": []
+   },
+   "eye_medium": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "screen_clock_insert": {
+   "straight_on": {
+    "pass": true,
+    "fails": []
+   },
+   "straight_on_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "straight_on_far": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "lit_city_reveal": {
+   "high_aerial": {
+    "pass": false,
+    "fails": [
+     "crowd: only 0 of the townspeople are in the picture (6 wanted, all_look_up)"
+    ]
+   },
+   "pull_out_far": {
+    "pass": false,
+    "fails": [
+     "crowd: only 0 of the townspeople are in the picture (6 wanted, all_look_up)"
+    ]
+   },
+   "rooftop_glow": {
+    "pass": false,
+    "fails": [
+     "crowd: only 5 of the townspeople are in the picture (6 wanted, all_look_up)"
+    ]
+   }
+  },
+  "two_friends_cheering": {
+   "behind_low": {
+    "pass": true,
+    "fails": []
+   },
+   "wide_back": {
+    "pass": true,
+    "fails": []
+   },
+   "side_two": {
+    "pass": false,
+    "fails": [
+     "me: blocked (mom_cuffR between the lens and the head)",
+     "me: chest_hidden (mom_cpk-1)"
+    ]
+   }
+  },
+  "diving_for_cover": {
+   "tilted_low": {
+    "pass": true,
+    "fails": []
+   },
+   "drain_close": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.35-0.12, captions below 0.62)"
+    ]
+   },
+   "wide_street": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "bedroom_lying_moment": {
+   "close_low": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.40-0.04, captions below 0.62)"
+    ]
+   },
+   "medium_side": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.14-0.18, captions below 0.62)"
+    ]
+   },
+   "wide_room": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   }
+  },
+  "dark_face_push_in": {
+   "tight_face": {
+    "pass": true,
+    "fails": []
+   },
+   "push_in": {
+    "pass": true,
+    "fails": []
+   },
+   "side_medium": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "hiding_under_jacket": {
+   "medium": {
+    "pass": true,
+    "fails": []
+   },
+   "wide": {
+    "pass": true,
+    "fails": []
+   },
+   "chest_close": {
+    "pass": true,
+    "fails": []
+   }
+  }
+ },
+ "day": {
+  "vehicle_drive": {
+   "side_pavement": {
+    "pass": true,
+    "fails": []
+   },
+   "front_three_quarter": {
+    "pass": true,
+    "fails": []
+   },
+   "behind_leaving": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "wave_at_vehicle": {
+   "along_the_line": {
+    "pass": true,
+    "fails": []
+   },
+   "vehicle_front_crowd_behind": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "vehicle_stops_at_house": {
+   "from_the_porch": {
+    "pass": true,
+    "fails": []
+   },
+   "across_the_road": {
+    "pass": true,
+    "fails": []
+   },
+   "kerb_three_quarter": {
+    "pass": false,
+    "fails": [
+     "object bus: not visible"
+    ]
+   }
+  },
+  "window_watch": {
+   "porch_watching": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 100% of the picture (too close: its whole front or side must fit)"
+    ]
+   },
+   "street_from_window": {
+    "pass": true,
+    "fails": []
+   },
+   "from_the_pavement_up": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 100% of the picture (too close: its whole front or side must fit)"
+    ]
+   }
+  },
+  "watch_vehicle": {
+   "over_the_shoulder": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "kerb_low_both": {
+    "pass": true,
+    "fails": []
+   },
+   "across_the_road": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 63% of the picture (too close: its whole front or side must fit)"
+    ]
+   }
+  },
+  "vehicle_door_ending": {
+   "behind_the_kid": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_hf8 between the lens and the head)",
+     "me: chest_hidden (zw_hf8)"
+    ]
+   },
+   "high_and_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "door_three_quarter": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "alone_before_crowd": {
+   "hero_with_crowd_behind": {
+    "pass": true,
+    "fails": []
+   },
+   "wide_low": {
+    "pass": true,
+    "fails": []
+   },
+   "high_wide": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "two_talk": {
+   "two_side": {
+    "pass": true,
+    "fails": []
+   },
+   "over_a_shoulder": {
+    "pass": true,
+    "fails": []
+   },
+   "over_b_shoulder": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "walk_up": {
+   "side_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "behind_the_walker": {
+    "pass": true,
+    "fails": []
+   },
+   "the_one_waiting": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "run_away": {
+   "from_behind": {
+    "pass": true,
+    "fails": []
+   },
+   "side_on": {
+    "pass": true,
+    "fails": []
+   },
+   "ahead_three_quarter": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "hide": {
+   "from_the_street": {
+    "pass": true,
+    "fails": []
+   },
+   "side_peek": {
+    "pass": true,
+    "fails": []
+   },
+   "high_side": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "tested": "2026-11-29T10:22:09.137Z",
+  "tiny_person_in_huge_object": {
+   "high_down": {
+    "pass": true,
+    "fails": []
+   },
+   "high_close": {
+    "pass": true,
+    "fails": []
+   },
+   "overhead_far": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "tiny_figure_under_giant": {
+   "low_up": {
+    "pass": true,
+    "fails": []
+   },
+   "hero_low": {
+    "pass": true,
+    "fails": []
+   },
+   "giant_close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "walker_approaching_castle": {
+   "behind_follow": {
+    "pass": true,
+    "fails": []
+   },
+   "behind_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "low_behind": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "dark_figure_looms": {
+   "low_front": {
+    "pass": false,
+    "fails": [
+     "mom: small (body 0.12 of the frame height)",
+     "mom: blocked (nb4_hair_mesh between the lens and the head)"
+    ]
+   },
+   "crowd_side": {
+    "pass": false,
+    "fails": [
+     "mom: blocked (nb1_body between the lens and the head)",
+     "mom: chest_hidden (nb1_body)"
+    ]
+   },
+   "figure_close": {
+    "pass": false,
+    "fails": [
+     "mom: blocked (nb4_hwrap between the lens and the head)",
+     "mom: chest_hidden (nb4_head)"
+    ]
+   }
+  },
+  "hero_poses_beside_kid": {
+   "two_shot": {
+    "pass": false,
+    "fails": [
+     "crowd: only 4 of the townspeople are in the picture (6 wanted, wave)"
+    ]
+   },
+   "wide": {
+    "pass": false,
+    "fails": [
+     "crowd: only 4 of the townspeople are in the picture (6 wanted, wave)"
+    ]
+   },
+   "hero_close": {
+    "pass": false,
+    "fails": [
+     "crowd: only 4 of the townspeople are in the picture (6 wanted, wave)"
+    ]
+   }
+  },
+  "giant_screen_reveal": {
+   "wide_push": {
+    "pass": true,
+    "fails": []
+   },
+   "mid_front": {
+    "pass": true,
+    "fails": []
+   },
+   "hero_back": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_hf8 between the lens and the head)",
+     "me: chest_hidden (zw_hf8)"
+    ]
+   }
+  },
+  "counter_chat": {
+   "over_shoulder": {
+    "pass": true,
+    "fails": []
+   },
+   "two_shot": {
+    "pass": true,
+    "fails": []
+   },
+   "close_other": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "hero_walks_past_danger": {
+   "low_follow": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_swalk between the lens and the head)",
+     "me: chest_hidden (zw_swalk)"
+    ]
+   },
+   "wide_side": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 78% of the picture (too close: its whole front or side must fit)"
+    ]
+   },
+   "close_beside": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 98% of the picture (too close: its whole front or side must fit)"
+    ]
+   }
+  },
+  "face_reaction_rating": {
+   "face_close": {
+    "pass": true,
+    "fails": []
+   },
+   "face_medium": {
+    "pass": true,
+    "fails": []
+   },
+   "face_wide": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "arena_crowd_cheering": {
+   "wide_front": {
+    "pass": true,
+    "fails": []
+   },
+   "low_floor": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.10 of the frame height)"
+    ]
+   },
+   "crowd_medium": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.10 of the frame height)"
+    ]
+   }
+  },
+  "grandpa_kid_chat": {
+   "front_wide": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)",
+     "mom: blocked (zs359_obj_mailbox between the lens and the head)"
+    ]
+   },
+   "grandpa_close": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hf8)",
+     "mom: chest_hidden (zw_hf8)"
+    ]
+   },
+   "kid_close": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.09 of the frame height)",
+     "me: blocked (zw_h8 between the lens and the head)"
+    ]
+   }
+  },
+  "kid_front_centre": {
+   "front_eye": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hf8)"
+    ]
+   },
+   "front_close": {
+    "pass": true,
+    "fails": []
+   },
+   "front_wide": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hf8)"
+    ]
+   }
+  },
+  "audience_view_stage": {
+   "behind_seats": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.10 of the frame height)",
+     "me: blocked (nb5_upperL between the lens and the head)"
+    ]
+   },
+   "seats_left": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.11 of the frame height)",
+     "me: blocked (nb4_hair_mesh between the lens and the head)"
+    ]
+   },
+   "stage_zoom": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.11 of the frame height)",
+     "me: blocked (nb4_hair_mesh between the lens and the head)"
+    ]
+   }
+  },
+  "monster_waiting_in_street": {
+   "wide street level": {
+    "pass": true,
+    "fails": []
+   },
+   "pavement wide": {
+    "pass": true,
+    "fails": []
+   },
+   "far side wide": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "monster_looming_behind_kid": {
+   "low front push in": {
+    "pass": true,
+    "fails": []
+   },
+   "close face": {
+    "pass": true,
+    "fails": []
+   },
+   "side wide": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "visitor_arrives_at_door": {
+   "low beside doorway": {
+    "pass": true,
+    "fails": []
+   },
+   "wide street": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "close doorway": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   }
+  },
+  "hero_among_tall_necks": {
+   "far_low_down_street": {
+    "pass": true,
+    "fails": []
+   },
+   "low_mid": {
+    "pass": true,
+    "fails": []
+   },
+   "hero_close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "visitor_at_grand_doorway": {
+   "wide": {
+    "pass": true,
+    "fails": []
+   },
+   "hero_close": {
+    "pass": true,
+    "fails": []
+   },
+   "two_shot": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "favor_piled_on_helper": {
+   "eye_level_front": {
+    "pass": true,
+    "fails": []
+   },
+   "wide_room": {
+    "pass": true,
+    "fails": []
+   },
+   "helper_close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "hero_pulls_lever": {
+   "low_hero": {
+    "pass": true,
+    "fails": []
+   },
+   "wide_room": {
+    "pass": true,
+    "fails": []
+   },
+   "lever_close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "visitor_at_front_door": {
+   "low_doorway": {
+    "pass": false,
+    "fails": [
+     "me: out_of_frame",
+     "mom: out_of_frame"
+    ]
+   },
+   "wide": {
+    "pass": false,
+    "fails": [
+     "mom: chest_hidden (zw_hf8)"
+    ]
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "me: out_of_frame",
+     "mom: out_of_frame"
+    ]
+   }
+  },
+  "sneak_behind_cover": {
+   "low_cover": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_hf8 between the lens and the head)",
+     "me: chest_hidden (zw_hf8)"
+    ]
+   },
+   "wide": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zs359_obj_mailbox between the lens and the head)",
+     "me: chest_hidden (zs358_obj_mailbox)"
+    ]
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.00-0.30, captions below 0.62)",
+     "me: blocked (zw_hf8 between the lens and the head)"
+    ]
+   }
+  },
+  "worker_desk_boxes": {
+   "front_locked": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zs364_obj_mailbox between the lens and the head)",
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "wide": {
+    "pass": true,
+    "fails": []
+   },
+   "badge": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)",
+     "mom: chest_hidden (zw_hf8)"
+    ]
+   }
+  },
+  "food_table_person": {
+   "across_table": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.04-0.25, captions below 0.62)",
+     "me: blocked (zw_hf8 between the lens and the head)"
+    ]
+   },
+   "wide": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.09-0.22, captions below 0.62)",
+     "me: chest_hidden (zw_hf8)"
+    ]
+   }
+  },
+  "crowd_queue_outside": {
+   "aerial": {
+    "pass": false,
+    "fails": [
+     "crowd: only 3 of the townspeople are in the picture (6 wanted, reach)"
+    ]
+   },
+   "aerial_side": {
+    "pass": true,
+    "fails": []
+   },
+   "aerial_close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "neck_bursts_roof": {
+   "ground_wide": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "tilt_up": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_hf8 between the lens and the head)",
+     "me: chest_hidden (zw_hf8)"
+    ]
+   },
+   "hero_close": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   }
+  },
+  "follow_cables_to_machine": {
+   "behind": {
+    "pass": false,
+    "fails": [
+     "me: small for a medium (body 0.16 of the frame height; 0.25 wanted)",
+     "frame: the bus fills 52% of the picture (too close: its whole front or side must fit)"
+    ]
+   },
+   "wide": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 87% of the picture (too close: its whole front or side must fit)"
+    ]
+   },
+   "glow": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 63% of the picture (too close: its whole front or side must fit)"
+    ]
+   }
+  },
+  "looking_up_towers": {
+   "low_tilt": {
+    "pass": false,
+    "fails": [
+     "crowd: only 2 of the townspeople are in the picture (6 wanted, all_look_up)",
+     "flat: 57% of the picture is one flat colour"
+    ]
+   },
+   "crowd": {
+    "pass": true,
+    "fails": []
+   },
+   "side_up": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "hunters_trudge_snow": {
+   "snow_low": {
+    "pass": true,
+    "fails": []
+   },
+   "far_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "back_view": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "tall_figures_row_hall": {
+   "wide_eye": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zw_hf8 between the lens and the head)",
+     "me: chest_hidden (zw_hhedge8)"
+    ]
+   },
+   "left_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "right_wide": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "step_off_plane_onto_grass": {
+   "foot of stairs": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.11 of the frame height)",
+     "me: blocked (bush between the lens and the head)"
+    ]
+   },
+   "man bottom": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zs359_obj_mailbox between the lens and the head)",
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   },
+   "stairs top": {
+    "pass": false,
+    "fails": [
+     "me: blocked (zs359_obj_mailbox between the lens and the head)",
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   }
+  },
+  "storm_hits_wing": {
+   "window handheld": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 85% of the picture (too close: its whole front or side must fit)"
+    ]
+   },
+   "wing wide": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 87% of the picture (too close: its whole front or side must fit)"
+    ]
+   },
+   "wing close": {
+    "pass": false,
+    "fails": [
+     "frame: the bus fills 100% of the picture (too close: its whole front or side must fit)",
+     "flat: 79% of the picture is one flat colour"
+    ]
+   }
+  },
+  "plane_over_clouds": {
+   "wide tracking": {
+    "pass": true,
+    "fails": []
+   },
+   "level mid": {
+    "pass": true,
+    "fails": []
+   },
+   "ahead": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "person_before_sign": {
+   "medium": {
+    "pass": true,
+    "fails": []
+   },
+   "wide": {
+    "pass": true,
+    "fails": []
+   },
+   "close": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "display_station_hall": {
+   "wide": {
+    "pass": true,
+    "fails": []
+   },
+   "mid": {
+    "pass": false,
+    "fails": [
+     "crowd: only 4 of the townspeople are in the picture (6 wanted, all_look_up)"
+    ]
+   },
+   "far": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "empty_lot_aftermath": {
+   "aerial_high": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.03 of the frame height)"
+    ]
+   },
+   "aerial_left": {
+    "pass": false,
+    "fails": [
+     "me: small (body 0.10 of the frame height)"
+    ]
+   },
+   "aerial_close": {
+    "pass": false,
+    "fails": [
+     "me: small for a medium (body 0.22 of the frame height; 0.25 wanted)"
+    ]
+   }
+  },
+  "avenue_chase": {
+   "tracking_behind": {
+    "pass": true,
+    "fails": []
+   },
+   "kerb_side": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v 0.43-0.53, captions below 0.62)",
+     "me: chest_hidden (nb1_cuffR)"
+    ]
+   },
+   "pave_low": {
+    "pass": false,
+    "fails": [
+     "me: blocked (nb4_head between the lens and the head)",
+     "me: chest_hidden (nb4_head)"
+    ]
+   }
+  },
+  "plane_under_moon": {
+   "far_wide": {
+    "pass": false,
+    "fails": [
+     "object bus: not visible"
+    ]
+   },
+   "far_wide_left": {
+    "pass": false,
+    "fails": [
+     "object bus: not visible"
+    ]
+   },
+   "far_wide_right": {
+    "pass": false,
+    "fails": [
+     "object bus: not visible"
+    ]
+   }
+  },
+  "peeking_over_seat_back": {
+   "behind_seat": {
+    "pass": false,
+    "fails": [
+     "mom: blocked (Me_hcap between the lens and the head)",
+     "mom: chest_hidden (Me_head)"
+    ]
+   },
+   "over_shoulder": {
+    "pass": false,
+    "fails": [
+     "mom: blocked (Me_hcap between the lens and the head)",
+     "mom: chest_hidden (Me_head)"
+    ]
+   },
+   "tap_close": {
+    "pass": false,
+    "fails": [
+     "mom: blocked (Me_hcap between the lens and the head)",
+     "mom: chest_hidden (Me_head)"
+    ]
+   }
+  },
+  "worried_face_cutaway": {
+   "eye_close": {
+    "pass": true,
+    "fails": []
+   },
+   "eye_close_side": {
+    "pass": true,
+    "fails": []
+   },
+   "eye_medium": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "screen_clock_insert": {
+   "straight_on": {
+    "pass": true,
+    "fails": []
+   },
+   "straight_on_wide": {
+    "pass": true,
+    "fails": []
+   },
+   "straight_on_far": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "lit_city_reveal": {
+   "high_aerial": {
+    "pass": false,
+    "fails": [
+     "crowd: only 0 of the townspeople are in the picture (6 wanted, all_look_up)"
+    ]
+   },
+   "pull_out_far": {
+    "pass": false,
+    "fails": [
+     "crowd: only 0 of the townspeople are in the picture (6 wanted, all_look_up)"
+    ]
+   },
+   "rooftop_glow": {
+    "pass": false,
+    "fails": [
+     "crowd: only 5 of the townspeople are in the picture (6 wanted, all_look_up)"
+    ]
+   }
+  },
+  "two_friends_cheering": {
+   "behind_low": {
+    "pass": true,
+    "fails": []
+   },
+   "wide_back": {
+    "pass": true,
+    "fails": []
+   },
+   "side_two": {
+    "pass": false,
+    "fails": [
+     "me: blocked (mom_cuffR between the lens and the head)",
+     "me: chest_hidden (mom_cpk-1)"
+    ]
+   }
+  },
+  "diving_for_cover": {
+   "tilted_low": {
+    "pass": true,
+    "fails": []
+   },
+   "drain_close": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.35-0.12, captions below 0.62)"
+    ]
+   },
+   "wide_street": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "bedroom_lying_moment": {
+   "close_low": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.40-0.04, captions below 0.62)"
+    ]
+   },
+   "medium_side": {
+    "pass": false,
+    "fails": [
+     "me: head_cut (head v -0.14-0.18, captions below 0.62)"
+    ]
+   },
+   "wide_room": {
+    "pass": false,
+    "fails": [
+     "me: chest_hidden (zw_hfr8)"
+    ]
+   }
+  },
+  "dark_face_push_in": {
+   "tight_face": {
+    "pass": true,
+    "fails": []
+   },
+   "push_in": {
+    "pass": true,
+    "fails": []
+   },
+   "side_medium": {
+    "pass": true,
+    "fails": []
+   }
+  },
+  "hiding_under_jacket": {
+   "medium": {
+    "pass": true,
+    "fails": []
+   },
+   "wide": {
+    "pass": true,
+    "fails": []
+   },
+   "chest_close": {
+    "pass": true,
+    "fails": []
+   }
+  }
+ }
+}

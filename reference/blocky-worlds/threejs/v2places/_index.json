@@ -1,0 +1,454 @@
+{
+ "places": {
+  "bright_city": {
+   "name": "Bright City",
+   "kind": "town",
+   "prims": 928,
+   "cams": 14,
+   "spots": 15,
+   "problems": 0
+  },
+  "old_town": {
+   "name": "Cosy Old Town",
+   "kind": "town",
+   "prims": 500,
+   "cams": 14,
+   "spots": 12,
+   "problems": 0
+  },
+  "suburb": {
+   "name": "Our Suburb",
+   "kind": "town",
+   "prims": 589,
+   "cams": 16,
+   "spots": 21,
+   "problems": 0
+  },
+  "megacity": {
+   "name": "The Night Megacity",
+   "kind": "town",
+   "prims": 1684,
+   "cams": 18,
+   "spots": 13,
+   "problems": 0
+  },
+  "classroom": {
+   "name": "Classroom",
+   "kind": "side",
+   "prims": 73,
+   "cams": 5,
+   "spots": 4,
+   "problems": 0
+  },
+  "hallway": {
+   "name": "School hallway",
+   "kind": "side",
+   "prims": 60,
+   "cams": 5,
+   "spots": 4,
+   "problems": 0
+  },
+  "school_front": {
+   "name": "School front",
+   "kind": "side",
+   "prims": 31,
+   "cams": 5,
+   "spots": 4,
+   "problems": 0
+  },
+  "bedroom": {
+   "name": "Kid's bedroom",
+   "kind": "side",
+   "prims": 41,
+   "cams": 5,
+   "spots": 4,
+   "problems": 0
+  },
+  "living_room": {
+   "name": "Living room",
+   "kind": "side",
+   "prims": 38,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "kitchen": {
+   "name": "Kitchen",
+   "kind": "side",
+   "prims": 44,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "grandma_room": {
+   "name": "Grandma's room",
+   "kind": "side",
+   "prims": 38,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "shop_inside": {
+   "name": "Shop inside",
+   "kind": "side",
+   "prims": 79,
+   "cams": 5,
+   "spots": 4,
+   "problems": 0
+  },
+  "cafe": {
+   "name": "Cafe",
+   "kind": "side",
+   "prims": 36,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "mayor_office": {
+   "name": "The Mayor's office",
+   "kind": "side",
+   "prims": 39,
+   "cams": 6,
+   "spots": 4,
+   "problems": 0
+  },
+  "control_room": {
+   "name": "The secret control room",
+   "kind": "side",
+   "prims": 202,
+   "cams": 9,
+   "spots": 5,
+   "problems": 0
+  },
+  "townhall_front": {
+   "name": "Town hall front",
+   "kind": "side",
+   "prims": 42,
+   "cams": 5,
+   "spots": 4,
+   "problems": 0
+  },
+  "playground": {
+   "name": "Park playground",
+   "kind": "side",
+   "prims": 54,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "basketball": {
+   "name": "Basketball court",
+   "kind": "side",
+   "prims": 40,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "hospital_room": {
+   "name": "Hospital room",
+   "kind": "side",
+   "prims": 37,
+   "cams": 5,
+   "spots": 4,
+   "problems": 0
+  },
+  "police_front": {
+   "name": "Police station front",
+   "kind": "side",
+   "prims": 19,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "basement": {
+   "name": "Basement",
+   "kind": "side",
+   "prims": 41,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "attic": {
+   "name": "Attic",
+   "kind": "side",
+   "prims": 20,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "forest_edge": {
+   "name": "Forest edge",
+   "kind": "side",
+   "prims": 34,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "alley": {
+   "name": "Dark alley",
+   "kind": "side",
+   "prims": 44,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "rooftop": {
+   "name": "Rooftop",
+   "kind": "side",
+   "prims": 207,
+   "cams": 5,
+   "spots": 3,
+   "problems": 0
+  },
+  "night_bedroom": {
+   "name": "Night bedroom",
+   "kind": "side",
+   "prims": 34,
+   "cams": 7,
+   "spots": 3,
+   "problems": 0
+  },
+  "apartment_hallway": {
+   "name": "Apartment hallway",
+   "kind": "side",
+   "prims": 30,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "subway_station": {
+   "name": "Subway station",
+   "kind": "side",
+   "prims": 20,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "train_carriage": {
+   "name": "Train carriage",
+   "kind": "side",
+   "prims": 22,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "cafeteria": {
+   "name": "School cafeteria",
+   "kind": "side",
+   "prims": 22,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "bathroom": {
+   "name": "Bathroom",
+   "kind": "side",
+   "prims": 30,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "shop_shutters": {
+   "name": "Shop front with shutters",
+   "kind": "side",
+   "prims": 15,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "castle_square": {
+   "name": "Castle square",
+   "kind": "side",
+   "prims": 17,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "desert_pyramid": {
+   "name": "Desert with a pyramid",
+   "kind": "side",
+   "prims": 11,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "neon_city": {
+   "name": "Neon future city",
+   "kind": "side",
+   "prims": 10,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "time_machine": {
+   "name": "Time machine room",
+   "kind": "side",
+   "prims": 55,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "space_station": {
+   "name": "Space station",
+   "kind": "side",
+   "prims": 37,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  },
+  "under_sea": {
+   "name": "Under the sea",
+   "kind": "side",
+   "prims": 25,
+   "cams": 4,
+   "spots": 3,
+   "problems": 0
+  }
+ },
+ "big": {
+  "bright_city+giant_door.closed": {
+   "prims": 945
+  },
+  "bright_city+giant_door.open_light": {
+   "prims": 935
+  },
+  "bright_city+giant_door.open_dark": {
+   "prims": 934
+  },
+  "bright_city+giant_statue.pointing": {
+   "prims": 939
+  },
+  "bright_city+giant_statue.arms_down": {
+   "prims": 939
+  },
+  "bright_city+machine.on": {
+   "prims": 943
+  },
+  "bright_city+machine.off": {
+   "prims": 942
+  },
+  "bright_city+hole.open": {
+   "prims": 948
+  },
+  "bright_city+huge_clock.five_to_twelve": {
+   "prims": 947
+  },
+  "bright_city+huge_clock.midnight": {
+   "prims": 947
+  },
+  "bright_city+gift_box.closed": {
+   "prims": 936
+  },
+  "bright_city+gift_box.open": {
+   "prims": 935
+  },
+  "old_town+giant_door.closed": {
+   "prims": 517
+  },
+  "old_town+giant_door.open_light": {
+   "prims": 507
+  },
+  "old_town+giant_door.open_dark": {
+   "prims": 506
+  },
+  "old_town+giant_statue.pointing": {
+   "prims": 511
+  },
+  "old_town+giant_statue.arms_down": {
+   "prims": 511
+  },
+  "old_town+machine.on": {
+   "prims": 515
+  },
+  "old_town+machine.off": {
+   "prims": 514
+  },
+  "old_town+hole.open": {
+   "prims": 520
+  },
+  "old_town+huge_clock.five_to_twelve": {
+   "prims": 519
+  },
+  "old_town+huge_clock.midnight": {
+   "prims": 519
+  },
+  "old_town+gift_box.closed": {
+   "prims": 508
+  },
+  "old_town+gift_box.open": {
+   "prims": 507
+  },
+  "suburb+giant_door.closed": {
+   "prims": 606
+  },
+  "suburb+giant_door.open_light": {
+   "prims": 596
+  },
+  "suburb+giant_door.open_dark": {
+   "prims": 595
+  },
+  "suburb+giant_statue.pointing": {
+   "prims": 600
+  },
+  "suburb+giant_statue.arms_down": {
+   "prims": 600
+  },
+  "suburb+machine.on": {
+   "prims": 604
+  },
+  "suburb+machine.off": {
+   "prims": 603
+  },
+  "suburb+hole.open": {
+   "prims": 609
+  },
+  "suburb+huge_clock.five_to_twelve": {
+   "prims": 608
+  },
+  "suburb+huge_clock.midnight": {
+   "prims": 608
+  },
+  "suburb+gift_box.closed": {
+   "prims": 597
+  },
+  "suburb+gift_box.open": {
+   "prims": 596
+  },
+  "megacity+giant_door.closed": {
+   "prims": 1701
+  },
+  "megacity+giant_door.open_light": {
+   "prims": 1691
+  },
+  "megacity+giant_door.open_dark": {
+   "prims": 1690
+  },
+  "megacity+giant_statue.pointing": {
+   "prims": 1695
+  },
+  "megacity+giant_statue.arms_down": {
+   "prims": 1695
+  },
+  "megacity+machine.on": {
+   "prims": 1699
+  },
+  "megacity+machine.off": {
+   "prims": 1698
+  },
+  "megacity+hole.open": {
+   "prims": 1704
+  },
+  "megacity+huge_clock.five_to_twelve": {
+   "prims": 1703
+  },
+  "megacity+huge_clock.midnight": {
+   "prims": 1703
+  },
+  "megacity+gift_box.closed": {
+   "prims": 1692
+  },
+  "megacity+gift_box.open": {
+   "prims": 1691
+  }
+ }
+}

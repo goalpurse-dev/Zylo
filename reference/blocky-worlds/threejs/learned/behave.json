@@ -1,0 +1,368 @@
+{
+ "living_room": {
+  "paths": [
+   {
+    "who": "an adult",
+    "how": "walk",
+    "from": "two_a",
+    "to": "desk#1:left"
+   }
+  ],
+  "routines": [
+   {
+    "who": "an adult",
+    "does": "sit",
+    "at": "sofa#1:2"
+   },
+   {
+    "who": "an adult",
+    "does": "sit",
+    "at": "sofa#1:1"
+   },
+   {
+    "who": "an adult",
+    "does": "sit",
+    "at": "desk#1:front"
+   }
+  ],
+  "rules": [],
+  "votes": {
+   "people sit on the sofa or at the desk never on the lamp": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "everyone looks at a screen phone or picture": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "nobody stands on the tv": [
+    "snaptik_7712875729075162407_v3"
+   ]
+  },
+  "from": [
+   "snaptik_7712875729075162407_v3",
+   "snaptik_7706894821323033889_v3"
+  ],
+  "own": false
+ },
+ "suburb": {
+  "paths": [
+   {
+    "who": "an adult",
+    "how": "walk",
+    "from": "bench#1:front",
+    "to": "house#10:front"
+   },
+   {
+    "who": "an adult",
+    "how": "walk",
+    "from": "house#10:front",
+    "to": "house#6:front"
+   }
+  ],
+  "routines": [],
+  "rules": [],
+  "votes": {
+   "cars stay on the road": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "kids walk on the sidewalk": [
+    "snaptik_7712875729075162407_v3"
+   ],
+   "traffic sits still on the long avenue": [
+    "snaptik_7712875729075162407_v3"
+   ]
+  },
+  "from": [
+   "snaptik_7712875729075162407_v3",
+   "snaptik_7711764636965588257_v3"
+  ],
+  "own": false
+ },
+ "time_machine": {
+  "paths": [
+   {
+    "who": "a kid",
+    "how": "walk",
+    "from": "center",
+    "to": "console#1:front"
+   }
+  ],
+  "routines": [
+   {
+    "who": "a kid",
+    "does": "reach",
+    "at": "console#1:front"
+   }
+  ],
+  "rules": [],
+  "votes": {},
+  "from": [
+   "snaptik_7711472675046034721_v3"
+  ],
+  "own": false
+ },
+ "old_town": {
+  "paths": [
+   {
+    "who": "an adult",
+    "how": "walk",
+    "from": "house#5:front",
+    "to": "lamp#2:front"
+   },
+   {
+    "who": "people",
+    "how": "walk",
+    "from": "stall#1:front",
+    "to": "well#1:front"
+   }
+  ],
+  "routines": [
+   {
+    "who": "an adult",
+    "does": "crouch_hide",
+    "at": "center"
+   },
+   {
+    "who": "people",
+    "does": "walk",
+    "at": "well#1:front"
+   },
+   {
+    "who": "people",
+    "does": "walk",
+    "at": "stall#2:front"
+   }
+  ],
+  "rules": [],
+  "votes": {
+   "cars always zoom past on the road": [
+    "snaptik_7711472675046034721_v3"
+   ],
+   "a low cloud always hangs over the town": [
+    "snaptik_7711472675046034721_v3"
+   ],
+   "energy pours upward into the cloud": [
+    "snaptik_7711472675046034721_v3"
+   ]
+  },
+  "from": [
+   "snaptik_7711472675046034721_v3",
+   "snaptik_7709868474952191265_v3",
+   "snaptik_7710983879720520993_v3"
+  ],
+  "own": false
+ },
+ "bright_city": {
+  "paths": [
+   {
+    "who": "a kid",
+    "how": "walk",
+    "from": "tree#1:front",
+    "to": "center"
+   },
+   {
+    "who": "a kid",
+    "how": "fall",
+    "from": "two_a",
+    "to": "two_b"
+   },
+   {
+    "who": "a kid",
+    "how": "push",
+    "from": "shop#1:front",
+    "to": "shop#2:front"
+   },
+   {
+    "who": "an adult",
+    "how": "walk",
+    "from": "shop#3:front",
+    "to": "shop#4:front"
+   }
+  ],
+  "routines": [],
+  "rules": [],
+  "votes": {
+   "animals stand on the green lawn": [
+    "snaptik_7709868474952191265_v3"
+   ],
+   "people walk along the aisles in front of the shops": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "nobody sits on the fountain": [
+    "snaptik_7711543991195438366_v3"
+   ]
+  },
+  "from": [
+   "snaptik_7709868474952191265_v3",
+   "snaptik_7706347297801604382_v3",
+   "snaptik_7711543991195438366_v3"
+  ]
+ },
+ "control_room": {
+  "paths": [
+   {
+    "who": "people",
+    "how": "walk",
+    "from": "console#1:back",
+    "to": "center"
+   },
+   {
+    "who": "an adult",
+    "how": "walk",
+    "from": "center",
+    "to": "console#1:front"
+   }
+  ],
+  "routines": [
+   {
+    "who": "a kid",
+    "does": "sit",
+    "at": "console#1:front"
+   },
+   {
+    "who": "an adult",
+    "does": "sit",
+    "at": "two_b"
+   },
+   {
+    "who": "an adult",
+    "does": "sit",
+    "at": "console#1:left"
+   }
+  ],
+  "rules": [],
+  "votes": {
+   "nobody touches the red button": [
+    "snaptik_7705259366164729118_v3"
+   ],
+   "screens always glow": [
+    "snaptik_7705259366164729118_v3"
+   ],
+   "nobody stands behind the screens": [
+    "snaptik_7705259366164729118_v3"
+   ]
+  },
+  "from": [
+   "snaptik_7705259366164729118_v3",
+   "snaptik_7706894821323033889_v3"
+  ],
+  "own": false
+ },
+ "night_bedroom": {
+  "paths": [
+   {
+    "who": "an adult",
+    "how": "run",
+    "from": "door#1:front",
+    "to": "bed#1:right"
+   },
+   {
+    "who": "an adult",
+    "how": "walk",
+    "from": "door#1:front",
+    "to": "center"
+   },
+   {
+    "who": "a kid",
+    "how": "walk",
+    "from": "door#1:front",
+    "to": "hero"
+   }
+  ],
+  "routines": [],
+  "rules": [],
+  "votes": {
+   "nobody enters the bed": [
+    "snaptik_7705259366164729118_v3"
+   ],
+   "everyone stands only on the marks": [
+    "snaptik_7705259366164729118_v3"
+   ],
+   "nothing stands on bedback or floorlampright": [
+    "snaptik_7705259366164729118_v3"
+   ],
+   "no one can see the sky or water": [
+    "snaptik_7705259366164729118_v3"
+   ]
+  },
+  "from": [
+   "snaptik_7705259366164729118_v3",
+   "snaptik_7708414813919284493_v3",
+   "snaptik_7709417007556365599_v3"
+  ],
+  "own": false
+ },
+ "neon_city": {
+  "paths": [
+   {
+    "who": "a kid",
+    "how": "walk",
+    "from": "two_a",
+    "to": "hero"
+   }
+  ],
+  "routines": [],
+  "rules": [],
+  "votes": {
+   "everyone stands only on the marks": [
+    "snaptik_7708414813919284493_v3"
+   ]
+  },
+  "from": [
+   "snaptik_7708414813919284493_v3"
+  ],
+  "own": false
+ },
+ "school_front": {
+  "paths": [
+   {
+    "who": "an adult",
+    "how": "walk",
+    "from": "two_a",
+    "to": "two_b"
+   }
+  ],
+  "routines": [],
+  "rules": [],
+  "votes": {
+   "traffic stays parked": [
+    "snaptik_7711764636965588257_v3"
+   ]
+  },
+  "from": [
+   "snaptik_7711764636965588257_v3"
+  ],
+  "own": false
+ },
+ "basement": {
+  "paths": [
+   {
+    "who": "a kid",
+    "how": "crouch_hide",
+    "from": "center",
+    "to": "crate#1:front"
+   }
+  ],
+  "routines": [
+   {
+    "who": "a kid",
+    "does": "crouch_hide",
+    "at": "crate#1:front"
+   }
+  ],
+  "rules": [],
+  "votes": {
+   "the bulb is the only light": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "people stand in front of the pipes not behind them": [
+    "snaptik_7711543991195438366_v3"
+   ],
+   "kids hide behind the crates and boiler": [
+    "snaptik_7711543991195438366_v3"
+   ]
+  },
+  "from": [
+   "snaptik_7711543991195438366_v3"
+  ]
+ }
+}

@@ -1,0 +1,4764 @@
+{
+ "night": {
+  "alley": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "bins": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.12 mean 0.09"
+    ],
+    "spots": {}
+   }
+  },
+  "apartment_hallway": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "attic": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "trunk": {
+    "pass": false,
+    "fails": [
+     "frame: empty (40% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "basement": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [
+     "frame: empty (55% of the picture is empty wall or void)",
+     "frame: filled by zs1_wall (56%)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "frame: empty (55% of the picture is empty wall or void)",
+       "frame: filled by zs1_wall (56%)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "boiler": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "basketball": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "hoop": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.13 mean 0.13"
+    ],
+    "spots": {}
+   }
+  },
+  "bathroom": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [
+     "frame: empty (46% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "frame: empty (46% of the picture is empty wall or void)"
+      ]
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "frame: empty (42% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (42% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   }
+  },
+  "bedroom": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [
+     "frame: empty (38% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "frame: empty (38% of the picture is empty wall or void)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "bed": {
+    "pass": false,
+    "fails": [
+     "frame: empty (50% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "bright_city": {
+   "plaza_wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "plaza_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "hero_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "plaza_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two_shot": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "hero_close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "plaza_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "big_low": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "big_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "big_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "shop_two": {
+    "pass": true,
+    "fails": [
+     "blown: 39% of the picture is blown out (over a third)"
+    ],
+    "spots": {
+     "shop_a": {
+      "pass": false,
+      "fails": [
+       "blown: 39% of the picture is blown out (over a third)"
+      ]
+     },
+     "shop_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "street_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "road_mid": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "fountain_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "fountain_side": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "cafe": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": false,
+    "fails": [
+     "frame: empty (46% of the picture is empty wall or void)",
+     "frame: empty (41% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "frame: empty (46% of the picture is empty wall or void)"
+      ]
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "frame: empty (41% of the picture is empty wall or void)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "menu": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "cafeteria": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "castle_square": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "classroom": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": false,
+    "fails": [
+     "frame: empty (48% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (48% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "board": {
+    "pass": false,
+    "fails": [
+     "frame: empty (42% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "cliff_street": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "props": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "control_room": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "red": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "buttons": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "screens": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "press_side": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "at_red": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "desert_pyramid": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "forest_edge": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "path": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.13 mean 0.09"
+    ],
+    "spots": {}
+   }
+  },
+  "grandma_room": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "chair": {
+    "pass": false,
+    "fails": [
+     "frame: empty (44% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "hallway": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "locker": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "hospital_room": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "frame: empty (45% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (45% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   },
+   "monitor": {
+    "pass": false,
+    "fails": [
+     "frame: empty (80% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "kitchen": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "stove": {
+    "pass": false,
+    "fails": [
+     "frame: empty (63% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "living_room": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [
+     "frame: empty (40% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "frame: empty (40% of the picture is empty wall or void)"
+      ]
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "frame: empty (40% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (40% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   },
+   "tv": {
+    "pass": false,
+    "fails": [
+     "frame: empty (50% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "mayor_office": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": false,
+    "fails": [
+     "frame: empty (37% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (37% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "frame: empty (39% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (39% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   },
+   "nameplate": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "mayor_med": {
+    "pass": false,
+    "fails": [
+     "frame: empty (50% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "mayor": {
+      "pass": false,
+      "fails": [
+       "frame: empty (50% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   }
+  },
+  "megacity": {
+   "low_up": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.19 mean 0.14"
+    ],
+    "spots": {}
+   },
+   "roof_down": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "window_out": {
+    "pass": false,
+    "fails": [
+     "frame: filled by zs970_box (92%)",
+     "dark: frame p90 0.19 mean 0.18"
+    ],
+    "spots": {}
+   },
+   "into_window": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "in_room": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "chase": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "avenue_mid": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "tilt_danger": {
+    "pass": false,
+    "fails": [
+     "frame: filled by zs317_box (65%)"
+    ],
+    "spots": {
+     "avenue_mid": {
+      "pass": false,
+      "fails": [
+       "frame: filled by zs317_box (65%)"
+      ]
+     }
+    }
+   },
+   "plaza_wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "plaza_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "hero_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "plaza_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two_shot": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "big_low": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "bridge_wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "bridge_mid": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "parking_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "park_lot": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "neon_city": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "night_bedroom": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "bed_low": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "closet_gap": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "city": {
+    "pass": false,
+    "fails": [
+     "frame: empty (42% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "old_town": {
+   "sq_wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "sq_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "hero_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "sq_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two_shot": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "hero_close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "sq_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "big_low": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.15 mean 0.13"
+    ],
+    "spots": {}
+   },
+   "big_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "big_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "clock_low": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.22 mean 0.14"
+    ],
+    "spots": {}
+   },
+   "market_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "stall_buyer": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "street_two": {
+    "pass": true,
+    "fails": [
+     "me: small for a two (body 0.18 of the frame height; 0.25 wanted)",
+     "me: blocked (zs207_box between the lens and the head)"
+    ],
+    "spots": {
+     "street_a": {
+      "pass": false,
+      "fails": [
+       "me: small for a two (body 0.18 of the frame height; 0.25 wanted)",
+       "me: blocked (zs207_box between the lens and the head)"
+      ]
+     },
+     "street_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   }
+  },
+  "playground": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "swing": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.15 mean 0.13"
+    ],
+    "spots": {}
+   }
+  },
+  "police_front": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": false,
+    "fails": [
+     "frame: filled by zs0_box (58%)",
+     "frame: filled by zs0_box (56%)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "frame: filled by zs0_box (58%)"
+      ]
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "frame: filled by zs0_box (56%)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "sign": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "rooftop": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "tank": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.13 mean 0.11"
+    ],
+    "spots": {}
+   }
+  },
+  "school_front": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [
+     "frame: filled by zs0_box (63%)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "frame: filled by zs0_box (63%)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "sign": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "shop_inside": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "shelf": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "shop_shutters": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "space_station": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "suburb": {
+   "house_wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "porch_left": {
+      "pass": true,
+      "fails": []
+     },
+     "porch_right": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "porch_two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "porch_left": {
+      "pass": true,
+      "fails": []
+     },
+     "porch_right": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "pave_two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "pave_left": {
+      "pass": true,
+      "fails": []
+     },
+     "pave_mid": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "cul_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "cul_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "big_low": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.13 mean 0.09"
+    ],
+    "spots": {}
+   },
+   "park_side": {
+    "pass": false,
+    "fails": [
+     "frame: filled by zw_h12 (56%)"
+    ],
+    "spots": {
+     "park_kid": {
+      "pass": false,
+      "fails": [
+       "frame: filled by zw_h12 (56%)"
+      ]
+     }
+    }
+   },
+   "mailbox_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "mailbox_by": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "mailbox_close": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "bus_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "bus_wait": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "subway_station": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "time_machine": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": false,
+    "fails": [
+     "blown: 47% of the picture is blown out (over a third)",
+     "blown: 41% of the picture is blown out (over a third)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "blown: 47% of the picture is blown out (over a third)"
+      ]
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "blown: 41% of the picture is blown out (over a third)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "townhall_front": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "sign": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.24 mean 0.16"
+    ],
+    "spots": {}
+   }
+  },
+  "train_carriage": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "frame: empty (37% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (37% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   }
+  },
+  "under_sea": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "tested": "2026-11-27T23:13:47.965Z",
+  "pig_pen": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "props": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.15 mean 0.12"
+    ],
+    "spots": {}
+   }
+  }
+ },
+ "day": {
+  "alley": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "bins": {
+    "pass": false,
+    "fails": [
+     "dark: frame p90 0.22 mean 0.20"
+    ],
+    "spots": {}
+   }
+  },
+  "apartment_hallway": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "attic": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "trunk": {
+    "pass": false,
+    "fails": [
+     "frame: empty (40% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "basement": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [
+     "frame: empty (55% of the picture is empty wall or void)",
+     "frame: filled by zs1_wall (56%)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "frame: empty (55% of the picture is empty wall or void)",
+       "frame: filled by zs1_wall (56%)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "boiler": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "basketball": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "hoop": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "bathroom": {
+   "wide": {
+    "pass": false,
+    "fails": [
+     "blown: 52% of the picture is blown out (over a third)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "blown: 52% of the picture is blown out (over a third)"
+      ]
+     }
+    }
+   },
+   "medium": {
+    "pass": false,
+    "fails": [
+     "blown: 38% of the picture is blown out (over a third)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "blown: 38% of the picture is blown out (over a third)"
+      ]
+     }
+    }
+   },
+   "two": {
+    "pass": false,
+    "fails": [
+     "frame: empty (46% of the picture is empty wall or void)",
+     "blown: 46% of the picture is blown out (over a third)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "frame: empty (46% of the picture is empty wall or void)",
+       "blown: 46% of the picture is blown out (over a third)"
+      ]
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "blown: 42% of the picture is blown out (over a third)"
+      ]
+     }
+    },
+    "pair": false
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "frame: empty (42% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (42% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   }
+  },
+  "bedroom": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [
+     "frame: empty (38% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "frame: empty (38% of the picture is empty wall or void)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "bed": {
+    "pass": false,
+    "fails": [
+     "frame: empty (50% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "bright_city": {
+   "plaza_wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "plaza_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "hero_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "plaza_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two_shot": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "hero_close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "plaza_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "big_low": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "big_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "big_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "shop_two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "shop_a": {
+      "pass": true,
+      "fails": []
+     },
+     "shop_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "street_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "road_mid": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "fountain_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "fountain_side": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "cafe": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": false,
+    "fails": [
+     "frame: empty (46% of the picture is empty wall or void)",
+     "frame: empty (41% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "frame: empty (46% of the picture is empty wall or void)"
+      ]
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "frame: empty (41% of the picture is empty wall or void)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "menu": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "cafeteria": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "castle_square": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "classroom": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": false,
+    "fails": [
+     "frame: empty (48% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (48% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "board": {
+    "pass": false,
+    "fails": [
+     "frame: empty (42% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "cliff_street": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "props": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "control_room": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "red": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "buttons": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "screens": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "press_side": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "at_red": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "desert_pyramid": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "forest_edge": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "path": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "grandma_room": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "chair": {
+    "pass": false,
+    "fails": [
+     "frame: empty (44% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "hallway": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "locker": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "hospital_room": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": false,
+    "fails": [
+     "blown: 42% of the picture is blown out (over a third)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "blown: 42% of the picture is blown out (over a third)"
+      ]
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "frame: empty (45% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (45% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   },
+   "monitor": {
+    "pass": false,
+    "fails": [
+     "frame: empty (80% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "kitchen": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": false,
+    "fails": [
+     "blown: 40% of the picture is blown out (over a third)",
+     "blown: 33% of the picture is blown out (over a third)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "blown: 40% of the picture is blown out (over a third)"
+      ]
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "blown: 33% of the picture is blown out (over a third)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "stove": {
+    "pass": false,
+    "fails": [
+     "frame: empty (63% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "living_room": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [
+     "frame: empty (40% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "frame: empty (40% of the picture is empty wall or void)"
+      ]
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "frame: empty (40% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (40% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   },
+   "tv": {
+    "pass": false,
+    "fails": [
+     "frame: empty (50% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "mayor_office": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": false,
+    "fails": [
+     "frame: empty (37% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (37% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "frame: empty (39% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (39% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   },
+   "nameplate": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "mayor_med": {
+    "pass": false,
+    "fails": [
+     "frame: empty (50% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "mayor": {
+      "pass": false,
+      "fails": [
+       "frame: empty (50% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   }
+  },
+  "megacity": {
+   "low_up": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "roof_down": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "window_out": {
+    "pass": false,
+    "fails": [
+     "frame: filled by zs970_box (92%)"
+    ],
+    "spots": {}
+   },
+   "into_window": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "in_room": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "chase": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "avenue_mid": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "tilt_danger": {
+    "pass": false,
+    "fails": [
+     "frame: filled by zs317_box (65%)"
+    ],
+    "spots": {
+     "avenue_mid": {
+      "pass": false,
+      "fails": [
+       "frame: filled by zs317_box (65%)"
+      ]
+     }
+    }
+   },
+   "plaza_wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "plaza_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "hero_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "plaza_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two_shot": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "big_low": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "bridge_wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "bridge_mid": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "parking_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "park_lot": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "neon_city": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "night_bedroom": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "bed_low": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "closet_gap": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "city": {
+    "pass": false,
+    "fails": [
+     "frame: empty (42% of the picture is empty wall or void)"
+    ],
+    "spots": {}
+   }
+  },
+  "old_town": {
+   "sq_wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "sq_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "hero_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "sq_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two_shot": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "hero_close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "sq_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "big_low": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "big_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "big_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "clock_low": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "market_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "stall_buyer": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "street_two": {
+    "pass": true,
+    "fails": [
+     "me: small for a two (body 0.18 of the frame height; 0.25 wanted)",
+     "me: blocked (zs207_box between the lens and the head)"
+    ],
+    "spots": {
+     "street_a": {
+      "pass": false,
+      "fails": [
+       "me: small for a two (body 0.18 of the frame height; 0.25 wanted)",
+       "me: blocked (zs207_box between the lens and the head)"
+      ]
+     },
+     "street_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   }
+  },
+  "playground": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "swing": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "police_front": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": false,
+    "fails": [
+     "frame: filled by zs0_box (58%)",
+     "frame: filled by zs0_box (56%)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "frame: filled by zs0_box (58%)"
+      ]
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "frame: filled by zs0_box (56%)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "sign": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "rooftop": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "tank": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "school_front": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [
+     "frame: filled by zs0_box (63%)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "frame: filled by zs0_box (63%)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "sign": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "shop_inside": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "shelf": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "shop_shutters": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "space_station": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "suburb": {
+   "house_wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "porch_left": {
+      "pass": true,
+      "fails": []
+     },
+     "porch_right": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "porch_two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "porch_left": {
+      "pass": true,
+      "fails": []
+     },
+     "porch_right": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "pave_two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "pave_left": {
+      "pass": true,
+      "fails": []
+     },
+     "pave_mid": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "cul_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "cul_front": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "big_low": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "park_side": {
+    "pass": false,
+    "fails": [
+     "frame: filled by zw_h12 (56%)"
+    ],
+    "spots": {
+     "park_kid": {
+      "pass": false,
+      "fails": [
+       "frame: filled by zw_h12 (56%)"
+      ]
+     }
+    }
+   },
+   "mailbox_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "mailbox_by": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "mailbox_close": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   },
+   "bus_med": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "bus_wait": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "subway_station": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "time_machine": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": false,
+    "fails": [
+     "blown: 39% of the picture is blown out (over a third)",
+     "blown: 33% of the picture is blown out (over a third)"
+    ],
+    "spots": {
+     "two_a": {
+      "pass": false,
+      "fails": [
+       "blown: 39% of the picture is blown out (over a third)"
+      ]
+     },
+     "two_b": {
+      "pass": false,
+      "fails": [
+       "blown: 33% of the picture is blown out (over a third)"
+      ]
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "townhall_front": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "sign": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  },
+  "train_carriage": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": false,
+    "fails": [
+     "frame: empty (37% of the picture is empty wall or void)"
+    ],
+    "spots": {
+     "hero": {
+      "pass": false,
+      "fails": [
+       "frame: empty (37% of the picture is empty wall or void)"
+      ]
+     }
+    }
+   }
+  },
+  "under_sea": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": false
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   }
+  },
+  "tested": "2026-11-27T23:19:46.948Z",
+  "pig_pen": {
+   "wide": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "medium": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "two": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "two_a": {
+      "pass": true,
+      "fails": []
+     },
+     "two_b": {
+      "pass": true,
+      "fails": []
+     }
+    },
+    "pair": true
+   },
+   "close": {
+    "pass": true,
+    "fails": [],
+    "spots": {
+     "hero": {
+      "pass": true,
+      "fails": []
+     }
+    }
+   },
+   "props": {
+    "pass": true,
+    "fails": [],
+    "spots": {}
+   }
+  }
+ }
+}
