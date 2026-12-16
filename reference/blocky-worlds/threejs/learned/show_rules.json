@@ -1,0 +1,38 @@
+{
+ "from": "snaptik_7711543991195438366_v3",
+ "at": "2026-11-28",
+ "timing": {
+  "cutSec_median": 2.0,
+  "firstShotSec": 1.03,
+  "wordsPerSec": 3.22,
+  "silenceSec": 0,
+  "cutsOnWords": "57 of 66 cuts within 0.15 s of a word start (median 0.07 s before the word)"
+ },
+ "camera": {
+  "push_in": 31,
+  "pull_out": 10,
+  "still": 7,
+  "action_in_frame": 17,
+  "pan": 2,
+  "of": 67
+ },
+ "distances": {
+  "monster_far": "on the horizon between houses, 15-25% of the frame tall, beyond ~8 houses; the kid ~5 m from the lens",
+  "monster_close": "its face fills 70-80% of the frame, often through glass",
+  "two_people": "one body width apart, over the shoulder or face to face",
+  "small_animals": "at a person's knee, beside their legs"
+ },
+ "rules": [
+  "THE NOUN FILLS THE SHOT: a thing the line names is big and clear: in a person's hands, or an insert at its own height. Never a tiny thing on the floor of an empty room.",
+  "PEOPLE DO SOMETHING WITH THE THING: carrying, pushing, holding up, hiding, picking up. No empty rooms, nobody just standing.",
+  "A CREATURE IS FAR (on the horizon between the houses, the kid close in front), OR ITS FACE FILLS THE FRAME, OR IT IS SEEN THROUGH A WINDOW; on a \"boom\" / a step: a low shot of its legs. Never mid-distance next to the kid.",
+  "NIGHT AND DANGER ARE COLOURED (a purple dusk sky, red when the lights go out, green in a basement), never black.",
+  "A NEW PLACE FOR EACH PART OF THE STORY (town, street, a room, a shop, a basement...): each part opens with a wide of its new place.",
+  "THE VERB HAPPENS ON ITS WORD (lights change, doors shut, things fall, heads turn, faces change); the thing's key moment gets its own close shot.",
+  "TEXT IS SHOWN AS TEXT: a rule can be a sign; a line that reads a note / page / screen shows those words, big.",
+  "\"EVERYONE\" / \"THE WHOLE TOWN\" = a high wide shot; \"everyone froze\" = that wide, nobody moving. \"Me\" = the hero with the thing that sets him apart.",
+  "FACES FOR FEELINGS: a realisation is a close-up; the speaker is on screen while they talk, one body apart from the listener, over the shoulder; the twist is the last frame.",
+  "SIZES: small animals at a person's knee, in groups, the camera at their level; no prop covers the subject; a size the line says (\"as big as a car\") is the size shown.",
+  "ECHO: when the story repeats a moment (the monster at a window, then at another window), use the same framing again."
+ ]
+}

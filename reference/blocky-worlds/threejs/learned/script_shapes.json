@@ -1,0 +1,2321 @@
+{
+ "snaptik_7712875729075162407_v3": {
+  "id": "snaptik_7712875729075162407_v3",
+  "duration": 143.9,
+  "sentences": 51,
+  "words": 422,
+  "wps": 2.94,
+  "cutSec": 2.06,
+  "wordsPerSentence": 8.3,
+  "kinds": {
+   "rule_stated": 5,
+   "grows_changes": 9,
+   "rule_broken": 2,
+   "other": 11,
+   "talk": 7,
+   "thing_arrives": 5,
+   "everyone_reacts": 3,
+   "someone_hides": 7,
+   "does_job": 2
+  },
+  "marks": {
+   "ruleStated": 0,
+   "ruleBroken": 13.4,
+   "creature": null,
+   "grows": 10.8,
+   "lastBeat": "grows_changes"
+  },
+  "beats": [
+   {
+    "n": 1,
+    "at": 0,
+    "pct": 0,
+    "words": 10,
+    "sec": 2.86,
+    "kind": "rule_stated",
+    "shots": 2,
+    "sizes": [
+     "aerial"
+    ],
+    "moves": [
+     "pull_out"
+    ],
+    "opener": true
+   },
+   {
+    "n": 2,
+    "at": 3.22,
+    "pct": 2.2,
+    "words": 9,
+    "sec": 2.58,
+    "kind": "rule_stated",
+    "shots": 3,
+    "sizes": [
+     "aerial",
+     "medium"
+    ],
+    "moves": [
+     "pull_out",
+     "locked"
+    ]
+   },
+   {
+    "n": 3,
+    "at": 6.1,
+    "pct": 4.2,
+    "words": 9,
+    "sec": 2.1,
+    "kind": "rule_stated",
+    "shots": 2,
+    "sizes": [
+     "medium",
+     "two"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 4,
+    "at": 8.5,
+    "pct": 5.9,
+    "words": 5,
+    "sec": 2.24,
+    "kind": "rule_stated",
+    "shots": 2,
+    "sizes": [
+     "two"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 5,
+    "at": 10.74,
+    "pct": 7.5,
+    "words": 13,
+    "sec": 4.26,
+    "kind": "rule_stated",
+    "shots": 4,
+    "sizes": [
+     "two",
+     "close",
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 6,
+    "at": 15.56,
+    "pct": 10.8,
+    "words": 12,
+    "sec": 3.34,
+    "kind": "grows_changes",
+    "shots": 3,
+    "sizes": [
+     "medium",
+     "low"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 7,
+    "at": 19.32,
+    "pct": 13.4,
+    "words": 8,
+    "sec": 2.38,
+    "kind": "rule_broken",
+    "shots": 3,
+    "sizes": [
+     "low",
+     "close"
+    ],
+    "moves": [
+     "locked",
+     "push_in"
+    ]
+   },
+   {
+    "n": 8,
+    "at": 22.44,
+    "pct": 15.6,
+    "words": 6,
+    "sec": 2.64,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "push_in"
+    ]
+   },
+   {
+    "n": 9,
+    "at": 25.08,
+    "pct": 17.4,
+    "words": 10,
+    "sec": 2.76,
+    "kind": "grows_changes",
+    "shots": 3,
+    "sizes": [
+     "close",
+     "insert"
+    ],
+    "moves": [
+     "push_in",
+     "locked"
+    ]
+   },
+   {
+    "n": 10,
+    "at": 27.84,
+    "pct": 19.3,
+    "words": 18,
+    "sec": 4.88,
+    "kind": "other",
+    "shots": 4,
+    "sizes": [
+     "insert",
+     "medium",
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 11,
+    "at": 33.28,
+    "pct": 23.1,
+    "words": 10,
+    "sec": 2.98,
+    "kind": "rule_broken",
+    "shots": 3,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked",
+     "tilt"
+    ]
+   },
+   {
+    "n": 12,
+    "at": 36.68,
+    "pct": 25.5,
+    "words": 7,
+    "sec": 2.26,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "tilt"
+    ]
+   },
+   {
+    "n": 13,
+    "at": 39.48,
+    "pct": 27.4,
+    "words": 7,
+    "sec": 1.9,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "tilt",
+     "locked"
+    ]
+   },
+   {
+    "n": 14,
+    "at": 41.66,
+    "pct": 28.9,
+    "words": 6,
+    "sec": 2.42,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 15,
+    "at": 44.48,
+    "pct": 30.9,
+    "words": 11,
+    "sec": 3.5,
+    "kind": "thing_arrives",
+    "shots": 2,
+    "sizes": [
+     "low"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 16,
+    "at": 48.4,
+    "pct": 33.6,
+    "words": 8,
+    "sec": 2.46,
+    "kind": "grows_changes",
+    "shots": 1,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "follow"
+    ]
+   },
+   {
+    "n": 17,
+    "at": 51.46,
+    "pct": 35.8,
+    "words": 7,
+    "sec": 2.2,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "follow"
+    ]
+   },
+   {
+    "n": 18,
+    "at": 53.94,
+    "pct": 37.5,
+    "words": 12,
+    "sec": 2.94,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "follow"
+    ]
+   },
+   {
+    "n": 19,
+    "at": 56.88,
+    "pct": 39.5,
+    "words": 4,
+    "sec": 2.42,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "medium",
+     "close"
+    ],
+    "moves": [
+     "follow",
+     "locked"
+    ]
+   },
+   {
+    "n": 20,
+    "at": 59.88,
+    "pct": 41.6,
+    "words": 12,
+    "sec": 3.64,
+    "kind": "everyone_reacts",
+    "shots": 2,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked",
+     "push_in"
+    ]
+   },
+   {
+    "n": 21,
+    "at": 64.32,
+    "pct": 44.7,
+    "words": 9,
+    "sec": 2.08,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "close",
+     "medium"
+    ],
+    "moves": [
+     "push_in",
+     "locked"
+    ]
+   },
+   {
+    "n": 22,
+    "at": 66.72,
+    "pct": 46.4,
+    "words": 12,
+    "sec": 3.42,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "medium",
+     "insert"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 23,
+    "at": 70.6,
+    "pct": 49.1,
+    "words": 6,
+    "sec": 1.6,
+    "kind": "thing_arrives",
+    "shots": 1,
+    "sizes": [
+     "over_shoulder"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 24,
+    "at": 72.64,
+    "pct": 50.5,
+    "words": 6,
+    "sec": 1.64,
+    "kind": "thing_arrives",
+    "shots": 2,
+    "sizes": [
+     "over_shoulder"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 25,
+    "at": 75,
+    "pct": 52.1,
+    "words": 8,
+    "sec": 2.02,
+    "kind": "someone_hides",
+    "shots": 1,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 26,
+    "at": 77.32,
+    "pct": 53.7,
+    "words": 7,
+    "sec": 1.9,
+    "kind": "someone_hides",
+    "shots": 1,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 27,
+    "at": 79.68,
+    "pct": 55.4,
+    "words": 4,
+    "sec": 1.28,
+    "kind": "thing_arrives",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 28,
+    "at": 81.32,
+    "pct": 56.5,
+    "words": 7,
+    "sec": 2.26,
+    "kind": "thing_arrives",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 29,
+    "at": 83.96,
+    "pct": 58.3,
+    "words": 6,
+    "sec": 1.48,
+    "kind": "does_job",
+    "shots": 1,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 30,
+    "at": 85.44,
+    "pct": 59.4,
+    "words": 10,
+    "sec": 3.34,
+    "kind": "does_job",
+    "shots": 3,
+    "sizes": [
+     "medium",
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 31,
+    "at": 89.26,
+    "pct": 62,
+    "words": 1,
+    "sec": 0.14,
+    "kind": "someone_hides",
+    "shots": 1,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 32,
+    "at": 89.76,
+    "pct": 62.4,
+    "words": 1,
+    "sec": 0.1,
+    "kind": "someone_hides",
+    "shots": 1,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 33,
+    "at": 90.28,
+    "pct": 62.7,
+    "words": 1,
+    "sec": 0.2,
+    "kind": "someone_hides",
+    "shots": 1,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 34,
+    "at": 90.82,
+    "pct": 63.1,
+    "words": 6,
+    "sec": 1.22,
+    "kind": "someone_hides",
+    "shots": 2,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 35,
+    "at": 92.36,
+    "pct": 64.2,
+    "words": 11,
+    "sec": 2.5,
+    "kind": "someone_hides",
+    "shots": 3,
+    "sizes": [
+     "close",
+     "low"
+    ],
+    "moves": [
+     "locked",
+     "tilt"
+    ]
+   },
+   {
+    "n": 36,
+    "at": 95.24,
+    "pct": 66.2,
+    "words": 8,
+    "sec": 2.68,
+    "kind": "everyone_reacts",
+    "shots": 2,
+    "sizes": [
+     "low",
+     "close"
+    ],
+    "moves": [
+     "tilt",
+     "locked"
+    ]
+   },
+   {
+    "n": 37,
+    "at": 98.44,
+    "pct": 68.4,
+    "words": 11,
+    "sec": 3.08,
+    "kind": "everyone_reacts",
+    "shots": 2,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 38,
+    "at": 102.48,
+    "pct": 71.2,
+    "words": 6,
+    "sec": 1.6,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 39,
+    "at": 104.4,
+    "pct": 72.5,
+    "words": 9,
+    "sec": 3.24,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "close",
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 40,
+    "at": 108.2,
+    "pct": 75.2,
+    "words": 12,
+    "sec": 3.5,
+    "kind": "other",
+    "shots": 1,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 41,
+    "at": 111.7,
+    "pct": 77.6,
+    "words": 12,
+    "sec": 3.86,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 42,
+    "at": 116.14,
+    "pct": 80.7,
+    "words": 8,
+    "sec": 1.84,
+    "kind": "talk",
+    "shots": 1,
+    "sizes": [
+     "pov"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 43,
+    "at": 118.48,
+    "pct": 82.3,
+    "words": 11,
+    "sec": 2.68,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "pov",
+     "medium"
+    ],
+    "moves": [
+     "locked",
+     "follow"
+    ]
+   },
+   {
+    "n": 44,
+    "at": 121.62,
+    "pct": 84.5,
+    "words": 19,
+    "sec": 6.06,
+    "kind": "other",
+    "shots": 4,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "follow",
+     "locked"
+    ]
+   },
+   {
+    "n": 45,
+    "at": 128.02,
+    "pct": 88.9,
+    "words": 10,
+    "sec": 2.58,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 46,
+    "at": 130.9,
+    "pct": 90.9,
+    "words": 6,
+    "sec": 1.64,
+    "kind": "other",
+    "shots": 1,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 47,
+    "at": 132.82,
+    "pct": 92.3,
+    "words": 5,
+    "sec": 1.54,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 48,
+    "at": 134.88,
+    "pct": 93.7,
+    "words": 11,
+    "sec": 2.54,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 49,
+    "at": 137.8,
+    "pct": 95.7,
+    "words": 7,
+    "sec": 1.64,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "medium",
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 50,
+    "at": 139.44,
+    "pct": 96.9,
+    "words": 6,
+    "sec": 2.72,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 51,
+    "at": 142.76,
+    "pct": 99.2,
+    "words": 2,
+    "sec": 0.64,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked",
+     "handheld"
+    ]
+   }
+  ]
+ },
+ "snaptik_7711472675046034721_v3": {
+  "id": "snaptik_7711472675046034721_v3",
+  "duration": 118.3,
+  "sentences": 43,
+  "words": 346,
+  "wps": 2.94,
+  "cutSec": 2.15,
+  "wordsPerSentence": 8,
+  "kinds": {
+   "grows_changes": 7,
+   "talk": 10,
+   "does_job": 10,
+   "other": 15,
+   "everyone_reacts": 1
+  },
+  "marks": {
+   "ruleStated": null,
+   "ruleBroken": null,
+   "creature": null,
+   "grows": 0,
+   "lastBeat": "grows_changes"
+  },
+  "beats": [
+   {
+    "n": 1,
+    "at": 0,
+    "pct": 0,
+    "words": 12,
+    "sec": 3.72,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "low"
+    ],
+    "moves": [
+     "tilt"
+    ],
+    "opener": true
+   },
+   {
+    "n": 2,
+    "at": 4.16,
+    "pct": 3.5,
+    "words": 3,
+    "sec": 0.62,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "low"
+    ],
+    "moves": [
+     "tilt"
+    ]
+   },
+   {
+    "n": 3,
+    "at": 5.12,
+    "pct": 4.3,
+    "words": 13,
+    "sec": 3.44,
+    "kind": "grows_changes",
+    "shots": 3,
+    "sizes": [
+     "low",
+     "wide"
+    ],
+    "moves": [
+     "tilt",
+     "locked"
+    ]
+   },
+   {
+    "n": 4,
+    "at": 9.2,
+    "pct": 7.8,
+    "words": 7,
+    "sec": 2.1,
+    "kind": "grows_changes",
+    "shots": 1,
+    "sizes": [
+     "low"
+    ],
+    "moves": [
+     "tilt"
+    ]
+   },
+   {
+    "n": 5,
+    "at": 11.84,
+    "pct": 10,
+    "words": 11,
+    "sec": 2.88,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 6,
+    "at": 15.16,
+    "pct": 12.8,
+    "words": 2,
+    "sec": 0.34,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "wide",
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 7,
+    "at": 15.88,
+    "pct": 13.4,
+    "words": 5,
+    "sec": 1.74,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "medium",
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 8,
+    "at": 17.92,
+    "pct": 15.1,
+    "words": 9,
+    "sec": 2.96,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 9,
+    "at": 21.44,
+    "pct": 18.1,
+    "words": 5,
+    "sec": 0.74,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "wide",
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 10,
+    "at": 22.74,
+    "pct": 19.2,
+    "words": 1,
+    "sec": 0.18,
+    "kind": "does_job",
+    "shots": 1,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 11,
+    "at": 23.44,
+    "pct": 19.8,
+    "words": 5,
+    "sec": 0.72,
+    "kind": "does_job",
+    "shots": 2,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 12,
+    "at": 24.64,
+    "pct": 20.8,
+    "words": 1,
+    "sec": 0.2,
+    "kind": "does_job",
+    "shots": 1,
+    "sizes": [
+     "over_shoulder"
+    ],
+    "moves": [
+     "handheld"
+    ]
+   },
+   {
+    "n": 13,
+    "at": 25.42,
+    "pct": 21.5,
+    "words": 6,
+    "sec": 1.52,
+    "kind": "does_job",
+    "shots": 2,
+    "sizes": [
+     "over_shoulder",
+     "medium"
+    ],
+    "moves": [
+     "handheld",
+     "locked"
+    ]
+   },
+   {
+    "n": 14,
+    "at": 27.36,
+    "pct": 23.1,
+    "words": 1,
+    "sec": 0.3,
+    "kind": "does_job",
+    "shots": 1,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 15,
+    "at": 27.66,
+    "pct": 23.4,
+    "words": 9,
+    "sec": 3.3,
+    "kind": "does_job",
+    "shots": 2,
+    "sizes": [
+     "medium",
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 16,
+    "at": 31.54,
+    "pct": 26.7,
+    "words": 16,
+    "sec": 4.52,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 17,
+    "at": 36.54,
+    "pct": 30.9,
+    "words": 9,
+    "sec": 1.8,
+    "kind": "talk",
+    "shots": 1,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 18,
+    "at": 38.92,
+    "pct": 32.9,
+    "words": 1,
+    "sec": 0.2,
+    "kind": "talk",
+    "shots": 1,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 19,
+    "at": 39.72,
+    "pct": 33.6,
+    "words": 9,
+    "sec": 2.68,
+    "kind": "talk",
+    "shots": 3,
+    "sizes": [
+     "medium",
+     "insert",
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 20,
+    "at": 42.94,
+    "pct": 36.3,
+    "words": 4,
+    "sec": 0.78,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 21,
+    "at": 44.08,
+    "pct": 37.3,
+    "words": 13,
+    "sec": 4.54,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "wide",
+     "low"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 22,
+    "at": 49.18,
+    "pct": 41.6,
+    "words": 7,
+    "sec": 2.86,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "low"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 23,
+    "at": 52.44,
+    "pct": 44.3,
+    "words": 6,
+    "sec": 2.18,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "low",
+     "insert"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 24,
+    "at": 54.62,
+    "pct": 46.2,
+    "words": 10,
+    "sec": 3.2,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "insert",
+     "low"
+    ],
+    "moves": [
+     "locked",
+     "tilt"
+    ]
+   },
+   {
+    "n": 25,
+    "at": 58.48,
+    "pct": 49.4,
+    "words": 9,
+    "sec": 2.46,
+    "kind": "other",
+    "shots": 1,
+    "sizes": [
+     "low"
+    ],
+    "moves": [
+     "tilt"
+    ]
+   },
+   {
+    "n": 26,
+    "at": 61.44,
+    "pct": 51.9,
+    "words": 8,
+    "sec": 1.96,
+    "kind": "does_job",
+    "shots": 2,
+    "sizes": [
+     "close",
+     "over_shoulder"
+    ],
+    "moves": [
+     "handheld",
+     "locked"
+    ]
+   },
+   {
+    "n": 27,
+    "at": 63.9,
+    "pct": 54,
+    "words": 7,
+    "sec": 2.16,
+    "kind": "does_job",
+    "shots": 1,
+    "sizes": [
+     "over_shoulder"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 28,
+    "at": 66.52,
+    "pct": 56.2,
+    "words": 11,
+    "sec": 2.76,
+    "kind": "does_job",
+    "shots": 2,
+    "sizes": [
+     "over_shoulder",
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 29,
+    "at": 69.6,
+    "pct": 58.8,
+    "words": 13,
+    "sec": 3.88,
+    "kind": "does_job",
+    "shots": 3,
+    "sizes": [
+     "wide",
+     "low"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 30,
+    "at": 73.96,
+    "pct": 62.5,
+    "words": 6,
+    "sec": 1.22,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "low",
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 31,
+    "at": 75.68,
+    "pct": 64,
+    "words": 10,
+    "sec": 2.9,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 32,
+    "at": 79.02,
+    "pct": 66.8,
+    "words": 5,
+    "sec": 1.32,
+    "kind": "other",
+    "shots": 1,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 33,
+    "at": 80.62,
+    "pct": 68.1,
+    "words": 3,
+    "sec": 1.06,
+    "kind": "other",
+    "shots": 1,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 34,
+    "at": 82.3,
+    "pct": 69.6,
+    "words": 11,
+    "sec": 3.9,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "wide",
+     "aerial"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 35,
+    "at": 86.64,
+    "pct": 73.2,
+    "words": 12,
+    "sec": 2.84,
+    "kind": "everyone_reacts",
+    "shots": 1,
+    "sizes": [
+     "aerial"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 36,
+    "at": 89.92,
+    "pct": 76,
+    "words": 9,
+    "sec": 2.28,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "aerial",
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 37,
+    "at": 92.86,
+    "pct": 78.5,
+    "words": 10,
+    "sec": 2.98,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "wide",
+     "low"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 38,
+    "at": 96.3,
+    "pct": 81.4,
+    "words": 12,
+    "sec": 4.3,
+    "kind": "other",
+    "shots": 4,
+    "sizes": [
+     "low",
+     "wide",
+     "aerial"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 39,
+    "at": 101.02,
+    "pct": 85.4,
+    "words": 16,
+    "sec": 3.8,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "aerial",
+     "low"
+    ],
+    "moves": [
+     "locked",
+     "tilt"
+    ]
+   },
+   {
+    "n": 40,
+    "at": 105.24,
+    "pct": 88.9,
+    "words": 3,
+    "sec": 1.02,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "low",
+     "wide"
+    ],
+    "moves": [
+     "tilt",
+     "locked"
+    ]
+   },
+   {
+    "n": 41,
+    "at": 106.62,
+    "pct": 90.1,
+    "words": 6,
+    "sec": 1.12,
+    "kind": "talk",
+    "shots": 1,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 42,
+    "at": 108.18,
+    "pct": 91.4,
+    "words": 18,
+    "sec": 6.16,
+    "kind": "talk",
+    "shots": 4,
+    "sizes": [
+     "wide",
+     "close"
+    ],
+    "moves": [
+     "locked",
+     "push_in"
+    ]
+   },
+   {
+    "n": 43,
+    "at": 114.72,
+    "pct": 96.9,
+    "words": 12,
+    "sec": 3.14,
+    "kind": "grows_changes",
+    "shots": 3,
+    "sizes": [
+     "wide",
+     "low"
+    ],
+    "moves": [
+     "locked",
+     "tilt"
+    ]
+   }
+  ]
+ },
+ "snaptik_7709868474952191265_v3": {
+  "id": "snaptik_7709868474952191265_v3",
+  "duration": 135.6,
+  "sentences": 49,
+  "words": 369,
+  "wps": 2.73,
+  "cutSec": 1.88,
+  "wordsPerSentence": 7.5,
+  "kinds": {
+   "other": 20,
+   "talk": 7,
+   "thing_arrives": 1,
+   "everyone_reacts": 7,
+   "grows_changes": 6,
+   "rule_broken": 1,
+   "does_job": 7
+  },
+  "marks": {
+   "ruleStated": null,
+   "ruleBroken": 50.9,
+   "creature": null,
+   "grows": 40.7,
+   "lastBeat": "talk"
+  },
+  "beats": [
+   {
+    "n": 1,
+    "at": 0,
+    "pct": 0,
+    "words": 10,
+    "sec": 3.58,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "aerial"
+    ],
+    "moves": [
+     "locked"
+    ],
+    "opener": true
+   },
+   {
+    "n": 2,
+    "at": 3.9,
+    "pct": 2.9,
+    "words": 3,
+    "sec": 0.56,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "aerial",
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 3,
+    "at": 4.8,
+    "pct": 3.5,
+    "words": 5,
+    "sec": 1.4,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 4,
+    "at": 6.54,
+    "pct": 4.8,
+    "words": 12,
+    "sec": 3.9,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "medium",
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 5,
+    "at": 10.86,
+    "pct": 8,
+    "words": 7,
+    "sec": 2.32,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "wide",
+     "low"
+    ],
+    "moves": [
+     "locked",
+     "tilt"
+    ]
+   },
+   {
+    "n": 6,
+    "at": 13.76,
+    "pct": 10.1,
+    "words": 5,
+    "sec": 1.68,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "low",
+     "wide"
+    ],
+    "moves": [
+     "tilt",
+     "locked"
+    ]
+   },
+   {
+    "n": 7,
+    "at": 15.8,
+    "pct": 11.7,
+    "words": 9,
+    "sec": 3.12,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 8,
+    "at": 19.18,
+    "pct": 14.1,
+    "words": 6,
+    "sec": 2.24,
+    "kind": "thing_arrives",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 9,
+    "at": 21.88,
+    "pct": 16.1,
+    "words": 4,
+    "sec": 1.42,
+    "kind": "everyone_reacts",
+    "shots": 3,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 10,
+    "at": 23.78,
+    "pct": 17.5,
+    "words": 21,
+    "sec": 5.4,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 11,
+    "at": 29.18,
+    "pct": 21.5,
+    "words": 6,
+    "sec": 2.76,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 12,
+    "at": 32.28,
+    "pct": 23.8,
+    "words": 10,
+    "sec": 2.52,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 13,
+    "at": 35.28,
+    "pct": 26,
+    "words": 7,
+    "sec": 2.82,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "low"
+    ],
+    "moves": [
+     "tilt"
+    ]
+   },
+   {
+    "n": 14,
+    "at": 38.44,
+    "pct": 28.3,
+    "words": 12,
+    "sec": 3.4,
+    "kind": "other",
+    "shots": 4,
+    "sizes": [
+     "low",
+     "wide"
+    ],
+    "moves": [
+     "tilt",
+     "locked"
+    ]
+   },
+   {
+    "n": 15,
+    "at": 42.34,
+    "pct": 31.2,
+    "words": 6,
+    "sec": 2.22,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 16,
+    "at": 44.82,
+    "pct": 33.1,
+    "words": 8,
+    "sec": 3.18,
+    "kind": "other",
+    "shots": 4,
+    "sizes": [
+     "wide",
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 17,
+    "at": 48.52,
+    "pct": 35.8,
+    "words": 9,
+    "sec": 3.08,
+    "kind": "talk",
+    "shots": 3,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 18,
+    "at": 52.12,
+    "pct": 38.4,
+    "words": 8,
+    "sec": 2.48,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 19,
+    "at": 55.14,
+    "pct": 40.7,
+    "words": 6,
+    "sec": 2.56,
+    "kind": "grows_changes",
+    "shots": 1,
+    "sizes": [
+     "low"
+    ],
+    "moves": [
+     "tilt"
+    ]
+   },
+   {
+    "n": 20,
+    "at": 57.7,
+    "pct": 42.6,
+    "words": 3,
+    "sec": 1.5,
+    "kind": "grows_changes",
+    "shots": 1,
+    "sizes": [
+     "low"
+    ],
+    "moves": [
+     "tilt"
+    ]
+   },
+   {
+    "n": 21,
+    "at": 59.82,
+    "pct": 44.1,
+    "words": 12,
+    "sec": 3.04,
+    "kind": "grows_changes",
+    "shots": 3,
+    "sizes": [
+     "low",
+     "wide"
+    ],
+    "moves": [
+     "tilt",
+     "locked"
+    ]
+   },
+   {
+    "n": 22,
+    "at": 63.48,
+    "pct": 46.8,
+    "words": 7,
+    "sec": 2.22,
+    "kind": "grows_changes",
+    "shots": 3,
+    "sizes": [
+     "wide",
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 23,
+    "at": 65.96,
+    "pct": 48.6,
+    "words": 11,
+    "sec": 2.44,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "close",
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 24,
+    "at": 69.04,
+    "pct": 50.9,
+    "words": 6,
+    "sec": 1.82,
+    "kind": "rule_broken",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 25,
+    "at": 71.4,
+    "pct": 52.7,
+    "words": 12,
+    "sec": 4.48,
+    "kind": "does_job",
+    "shots": 3,
+    "sizes": [
+     "medium",
+     "aerial"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 26,
+    "at": 76.22,
+    "pct": 56.2,
+    "words": 10,
+    "sec": 2.68,
+    "kind": "does_job",
+    "shots": 3,
+    "sizes": [
+     "aerial",
+     "pov"
+    ],
+    "moves": [
+     "locked",
+     "follow"
+    ]
+   },
+   {
+    "n": 27,
+    "at": 79.26,
+    "pct": 58.5,
+    "words": 6,
+    "sec": 1.44,
+    "kind": "does_job",
+    "shots": 1,
+    "sizes": [
+     "pov"
+    ],
+    "moves": [
+     "follow"
+    ]
+   },
+   {
+    "n": 28,
+    "at": 80.88,
+    "pct": 59.6,
+    "words": 11,
+    "sec": 3.72,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "pov",
+     "low"
+    ],
+    "moves": [
+     "follow",
+     "tilt"
+    ]
+   },
+   {
+    "n": 29,
+    "at": 84.96,
+    "pct": 62.7,
+    "words": 6,
+    "sec": 1.76,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "low",
+     "close"
+    ],
+    "moves": [
+     "tilt",
+     "locked"
+    ]
+   },
+   {
+    "n": 30,
+    "at": 86.72,
+    "pct": 64,
+    "words": 5,
+    "sec": 2.08,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "close"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 31,
+    "at": 89.26,
+    "pct": 65.8,
+    "words": 14,
+    "sec": 4.18,
+    "kind": "does_job",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 32,
+    "at": 93.88,
+    "pct": 69.2,
+    "words": 10,
+    "sec": 2.68,
+    "kind": "other",
+    "shots": 1,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 33,
+    "at": 96.96,
+    "pct": 71.5,
+    "words": 7,
+    "sec": 1.28,
+    "kind": "other",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 34,
+    "at": 98.56,
+    "pct": 72.7,
+    "words": 5,
+    "sec": 1.42,
+    "kind": "does_job",
+    "shots": 2,
+    "sizes": [
+     "wide",
+     "low"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 35,
+    "at": 100.34,
+    "pct": 74,
+    "words": 1,
+    "sec": 0.2,
+    "kind": "does_job",
+    "shots": 2,
+    "sizes": [
+     "low"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 36,
+    "at": 101.1,
+    "pct": 74.6,
+    "words": 5,
+    "sec": 2.08,
+    "kind": "other",
+    "shots": 1,
+    "sizes": [
+     "aerial"
+    ],
+    "moves": [
+     "pull_out"
+    ]
+   },
+   {
+    "n": 37,
+    "at": 103.52,
+    "pct": 76.3,
+    "words": 3,
+    "sec": 1.02,
+    "kind": "other",
+    "shots": 1,
+    "sizes": [
+     "aerial"
+    ],
+    "moves": [
+     "pull_out"
+    ]
+   },
+   {
+    "n": 38,
+    "at": 104.92,
+    "pct": 77.4,
+    "words": 5,
+    "sec": 1.58,
+    "kind": "other",
+    "shots": 3,
+    "sizes": [
+     "aerial",
+     "medium"
+    ],
+    "moves": [
+     "pull_out",
+     "locked"
+    ]
+   },
+   {
+    "n": 39,
+    "at": 106.82,
+    "pct": 78.8,
+    "words": 6,
+    "sec": 2.12,
+    "kind": "everyone_reacts",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 40,
+    "at": 109.48,
+    "pct": 80.7,
+    "words": 6,
+    "sec": 2.6,
+    "kind": "everyone_reacts",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 41,
+    "at": 112.48,
+    "pct": 82.9,
+    "words": 4,
+    "sec": 1.46,
+    "kind": "grows_changes",
+    "shots": 1,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 42,
+    "at": 113.94,
+    "pct": 84,
+    "words": 6,
+    "sec": 2.62,
+    "kind": "grows_changes",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 43,
+    "at": 117.2,
+    "pct": 86.4,
+    "words": 14,
+    "sec": 3.76,
+    "kind": "everyone_reacts",
+    "shots": 2,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 44,
+    "at": 121.38,
+    "pct": 89.5,
+    "words": 7,
+    "sec": 1.92,
+    "kind": "everyone_reacts",
+    "shots": 2,
+    "sizes": [
+     "wide",
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 45,
+    "at": 123.66,
+    "pct": 91.2,
+    "words": 8,
+    "sec": 2.4,
+    "kind": "does_job",
+    "shots": 2,
+    "sizes": [
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 46,
+    "at": 126.46,
+    "pct": 93.3,
+    "words": 8,
+    "sec": 2.32,
+    "kind": "everyone_reacts",
+    "shots": 2,
+    "sizes": [
+     "medium",
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 47,
+    "at": 129.5,
+    "pct": 95.5,
+    "words": 7,
+    "sec": 1.8,
+    "kind": "everyone_reacts",
+    "shots": 1,
+    "sizes": [
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 48,
+    "at": 131.7,
+    "pct": 97.1,
+    "words": 3,
+    "sec": 0.62,
+    "kind": "talk",
+    "shots": 2,
+    "sizes": [
+     "wide",
+     "medium"
+    ],
+    "moves": [
+     "locked"
+    ]
+   },
+   {
+    "n": 49,
+    "at": 132.66,
+    "pct": 97.8,
+    "words": 7,
+    "sec": 2.42,
+    "kind": "talk",
+    "shots": 3,
+    "sizes": [
+     "medium",
+     "wide"
+    ],
+    "moves": [
+     "locked"
+    ]
+   }
+  ]
+ }
+}

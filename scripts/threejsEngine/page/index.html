@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>In This Town - Three.js engine</title>
+<style>@font-face{font-family:"Archivo Black";src:url("./fonts/ArchivoBlack-Regular.ttf")}html,body{margin:0;background:#000}canvas{display:block}#gl{position:absolute;left:-99999px}</style>
+<script type="importmap">
+{ "imports": { "three": "/scripts/threejsEngine/node_modules/three/build/three.module.js",
+               "three/addons/": "/scripts/threejsEngine/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="out"></canvas>
+<script type="module" src="./engine.js"></script>
+</body>
+</html>

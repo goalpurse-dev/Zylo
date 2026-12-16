@@ -1,0 +1,1024 @@
+{
+ "title": "The Curtains",
+ "rule_text": "After dark every curtain in town is closed, and nobody looks outside.",
+ "tell": "curtains",
+ "lines": [
+  {
+   "text": "In this town, every curtain is closed before sunset.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Nobody looks outside after dark. Nobody.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "At dusk, every house on our street pulls its curtains shut.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Even the Mayor, with his big top hat, shakes while he closes his.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I'm Sam, and I always obey. Mom does too.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Mom wears her red cardigan, the one missing a button.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "She hums while she cooks. Every single night.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "My sister Lily taps her spoon three times before eating.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "But one night, Mom thought I wasn't home yet.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "She was worried. She stepped to our window.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Slowly, she pulled the curtains open. Just a tiny slit.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Far across the street, something tall stood in the dark.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Two glowing eyes. Looking straight back at her.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Mom's face went white. She yanked the curtains closed.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I was upstairs. I saw nothing. I heard nothing.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "The next day, we sat down for dinner.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Mom smiled at me before I even finished talking.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "She set a fourth plate, for nobody at all.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Lily asked for the salt. Mom said it a beat late.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "The kitchen was silent. Mom wasn't humming.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I stared at her. She never blinked. Not once.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Lily tapped her spoon three times. Mom tapped it eleven.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Her smile stretched wider. Too wide. Way too wide.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "And her cardigan had every button. Every single one.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "That was never Mom. The curtains never kept it out.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "They just kept us from seeing it. Then it smiled and said,",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Eat your dinner, sweetie... and don't look outside.",
+   "speaker": "mimic"
+  }
+ ],
+ "both_stages": true,
+ "notes": "- Row 1 (the hook): stage B, me on seat_back (sitting, the closed curtains right behind me), camera close, facing the camera, time dinner.\n- The dusk line: stage A, time sunset, camera street, props.curtains 'closing'; then our house (a wide or medium with me / Mom on the porch) with curtains 'closing'.\n- The Mayor: stage A, mayor on win_mayor, camera window, pose hold_up2 (his arm up, pulling the curtain), face scared, props.curtains 'closing', time sunset.\n- Mom's peek: stage A night: mom on win_ours, camera window, props.peek true (curtains closed with a slit), face worried. Then her view: camera pov, subject ['creature'], the creature on cr_across facing {to: win_ours}. Then back to mom on win_ours, camera window, face terrified (one of the two big shock faces) with push 0.15.\n- Me safe inside: stage B, time dinner_cold, me on stand_kitchen or a seat, not seeing it.\n- The dinner: stage B: mimic on seat_back (the closed curtains behind her), me on seat_left, sister on seat_right; seat_front is the empty place (insert plate_front for a place set for nobody). Warm (dinner) at first, dinner_cold as it gets wrong.\n- The smile (the last big moment): mimic on seat_back, camera close, face mimic_wide (the too-wide smile, only here), facing camera, push 0.2, held over the line; the last line may stay on it or cut to me.\n- Night rows on stage A: the engine closes every curtain by itself (leave props.curtains out, or say closed).",
+ "cast": {
+  "me": {
+   "name": "Me",
+   "spec": "me"
+  },
+  "mom": {
+   "name": "Mom",
+   "spec": "mom"
+  },
+  "mimic": {
+   "name": "Mom",
+   "spec": "mimic_mom"
+  },
+  "mayor": {
+   "name": "Mayor",
+   "spec": "mayor"
+  },
+  "sister": {
+   "name": "Lily",
+   "spec": "sister"
+  },
+  "creature": {
+   "name": "Shadow",
+   "spec": "shadow"
+  }
+ },
+ "aliases": {
+  "me": [
+   "I",
+   "me"
+  ],
+  "mom": [
+   "mom",
+   "mother"
+  ],
+  "sister": [
+   "sister",
+   "lily"
+  ],
+  "mayor": [
+   "mayor"
+  ],
+  "creature": [
+   "thing",
+   "shadow"
+  ],
+  "curtains": [
+   "curtain",
+   "curtains"
+  ]
+ },
+ "alias_any": {
+  "mom": [
+   "mom",
+   "mimic"
+  ]
+ },
+ "props": {},
+ "rule": {
+  "object": "curtains",
+  "start": "open",
+  "change_words": [
+   "close",
+   "closed",
+   "closes",
+   "closing",
+   "shut",
+   "pull",
+   "pulled",
+   "pulls",
+   "open",
+   "opened",
+   "peek",
+   "peeked",
+   "drawn",
+   "draw",
+   "drew"
+  ],
+  "tell_person": null
+ },
+ "spec_overrides": {
+  "mom": {
+   "missing_button": 1
+  }
+ },
+ "rows": [
+  {
+   "line": 1,
+   "scene": 1,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_back",
+     "pose": "sit",
+     "facing": "camera"
+    }
+   ],
+   "w0": 0,
+   "w1": 8,
+   "t0": 0,
+   "t1": 1.625
+  },
+  {
+   "line": 1,
+   "scene": 1,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "insert",
+    "subject": [
+     "curtains"
+    ]
+   },
+   "people": [],
+   "w0": 8,
+   "w1": 9,
+   "t0": 1.625,
+   "t1": 2.356
+  },
+  {
+   "line": 2,
+   "scene": 2,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "street",
+    "subject": []
+   },
+   "people": [],
+   "w0": 9,
+   "w1": 15,
+   "t0": 2.356,
+   "t1": 4.85
+  },
+  {
+   "line": 3,
+   "scene": 12,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "street",
+    "subject": [
+     "street"
+    ]
+   },
+   "people": [],
+   "props": {
+    "curtains": "closing"
+   },
+   "w0": 15,
+   "w1": 26,
+   "t0": 4.85,
+   "t1": 7.368
+  },
+  {
+   "line": 4,
+   "scene": 12,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "window",
+    "subject": [
+     "mayor"
+    ]
+   },
+   "people": [
+    {
+     "id": "mayor",
+     "spot": "win_mayor",
+     "face": "scared",
+     "pose": "hold_up2"
+    }
+   ],
+   "props": {
+    "curtains": "closing"
+   },
+   "w0": 26,
+   "w1": 39,
+   "t0": 7.368,
+   "t1": 10.49
+  },
+  {
+   "line": 5,
+   "scene": 13,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me",
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "pose": "stand",
+     "facing": {
+      "to": "mom"
+     }
+    },
+    {
+     "id": "mom",
+     "spot": "porch_right",
+     "pose": "stand",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ],
+   "w0": 39,
+   "w1": 48,
+   "t0": 10.49,
+   "t1": 13.53
+  },
+  {
+   "line": 6,
+   "scene": 106,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "seat_back",
+     "facing": {
+      "to": "seat_left"
+     }
+    }
+   ],
+   "w0": 48,
+   "w1": 53,
+   "t0": 13.53,
+   "t1": 14.796
+  },
+  {
+   "line": 6,
+   "scene": 106,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "detail",
+    "subject": [
+     "mom"
+    ],
+    "part": "buttons"
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "seat_back",
+     "facing": {
+      "to": "seat_left"
+     }
+    }
+   ],
+   "w0": 53,
+   "w1": 58,
+   "t0": 14.796,
+   "t1": 15.828
+  },
+  {
+   "line": 7,
+   "scene": 14,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "mom",
+     "sister"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "pose": "talk",
+     "facing": {
+      "to": "seat_left"
+     }
+    },
+    {
+     "id": "sister",
+     "spot": "seat_right",
+     "pose": "sit",
+     "facing": {
+      "to": "stand_kitchen"
+     }
+    }
+   ],
+   "w0": 58,
+   "w1": 66,
+   "t0": 15.828,
+   "t1": 18.253
+  },
+  {
+   "line": 8,
+   "scene": 14,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "sister"
+    ]
+   },
+   "people": [
+    {
+     "id": "sister",
+     "spot": "seat_right",
+     "tap": 3,
+     "facing": {
+      "to": "seat_left"
+     }
+    }
+   ],
+   "w0": 66,
+   "w1": 76,
+   "t0": 18.253,
+   "t1": 20.841
+  },
+  {
+   "line": 9,
+   "scene": 15,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "face": "worried",
+     "facing": {
+      "to": "seat_front"
+     }
+    }
+   ],
+   "absent": [
+    "me"
+   ],
+   "w0": 76,
+   "w1": 85,
+   "t0": 20.841,
+   "t1": 22.918
+  },
+  {
+   "line": 10,
+   "scene": 15,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_window",
+     "face": "worried",
+     "facing": {
+      "to": "seat_back"
+     },
+     "pose": "walk"
+    }
+   ],
+   "w0": 85,
+   "w1": 93,
+   "t0": 22.918,
+   "t1": 24.879
+  },
+  {
+   "line": 11,
+   "scene": 100,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "window",
+    "subject": [
+     "mom"
+    ],
+    "push": 0.08
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "win_ours",
+     "face": "worried",
+     "pose": "reach"
+    }
+   ],
+   "props": {
+    "peek": true
+   },
+   "w0": 93,
+   "w1": 103,
+   "t0": 24.879,
+   "t1": 27.594
+  },
+  {
+   "line": 12,
+   "scene": 100,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "pov",
+    "subject": [
+     "creature"
+    ]
+   },
+   "people": [],
+   "creature": {
+    "spot": "cr_across",
+    "pose": "stand",
+    "facing": {
+     "to": "win_ours"
+    }
+   },
+   "w0": 103,
+   "w1": 113,
+   "t0": 27.594,
+   "t1": 29.846
+  },
+  {
+   "line": 13,
+   "scene": 100,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "eyes",
+    "subject": [
+     "creature"
+    ]
+   },
+   "people": [],
+   "creature": {
+    "spot": "cr_across",
+    "facing": {
+     "to": "win_ours"
+    }
+   },
+   "w0": 113,
+   "w1": 121,
+   "t0": 29.846,
+   "t1": 32.19
+  },
+  {
+   "line": 14,
+   "scene": 100,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "window",
+    "subject": [
+     "mom"
+    ],
+    "push": 0.15
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "win_ours",
+     "face": "terrified",
+     "pose": "stand"
+    }
+   ],
+   "props": {
+    "curtains": "closing"
+   },
+   "w0": 121,
+   "w1": 130,
+   "t0": 32.19,
+   "t1": 34.626
+  },
+  {
+   "line": 15,
+   "scene": 16,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ],
+    "pull": 1.35
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "stand_kitchen",
+     "pose": "stand"
+    }
+   ],
+   "w0": 130,
+   "w1": 139,
+   "t0": 34.626,
+   "t1": 36.889
+  },
+  {
+   "line": 16,
+   "scene": 17,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me",
+     "sister",
+     "mimic"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_left",
+     "pose": "sit",
+     "facing": {
+      "to": "sister"
+     }
+    },
+    {
+     "id": "sister",
+     "spot": "seat_right",
+     "pose": "sit",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ],
+   "w0": 139,
+   "w1": 147,
+   "t0": 36.889,
+   "t1": 38.351
+  },
+  {
+   "line": 17,
+   "scene": 17,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mimic",
+     "me"
+    ],
+    "pull": 1.35
+   },
+   "people": [
+    {
+     "id": "mimic",
+     "spot": "seat_back",
+     "face": "mimic_smile",
+     "pose": "tilt",
+     "facing": {
+      "to": "me"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "seat_left",
+     "pose": "talk",
+     "facing": {
+      "to": "mimic"
+     }
+    }
+   ],
+   "w0": 147,
+   "w1": 156,
+   "t0": 38.351,
+   "t1": 40.428
+  },
+  {
+   "line": 18,
+   "scene": 17,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "insert",
+    "subject": [
+     "plate_front"
+    ]
+   },
+   "people": [],
+   "w0": 156,
+   "w1": 165,
+   "t0": 40.428,
+   "t1": 42.424
+  },
+  {
+   "line": 19,
+   "scene": 17,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "sister",
+     "mimic"
+    ],
+    "pull": 1.35
+   },
+   "people": [
+    {
+     "id": "sister",
+     "spot": "seat_right",
+     "pose": "talk",
+     "facing": {
+      "to": "mimic"
+     }
+    },
+    {
+     "id": "mimic",
+     "spot": "seat_back",
+     "face": "mimic_stare",
+     "pose": "tilt"
+    }
+   ],
+   "w0": 165,
+   "w1": 176,
+   "t0": 42.424,
+   "t1": 44.628
+  },
+  {
+   "line": 20,
+   "scene": 17,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mimic"
+    ]
+   },
+   "people": [
+    {
+     "id": "mimic",
+     "spot": "seat_back",
+     "face": "mimic_stare",
+     "pose": "tilt",
+     "facing": "camera"
+    }
+   ],
+   "w0": 176,
+   "w1": 183,
+   "t0": 44.628,
+   "t1": 46.333
+  },
+  {
+   "line": 21,
+   "scene": 17,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "me",
+     "mimic"
+    ],
+    "with": [
+     "mimic"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_left",
+     "pose": "sit",
+     "facing": {
+      "to": "mimic"
+     }
+    },
+    {
+     "id": "mimic",
+     "spot": "seat_back",
+     "face": "mimic_stare",
+     "pose": "tilt",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ],
+   "w0": 183,
+   "w1": 192,
+   "t0": 46.333,
+   "t1": 48.48
+  },
+  {
+   "line": 22,
+   "scene": 17,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "sister"
+    ],
+    "pull": 1.35
+   },
+   "people": [
+    {
+     "id": "sister",
+     "spot": "seat_right",
+     "tap": 3,
+     "facing": {
+      "to": "seat_back"
+     }
+    }
+   ],
+   "w0": 192,
+   "w1": 197,
+   "t0": 48.48,
+   "t1": 49.443
+  },
+  {
+   "line": 22,
+   "scene": 17,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "detail",
+    "subject": [
+     "mimic"
+    ],
+    "part": "hand"
+   },
+   "people": [
+    {
+     "id": "mimic",
+     "spot": "seat_back",
+     "tap": 30,
+     "face": "mimic_stare",
+     "facing": "camera"
+    }
+   ],
+   "w0": 197,
+   "w1": 202,
+   "t0": 49.443,
+   "t1": 50.999
+  },
+  {
+   "line": 23,
+   "scene": 17,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "mimic"
+    ],
+    "push": 0.1
+   },
+   "people": [
+    {
+     "id": "mimic",
+     "spot": "seat_back",
+     "face": "mimic_grin",
+     "facing": "camera"
+    }
+   ],
+   "w0": 202,
+   "w1": 211,
+   "t0": 50.999,
+   "t1": 53.715
+  },
+  {
+   "line": 24,
+   "scene": 17,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "detail",
+    "subject": [
+     "mimic"
+    ],
+    "part": "buttons"
+   },
+   "people": [
+    {
+     "id": "mimic",
+     "spot": "seat_back",
+     "facing": {
+      "to": "seat_left"
+     }
+    }
+   ],
+   "w0": 211,
+   "w1": 220,
+   "t0": 53.715,
+   "t1": 55.561
+  },
+  {
+   "line": 25,
+   "scene": 18,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "pov",
+    "subject": [
+     "creature"
+    ]
+   },
+   "people": [],
+   "creature": {
+    "spot": "cr_across",
+    "pose": "stand",
+    "facing": {
+     "to": "win_ours"
+    }
+   },
+   "w0": 220,
+   "w1": 225,
+   "t0": 55.561,
+   "t1": 56.466
+  },
+  {
+   "line": 25,
+   "scene": 18,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "window",
+    "subject": [
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "win_ours",
+     "face": "worried",
+     "facing": {
+      "to": "cr_across"
+     }
+    }
+   ],
+   "props": {
+    "peek": true
+   },
+   "w0": 225,
+   "w1": 230,
+   "t0": 56.466,
+   "t1": 57.232
+  },
+  {
+   "line": 26,
+   "scene": 19,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "insert",
+    "subject": [
+     "curtains"
+    ]
+   },
+   "people": [],
+   "w0": 230,
+   "w1": 242,
+   "t0": 57.232,
+   "t1": 59.496
+  },
+  {
+   "line": 27,
+   "scene": 19,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "face",
+    "subject": [
+     "mimic"
+    ],
+    "push": 0.15
+   },
+   "people": [
+    {
+     "id": "mimic",
+     "spot": "seat_back",
+     "face": "mimic_wide",
+     "facing": "camera"
+    }
+   ],
+   "w0": 242,
+   "w1": null,
+   "t0": 59.496,
+   "t1": 62.293039
+  }
+ ]
+}

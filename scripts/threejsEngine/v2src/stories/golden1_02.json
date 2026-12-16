@@ -1,0 +1,896 @@
+{
+ "title": "The Letter Eaters",
+ "rule_text": "In this town, every mailbox eats one letter a night.",
+ "tell": "none",
+ "lines": [
+  {
+   "text": "In this town, every mailbox eats one letter a night.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Mom drops her bill in. Gulp. Gone.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I keep a folded note in my hoodie pocket.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Our red flag squeaks every time it eats.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "My sister Lily feeds it a drawing. Gulp.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Dad tries to feed it a sock. Nope.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "The Mayor says, only one letter. Only one.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Grandpa counts to eleven, then the flag squeaks.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Nobody knows where the letters go.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Everyone just shrugs. Everyone except me.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Last night, I wrote a letter to the mailbox.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "It said, where do my letters go?",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I dropped it in at sunset. Gulp.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Then the problem started. Nothing came back.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Three nights, no answer. Lily called me silly.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "On the fourth night, I stayed outside.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Every curtain on the street closed up.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Far away, the Shadow stood by the fence.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I crept to the mailbox in the dark.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Squeak! The red flag popped up by itself.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Inside, a tiny light glowed. Something was reading.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I pulled the note from my pocket.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I whispered, I want to know. Gulp.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "The mailbox burped out a paper. Brrrp!",
+   "speaker": "narrator"
+  },
+  {
+   "text": "It was every letter, folded into one paper boat.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Grandpa's count hit eleven. The flag squeaked again.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Then the Shadow turned and walked away, full.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Now I mail one letter to myself each night.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "In this town, mailboxes eat letters. Do you feed yours?",
+   "speaker": "narrator"
+  }
+ ],
+ "both_stages": true,
+ "notes": "- Row 1 (the hook): the narrator or the line's character big, from the front (close or medium), not at night; the rule's thing next to them when it can be shown.\n- Indoors = stage B (the dining room); the street, the porch, the house fronts = stage A. Night rows on stage A: the curtains close by themselves.\n- Only what the menu has: when the topic names something we cannot show, show its effect on people (faces, poses, where they look) instead.",
+ "cast": {
+  "me": {
+   "name": "Me",
+   "spec": "me"
+  },
+  "mom": {
+   "name": "Mom",
+   "spec": "mom"
+  },
+  "dad": {
+   "name": "Dad",
+   "spec": "dad"
+  },
+  "sister": {
+   "name": "Lily",
+   "spec": "sister"
+  },
+  "grandpa": {
+   "name": "Grandpa",
+   "spec": "grandpa"
+  },
+  "mayor": {
+   "name": "Mayor",
+   "spec": "mayor"
+  },
+  "mimic": {
+   "name": "Mom",
+   "spec": "mimic_mom"
+  },
+  "creature": {
+   "name": "Shadow",
+   "spec": "shadow"
+  }
+ },
+ "aliases": {
+  "me": [
+   "I",
+   "me"
+  ],
+  "mom": [
+   "mom",
+   "mother"
+  ],
+  "dad": [
+   "dad",
+   "father"
+  ],
+  "sister": [
+   "sister",
+   "lily"
+  ],
+  "grandpa": [
+   "grandpa",
+   "grandad"
+  ],
+  "mayor": [
+   "mayor"
+  ],
+  "creature": [
+   "shadow",
+   "monster"
+  ],
+  "curtains": [
+   "curtain",
+   "curtains"
+  ],
+  "porch_light": [
+   "porch light"
+  ]
+ },
+ "alias_any": {
+  "mom": [
+   "mom",
+   "mimic"
+  ]
+ },
+ "props": {},
+ "spec_overrides": null,
+ "rule": null,
+ "rows": [
+  {
+   "line": 1,
+   "scene": 1,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "facing": "camera"
+    }
+   ]
+  },
+  {
+   "line": 2,
+   "scene": 1,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "step",
+     "pose": "reach",
+     "facing": {
+      "to": "gate"
+     }
+    }
+   ]
+  },
+  {
+   "line": 3,
+   "scene": 1,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "pose": "reach",
+     "facing": {
+      "to": "porch_right"
+     }
+    }
+   ]
+  },
+  {
+   "line": 4,
+   "scene": 1,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me",
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "facing": {
+      "to": "mom"
+     }
+    },
+    {
+     "id": "mom",
+     "spot": "step",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ]
+  },
+  {
+   "line": 5,
+   "scene": 1,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "sister",
+     "me"
+    ],
+    "pull": 1.35
+   },
+   "people": [
+    {
+     "id": "sister",
+     "spot": "gate",
+     "pose": "reach",
+     "facing": {
+      "to": "me"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "facing": {
+      "to": "sister"
+     }
+    }
+   ]
+  },
+  {
+   "line": 6,
+   "scene": 1,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "dad"
+    ]
+   },
+   "people": [
+    {
+     "id": "dad",
+     "spot": "gate",
+     "pose": "reach",
+     "facing": {
+      "to": "me"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "facing": {
+      "to": "dad"
+     }
+    }
+   ]
+  },
+  {
+   "line": 7,
+   "scene": 1,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mayor"
+    ]
+   },
+   "people": [
+    {
+     "id": "mayor",
+     "spot": "pave_right",
+     "pose": "talk",
+     "facing": {
+      "to": "me"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "facing": {
+      "to": "mayor"
+     }
+    }
+   ]
+  },
+  {
+   "line": 8,
+   "scene": 1,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "grandpa"
+    ]
+   },
+   "people": [
+    {
+     "id": "grandpa",
+     "spot": "step",
+     "pose": "talk",
+     "facing": {
+      "to": "gate"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "facing": {
+      "to": "grandpa"
+     }
+    }
+   ]
+  },
+  {
+   "line": 9,
+   "scene": 1,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "face": "thinking",
+     "facing": {
+      "to": "gate"
+     }
+    }
+   ]
+  },
+  {
+   "line": 10,
+   "scene": 1,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me",
+     "mom"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "step",
+     "pose": "stand",
+     "facing": {
+      "to": "me"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "facing": {
+      "to": "mom"
+     }
+    }
+   ]
+  },
+  {
+   "line": 11,
+   "scene": 2,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "step",
+     "pose": "reach",
+     "facing": {
+      "to": "gate"
+     }
+    }
+   ]
+  },
+  {
+   "line": 12,
+   "scene": 2,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "insert",
+    "subject": [
+     "window"
+    ]
+   },
+   "people": []
+  },
+  {
+   "line": 13,
+   "scene": 2,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "step",
+     "pose": "reach",
+     "facing": {
+      "to": "gate"
+     }
+    }
+   ]
+  },
+  {
+   "line": 14,
+   "scene": 3,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "face": "worried",
+     "facing": {
+      "to": "gate"
+     }
+    }
+   ]
+  },
+  {
+   "line": 15,
+   "scene": 3,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "sister",
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "sister",
+     "spot": "porch_right",
+     "pose": "talk",
+     "facing": {
+      "to": "me"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "facing": {
+      "to": "sister"
+     }
+    }
+   ]
+  },
+  {
+   "line": 16,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "pose": "stand",
+     "facing": {
+      "to": "gate"
+     }
+    }
+   ]
+  },
+  {
+   "line": 17,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "street",
+    "subject": [
+     "street"
+    ]
+   },
+   "people": [],
+   "props": {
+    "curtains": "closing"
+   }
+  },
+  {
+   "line": 18,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "pov",
+    "subject": [
+     "creature"
+    ]
+   },
+   "people": [],
+   "creature": {
+    "spot": "cr_fence"
+   },
+   "props": {
+    "curtains": "closed"
+   }
+  },
+  {
+   "line": 19,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "pose": "walk",
+     "facing": {
+      "to": "step"
+     }
+    }
+   ]
+  },
+  {
+   "line": 20,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ],
+    "side": "left"
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "pose": "stand",
+     "facing": {
+      "to": "step"
+     }
+    }
+   ],
+   "props": {
+    "curtains": "closed"
+   }
+  },
+  {
+   "line": 21,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "face": "worried",
+     "facing": {
+      "to": "step"
+     }
+    }
+   ],
+   "props": {
+    "curtains": "closed"
+   }
+  },
+  {
+   "line": 22,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "detail",
+    "subject": [
+     "me"
+    ],
+    "part": "hand"
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "pose": "reach",
+     "holds": "note"
+    }
+   ]
+  },
+  {
+   "line": 23,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "me"
+    ],
+    "push": 0.1
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "face": "worried",
+     "pose": "talk",
+     "facing": {
+      "to": "step"
+     }
+    }
+   ],
+   "props": {
+    "curtains": "closed"
+   }
+  },
+  {
+   "line": 24,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "sticker": "!",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me"
+    ],
+    "side": "left"
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "face": "worried",
+     "pose": "stand",
+     "facing": {
+      "to": "step"
+     }
+    }
+   ],
+   "props": {
+    "curtains": "closed"
+   }
+  },
+  {
+   "line": 25,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "pose": "stand",
+     "holds": "paper boat",
+     "tap": 0
+    }
+   ],
+   "props": {
+    "curtains": "closed"
+   }
+  },
+  {
+   "line": 26,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me",
+     "grandpa"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "step",
+     "facing": {
+      "to": "gate"
+     }
+    },
+    {
+     "id": "grandpa",
+     "spot": "pave_mid",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ]
+  },
+  {
+   "line": 27,
+   "scene": 4,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "pov",
+    "subject": [
+     "creature"
+    ],
+    "pull": 1.35
+   },
+   "people": [],
+   "creature": {
+    "spot": "cr_path_end",
+    "pose": "walk"
+   }
+  },
+  {
+   "line": 28,
+   "scene": 5,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "gate",
+     "pose": "reach",
+     "facing": {
+      "to": "step"
+     }
+    }
+   ]
+  },
+  {
+   "line": 29,
+   "scene": 5,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "gate",
+     "facing": "camera",
+     "holds": "letter"
+    }
+   ]
+  }
+ ]
+}

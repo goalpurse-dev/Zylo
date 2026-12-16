@@ -41,6 +41,15 @@ if (argv.includes("--smoke")) {
   // THE BLENDER ENGINE (free checks): python3 + PIL, the kit, shotcheck / kitmap / contact, ffmpeg: a miss FAILS the build
   const { localChecks, report } = await import("./blenderCheck.mjs");
   if (!report(localChecks(), (m) => say(`blender ${m}`))) { say("smoke FAILED: the Blender engine cannot run in this image"); process.exit(1); }
+  // THE THREE.JS ENGINE (owner-only option): its steps import, and one still renders in this image's Chromium; a miss
+  // FAILS the build (nothing is deployed)
+  if (process.env.THREEJS_SMOKE !== "0") {
+    await import("../../threejsEngine/switch/workerSteps.mjs");
+    const { spawnSync } = await import("node:child_process");
+    const r = spawnSync(process.execPath, ["scripts/threejsEngine/switch/smoke.mjs"], { encoding: "utf8", timeout: 240000 });
+    if (r.status !== 0) { say(`smoke FAILED: the Three.js engine cannot render in this image: ${(r.stderr || r.stdout).slice(-400)}`); process.exit(1); }
+    say(`threejs ${r.stdout.trim().split("\n").pop()}`);
+  }
   process.exit(0);
 }
 if (argv.includes("--check-blender")) {
@@ -85,6 +94,15 @@ const steps = makeSteps({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenK
 // BLOCKY_WORLDS_RENDER_ENGINE=blender AND the run's user is in BLOCKY_WORLDS_BLENDER_OWNER_IDS; everyone else keeps Studio
 const { makeBlenderSteps, pickSteps } = await import("../blenderKit/workerSteps.mjs");
 const blenderSteps = makeBlenderSteps({ base: steps, anthropicKey: cfg.anthropicKey, cfg: STUDIO });
+// THE THREE.JS ENGINE (scripts/threejsEngine/switch/workerSteps.mjs): OWNER ONLY. A run uses it only when its user is in
+// BLOCKY_WORLDS_THREEJS_OWNER_IDS; every other run gets exactly pickSteps' choice below. A load error keeps it off.
+let threejsSteps = null, stepsForRun = null;
+try {
+  const T = await import("../../threejsEngine/switch/workerSteps.mjs");
+  threejsSteps = T.makeThreejsSteps({ base: steps, anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, cfg: STUDIO, ...(process.env.THREEJS_FINAL_ON === "local" ? { finalOn: "local" } : {}) });   // (local test mode: the laptop GPU)
+  stepsForRun = T.stepsForRun;
+  if (T.threejsOwners().length) say(`Three.js engine ON for ${T.threejsOwners().length} owner id(s) only`);
+} catch (e) { say(`Three.js engine not loaded (everyone keeps today's engine): ${e?.message ?? e}`); }
 if (String(process.env.BLOCKY_WORLDS_RENDER_ENGINE ?? "").trim().toLowerCase() === "blender") say(process.env.BLOCKY_WORLDS_BLENDER_ACCESS === "everyone" ? "Blender kit engine ON for all users" : `Blender kit engine ON for ${String(process.env.BLOCKY_WORLDS_BLENDER_OWNER_IDS ?? "").split(",").filter((s) => s.trim()).length} owner id(s); every other run stays on Studio`);
 fs.mkdirSync(cfg.workDir, { recursive: true });
 
@@ -96,7 +114,9 @@ async function shutdown(signal) {
   say(`${signal}: no new runs${current ? `; run ${current.id} is failed and refunded (WORKER_RESTART)` : ""}`);
   if (current) {
     control.stop = { code: "WORKER_RESTART", message: `the worker was stopped (${signal}) while making it` };
-    await makeStudioRuns({ db, log: say }).failRun(current, "WORKER_RESTART", control.stop.message, { worker: cfg.workerId }).catch((e) => say(`fail write: ${e?.message ?? e} (the sweeper refunds it)`));
+    // (owner 2026-11-28) a review visit is never failed by a restart: the review goes back to waiting (its last pack)
+    if (current.render?.engine === "threejs" && current.render?.review) await db.updateRun(current.id, { status: "plan", worker_id: null, studio_stage: "review", render: { engine: "threejs", review: { ...current.render.review, paused: true, resume: false, active: false, at: new Date().toISOString(), broke: `worker restart (${signal})` } } }).catch((e) => say(`review re-pause failed: ${e?.message ?? e}`));
+    else await makeStudioRuns({ db, log: say }).failRun(current, "WORKER_RESTART", control.stop.message, { worker: cfg.workerId }).catch((e) => say(`fail write: ${e?.message ?? e} (the sweeper refunds it)`));
   }
   if (currentStudio) {
     // a voice / finish in progress: its lane is stopped, the job failed and refunded now (never left for the sweep)
@@ -111,6 +131,28 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
 
 say(`worker ${cfg.workerId} (version ${cfg.version}) up; polling every ${cfg.pollSec} s`);
+// THE THREE.JS RENDER PODS (owner-only): one of ours left running by a run that died between its steps (over 40 min old)
+// is terminated at start-up and after every run; never fatal
+// (owner 2026-11-28) THE LOW-BALANCE WARNING: the RunPod balance at start-up and after every run; under $3 -> an alert the
+// sweeper mails to the owner + threejs-live/_status/balances.json, which the owner's chat shows. (Anthropic has no balance
+// API: a "credit balance is too low" answer is alerted when it happens, see the runner.)
+const LOW_USD = Number(process.env.RUNPOD_LOW_USD ?? 20);   // (owner 2026-11-29: the RunPod low-balance alert at $20)
+async function checkBalances(where) {
+  try {
+    if (!threejsSteps) return;
+    const C = await import("../../threejsEngine/pod/client.mjs"), rp = await C.podBalance();
+    const body = { runpod: rp, low: rp != null && rp < LOW_USD, at: new Date().toISOString(), where };
+    await fetch(`${process.env.SUPABASE_URL}/storage/v1/object/blocky-worlds-renders/threejs-live/_status/balances.json`, { method: "POST", headers: { Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`, apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": "application/json", "x-upsert": "true" }, body: JSON.stringify(body) }).catch(() => {});
+    say(`balances (${where}): RunPod $${rp == null ? "?" : rp.toFixed(2)}${body.low ? " LOW" : ""}`);
+    if (body.low) await db.alert?.("runpod_low_balance", `RunPod balance is low: $${rp.toFixed(2)}`, `The RunPod account has $${rp.toFixed(2)} left (under $${LOW_USD}). In This Town videos need a GPU pod from RunPod: top it up before orders fail.`).catch(() => {});
+  } catch (e) { say(`balance check skipped: ${e?.message ?? e}`); }
+}
+checkBalances("start-up");
+// (owner 2026-12-02) ORDER HEALTH (health.mjs): the checks the API reads before charging, the 3-in-a-row outage switch
+const HEALTH = await import("./health.mjs").catch((e) => { say(`health checks not loaded: ${e?.message ?? e}`); return null; });
+const healthNow = async () => { try { if (!HEALTH || !threejsSteps) return; const C = await import("../../threejsEngine/pod/client.mjs"); await HEALTH.healthCheck({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, podBalance: C.podBalance, bundleUrl: () => C.bundleUrl(), say }); } catch (e) { say(`health check skipped: ${e?.message ?? e}`); } };
+const sweepPods = () => threejsSteps?.sweepPods?.({ maxMin: 40, log: say }).then((n) => n && say(`render pods swept: ${n}`)).catch((e) => say(`render pod sweep skipped: ${e?.message ?? e}`));
+sweepPods();
 let hello = 0, idleNote = 0;
 // IDLE BACKOFF (owner 2026-12-16, API calls): each poll is 4 requests (settings + guard + 2 claims), every 10 s on every
 // worker made ~390k of the project's ~1.3M daily API requests. While nothing waits the wait grows 10 -> 15 -> 23 -> 30 s
@@ -118,6 +160,8 @@ let hello = 0, idleNote = 0;
 // minute while idle: runner.mjs reads it again before every paid step, so a run is never started on a stale "open".
 const IDLE_MAX_SEC = Math.max(cfg.pollSec, Number(process.env.BLOCKY_WORLDS_IDLE_MAX_SEC) || 30), GATE_TTL_MS = 60_000;
 let idleSec = cfg.pollSec, gate = null, gateAt = 0;
+const RUN_LANE = (process.argv.includes("--lane") ? process.argv[process.argv.indexOf("--lane") + 1] : process.env.BLOCKY_WORLDS_RUN_LANE ?? "all").toLowerCase();
+if (RUN_LANE !== "all") say(`lane: ${RUN_LANE} (this machine takes free previews only)`);
 while (!stopping) {
   try {
     if (Date.now() - hello > STUDIO.heartbeatSec * 1000) { await db.workerSeen(cfg.workerId, { version: cfg.version, busyRun: null }); hello = Date.now(); }
@@ -125,7 +169,9 @@ while (!stopping) {
     if (!gate || Date.now() - gateAt > GATE_TTL_MS) { gate = await db.gateState(); gateAt = Date.now(); }
     const d = decide(gate.settings, gate.counts, 0, { kind: "studio" });
     if (!d.ok) { if (Date.now() - idleNote > 600000) { say(`not taking runs: ${d.reason}`); idleNote = Date.now(); } gate = null; await sleep(60000); continue; }
-    const run = await db.claim(cfg.workerId);
+    // (owner 2026-11-29) a preview-lane machine (--lane preview) takes free previews only, so one never waits behind a video
+    const run = RUN_LANE === "preview" ? await db.claimPreview(cfg.workerId) : await db.claim(cfg.workerId);
+    if (!run && RUN_LANE === "preview") { await sleep(Number(process.env.BLOCKY_WORLDS_POLL_SEC ?? 10) * 1000 / 2); continue; }
     if (!run) {
       // THE ZYVO CONNECTOR (studioJobs.mjs): a voice or a finish when no video run waits (video runs always first;
       // a video that arrives while a finish runs is taken at the next poll, the finish carries on in its lane)
@@ -155,6 +201,7 @@ while (!stopping) {
         }
       }
       if (argv.includes("--once")) { if (lane) await lane.promise; break; }
+      await healthNow();
       await sleep(idleSec * 1000);
       if (!lane) idleSec = Math.min(IDLE_MAX_SEC, Math.round(idleSec * 1.5));
       continue;
@@ -166,9 +213,23 @@ while (!stopping) {
     // the hello keeps going during the run (the heartbeat on the run row is the runner's)
     const keep = setInterval(() => { db.workerSeen(cfg.workerId, { version: cfg.version, busyRun: run.id }).catch(() => {}); }, STUDIO.heartbeatSec * 1000);
     try {
-      const r = await runStudioRun(run, { db, steps: pickSteps(run, { studio: steps, blender: blenderSteps }), storage, makeLedger: ledger, workerId: cfg.workerId, workDir: cfg.workDir, control, keepWork: cfg.keepWork });
+      const existing = (x) => pickSteps(x, { studio: steps, blender: blenderSteps });
+      const chosen = stepsForRun ? stepsForRun(run, { threejs: threejsSteps, existing }) : existing(run);
+      // the engine flag on the owner's run (render.engine; the queue's `engine` column is never touched)
+      if (chosen === threejsSteps) { say(`run ${run.id}: the Three.js engine (owner)`); await db.updateRun(run.id, { render: { ...(run.render ?? {}), engine: "threejs" } }).catch((e) => say(`engine flag not saved: ${e?.message ?? e}`)); }
+      // (owner 2026-11-27) the runner's progress writes replace the whole render jsonb: on an owner's Three.js run every
+      // render write keeps engine: "threejs" (a customer's run gets the plain db, unchanged)
+      const reviewKeep = run.render?.review ? { ...run.render.review, paused: false, resume: false, active: true } : null;   // (the director review) the sweeper sees a review visit as a review
+      // (owner 2026-11-29) the free preview's fields (and a full video's fromPreview) are kept on every write; the progress
+      // carries the time left (etaSec) so the page can say "about 2 minutes left"
+      const pvKeep = () => (run.render?.preview ? { preview: { ...run.render.preview, ...(threejsSteps?.previewInfo?.get?.(run.id) ?? {}) } } : {}), fromKeep = run.render?.fromPreview ? { fromPreview: run.render.fromPreview } : {};
+      const ETA = { preview: { queued: 190, voice: 170, plan: 140, directing: 110, previews: 70, checking: 60, fixing: 55, rendering: 45, finishing: 10 }, full: { queued: 1260, voice: 1200, plan: 1100, directing: 950, previews: 420, checking: 300, fixing: 260, rendering: 380, finishing: 60 } };
+      const etaOf = (stage) => { const t = (run.render?.preview ? ETA.preview : ETA.full)[stage]; return t == null ? null : Math.round(t * (run.render?.preview ? 1 : Math.max(1, (Number(run.length_sec) || 60) / 60))); };
+      const runDb = chosen === threejsSteps ? { ...db, updateRun: (id, patch, guard) => db.updateRun(id, patch?.render ? { ...patch, render: { ...patch.render, engine: "threejs", ...(reviewKeep && !patch.render.review ? { review: reviewKeep } : {}), ...(patch.render.preview ? {} : pvKeep()), ...fromKeep, ...(patch.render.progress ? { progress: { ...patch.render.progress, ...(etaOf(patch.render.progress.stage) != null ? { etaSec: etaOf(patch.render.progress.stage) } : {}) } } : {}) } } : patch, guard) } : db;
+      const r = await runStudioRun(run, { db: runDb, steps: chosen, storage, makeLedger: ledger, workerId: cfg.workerId, workDir: cfg.workDir, control, keepWork: cfg.keepWork });
       say(`run ${run.id}: ${r.ok ? "done" : `failed ${r.code}`} ($${r.costUsd})`);
-    } finally { clearInterval(keep); current = null; hello = 0; }
+      if (HEALTH && !r.paused) await HEALTH.afterOrder({ run, result: r, db, say }).catch(() => {});
+    } finally { clearInterval(keep); current = null; hello = 0; sweepPods(); checkBalances("after a run"); }
     if (argv.includes("--once")) break;
   } catch (e) {
     say(`loop error (retrying in 30 s): ${e?.message ?? e}`);

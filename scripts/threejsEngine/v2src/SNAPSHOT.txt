@@ -1,0 +1,1 @@
+SNAPSHOT of C:/Users/Public/Zylo scripts/blockyWorlds/v2 (laptop-transfer f9eeea612 + its uncommitted files), copied 2026-11-26 for the Three.js port. Read-only: do not edit; ports live in ../port/.

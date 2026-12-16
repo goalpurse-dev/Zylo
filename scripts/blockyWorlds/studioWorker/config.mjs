@@ -15,7 +15,9 @@ export const OPTION_NAMES = Object.freeze(["BLOCKY_WORLDS_STUDIO_ENDPOINT", "BLO
   // the Blender kit engine (blenderKit/workerSteps.mjs): off unless BOTH are set; owner ids only
   "BLOCKY_WORLDS_RENDER_ENGINE", "BLOCKY_WORLDS_BLENDER_OWNER_IDS", "BLOCKY_WORLDS_KIT_DIR",
   // In This Town on Gemini (owner-only): without the key every run keeps the ElevenLabs narrator
-  "GEMINI_API_KEY", "GEMINI_TTS_ACCESS", "BLOCKY_WORLDS_OWNER_EMAILS"]);
+  "GEMINI_API_KEY", "GEMINI_TTS_ACCESS", "BLOCKY_WORLDS_OWNER_EMAILS",
+  // the Three.js engine (scripts/threejsEngine/switch/workerSteps.mjs): owner ids only
+  "BLOCKY_WORLDS_THREEJS_OWNER_IDS"]);
 
 const has = (env, k) => String(env[k] ?? "").trim().length > 0;
 

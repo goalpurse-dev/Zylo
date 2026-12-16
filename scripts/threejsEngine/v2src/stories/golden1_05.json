@@ -1,0 +1,969 @@
+{
+ "title": "The Nose That Lights Up",
+ "rule_text": "In this town, when you lie, your nose glows bright red.",
+ "tell": "none",
+ "lines": [
+  {
+   "text": "In this town, your nose glows when you lie.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "It glows bright red, like a tiny lamp.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Mom cooked soup. It was burnt, black, and smoky.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Dad said, \"Yummy!\" Glow! His nose lit up.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "My little sister Lily giggled so loud.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "The Mayor always wears his top hat super low.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "He says it's for style. Nobody believes him.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Grandpa has one loose button on his grey cardigan.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Everyone in town tells the truth. Everyone, except me.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "My nose never glows. Not one time.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I once said I loved broccoli. Nothing happened.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Lily said, \"Why doesn't yours glow?\"",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I said, \"I just don't lie.\" Nothing again.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "But I was lying. That was the problem.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Then I saw it. My nose was glowing inside my hoodie.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "My hood covered it every single day.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Eleven days of lies, hidden in orange.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Then the Mayor knocked on our door. Knock, knock!",
+   "speaker": "narrator"
+  },
+  {
+   "text": "He said, \"Who ate my pie?\" in a big voice.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I tugged my hood down. Fast.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "The Mayor lifted his hat. His nose was glowing too!",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Mom gasped. \"You ate it yourself!\"",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Dad laughed. His nose stayed dark. He was honest now.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "Grandpa's loose button popped off. Ping! He'd hidden pie in it.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I pushed back my hood. My nose glowed bright.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "I said, \"I ate a tiny bite.\" It went dark.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "In this town, the truth is quiet and dark.",
+   "speaker": "narrator"
+  },
+  {
+   "text": "What lie would light up your nose first?",
+   "speaker": "narrator"
+  }
+ ],
+ "both_stages": true,
+ "notes": "- Row 1 (the hook): the narrator or the line's character big, from the front (close or medium), not at night; the rule's thing next to them when it can be shown.\n- Indoors = stage B (the dining room); the street, the porch, the house fronts = stage A. Night rows on stage A: the curtains close by themselves.\n- Only what the menu has: when the topic names something we cannot show, show its effect on people (faces, poses, where they look) instead.",
+ "cast": {
+  "me": {
+   "name": "Me",
+   "spec": "me"
+  },
+  "mom": {
+   "name": "Mom",
+   "spec": "mom"
+  },
+  "dad": {
+   "name": "Dad",
+   "spec": "dad"
+  },
+  "sister": {
+   "name": "Lily",
+   "spec": "sister"
+  },
+  "grandpa": {
+   "name": "Grandpa",
+   "spec": "grandpa"
+  },
+  "mayor": {
+   "name": "Mayor",
+   "spec": "mayor"
+  },
+  "mimic": {
+   "name": "Mom",
+   "spec": "mimic_mom"
+  },
+  "creature": {
+   "name": "Shadow",
+   "spec": "shadow"
+  }
+ },
+ "aliases": {
+  "me": [
+   "I",
+   "me"
+  ],
+  "mom": [
+   "mom",
+   "mother"
+  ],
+  "dad": [
+   "dad",
+   "father"
+  ],
+  "sister": [
+   "sister",
+   "lily"
+  ],
+  "grandpa": [
+   "grandpa",
+   "grandad"
+  ],
+  "mayor": [
+   "mayor"
+  ],
+  "creature": [
+   "shadow",
+   "monster"
+  ],
+  "curtains": [
+   "curtain",
+   "curtains"
+  ],
+  "porch_light": [
+   "porch light"
+  ]
+ },
+ "alias_any": {
+  "mom": [
+   "mom",
+   "mimic"
+  ]
+ },
+ "props": {},
+ "spec_overrides": null,
+ "rule": null,
+ "rows": [
+  {
+   "line": 1,
+   "scene": 1,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ],
+    "with": [
+     "porch_light"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "porch_left",
+     "facing": "camera"
+    }
+   ]
+  },
+  {
+   "line": 2,
+   "scene": 1,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "insert",
+    "subject": [
+     "porch_light"
+    ]
+   },
+   "people": [],
+   "props": {
+    "porch_light": "on"
+   }
+  },
+  {
+   "line": 3,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "mom",
+     "dad"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "pose": "hold_box"
+    },
+    {
+     "id": "dad",
+     "spot": "seat_back",
+     "pose": "sit",
+     "facing": {
+      "to": "mom"
+     }
+    }
+   ]
+  },
+  {
+   "line": 4,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "dad"
+    ]
+   },
+   "people": [
+    {
+     "id": "dad",
+     "spot": "seat_back",
+     "pose": "talk",
+     "facing": {
+      "to": "mom"
+     }
+    },
+    {
+     "id": "mom",
+     "spot": "stand_kitchen",
+     "pose": "stand",
+     "facing": {
+      "to": "dad"
+     }
+    }
+   ]
+  },
+  {
+   "line": 4,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "dad"
+    ],
+    "push": 0.12
+   },
+   "people": [
+    {
+     "id": "dad",
+     "spot": "seat_back",
+     "pose": "sit",
+     "facing": {
+      "to": "mom"
+     }
+    }
+   ]
+  },
+  {
+   "line": 5,
+   "scene": 2,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "sister",
+     "dad"
+    ],
+    "side": "right"
+   },
+   "people": [
+    {
+     "id": "sister",
+     "spot": "seat_right",
+     "pose": "sit",
+     "facing": {
+      "to": "dad"
+     }
+    },
+    {
+     "id": "dad",
+     "spot": "seat_back",
+     "pose": "sit",
+     "facing": {
+      "to": "sister"
+     }
+    }
+   ]
+  },
+  {
+   "line": 6,
+   "scene": 3,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "mayor",
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_left",
+     "pose": "stand",
+     "facing": {
+      "to": "mayor"
+     }
+    },
+    {
+     "id": "mayor",
+     "spot": "pave_mid",
+     "pose": "stand",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ]
+  },
+  {
+   "line": 7,
+   "scene": 3,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "mayor"
+    ]
+   },
+   "people": [
+    {
+     "id": "mayor",
+     "spot": "pave_mid",
+     "pose": "stand",
+     "facing": {
+      "to": "pave_left"
+     }
+    }
+   ]
+  },
+  {
+   "line": 8,
+   "scene": 3,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "detail",
+    "subject": [
+     "grandpa"
+    ],
+    "part": "buttons"
+   },
+   "people": [
+    {
+     "id": "grandpa",
+     "spot": "pave_right",
+     "pose": "stand"
+    }
+   ]
+  },
+  {
+   "line": 9,
+   "scene": 4,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_left",
+     "pose": "stand",
+     "facing": {
+      "to": "mayor"
+     }
+    },
+    {
+     "id": "mayor",
+     "spot": "pave_right",
+     "pose": "stand",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ]
+  },
+  {
+   "line": 10,
+   "scene": 4,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_left",
+     "pose": "stand"
+    }
+   ]
+  },
+  {
+   "line": 11,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_right",
+     "pose": "sit"
+    }
+   ]
+  },
+  {
+   "line": 12,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "sister",
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "sister",
+     "spot": "seat_left",
+     "pose": "talk",
+     "facing": {
+      "to": "me"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "seat_right",
+     "pose": "sit",
+     "facing": {
+      "to": "sister"
+     }
+    }
+   ]
+  },
+  {
+   "line": 13,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "me",
+     "sister"
+    ]
+   },
+   "people": [
+    {
+     "id": "sister",
+     "spot": "seat_left",
+     "pose": "sit",
+     "facing": {
+      "to": "me"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "seat_right",
+     "pose": "talk",
+     "facing": {
+      "to": "sister"
+     }
+    }
+   ]
+  },
+  {
+   "line": 14,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_right",
+     "pose": "sit",
+     "facing": "camera"
+    }
+   ]
+  },
+  {
+   "line": 15,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ],
+    "side": "left"
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_right",
+     "pose": "sit",
+     "facing": {
+      "to": "lamp"
+     }
+    }
+   ]
+  },
+  {
+   "line": 15,
+   "scene": 5,
+   "stage": "B",
+   "time": "dinner_cold",
+   "cam": {
+    "type": "face",
+    "subject": [
+     "me"
+    ],
+    "push": 0.18
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "seat_right",
+     "pose": "sit",
+     "facing": "camera"
+    }
+   ]
+  },
+  {
+   "line": 16,
+   "scene": 6,
+   "stage": "A",
+   "time": "day",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "pose": "stand"
+    }
+   ]
+  },
+  {
+   "line": 17,
+   "scene": 6,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "pose": "stand"
+    }
+   ],
+   "props": {}
+  },
+  {
+   "line": 18,
+   "scene": 7,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "wide",
+    "subject": [
+     "mayor",
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "mayor",
+     "spot": "porch_left",
+     "pose": "talk",
+     "facing": {
+      "to": "porch_door"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "gate",
+     "pose": "stand",
+     "facing": {
+      "to": "mayor"
+     }
+    }
+   ]
+  },
+  {
+   "line": 19,
+   "scene": 7,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "mayor",
+     "me"
+    ],
+    "side": "left"
+   },
+   "people": [
+    {
+     "id": "mayor",
+     "spot": "porch_left",
+     "pose": "talk",
+     "facing": {
+      "to": "me"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "gate",
+     "pose": "stand",
+     "facing": {
+      "to": "mayor"
+     }
+    }
+   ]
+  },
+  {
+   "line": 19,
+   "scene": 7,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "mayor"
+    ]
+   },
+   "people": [
+    {
+     "id": "mayor",
+     "spot": "porch_left",
+     "pose": "talk",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ]
+  },
+  {
+   "line": 20,
+   "scene": 7,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "gate",
+     "pose": "reach",
+     "facing": {
+      "to": "porch_left"
+     }
+    }
+   ]
+  },
+  {
+   "line": 21,
+   "scene": 7,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "close",
+    "subject": [
+     "mayor"
+    ]
+   },
+   "people": [
+    {
+     "id": "mayor",
+     "spot": "porch_left",
+     "pose": "hold_up2",
+     "facing": {
+      "to": "gate"
+     }
+    }
+   ]
+  },
+  {
+   "line": 22,
+   "scene": 7,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "mom",
+     "mayor"
+    ]
+   },
+   "people": [
+    {
+     "id": "mom",
+     "spot": "porch_right",
+     "pose": "point",
+     "facing": {
+      "to": "mayor"
+     }
+    },
+    {
+     "id": "mayor",
+     "spot": "porch_left",
+     "pose": "stand",
+     "facing": {
+      "to": "mom"
+     }
+    }
+   ]
+  },
+  {
+   "line": 23,
+   "scene": 7,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "mayor",
+     "dad"
+    ]
+   },
+   "people": [
+    {
+     "id": "mayor",
+     "spot": "porch_left",
+     "pose": "stand",
+     "facing": {
+      "to": "dad"
+     }
+    },
+    {
+     "id": "dad",
+     "spot": "porch_right",
+     "pose": "talk",
+     "facing": {
+      "to": "mayor"
+     }
+    }
+   ]
+  },
+  {
+   "line": 24,
+   "scene": 7,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "detail",
+    "subject": [
+     "grandpa"
+    ],
+    "part": "buttons"
+   },
+   "people": [
+    {
+     "id": "grandpa",
+     "spot": "step",
+     "pose": "stand"
+    }
+   ],
+   "props": {}
+  },
+  {
+   "line": 25,
+   "scene": 7,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "mayor",
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "mayor",
+     "spot": "porch_left",
+     "pose": "stand",
+     "facing": {
+      "to": "me"
+     }
+    },
+    {
+     "id": "me",
+     "spot": "gate",
+     "pose": "reach",
+     "facing": {
+      "to": "mayor"
+     }
+    }
+   ]
+  },
+  {
+   "line": 26,
+   "scene": 7,
+   "stage": "A",
+   "time": "sunset",
+   "cam": {
+    "type": "two",
+    "subject": [
+     "me",
+     "mayor"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "gate",
+     "pose": "talk",
+     "facing": {
+      "to": "mayor"
+     }
+    },
+    {
+     "id": "mayor",
+     "spot": "porch_left",
+     "pose": "stand",
+     "facing": {
+      "to": "me"
+     }
+    }
+   ],
+   "props": {}
+  },
+  {
+   "line": 27,
+   "scene": 8,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "street",
+    "subject": []
+   },
+   "people": [],
+   "props": {
+    "street_lamps": true,
+    "drain": false
+   }
+  },
+  {
+   "line": 28,
+   "scene": 8,
+   "stage": "A",
+   "time": "night",
+   "cam": {
+    "type": "medium",
+    "subject": [
+     "me"
+    ]
+   },
+   "people": [
+    {
+     "id": "me",
+     "spot": "pave_mid",
+     "pose": "stand",
+     "facing": "camera"
+    }
+   ]
+  }
+ ]
+}

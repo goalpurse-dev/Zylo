@@ -21,13 +21,22 @@ WORKDIR /app/scripts/blockyWorlds/engine
 COPY app/scripts/blockyWorlds/engine/package.json app/scripts/blockyWorlds/engine/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
+# THE THREE.JS ENGINE (owner-only option, scripts/threejsEngine/): its packages (three 0.187.0, playwright 1.63.0, the
+# Anthropic SDK). NO browser here: this worker draws nothing (owner 2026-11-27); every still and the final are drawn
+# on the video's RunPod GPU pod, which gets these packages in its base bundle (pod/client.mjs).
+WORKDIR /app/scripts/threejsEngine
+COPY app/scripts/threejsEngine/package.json app/scripts/threejsEngine/package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+
 COPY app/ /app/
 # THE KIT (a creator's Blender story kit, used with permission; never in git): only the text the director reads (its
 # guide, playbook, rbx/ toolkit, tools/, the worked examples), copied into the build context by buildContext.mjs
 COPY kit/ /kit/
 # the pipeline saves new builds PENDING the owner's approval here (best effort: lost on a redeploy)
 RUN mkdir -p /app/scripts/blockyWorlds/blenderKit/library/items /app/scripts/blockyWorlds/blenderKit/library/thumbs \
- && chown -R node:node /app/scripts/blockyWorlds/blenderKit/library
+ && chown -R node:node /app/scripts/blockyWorlds/blenderKit/library \
+ && mkdir -p /app/reference/blocky-worlds/threejs/orders /app/reference/blocky-worlds/threejs/library \
+ && chown -R node:node /app/reference/blocky-worlds/threejs/orders /app/reference/blocky-worlds/threejs/library /app/reference/blocky-worlds/threejs/v2places
 WORKDIR /app
 ENV NODE_ENV=production \
     BLOCKY_WORLDS_KEYS_FROM_ENV=1 \
