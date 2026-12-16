@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { wavFrom, loudnessLufs, pcmOf } from "../supabase/functions/_shared/voice/provider.js";
 import { VOICE_CONFIG } from "../supabase/functions/_shared/voice/voiceConfig.js";
-import { geminiTake, townGeminiVoice, worstPieceUsd, GEMINI_TAKE } from "../scripts/blockyWorlds/studio/geminiVoice.mjs";
+import { geminiTake, townGeminiVoice, worstPieceUsd, GEMINI_TAKE, pitchFile } from "../scripts/blockyWorlds/studio/geminiVoice.mjs";
 import { geminiGate } from "../scripts/blockyWorlds/studioWorker/geminiGate.mjs";
 import { COST_KEYS } from "../scripts/blockyWorlds/studioWorker/runner.mjs";
 
@@ -32,7 +32,7 @@ const line = (n) => ({ text: `Line ${n}: the mayor of the town said the bridge w
 
 test("config -> the voice spec: Flash, the owner's voice, the style, levelled to the ElevenLabs level", () => {
   const v = townGeminiVoice();
-  assert.deepEqual(v, { provider: "gemini", model: "gemini-3.8-flash-tts", voice: "voice_b0sorrnq5eup", style: "fast, punchy viral storyteller, deadpan punchlines, consistent tone and volume", matchLufs: -16 });
+  assert.deepEqual(v, { provider: "gemini", model: "gemini-3.8-flash-tts", voice: "voice_0o3l0o0jsood", style: "fun, lively young storyteller, quick pace, consistent tone and volume", matchLufs: -16, pitchSemitones: 3 });
   assert.equal(townGeminiVoice({ ...VOICE_CONFIG, "in-this-town": { ...VOICE_CONFIG["in-this-town"], active: "current" } }), null);
   assert.ok(worstPieceUsd(2000, v.model) < 0.15); // 250 s at the 2027 price: the cap check's worst case
   assert.equal(COST_KEYS.voice_gemini.provider, "google");
@@ -86,7 +86,7 @@ test("the worker gate: owner only by default, fails closed, off switch, needs th
   const admin = { auth: { admin: { getUserById: async (id) => { if (id === "boom") throw new Error("down"); return { data: { user: users[id] ?? null } }; } } } };
   const env = { BLOCKY_WORLDS_OWNER_EMAILS: "owner@example.com" };
   const g = geminiGate({ geminiKey: "g", env, admin });
-  assert.equal((await g("own"))?.voice, "voice_b0sorrnq5eup");
+  assert.equal((await g("own"))?.voice, "voice_0o3l0o0jsood");
   assert.equal(await g("other"), null);
   assert.equal(await g("boom"), null);
   assert.equal(await g(null), null);
@@ -125,3 +125,21 @@ async function fakeTakeFiles(lines, outDir) {
   fs.writeFileSync(path.join(outDir, "take.json"), JSON.stringify({ text, spoken, costUsd: 0 }));
   return { chunks: [{ lines: [0, 1], chars: text.length, model: "x", cut: 0, problem: null, tries: [{}] }], costUsd: 0, retakes: 0, fallbacks: 0, cut: 0 };
 }
+
+test("the pitch step: +3 semitones, the same length (the word timings hold); a take carries it", async () => {
+  const dir = tmp(), f = path.join(dir, "t.wav");
+  fs.writeFileSync(f, tone(2, 0.3));
+  const zc = (file) => { const { pcm } = pcmOf(fs.readFileSync(file)); let n = 0; for (let i = 1; i < pcm.length; i++) if ((pcm[i - 1] < 0) !== (pcm[i] < 0)) n++; return { n, len: pcm.length }; };
+  const before = zc(f);
+  const how = pitchFile(f, 3);
+  const after = zc(f);
+  assert.ok(["rubberband", "asetrate"].includes(how));
+  assert.ok(Math.abs(after.len - before.len) / before.len < 0.01, `length ${before.len} -> ${after.len}`);
+  const ratio = after.n / before.n;
+  assert.ok(Math.abs(ratio - Math.pow(2, 3 / 12)) < 0.04, `pitch ratio ${ratio}`);
+  const used = [];
+  const out = tmp();
+  await geminiTake({ lines: [line(1)], outDir: out, geminiKey: "g", elevenKey: "e", voice: townGeminiVoice(), speak: fakeSpeak([]), align: fakeAlign, endProblem: () => null, pitch: (file, st) => { used.push(st); return "fake"; } });
+  assert.deepEqual(used, [3]);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(out, "take.json"), "utf8")).pitchSemitones, 3);
+});

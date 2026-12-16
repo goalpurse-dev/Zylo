@@ -46,10 +46,15 @@ export const VOICE_CONFIG = Object.freeze({
     current: Object.freeze({ provider: "elevenlabs", where: "_shared/blockyWorlds/config.js NARRATOR (roblox-story) via studio/voiceChunks.mjs" }),
     gemini: Object.freeze({
       model: GEMINI_MODELS.flash,   // Flash, not Flash-Lite: the story needs acting (owner 2026-12-16)
-      voice: "voice_b0sorrnq5eup",  // the owner's Voice Design voice (Google AI Studio, same API key)
-      style: "fast, punchy viral storyteller, deadpan punchlines, consistent tone and volume",
+      // owner 2026-12-16 (sample in-this-town_5c): "Young Storyteller", a Voice Design voice made with the API key's
+      // project (voice_b0sorrnq5eup, the first pick, was dropped); lasts until 2027-12-16 (1-year TTL): remake before then
+      voice: "voice_0o3l0o0jsood",
+      style: "fun, lively young storyteller, quick pace, consistent tone and volume",
       // the raw ElevenLabs roblox-story takes measure -14 to -18 LUFS: the Gemini take is levelled to that before the mix
       matchLufs: -16,
+      // ... and raised 3 semitones, formants kept (ffmpeg rubberband; same length, so the word timings hold): brighter,
+      // less husky (owner 2026-12-16: "more high pitched")
+      pitchSemitones: 3,
     }),
     candidates: Object.freeze([]),
   }),

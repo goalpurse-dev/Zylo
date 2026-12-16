@@ -5,6 +5,8 @@
 //     pieces of whole lines, each levelled to the same loudness, joined exactly like the ElevenLabs chunks (trimmed to
 //     the words, a 0.25 s gap the pace step trims, 6 ms fades: joinChunks)
 //   * loudness: each piece levelled to the raw ElevenLabs roblox-story level (matchLufs, -16 LUFS) before the mix
+//   * pitch: raised pitchSemitones (owner 2026-12-16: +3), formants kept, length unchanged (ffmpeg rubberband; without it
+//     asetrate + atempo, same length); then the usual pace step (pause cuts + 1.25x) runs on it
 //   * word timings: ElevenLabs forced alignment ($0.20 per audio hour), mapped onto our own words
 //   * cost: check(worstUsd) before every paid call, book(key, usd) after it ("voice_gemini" / "voice_align")
 //   * ANY problem (refused, no key, a cut ending, alignment failed) throws: the caller falls back to ElevenLabs
@@ -24,7 +26,27 @@ const textOf = (l) => String(l?.text ?? l ?? "").trim();
 export function townGeminiVoice(config = VOICE_CONFIG) {
   const t = config["in-this-town"];
   if (t?.active !== "gemini" || !t.gemini?.voice || /PASTE/.test(t.gemini.voice)) return null;
-  return { provider: "gemini", model: t.gemini.model, voice: t.gemini.voice, style: t.gemini.style ?? "", matchLufs: t.gemini.matchLufs ?? GEMINI_TAKE.matchLufs };
+  return { provider: "gemini", model: t.gemini.model, voice: t.gemini.voice, style: t.gemini.style ?? "", matchLufs: t.gemini.matchLufs ?? GEMINI_TAKE.matchLufs, pitchSemitones: Number(t.gemini.pitchSemitones) || 0 };
+}
+
+/** raise (or lower) a WAV file's pitch in place by `semitones`, keeping its length: rubberband (formants kept), else asetrate */
+export function pitchFile(file, semitones, { ff = FF, log = () => {} } = {}) {
+  if (!semitones) return "none";
+  const k = Math.pow(2, semitones / 12), tmp = `${file}.pitch.wav`;
+  const run = (af) => execFileSync(ff, ["-v", "error", "-y", "-i", file, "-af", af, "-ac", "1", "-c:a", "pcm_s16le", tmp], { stdio: ["ignore", "ignore", "pipe"] });
+  let how = "rubberband";
+  try { run(`rubberband=pitch=${k.toFixed(5)}:formant=preserved`); }
+  catch (e) {
+    how = "asetrate";
+    log(`voice pitch: rubberband unavailable (${String(e?.message ?? e).slice(0, 80)}): asetrate instead`);
+    const rate = wavRate(file);
+    run(`asetrate=${Math.round(rate * k)},aresample=${rate},atempo=${(1 / k).toFixed(5)}`);
+  }
+  fs.renameSync(tmp, file);
+  return how;
+}
+const FF = process.env.FFMPEG ?? "ffmpeg";
+function wavRate(file) { const b = fs.readFileSync(file); return b.readUInt32LE(24) || 24000;
 }
 
 /** the worst a piece can cost (slow speech, the 2027 price): checked against the caps before the call */
@@ -34,7 +56,7 @@ export function worstPieceUsd(chars, model, G = GEMINI_TAKE) {
 }
 
 export async function geminiTake({ lines, outDir, geminiKey, elevenKey, voice, G = GEMINI_TAKE, check = () => {}, book = () => {}, log = () => {},
-  speak = geminiSpeak, align = forcedAlign, endProblem = chunkEndProblem, join = joinChunks, duration = probe }) {
+  speak = geminiSpeak, align = forcedAlign, pitch = pitchFile, endProblem = chunkEndProblem, join = joinChunks, duration = probe }) {
   if (!geminiKey) throw new Error("GEMINI_KEY missing");
   if (!elevenKey) throw new Error("ELEVENLABS_KEY missing (forced alignment)");
   if (!voice?.voice) throw new Error("no Gemini voice");
@@ -55,22 +77,24 @@ export async function geminiTake({ lines, outDir, geminiKey, elevenKey, voice, G
     book("voice_gemini", r.usd);
     const lv = levelWav(r.wav, target);
     stats.levels.push({ before: lv.before, gainDb: lv.gainDb });
+    stats.pitch = voice.pitchSemitones || 0;
     const file = path.join(cdir, `g${String(k).padStart(2, "0")}.wav`);
     fs.writeFileSync(file, lv.wav);
-    const a = await align({ elevenKey, audio: lv.wav, text, seconds: r.seconds, mime: "audio/wav" });
+    const pitched = voice.pitchSemitones ? pitch(file, voice.pitchSemitones, { log }) : "none";
+    const a = await align({ elevenKey, audio: fs.readFileSync(file), text, seconds: r.seconds, mime: "audio/wav" });
     stats.alignUsd += a.usd;
     book("voice_align", a.usd);
     const dur = duration(file) || r.seconds;
     const problem = endProblem({ file, words: a.words, duration: dur });
     if (problem) throw new Error(`Gemini piece ${k + 1}/${groups.length} came out cut (${problem})`);
     chunks.push({ lines: groups[k], chars: text.length, file, spoken: a.words, duration: dur, model: voice.model, cut: 0, problem: null, tries: [{ model: voice.model }] });
-    log(`voice piece ${k + 1}/${groups.length} (Gemini ${voice.model}, ${voice.voice}): ${r.seconds.toFixed(1)} s, ${r.tokens} tokens, $${r.usd.toFixed(5)} + alignment $${a.usd.toFixed(5)}, level ${lv.before} LUFS ${lv.gainDb >= 0 ? "+" : ""}${lv.gainDb} dB`);
+    log(`voice piece ${k + 1}/${groups.length} (Gemini ${voice.model}, ${voice.voice}): ${r.seconds.toFixed(1)} s, ${r.tokens} tokens, $${r.usd.toFixed(5)} + alignment $${a.usd.toFixed(5)}, level ${lv.before} LUFS ${lv.gainDb >= 0 ? "+" : ""}${lv.gainDb} dB, pitch ${pitched}${voice.pitchSemitones ? ` +${voice.pitchSemitones} st` : ""}`);
   }
   const joined = join({ chunks, outDir, C: CHUNK });
   const costUsd = +(stats.usd + stats.alignUsd).toFixed(5);
   const take = { text: all, spoken: joined.spoken, costUsd, billedChars: 0, chars: all.length, provider: "gemini", voice: voice.voice, voiceId: voice.voice, model: voice.model, style: voice.style,
     audioSeconds: +stats.seconds.toFixed(2), tokens: stats.tokens, geminiUsd: +stats.usd.toFixed(5), geminiUsdFrom2027: +stats.usdFrom2027.toFixed(5), alignUsd: +stats.alignUsd.toFixed(5),
-    matchLufs: target, levels: stats.levels, chunked: chunks.map((c) => ({ lines: c.lines, chars: c.chars, model: c.model, cut: 0, tries: 1 })), at: new Date().toISOString() };
+    matchLufs: target, pitchSemitones: voice.pitchSemitones || 0, levels: stats.levels, chunked: chunks.map((c) => ({ lines: c.lines, chars: c.chars, model: c.model, cut: 0, tries: 1 })), at: new Date().toISOString() };
   fs.writeFileSync(path.join(outDir, "take.json"), JSON.stringify(take, null, 1));
   return {
     chunks: chunks.map((c) => ({ lines: c.lines, chars: c.chars, model: c.model, cut: 0, problem: null, tries: c.tries })),
