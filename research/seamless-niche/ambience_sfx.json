@@ -1,0 +1,48 @@
+{
+ "made": [
+  {
+   "key": "yard",
+   "prompt": "quiet suburban backyard ambience, a soft breeze and distant birds, no voices, no music",
+   "seconds": 8,
+   "costUsd": 0.016,
+   "bytes": 129192
+  },
+  {
+   "key": "street",
+   "prompt": "city street ambience, a steady low rumble of traffic and cars passing, no horns, no voices, no music",
+   "seconds": 8,
+   "costUsd": 0.016,
+   "bytes": 129192
+  },
+  {
+   "key": "park",
+   "prompt": "quiet park ambience, birds and a light breeze in the trees, faint far-off traffic, no voices, no music",
+   "seconds": 8,
+   "costUsd": 0.016,
+   "bytes": 129192
+  },
+  {
+   "key": "garage",
+   "prompt": "quiet indoor garage room tone, a faint electrical hum and a little echo, no voices, no music",
+   "seconds": 8,
+   "costUsd": 0.016,
+   "bytes": 129192
+  },
+  {
+   "key": "room",
+   "prompt": "quiet house interior room tone, very faint, no voices, no music",
+   "seconds": 8,
+   "costUsd": 0.016,
+   "bytes": 129192
+  },
+  {
+   "key": "carwash",
+   "prompt": "car wash bay ambience, water spraying steadily and a machine humming, no voices, no music",
+   "seconds": 8,
+   "costUsd": 0.016,
+   "bytes": 129192
+  }
+ ],
+ "spent": 0.096,
+ "at": "2026-10-25T15:04:07.397Z"
+}

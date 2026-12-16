@@ -9,6 +9,8 @@
 //   &free=0            the first finish is used up (Finish my video costs credits)
 //   &conn=0            no Claude connection (the Connect tab shows the setup steps)
 //   &consent=expired|closed   the consent screen's error states
+import { KIT } from "../../supabase/functions/_shared/zyvoMcp/config.js";
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
 const lines = (texts) => texts.map((t) => (Array.isArray(t) ? { text: t[1], speaker: t[0] } : { text: t }));
@@ -126,6 +128,6 @@ export async function mockConnector(path, { body = {}, query = {} } = {}) {
     return { ok: true, job: p.job };
   }
   if (path === "/account/studio/remove") { state.projects = state.projects.filter((x) => x.id !== body.id); return { ok: true }; }
-  if (path === "/account/kit") return { url: "#mock-kit-download", version: "1.4.0", fileName: "zyvo-roblox-story.zip" };
+  if (path === "/account/kit") return { url: "#mock-kit-download", version: KIT.version, fileName: KIT.fileName };
   return fail("not_found", "Unknown mock route.");
 }

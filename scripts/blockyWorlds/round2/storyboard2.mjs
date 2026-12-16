@@ -20,7 +20,7 @@ const KIT = path.join(HERE, "..", "blenderKit");
 const argv = process.argv.slice(2), has = (k) => argv.includes(`--${k}`), arg = (k, d = null) => (has(k) ? argv[argv.indexOf(`--${k}`) + 1] : d);
 const ROUND = path.resolve(arg("out")), ID = arg("id");
 const OUT = path.join(ROUND, `scenes_${ID}`); fs.mkdirSync(OUT, { recursive: true });
-const L = ledger(ROUND, { capUsd: 5, agentCapUsd: 5 });
+const L = ledger(ROUND, { capUsd: Number(arg("cap", 5)), agentCapUsd: Number(arg("cap", 5)) });
 const say = (m) => { const l = `[${new Date().toISOString().slice(11, 19)}] ${m}`; console.log(l); fs.appendFileSync(path.join(OUT, "scenes.log"), l + "\n"); };
 const save = (f, v) => fs.writeFileSync(path.join(OUT, f), JSON.stringify(v, null, 1));
 const load = (f) => (fs.existsSync(path.join(OUT, f)) ? JSON.parse(fs.readFileSync(path.join(OUT, f), "utf8")) : null);
@@ -73,7 +73,7 @@ async function render(tag, ids) {
   spawnSync("ffmpeg", ["-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", String(2 * N + 1), path.join(dir, "video", "audio", "voice.wav")]);
   const jobs = N > 50 ? 3 : N > 16 ? 2 : 1;
   const groups = Array.from({ length: jobs }, (_, g) => stills.map((_, k) => k + 1).filter((n) => n % jobs === g % jobs)).filter((g) => g.length);
-  const limit = (g) => g.length * 12 + 240;
+  const limit = (g) => g.length * 26 + 300;   // measured 2026-11-21: ~20 s a still (world build + EEVEE), 12 s timed out
   L.check(`render ${tag}`, groups.reduce((a, g) => a + (limit(g) + BOOT_S) * RATE, 0));
   const R = runpod({ L, prefix: `blocky-worlds-test/blender-kit/round2s-${ID}-${tag}-${Date.now().toString(36)}`, log: say });
   py("import sys,tarfile,os\nout,root=sys.argv[1],sys.argv[2]\nwith tarfile.open(out,'w:gz') as t:\n for f in sys.argv[3:]:\n  t.add(os.path.join(root,f),arcname=f)", path.join(dir, "v.tgz"), path.join(dir, "video"), "shots.py", "script.txt", "audio/words.json", "audio/voice.wav");
@@ -147,7 +147,12 @@ for (let round = st.round; round <= 2; round++) {
   const failing = C.map((c) => c.id).filter((id) => !cardOk(st.v, id));
   say(`round ${round}: ${C.length - failing.length}/${C.length} cards pass (both stills)`);
   if (!failing.length) break;
-  for (const id of failing) {
+  // the money first: a round the cap cannot pay for in full (rewrites + render + check) is skipped, the sheet still comes
+  const need = (st.redone?.[round] ? 0 : failing.length * 0.035) + failing.length * 2 * 0.0045 + 0.12;
+  if (L.total() + need > L.capUsd) { say(`round ${round} skipped: it needs about $${need.toFixed(2)}, $${(L.capUsd - L.total()).toFixed(2)} of the cap is left`); break; }
+  // a resumed run never pays for the same round's rewrites twice (the cards of that round are already saved)
+  st.redone ??= {};
+  if (!st.redone[round]) for (const id of failing) {
     const k = scenes.findIndex((s) => s.id === id), c = C.find((x) => x.id === id);
     const fb = ["start", "end"].map((w) => `${w.toUpperCase()}: ${st.v[`${id}.${w}`]?.ok ? "ok" : `FAILED: ${st.v[`${id}.${w}`]?.problem}`}`).join("; ");
     L.check("redo scene", 0.03);
@@ -157,6 +162,7 @@ for (let round = st.round; round <= 2; round++) {
   }
   capCloseUps(C.map((c) => ({ card: c.card })));
   save("cards.json", C);
+  st.redone[round] = true; save("state.json", st);
   const r = await render(`r${round}`, failing);
   Object.assign(st.pngs, r.pngs); Object.assign(st.v, await check(failing, r.pngs, r.failed));
   st.round = round + 1; save("state.json", st);

@@ -117,6 +117,7 @@ function Submissions({ items, onChanged }) {
   return (
     <section className={`${CARD} p-4 sm:p-5`} aria-label="My submissions" data-testid="rewards-submissions">
       <p className={LABEL}>My submissions</p>
+      <p className="mt-1 text-[13px] text-white/60">Check views on your original post. When it reaches a new tier, send the current count with Re-check views.</p>
       {items.length === 0 ? (
         <p className="mt-3 rounded-2xl border border-dashed border-white/10 px-4 py-5 text-center text-[13.5px] text-white/50">Nothing yet. Your first {fmt(REWARDS.videoTiers[0].views)} views are worth {fmt(REWARDS.videoTiers[0].credits)} credits.</p>
       ) : (
@@ -137,9 +138,15 @@ function Submissions({ items, onChanged }) {
                       {s.status === "rejected" && <span className="text-white/55">Rejected{s.rejectReason ? `: ${s.rejectReason}` : ""}</span>}
                       <span className="text-white/35"> · {PLATFORM_NAMES[s.platform]} · {fmtDate(s.createdAt)}</span>
                     </p>
+                    {(s.claimedViews != null || (tier && s.status !== "approved")) && (
+                      <p className="mt-1 text-[12px] text-white/60">
+                        {s.claimedViews != null && <>Last submitted: {fmt(s.claimedViews)} views</>}
+                        {tier && s.status !== "approved" && <>{s.claimedViews != null ? " · " : ""}Verified tier: {viewsLabel(tier.views)} views</>}
+                      </p>
+                    )}
                   </div>
                   {s.status !== "in_review" && (
-                    <button type="button" onClick={() => setOpen(open === s.id ? null : s.id)} className="flex shrink-0 items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-[12px] font-semibold text-white/75 hover:bg-white/10">
+                    <button type="button" onClick={() => { setOpen(open === s.id ? null : s.id); setViews(""); }} className="flex shrink-0 items-center gap-1 rounded-lg border border-white/15 px-2.5 py-1.5 text-[12px] font-semibold text-white/75 hover:bg-white/10">
                       <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />Re-check views
                     </button>
                   )}

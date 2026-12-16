@@ -1,0 +1,35 @@
+{
+  "text": "If you dig a pit and throw your trash in, you have a landfill. But dirty trash juice leaks straight down into the groundwater you drink. So you lay a thick clay base, but it is still not enough. You add a thick black plastic sheet. This is a landfill liner. A pipe drains the collected juice into a tank beside the pit. Sealed this tight, trash barely rots at all once it is buried. A 1952 newspaper dug up decades later was still readable word for word. But trapped trash still makes gas, so a pipe carries it out. That flame is not waste burning, it is gas making electricity nearby. Add a grass cap on top. Congratulations, you have built a landfill.",
+  "summary": [
+    {
+      "tag": "A",
+      "name": "Eric - Smooth, Trustworthy",
+      "voiceId": "cjVigY5qzO86Huf0OWal",
+      "words": 124,
+      "seconds": 40.49,
+      "wpm": 184,
+      "credits": 261,
+      "usd": 0.0522
+    },
+    {
+      "tag": "B",
+      "name": "Daniel - Steady Broadcaster",
+      "voiceId": "onwK4e9ZLuTAKqWW03F9",
+      "words": 124,
+      "seconds": 49.13,
+      "wpm": 151,
+      "credits": 261,
+      "usd": 0.0522
+    },
+    {
+      "tag": "C",
+      "name": "Brian - Deep, Resonant",
+      "voiceId": "nPczCjzI2devNBz1zQrb",
+      "words": 124,
+      "seconds": 40.68,
+      "wpm": 183,
+      "credits": 261,
+      "usd": 0.0522
+    }
+  ]
+}

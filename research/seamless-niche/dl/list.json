@@ -1,0 +1,74 @@
+[
+ {
+  "src": "m1/m1_landfill_full_v2.mp4",
+  "name": "landfill_end_card_fixed_1080p.mp4",
+  "mb": 16.2,
+  "reencoded": true
+ },
+ {
+  "src": "m1/m1_landfill_full.mp4",
+  "name": "landfill_first_version_1080p.mp4",
+  "mb": 16.3,
+  "reencoded": true
+ },
+ {
+  "src": "m2drain/m2_french_drain.mp4",
+  "name": "french_drain_1080p.mp4",
+  "mb": 16,
+  "reencoded": true
+ },
+ {
+  "src": "m2drain/m2_french_drain_no_endcard.mp4",
+  "name": "french_drain_no_end_card_1080p.mp4",
+  "mb": 16,
+  "reencoded": true
+ },
+ {
+  "src": "m1/m1_preview_10s.mp4",
+  "name": "landfill_preview_10s.mp4",
+  "mb": 11,
+  "reencoded": false
+ },
+ {
+  "src": "m1/m1_preview_R1.mp4",
+  "name": "landfill_preview_R1.mp4",
+  "mb": 16.6,
+  "reencoded": true
+ },
+ {
+  "src": "models-grid.mp4",
+  "name": "video_models_grid.mp4",
+  "mb": 5.7,
+  "reencoded": false
+ },
+ {
+  "src": "proto_blocky.mp4",
+  "name": "blocky_prototype.mp4",
+  "mb": 15.2,
+  "reencoded": true
+ },
+ {
+  "src": "test2.mp4",
+  "name": "test2_rain_gutter.mp4",
+  "mb": 16.8,
+  "reencoded": false
+ },
+ {
+  "src": "test3.mp4",
+  "name": "test3_landfill_ai_video.mp4",
+  "mb": 16.9,
+  "reencoded": true
+ },
+ {
+  "src": "test3_stills.mp4",
+  "name": "test3_landfill_stills.mp4",
+  "mb": 16.2,
+  "reencoded": true
+ },
+ {
+  "src": "test3b.mp4",
+  "name": "test3b_landfill_ai_video.mp4",
+  "mb": 15.8,
+  "reencoded": true
+ }
+]

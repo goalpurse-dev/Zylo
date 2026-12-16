@@ -1,0 +1,35 @@
+[
+  {
+    "label": "Eric final",
+    "words": 129,
+    "seconds": 36.8,
+    "wpm": 210,
+    "wpmInsideSpeech": 244,
+    "pauseSentence": {
+      "median": 0.23,
+      "mean": 0.23,
+      "n": 4
+    },
+    "pauseSection": {
+      "median": 0.28,
+      "mean": 0.28,
+      "n": 7
+    },
+    "pauseComma": {
+      "median": 0,
+      "n": 8
+    },
+    "pauseInsideSentence": {
+      "share": 0.39,
+      "median": 0.06
+    },
+    "pitch": {
+      "medianHz": 154,
+      "sdSemitones": 4.5,
+      "rangeSemitones10to90": 11.4
+    },
+    "loudness": {
+      "sdDb": 4.1
+    }
+  }
+]

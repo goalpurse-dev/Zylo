@@ -1,0 +1,304 @@
+{
+  "text": "If you dig a pit, you have a landfill. But trash juice leaks down into groundwater. So you lay a thick clay base, not enough. You add a plastic sheet. This is a landfill liner. A pipe drains collected juice into a tank. Sealed tight, trash barely rots once buried. A 1952 newspaper dug up decades later was still readable. But trapped trash makes gas, so a pipe carries it out. That flame is not waste burning, it is gas making electricity. Add a grass cap on top. Congratulations, you have built a landfill.",
+  "maxWords": 88,
+  "placed": [
+    {
+      "start": 0,
+      "end": 2.067,
+      "duration": 2.067,
+      "verbAt": 1.126
+    },
+    {
+      "start": 2.067,
+      "end": 4.807,
+      "duration": 2.74,
+      "verbAt": 0.882
+    },
+    {
+      "start": 4.807,
+      "end": 7.999,
+      "duration": 3.192,
+      "verbAt": 0.313
+    },
+    {
+      "start": 7.999,
+      "end": 11.459,
+      "duration": 3.46,
+      "verbAt": 2.775
+    },
+    {
+      "start": 11.459,
+      "end": 14.315,
+      "duration": 2.856,
+      "verbAt": 0.476
+    },
+    {
+      "start": 14.315,
+      "end": 17.555,
+      "duration": 3.24,
+      "verbAt": 0
+    },
+    {
+      "start": 17.555,
+      "end": 22.036,
+      "duration": 4.481,
+      "verbAt": 3.471
+    },
+    {
+      "start": 22.036,
+      "end": 26.146,
+      "duration": 4.11,
+      "verbAt": 2.752
+    },
+    {
+      "start": 26.146,
+      "end": 30.372,
+      "duration": 4.226,
+      "verbAt": 2.856
+    },
+    {
+      "start": 30.372,
+      "end": 36.295,
+      "duration": 5.923,
+      "verbAt": 0.581
+    }
+  ],
+  "timing": [
+    {
+      "beat": 0,
+      "part": "whole",
+      "durationSec": 2.067,
+      "clipSec": 2,
+      "speed": 0.9676,
+      "verbAtSec": 1.09
+    },
+    {
+      "beat": 1,
+      "part": "whole",
+      "durationSec": 2.74,
+      "clipSec": 3,
+      "speed": 1.0949,
+      "verbAtSec": 0.966
+    },
+    {
+      "beat": 2,
+      "part": "whole",
+      "durationSec": 3.192,
+      "clipSec": 3,
+      "speed": 0.9398,
+      "verbAtSec": 0.294
+    },
+    {
+      "beat": 3,
+      "part": "a",
+      "durationSec": 2.076,
+      "clipSec": 2,
+      "speed": 0.9634,
+      "verbAtSec": 1.711
+    },
+    {
+      "beat": 3,
+      "part": "b",
+      "durationSec": 1.384,
+      "clipSec": 1,
+      "speed": 0.7225,
+      "verbAtSec": null
+    },
+    {
+      "beat": 4,
+      "part": "a",
+      "durationSec": 1.714,
+      "clipSec": 2,
+      "speed": 1.1671,
+      "verbAtSec": 0.556
+    },
+    {
+      "beat": 4,
+      "part": "b",
+      "durationSec": 1.142,
+      "clipSec": 1,
+      "speed": 0.8754,
+      "verbAtSec": null
+    },
+    {
+      "beat": 5,
+      "part": "whole",
+      "durationSec": 3.24,
+      "clipSec": 3,
+      "speed": 0.9259,
+      "verbAtSec": 0.185
+    },
+    {
+      "beat": 6,
+      "part": "whole",
+      "durationSec": 4.481,
+      "clipSec": 4,
+      "speed": 0.8927,
+      "verbAtSec": 3.099
+    },
+    {
+      "beat": 7,
+      "part": "whole",
+      "durationSec": 4.11,
+      "clipSec": 4,
+      "speed": 0.9732,
+      "verbAtSec": 2.678
+    },
+    {
+      "beat": 8,
+      "part": "whole",
+      "durationSec": 4.226,
+      "clipSec": 4,
+      "speed": 0.9465,
+      "verbAtSec": 2.703
+    },
+    {
+      "beat": 9,
+      "part": "whole",
+      "durationSec": 5.923,
+      "clipSec": 6,
+      "speed": 1.013,
+      "verbAtSec": 0.589
+    }
+  ],
+  "timeline": {
+    "chimes": [
+      9.834,
+      21.026,
+      29.002,
+      32.334
+    ],
+    "cards": [
+      {
+        "text": "37 YEARS",
+        "s": 21.026,
+        "e": 22.826
+      },
+      {
+        "text": "480 LANDFILLS",
+        "s": 29.002,
+        "e": 30.802
+      }
+    ],
+    "sfx": [
+      {
+        "key": "dirt",
+        "text": "",
+        "start": 1.126,
+        "duration": 1.4,
+        "soft": false
+      },
+      {
+        "key": "water_rush",
+        "text": "",
+        "start": 11.935,
+        "duration": 1.4,
+        "soft": false
+      },
+      {
+        "key": "flame",
+        "text": "",
+        "start": 24.788,
+        "duration": 1.4,
+        "soft": false
+      }
+    ]
+  },
+  "measured": {
+    "14": {
+      "voiceLufs": -23.8,
+      "chimeLufs": -15.2,
+      "chimeGainDb": -22.6,
+      "sfx": [
+        {
+          "file": "sfx-0.mp3",
+          "lufs": -8,
+          "gainDb": -29.8
+        },
+        {
+          "file": "sfx-1.mp3",
+          "lufs": -9.1,
+          "gainDb": -28.7
+        },
+        {
+          "file": "sfx-2.mp3",
+          "lufs": -11.8,
+          "gainDb": -26
+        }
+      ]
+    },
+    "20": {
+      "voiceLufs": -23.8,
+      "chimeLufs": -15.2,
+      "chimeGainDb": -28.6,
+      "sfx": [
+        {
+          "file": "sfx-0.mp3",
+          "lufs": -8,
+          "gainDb": -35.8
+        },
+        {
+          "file": "sfx-1.mp3",
+          "lufs": -9.1,
+          "gainDb": -34.7
+        },
+        {
+          "file": "sfx-2.mp3",
+          "lufs": -11.8,
+          "gainDb": -32
+        }
+      ]
+    },
+    "26": {
+      "voiceLufs": -23.8,
+      "chimeLufs": -15.2,
+      "chimeGainDb": -34.6,
+      "sfx": [
+        {
+          "file": "sfx-0.mp3",
+          "lufs": -8,
+          "gainDb": -41.8
+        },
+        {
+          "file": "sfx-1.mp3",
+          "lufs": -9.1,
+          "gainDb": -40.7
+        },
+        {
+          "file": "sfx-2.mp3",
+          "lufs": -11.8,
+          "gainDb": -38
+        }
+      ]
+    }
+  },
+  "costs": {
+    "trim": 0.010159999999999999,
+    "voice": 0.0406
+  },
+  "lengthSec": 36.295,
+  "speedRange": [
+    0.7225,
+    1.1671
+  ],
+  "sfx": [
+    {
+      "url": "C:\\Users\\Public\\Zylo-cutaway\\render-worker\\assets\\sfx\\lib-dirt.mp3",
+      "start": 1.126,
+      "duration": 1.4,
+      "soft": false
+    },
+    {
+      "url": "C:\\Users\\Public\\Zylo-cutaway\\render-worker\\assets\\sfx\\lib-water_rush.mp3",
+      "start": 11.935,
+      "duration": 1.4,
+      "soft": false
+    },
+    {
+      "url": "C:\\Users\\Public\\Zylo-cutaway\\render-worker\\assets\\sfx\\lib-flame.mp3",
+      "start": 24.788,
+      "duration": 1.4,
+      "soft": false
+    }
+  ]
+}

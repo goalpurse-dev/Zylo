@@ -88,3 +88,13 @@ run live (defs matched live first). Deployed: runware-image v339, render-long-fo
 main checked first). WASM thumb works in Deno (test image 9e48fc9e). Studio worker NOT redeployed: live is built from
 owner-threejs (Zylo-threejs), main has no Three.js engine; the idle-backoff change must be ported there by that chat.
 laptop-transfer 589e8bc9a: clipping Dockerfile downloads Kokoro on Fly (not deployed).
+
+## Chat E: Christmas campaign (started 2026-12-16 evening)
+
+Files I own (committed on laptop-transfer 4ceb126a4, local): _shared/xmasDeal.js, create-checkout-session (xmas coupon),
+src/lib/useXmasDeal.js, components/NewsBar.jsx, NewsPopup.jsx, offer/XmasDealBanner.jsx, launch/AnnouncementBar.jsx,
+pricing/PlanCards.jsx, pages/Pricing.jsx, workspace/layout.jsx (+ layoutStudio.jsx on main), WelcomeScreen.jsx deleted,
+App.jsx (2 lines: NewsPopup; Chat ?'s ClaudeFirstVideo lines left uncommitted), tests/xmasDeal + onboardingFlow.
+SHIPPED 2026-12-16 ~20:30 (owner go): main 319d6f552 (on 77dd1bf5b), create-checkout-session deployed from it
+(verified 5/5). Stripe live coupon XMAS20_FIRST_MONTH created. Email xmas1: email-sender-backup
+126922801, campaign-sender deployed (7/7), migration run; owner: everyone, no group-5 brake, no 11:00 check (a8d9ecfb7, approved, 12,635 queued).

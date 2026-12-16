@@ -37,6 +37,11 @@ def sound(kind):
     if kind == "stamp":    # a check mark stamps in: a soft low thud and a click
         m = int(0.22 * SR); t = np.arange(m) / SR
         return 0.5 * np.sin(2 * np.pi * (90 + 120 * np.exp(-t * 40)) * t) * np.exp(-t * 18) + 0.15 * rng.standard_normal(m) * np.exp(-t * 220)
+    if kind == "rise":     # a subtle build-up into a cut: 2.4 s of soft noise + a rising tone, swelling, cut at its peak
+        m = int(2.4 * SR); t = np.arange(m) / SR; k = t / t[-1]
+        noise = np.convolve(rng.standard_normal(m), np.ones(12) / 12, mode="same")
+        tone = np.sin(2 * np.pi * (180 * t + 260 * t * k)) + 0.5 * np.sin(2 * np.pi * (360 * t + 520 * t * k))
+        return (0.10 * noise + 0.06 * tone) * k ** 2.2 * (1 - np.exp(-(1 - k) * 60))
     if kind == "tick":
         m = int(0.03 * SR); t = np.arange(m) / SR
         return 0.25 * np.sin(2 * np.pi * 3000 * t) * np.exp(-t * 160)

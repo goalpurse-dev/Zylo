@@ -1,0 +1,101 @@
+[
+  {
+    "label": "(a) Eric, livelier",
+    "words": 129,
+    "seconds": 41.8,
+    "wpm": 185,
+    "wpmInsideSpeech": 239,
+    "pauseSentence": {
+      "median": 0.48,
+      "mean": 0.47,
+      "n": 4
+    },
+    "pauseSection": {
+      "median": 0.58,
+      "mean": 0.56,
+      "n": 7
+    },
+    "pauseComma": {
+      "median": 0.23,
+      "n": 8
+    },
+    "pauseInsideSentence": {
+      "share": 0.4,
+      "median": 0.22
+    },
+    "pitch": {
+      "medianHz": 154,
+      "sdSemitones": 4.5,
+      "rangeSemitones10to90": 11.5
+    },
+    "loudness": {
+      "sdDb": 4.1
+    }
+  },
+  {
+    "label": "(b) Alex, one take",
+    "words": 129,
+    "seconds": 41.9,
+    "wpm": 185,
+    "wpmInsideSpeech": 212,
+    "pauseSentence": {
+      "median": 0.4,
+      "mean": 0.3,
+      "n": 4
+    },
+    "pauseSection": {
+      "median": 0.38,
+      "mean": 0.38,
+      "n": 7
+    },
+    "pauseComma": {
+      "median": 0.08,
+      "n": 8
+    },
+    "pauseInsideSentence": {
+      "share": 0.25,
+      "median": 0.09
+    },
+    "pitch": {
+      "medianHz": 165,
+      "sdSemitones": 5,
+      "rangeSemitones10to90": 12.4
+    },
+    "loudness": {
+      "sdDb": 4.6
+    }
+  },
+  {
+    "label": "(c) Alex, per sentence",
+    "words": 129,
+    "seconds": 41.3,
+    "wpm": 187,
+    "wpmInsideSpeech": 225,
+    "pauseSentence": {
+      "median": 0.5,
+      "mean": 0.43,
+      "n": 4
+    },
+    "pauseSection": {
+      "median": 0.6,
+      "mean": 0.6,
+      "n": 7
+    },
+    "pauseComma": {
+      "median": 0.06,
+      "n": 8
+    },
+    "pauseInsideSentence": {
+      "share": 0.23,
+      "median": 0.12
+    },
+    "pitch": {
+      "medianHz": 168,
+      "sdSemitones": 4.9,
+      "rangeSemitones10to90": 13
+    },
+    "loudness": {
+      "sdDb": 4.8
+    }
+  }
+]

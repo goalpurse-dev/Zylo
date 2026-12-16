@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500&family=JetBrains+Mono:wght@400;500&display=block">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; font-family: Inter, "Segoe UI", sans-serif; color: #f4f4f2; }
+  .layer { position: absolute; inset: 0; }
+  .bg-dark { background: radial-gradient(ellipse 70% 65% at 50% 48%, #2b2b2e 0%, #222224 45%, #141415 100%); }
+  .bg-light { background: radial-gradient(ellipse 60% 55% at 30% 20%, #ece9ff 0%, transparent 70%), radial-gradient(ellipse 60% 60% at 80% 85%, #e4e8ff 0%, transparent 70%), #f7f7fb; color: #111; }
+  .bg-blue { background: #2350e6; }
+  .headline { position: absolute; top: 62px; left: 0; right: 0; text-align: center; font-weight: 600; font-size: 52px; letter-spacing: -0.01em; white-space: nowrap; }
+  .headline .w { display: inline-block; margin: 0 0.13em; will-change: transform, opacity, filter; }
+  .headline .em { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; font-size: 1.12em; }
+  .card { position: absolute; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 5px #fff; }
+  .card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .pill { position: absolute; padding: 6px 16px; border-radius: 999px; background: #fff; color: #222; font-size: 22px; font-weight: 600; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.35); transform: translateX(-50%); }
+  .tile { position: absolute; width: 190px; height: 190px; border-radius: 40px; display: grid; place-items: center; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .chat { position: absolute; border-radius: 28px; background: #262624; box-shadow: 0 40px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.06); overflow: hidden; }
+  .chat .greet { font-family: "Instrument Serif", Georgia, serif; font-size: 58px; color: #ece9e1; display: flex; align-items: center; gap: 22px; }
+  .chat .input { position: absolute; border-radius: 22px; background: #30302e; border: 1px solid rgba(255,255,255,.09); font-size: 38px; color: #ece9e1; padding: 30px 34px 80px; line-height: 1.4; }
+  .chat .caret { display: inline-block; width: 3px; height: 1.1em; background: #e7774f; vertical-align: -0.18em; margin-left: 2px; }
+  .chat .bubble { position: absolute; right: 60px; max-width: 980px; border-radius: 22px; background: #141413; padding: 24px 32px; font-size: 34px; color: #ece9e1; line-height: 1.4; }
+  .chat .reply { position: absolute; left: 70px; right: 90px; font-family: "Source Serif 4", Georgia, serif; font-size: 38px; line-height: 1.5; color: #ece9e1; }
+  .chat .reply ol { margin: 10px 0 0; padding-left: 40px; }
+  .window { position: absolute; border-radius: 18px; background: #fafafa; box-shadow: 0 30px 80px rgba(0,0,0,.55); overflow: hidden; }
+  .window .bar { height: 34px; background: #ececec; display: flex; gap: 9px; align-items: center; padding-left: 16px; }
+  .window .bar i { width: 13px; height: 13px; border-radius: 50%; display: block; }
+  svg.draw { position: absolute; overflow: visible; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script type="module" src="./scenes.js"></script>
+</body>
+</html>

@@ -24,25 +24,42 @@ function useCopy() {
 }
 
 /** one-time "Connect Zyvo to Claude" (3 short steps); turns into a tick once the account has a Claude connection */
-export function ConnectPanel({ onConnected }) {
+export function ConnectPanel({ onConnected, requiredScopes = [], compact = false }) {
   const [state, setState] = useState("loading"); // loading | connected | setup
   const [copied, copy] = useCopy();
   const check = async () => {
     setState("loading");
     try {
       const r = await connector("/account/connections");
-      const on = (r.connections ?? []).length > 0;
+      const on = (r.connections ?? []).some((connection) => requiredScopes.every((scope) => connection.scopes?.includes(scope)));
       setState(on ? "connected" : "setup");
+      onConnected?.(on);
       if (on) {
-        onConnected?.();
         try { if (!localStorage.getItem(CONNECTED_KEY)) { localStorage.setItem(CONNECTED_KEY, "1"); trackCreate("claude_connected", { placement: "make_choice" }); } } catch { /* ignore */ }
       }
-    } catch { setState("setup"); }
+    } catch { setState("setup"); onConnected?.(false); }
   };
   useEffect(() => { check(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (state === "loading") return <div className="mt-3 flex items-center gap-2 text-[13px] text-white/50"><Loader2 className="h-4 w-4 animate-spin" />Checking your Claude connection…</div>;
-  if (state === "connected") return <p className="mt-3 flex items-center gap-2 text-[13px] font-semibold text-lime-200"><CheckCircle2 className="h-4 w-4" />Zyvo is connected to your Claude</p>;
+  if (state === "loading") return <div role="status" className="mt-3 flex items-center gap-2 text-[13px] text-white/65"><Loader2 className="h-4 w-4 animate-spin" />Checking your Claude connection…</div>;
+  if (state === "connected") return <p role="status" className="mt-2 flex items-center gap-2 text-[13px] font-semibold text-lime-200"><CheckCircle2 className="h-4 w-4" />Zyvo is connected to your Claude</p>;
+  if (compact) return (
+    <div data-testid="connect-panel">
+      <p className="mt-1 text-sm text-white/65">Add Zyvo in Claude and choose Allow.</p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <a href={CLAUDE_ADD_CONNECTOR} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-white/10 px-3.5 text-sm font-semibold text-white hover:bg-white/15"><ExternalLink className="h-4 w-4" aria-hidden="true" />Add Zyvo in Claude</a>
+        <button type="button" onClick={check} className="min-h-10 text-sm font-semibold text-lime-200 hover:underline">Check connection</button>
+      </div>
+      <details className="mt-2 text-[13px] text-white/65">
+        <summary className="cursor-pointer hover:text-white">Add manually</summary>
+        <p className="mt-2">In Claude, go to Settings → Connectors → Add custom connector. Name it Zyvo, paste this link, and allow video and spend permissions.</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <code className="min-w-0 select-all break-all rounded-md bg-black/25 px-2 py-1.5">{MCP_URL}</code>
+          <button type="button" onClick={() => copy("url", MCP_URL)} className="min-h-9 rounded-md bg-white/10 px-2 font-semibold text-white hover:bg-white/15">{copied === "url" ? "Copied" : "Copy link"}</button>
+        </div>
+      </details>
+    </div>
+  );
   return (
     <div className="mt-3 rounded-xl border border-white/10 bg-black/25 p-3" data-testid="connect-panel">
       <p className="text-[14px] font-bold text-white">Connect Zyvo to Claude (one time)</p>
@@ -60,7 +77,7 @@ export function ConnectPanel({ onConnected }) {
           <span className="font-semibold text-white">2.</span> In Claude, open Settings, then Connectors, then "Add custom connector". Name it Zyvo and paste the link.
           <a href={CLAUDE_ADD_CONNECTOR} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 rounded-lg bg-white/[0.1] px-2.5 py-1.5 text-[12px] font-semibold text-white hover:bg-white/[0.16]"><ExternalLink className="h-3.5 w-3.5" />Open Claude's connector page</a>
         </li>
-        <li><span className="font-semibold text-white">3.</span> Press Connect, sign in to Zyvo, and press Allow.</li>
+        <li><span className="font-semibold text-white">3.</span> Press Connect, sign in to Zyvo, and press Allow.{requiredScopes.length > 0 && " Keep video and spend permissions enabled so Claude can save and finish your video after you confirm the price."}</li>
       </ol>
       <button type="button" onClick={check} className="mt-3 text-[12px] font-semibold text-lime-200 hover:underline">I've connected it, check again</button>
     </div>

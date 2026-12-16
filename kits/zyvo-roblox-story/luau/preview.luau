@@ -6,12 +6,11 @@
 -- named thing keeps its own latest show/hide), so showing a whole statue never un-hides a plate that starts hidden.
 -- Floating labels (BillboardGuis) are drawn upright here, as the final video shows them (the Play run turns them
 -- with the camera roll: runtime/ZyvoCamera).
--- 1.3.0: P.plan() lists the stills to take for the contact sheet, fastest order first (shots that share a camera spot,
--- lens and scene state reuse one still; a new preview() is needed only when the state or the lens changes), and
--- P.clean() clears Studio's selection (no move / rotate arrows in a still or in the recording). preview() and
--- restore() clean too.
+-- P.plan() lists the start and end stills, reusing a capture only when the viewpoint, lens and visibility match.
+-- P.clean() clears Studio's selection so captures have no gizmos.
 -- Install: multi_edit, file_path game.ServerStorage.ZyvoPreview, className ModuleScript, the full text of this file.
 local story = workspace.ZyvoStory
+local ShotCamera = require(game.ReplicatedStorage.ZyvoShotCamera)
 local P = {}
 function P.clean()
 	pcall(function() game:GetService("Selection"):Set({}) end)
@@ -59,68 +58,62 @@ local function stateAt(data, tNow)
 	for _, s in ipairs(data.shots) do
 		for _, a in ipairs(s.actions or {}) do
 			local d = a["do"]
-			if (d == "show" or d == "hide") and a.what and s.t0 + (a.at or 0) <= tNow then table.insert(evs, { s.t0 + (a.at or 0), a.what, d == "show" }) end
+			if (d == "show" or d == "hide") and a.what and s.t0 + (a.at or 0) <= tNow then table.insert(evs, { s.t0 + (a.at or 0), a.what, d == "show", #evs + 1 }) end
 		end
 	end
-	table.sort(evs, function(x, y) return x[1] < y[1] end)
+	table.sort(evs, function(x, y) return x[1] < y[1] or (x[1] == y[1] and x[4] < y[4]) end)
 	for _, e in ipairs(evs) do local i = find(e[2]); if i then hidden[i] = (not e[3]) or nil; touched[i] = true end end
 	return hidden, touched
 end
-local function fovOf(lens) return math.deg(2 * math.atan(12 / math.max(8, lens or 35))) end
+local function shotTime(shot, fraction)
+	-- An end still is the outgoing cut, before the next cut's opening actions.
+	return math.min(shot.t0 + (shot.t1 - shot.t0) * fraction, shot.t1 - math.min(0.0001, (shot.t1 - shot.t0) / 2))
+end
 function P.preview(K, F)
-	P.restore()
 	local data = load()
-	local shot = data.shots[K]
-	local tNow = shot.t0 + (shot.t1 - shot.t0) * (F or 0.5)
+	local shot, fraction = data.shots[K], math.clamp(F or 0.5, 0, 1)
+	if not shot then return nil, "Unknown shot " .. tostring(K) end
+	local p, target, fov = ShotCamera.view(story.Spots, shot, fraction)
+	if not p then return nil, "Missing camera spot for shot " .. K end
+	P.restore()
+	local tNow = shotTime(shot, fraction)
 	local hidden, touched = stateAt(data, tNow)
 	for i in pairs(touched) do
 		apply(i, hidden)
 		for _, d in ipairs(i:GetDescendants()) do apply(d, hidden) end
 	end
-	local sp = story.Spots[shot.spot]
-	workspace.CurrentCamera.FieldOfView = fovOf(sp:GetAttribute("Lens"))
-	local t = sp:GetAttribute("Target")
-	return string.format("shot %d %s: [%.2f, %.2f, %.2f] -> [%.2f, %.2f, %.2f]", K, shot.spot, sp.Position.X, sp.Position.Y, sp.Position.Z, t.X, t.Y, t.Z)
+	workspace.CurrentCamera.FieldOfView = fov
+	return { position = p, target = target, fov = fov }
 end
 
--- the contact sheet's capture list. ONLY (optional): a list of shot numbers (a re-take of the changed shots only).
--- Returns text, one line per still to take, in the fastest order:
---   "PREP 12" = run preview(12, 0.5) first (the scene state or the lens changed), then
---   "CAP 12 [x, y, z] -> [x, y, z]" = screen_capture from that position looking at that point,
--- and a last line "REUSE 14=12 21=12 ..." (those shots use the still of the shot after "=").
+-- ONLY is an optional list of shot indices to reshoot. Capture entries are in story order.
 function P.plan(ONLY)
 	local data = load()
 	local want
 	if ONLY then want = {}; for _, k in ipairs(ONLY) do want[k] = true end end
-	local setups, order, reuse = {}, {}, {}
+	local setups, out, reuse = {}, {}, {}
 	for k, shot in ipairs(data.shots) do
 		if not want or want[k] then
-			local sp = story.Spots:FindFirstChild(shot.spot or "")
-			if sp then
-				local hidden = stateAt(data, shot.t0 + (shot.t1 - shot.t0) * 0.5)
+			for _, fraction in ipairs({ 0, 1 }) do
+				local id = k .. (fraction == 0 and "-start" or "-end")
+				local p, target, fov = ShotCamera.view(story.Spots, shot, fraction)
+				if not p then return "Missing camera spot for shot " .. k end
+				local hidden = stateAt(data, shotTime(shot, fraction))
 				local names = {}
 				for i in pairs(hidden) do table.insert(names, i:GetFullName()) end
 				table.sort(names)
-				local sig = table.concat(names, ",")
-				local lens = sp:GetAttribute("Lens") or 35
-				local key = shot.spot .. "|" .. lens .. "|" .. sig
-				if setups[key] then table.insert(reuse, k .. "=" .. setups[key])
-				else setups[key] = k; table.insert(order, { k = k, sig = sig, lens = lens, sp = sp }) end
+				local key = tostring(p) .. "|" .. tostring(target) .. "|" .. fov .. "|" .. table.concat(names, "\0")
+				if setups[key] then
+					table.insert(reuse, id .. "=" .. setups[key])
+				else
+					setups[key] = id
+					table.insert(out, string.format("CAP %s preview(%d, %d) [%.4f, %.4f, %.4f] -> [%.4f, %.4f, %.4f] fov=%.4f", id, k, fraction, p.X, p.Y, p.Z, target.X, target.Y, target.Z, fov))
+				end
 			end
 		end
 	end
-	table.sort(order, function(a, b)
-		if a.sig ~= b.sig then return a.sig < b.sig end
-		if a.lens ~= b.lens then return a.lens < b.lens end
-		return a.k < b.k
-	end)
-	local out, lastSig, lastLens = {}, nil, nil
-	for _, o in ipairs(order) do
-		if o.sig ~= lastSig or o.lens ~= lastLens then table.insert(out, "PREP " .. o.k); lastSig, lastLens = o.sig, o.lens end
-		local p, t = o.sp.Position, o.sp:GetAttribute("Target") or (o.sp.Position + o.sp.CFrame.LookVector * 10)
-		table.insert(out, string.format("CAP %d [%.2f, %.2f, %.2f] -> [%.2f, %.2f, %.2f]", o.k, p.X, p.Y, p.Z, t.X, t.Y, t.Z))
-	end
+	local count = #out
 	table.insert(out, "REUSE " .. (#reuse > 0 and table.concat(reuse, " ") or "none"))
-	return string.format("%d stills for %d shots\n", #order, #order + #reuse) .. table.concat(out, "\n")
+	return string.format("%d captures for %d start/end frames\n", count, count + #reuse) .. table.concat(out, "\n")
 end
 return P

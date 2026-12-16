@@ -1,0 +1,124 @@
+{
+  "script": "If you dig a pit and throw your trash in, you have a landfill. But dirty trash juice leaks straight down into the groundwater you drink. So you lay a thick clay base, but it is still not enough. You add a thick black plastic sheet. This is a landfill liner. A pipe drains the collected juice into a tank beside the pit. Sealed this tight, trash barely rots at all once it is buried. A 1952 newspaper dug up decades later was still readable word for word. But trapped trash still makes gas, so a pipe carries it out. That flame is not waste burning, it is gas making electricity nearby. Add a grass cap, a fence, and a few young trees. Congratulations, you have built a landfill.",
+  "results": {
+    "a": {
+      "file": "voice_a.mp3",
+      "words": 129,
+      "seconds": 41.83,
+      "wpm": 185
+    },
+    "b": {
+      "file": "voice_b.mp3",
+      "words": 129,
+      "seconds": 41.87,
+      "wpm": 185
+    },
+    "c": {
+      "file": "voice_c.mp3",
+      "words": 129,
+      "seconds": 41.34,
+      "wpm": 187
+    }
+  },
+  "ledger": [
+    {
+      "tag": "a",
+      "attempt": 1,
+      "ok": true,
+      "chars": 271,
+      "usd": 0.0542
+    },
+    {
+      "tag": "b",
+      "attempt": 1,
+      "ok": true,
+      "chars": 271,
+      "usd": 0.0542
+    },
+    {
+      "tag": "c1",
+      "attempt": 1,
+      "ok": true,
+      "chars": 25,
+      "usd": 0.005
+    },
+    {
+      "tag": "c2",
+      "attempt": 1,
+      "ok": true,
+      "chars": 29,
+      "usd": 0.0058
+    },
+    {
+      "tag": "c3",
+      "attempt": 1,
+      "ok": true,
+      "chars": 23,
+      "usd": 0.0046
+    },
+    {
+      "tag": "c4",
+      "attempt": 1,
+      "ok": true,
+      "chars": 14,
+      "usd": 0.0028
+    },
+    {
+      "tag": "c5",
+      "attempt": 1,
+      "ok": true,
+      "chars": 10,
+      "usd": 0.002
+    },
+    {
+      "tag": "c6",
+      "attempt": 1,
+      "ok": true,
+      "chars": 24,
+      "usd": 0.0048
+    },
+    {
+      "tag": "c7",
+      "attempt": 1,
+      "ok": true,
+      "chars": 25,
+      "usd": 0.005
+    },
+    {
+      "tag": "c8",
+      "attempt": 1,
+      "ok": true,
+      "chars": 28,
+      "usd": 0.0056
+    },
+    {
+      "tag": "c9",
+      "attempt": 1,
+      "ok": true,
+      "chars": 24,
+      "usd": 0.0048
+    },
+    {
+      "tag": "c10",
+      "attempt": 1,
+      "ok": true,
+      "chars": 28,
+      "usd": 0.0056
+    },
+    {
+      "tag": "c11",
+      "attempt": 1,
+      "ok": true,
+      "chars": 19,
+      "usd": 0.0038
+    },
+    {
+      "tag": "c12",
+      "attempt": 1,
+      "ok": true,
+      "chars": 17,
+      "usd": 0.0034
+    }
+  ],
+  "spentUsd": 0.1616
+}

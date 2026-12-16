@@ -80,20 +80,5 @@ function useFreeVideoAnswer() {
   }, [user?.id, tick]);
   return fv;
 }
-/**
- * WHERE THE SURVEY SENDS A NEW ACCOUNT (owner 2026-11-29): into Maestro when it sees the new UI (maestro-api access) AND
- * the engine says it has a free video (the A/B's free half at the release; the owner's testers before); else null (today's
- * first-video page). Any error: null (today's flow).
- */
-export async function freeVideoLanding(userId) {
-  try {
-    const { askStudioV2 } = await import("./studioV2");
-    if (!(await askStudioV2(userId))) return null;
-    // (owner 2026-11-29) Cutaway's free preview is being switched off and every new sign-up goes to the In This Town free
-    // video, no 50/50: an account with the new UI always lands in Maestro (which offers the free video when the engine
-    // has one for it, else the plans); never today's first-video page
-    return "/maestro";
-  } catch { return null; }
-}
 /** the account has a free video it can still start */
 export const freeAvailable = (fv, styleId = "in-this-town") => Boolean(fv?.available) && !fv.used && (fv.templates ?? ["in-this-town"]).includes(styleId);

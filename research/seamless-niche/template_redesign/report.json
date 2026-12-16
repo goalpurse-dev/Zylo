@@ -1,0 +1,110 @@
+{
+ "desktop": {
+  "errors": [],
+  "result": {
+   "horizontalOverflow": false,
+   "offscreenElements": 0,
+   "cutWhat": [],
+   "videos": 1,
+   "playing": 1
+  },
+  "afterPause": {
+   "horizontalOverflow": false,
+   "offscreenElements": 0,
+   "cutWhat": [],
+   "videos": 1,
+   "playing": 0
+  },
+  "recording": {
+   "frames": 75,
+   "fps": 5
+  }
+ },
+ "p390": {
+  "errors": [],
+  "builderBottom": {
+   "lastContentBottom": 567,
+   "stickyBarTop": 702
+  },
+  "result": {
+   "horizontalOverflow": false,
+   "offscreenElements": 0,
+   "cutWhat": [],
+   "videos": 1,
+   "playing": 1
+  },
+  "afterPause": {
+   "horizontalOverflow": false,
+   "offscreenElements": 0,
+   "cutWhat": [],
+   "videos": 1,
+   "playing": 0
+  },
+  "resultBottom": {
+   "lastContentBottom": 733,
+   "bottomNavTop": 766
+  },
+  "recording": {
+   "frames": 78,
+   "fps": 5
+  }
+ },
+ "p360": {
+  "errors": [],
+  "builderBottom": {
+   "lastContentBottom": 503,
+   "stickyBarTop": 638
+  },
+  "result": {
+   "horizontalOverflow": false,
+   "offscreenElements": 0,
+   "cutWhat": [],
+   "videos": 1,
+   "playing": 1
+  },
+  "afterPause": {
+   "horizontalOverflow": false,
+   "offscreenElements": 0,
+   "cutWhat": [],
+   "videos": 1,
+   "playing": 0
+  },
+  "resultBottom": {
+   "lastContentBottom": 669,
+   "bottomNavTop": 702
+  },
+  "recording": {
+   "frames": 79,
+   "fps": 5
+  }
+ },
+ "p430": {
+  "errors": [],
+  "builderBottom": {
+   "lastContentBottom": 655,
+   "stickyBarTop": 790
+  },
+  "result": {
+   "horizontalOverflow": false,
+   "offscreenElements": 0,
+   "cutWhat": [],
+   "videos": 1,
+   "playing": 1
+  },
+  "afterPause": {
+   "horizontalOverflow": false,
+   "offscreenElements": 0,
+   "cutWhat": [],
+   "videos": 1,
+   "playing": 0
+  },
+  "resultBottom": {
+   "lastContentBottom": 821,
+   "bottomNavTop": 854
+  },
+  "recording": {
+   "frames": 74,
+   "fps": 5
+  }
+ }
+}

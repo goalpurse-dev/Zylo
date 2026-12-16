@@ -41,7 +41,7 @@ of 5 by its number (*more* gives 5 new ones). Already know your rule? Type it ri
 suggests a tighter version, you see both and yours is the default), then asks the tone: Spooky (mimic horror), Funny,
 Wholesome or Twist. Then it checks your computer and goes step by step: the script, a grey blockout, the world, the
 cast, the light, the voice, the shot list. After each build Studio's camera jumps to what was just made. You approve
-each step; say what to change. Before filming it checks every shot and shows you a contact sheet of all of them.
+each step; say what to change. Before filming, review each cut's start and end on the contact sheet. Ask Claude to reshoot any cut you want changed.
 
 **7. Record it.** Turn on **Do not disturb** first (Windows: Win+N > Do not disturb; macOS: Focus), so no pop-up lands in
 the video. Turn off audio in your recorder (Windows: Win+G > Settings > Capturing > audio off; macOS: Cmd+Shift+5 >
