@@ -51,7 +51,8 @@ test("decide: owner and unknown users keep everything; paid 30 / free 7 for clip
   assert.equal(decide(src, 3.1, { userId: U, everPaid: true }).del, true);
   assert.equal(decide(src, 2.9, { userId: U, everPaid: false }).del, false);
   assert.equal(decide(ref, 90, { userId: U, everPaid: true }).del, false);
-  assert.equal(decide(ref, 31, { userId: U, everPaid: false }).del, true);
+  assert.equal(decide(ref, 16, { userId: U, everPaid: false }).del, true);
+  assert.equal(decide(ref, 14, { userId: U, everPaid: false }).del, false);
 });
 
 test("runCleanup (dry, fake db): Long Form files of the owner or of nobody known are kept", async () => {
@@ -71,6 +72,28 @@ test("runCleanup (dry, fake db): Long Form files of the owner or of nobody known
   assert.deepEqual(Object.keys(sum.byRule), ["long-form-assets"]);
   assert.equal(sum.kept["site-owner"], 1);
   assert.equal(sum.kept["owner-unknown"], 2);
+});
+
+test("runCleanup pages past files that are kept forever (keyset on created_at, name)", async () => {
+  // 7 old reference images: 5 of the site owner first, then 2 of a never-paid user; pages of 2 rows
+  const base = Date.now() - 40 * 86_400_000;
+  const rows = [...Array(5)].map((_, i) => `${OWNER}/a${i}.png`).concat([`${U}/b0.png`, `${U}/b1.png`])
+    .map((name, i) => ({ name, c: new Date(base + i * 1000).toISOString(), t: base + i * 1000, size: 100 }));
+  let reads = 0;
+  const query = async (sql, params) => {
+    if (/from storage\.objects/.test(sql)) {
+      if (params[0] !== "reference-images") return [];
+      reads++;
+      const [c, n, lim] = [params[3], params[4], params[5]];
+      return rows.filter((r) => c === "-infinity" || r.c > c || (r.c === c && r.name > n)).slice(0, lim);
+    }
+    return [];
+  };
+  const sum = await runCleanup({ query, storage: null, r2: null, dry: true, log: () => {}, page: 2 });
+  assert.equal(sum.files, 2);
+  assert.equal(sum.kept["site-owner"], 5);
+  assert.equal(reads, 4);
+  assert.equal(sum.stoppedEarly, false);
 });
 
 test("r2 paths and upload ownership", () => {

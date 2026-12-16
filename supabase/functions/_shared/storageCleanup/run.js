@@ -2,12 +2,14 @@
 // Files go ONLY through the Storage API (storage.from(bucket).remove, batches of 100) and the R2 S3 API; never by
 // deleting storage.objects rows. Reading storage.objects (SELECT) is how candidates are found.
 //
-//   runCleanup({ query, storage, r2, dry, deadline, log, perBucket })
+//   runCleanup({ query, storage, r2, dry, deadline, log, page })
 //     query(sql, params) -> rows     a Postgres reader/writer ($1.. params; arrays passed as '{...}' text)
 //     storage                        a supabase-js client with the service role (storage.from(..).remove)
 //     r2                             r2Config(...) or null (then R2 is skipped)
 //     dry                            true = decide and count, delete nothing, mark nothing
-//     deadline                       ms timestamp; stops starting new batches after it (the next run continues)
+//     deadline                       ms timestamp; stops starting new pages/batches after it (the next run continues)
+//     page                           rows per candidate page (keyset on created_at, name; every page is decided and deleted
+//                                    before the next is read, so kept files at the front never stall the job)
 import { RULES, ruleFor, bucketsToScan, decide, OWNER_USER_IDS, CLIP_R2_PREFIX } from "./rules.js";
 import { r2List, r2Delete } from "../clipping/r2.js";
 
@@ -107,75 +109,95 @@ async function markExpired(query, done, log) {
   return rows;
 }
 
-/** @param {{ query: (sql: string, params: any[]) => Promise<any[]>, storage: any, r2?: any, dry?: boolean, deadline?: number, log?: (l: string) => void, perBucket?: number }} opts */
-export async function runCleanup({ query, storage, r2 = null, dry = true, deadline = Date.now() + 300_000, log = console.log, perBucket = 20000 }) {
+/** @param {{ query: (sql: string, params: any[]) => Promise<any[]>, storage: any, r2?: any, dry?: boolean, deadline?: number, log?: (l: string) => void, page?: number }} opts */
+export async function runCleanup({ query, storage, r2 = null, dry = true, deadline = Date.now() + 300_000, log = console.log, page = 2000 }) {
   const now = Date.now();
-  const sum = { dry, files: 0, bytes: 0, kept: {}, byRule: {}, marked: 0, errors: [], stoppedEarly: false };
+  const sum = { dry, files: 0, bytes: 0, matched: 0, pages: 0, kept: {}, byRule: {}, marked: 0, errors: [], stoppedEarly: false };
   const keep = (why) => { sum.kept[why] = (sum.kept[why] ?? 0) + 1; };
   const tally = (it) => { const r = (sum.byRule[it.rule.id] ??= { files: 0, bytes: 0 }); r.files++; r.bytes += it.size; sum.files++; sum.bytes += it.size; };
+  const late = () => { if (Date.now() > deadline) sum.stoppedEarly = true; return sum.stoppedEarly; };
 
-  // ---- 1. candidates: Supabase buckets (oldest first) + R2 (Clipping)
-  const items = [];
+  /** one page of matched files: owners, paid status, decision, then delete (Supabase: batches of 100; R2: 8 at a time) + mark rows */
+  async function handle(items) {
+    sum.pages++;
+    sum.matched += items.length;
+    if (!items.length) return;
+    await resolveOwners(query, items);
+    const paid = await everPaid(query, items.filter((i) => i.userId && (i.rule.freeDays != null || i.rule.onlyFree)).map((i) => i.userId));
+    const go = [];
+    for (const it of items) {
+      const d = decide(it.rule, (now - it.t) / DAY, { userId: it.userId, everPaid: paid.has(it.userId) });
+      if (d.del) go.push(it); else keep(d.why);
+    }
+    if (dry) { for (const it of go) tally(it); return; }
+    const done = [];
+    for (let i = 0; i < go.length; ) {
+      if (late()) break;
+      const head = go[i];
+      const batch = [];
+      while (i < go.length && go[i].store === head.store && go[i].bucket === head.bucket && batch.length < 100) batch.push(go[i++]);
+      try {
+        if (head.store === "supabase") {
+          const { data, error } = await storage.storage.from(head.bucket).remove(batch.map((b) => b.name));
+          if (error) throw new Error(error.message);
+          const gone = new Set((data ?? []).map((d) => d.name));
+          for (const b of batch) if (gone.has(b.name)) { done.push(b); tally(b); }
+        } else {
+          for (let k = 0; k < batch.length; k += 8) {
+            await Promise.all(batch.slice(k, k + 8).map(async (b) => { await r2Delete(r2, b.name); done.push(b); tally(b); }));
+          }
+        }
+      } catch (e) {
+        sum.errors.push(`${head.store}:${head.bucket ?? "r2"}: ${String(e?.message ?? e).slice(0, 200)}`);
+        if (sum.errors.length > 20) { sum.stoppedEarly = true; break; }
+      }
+    }
+    sum.marked += await markExpired(query, done, log);
+  }
+
+  // ---- Supabase buckets: EVERY old candidate, oldest first, paged by (created_at, name) (owner 2026-12-16: files kept
+  // forever, such as the owner's or paid users' reference images, sit at the front and must not stall the job)
   for (const b of bucketsToScan()) {
-    const rows = await query(
-      `select name, extract(epoch from created_at) * 1000 as t, coalesce((metadata->>'size')::bigint, 0) as size
-       from storage.objects where bucket_id = $1 and created_at < now() - make_interval(days => $2::int) and name ~ any($3::text[])
-       order by created_at limit $4::int`,
-      [b.bucket, b.minDays, pgArray(b.patterns), perBucket],
-    );
     const match = ruleFor({ bucket: b.bucket });
-    for (const r of rows) {
-      const hit = match(r.name);
-      if (hit) items.push({ ...hit, store: "supabase", bucket: b.bucket, name: r.name, storedPath: r.name, t: Number(r.t), size: Number(r.size) });
+    let after = ["-infinity", ""];
+    while (!late() && sum.errors.length <= 20) {
+      const rows = await query(
+        `select name, created_at::text as c, extract(epoch from created_at) * 1000 as t, coalesce((metadata->>'size')::bigint, 0) as size
+         from storage.objects where bucket_id = $1 and created_at < now() - make_interval(days => $2::int) and name ~ any($3::text[])
+           and (created_at, name) > ($4::timestamptz, $5::text)
+         order by created_at, name limit $6::int`,
+        [b.bucket, b.minDays, pgArray(b.patterns), after[0], after[1], page],
+      );
+      const items = [];
+      for (const r of rows) {
+        const hit = match(r.name);
+        if (hit) items.push({ ...hit, store: "supabase", bucket: b.bucket, name: r.name, storedPath: r.name, t: Number(r.t), size: Number(r.size) });
+      }
+      await handle(items);
+      if (rows.length < page) break;
+      const last = rows[rows.length - 1];
+      after = [last.c, last.name];
     }
   }
+
+  // ---- R2 (Clipping): every listed page until the end or the deadline
   if (r2) {
     const minDays = Math.min(...RULES.filter((r) => r.clip).map((r) => Math.min(r.days, r.freeDays ?? r.days)));
     let next = null;
     do {
-      const page = await r2List(r2, CLIP_R2_PREFIX, next);
-      for (const o of page.items) {
+      if (late() || sum.errors.length > 20) break;
+      const p = await r2List(r2, CLIP_R2_PREFIX, next);
+      const items = [];
+      for (const o of p.items) {
         if (now - o.lastModified.getTime() < minDays * DAY) continue;
         const hit = ruleFor({ r2Key: o.key });
         if (hit) items.push({ ...hit, store: "r2", name: o.key, storedPath: `r2:${o.key}`, t: o.lastModified.getTime(), size: o.size });
       }
-      next = page.next;
-    } while (next && Date.now() < deadline);
+      await handle(items);
+      next = p.next;
+    } while (next);
   }
 
-  // ---- 2. owners, paid status, decision
-  await resolveOwners(query, items);
-  const paid = await everPaid(query, items.filter((i) => i.userId && (i.rule.freeDays != null || i.rule.onlyFree)).map((i) => i.userId));
-  const go = [];
-  for (const it of items) {
-    const d = decide(it.rule, (now - it.t) / DAY, { userId: it.userId, everPaid: paid.has(it.userId) });
-    if (d.del) go.push(it); else keep(d.why);
-  }
-  go.sort((a, b) => a.t - b.t); // oldest first
-  log(`cleanup: ${items.length} matched, ${go.length} to delete (${(go.reduce((s, i) => s + i.size, 0) / 1e9).toFixed(2)} GB)${dry ? " [dry]" : ""}`);
-  if (dry) { for (const it of go) tally(it); return sum; }
-
-  // ---- 3. delete (Supabase: batches of 100 per bucket; R2: one by one, 8 at a time), then mark rows
-  const done = [];
-  for (let i = 0; i < go.length; ) {
-    if (Date.now() > deadline) { sum.stoppedEarly = true; break; }
-    const head = go[i];
-    const batch = [];
-    while (i < go.length && go[i].store === head.store && go[i].bucket === head.bucket && batch.length < 100) batch.push(go[i++]);
-    try {
-      if (head.store === "supabase") {
-        const { data, error } = await storage.storage.from(head.bucket).remove(batch.map((b) => b.name));
-        if (error) throw new Error(error.message);
-        const gone = new Set((data ?? []).map((d) => d.name));
-        for (const b of batch) if (gone.has(b.name)) { done.push(b); tally(b); }
-      } else {
-        for (let k = 0; k < batch.length; k += 8) {
-          await Promise.all(batch.slice(k, k + 8).map(async (b) => { await r2Delete(r2, b.name); done.push(b); tally(b); }));
-        }
-      }
-    } catch (e) { sum.errors.push(`${head.store}:${head.bucket ?? "r2"}: ${String(e?.message ?? e).slice(0, 200)}`); if (sum.errors.length > 20) break; }
-  }
-  sum.marked = await markExpired(query, done, log);
-  log(`cleanup: deleted ${sum.files} files, ${(sum.bytes / 1e9).toFixed(2)} GB, marked ${sum.marked} rows, ${sum.errors.length} errors`);
+  log(`cleanup: ${sum.matched} matched in ${sum.pages} pages, ${dry ? "would delete" : "deleted"} ${sum.files} files, ${(sum.bytes / 1e9).toFixed(2)} GB, marked ${sum.marked} rows, ${sum.errors.length} errors${sum.stoppedEarly ? " (stopped at the deadline; the next run continues)" : ""}`);
   return sum;
 }
