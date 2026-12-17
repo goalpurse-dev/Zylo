@@ -78,7 +78,7 @@ export function runpod({ L, endpoint = endpointInfo().endpointId, prefix, log = 
       const t0 = Date.now();
       for (;;) {
         await sleep(5000);
-        try { s = await rp(`/status/${sub.id}`); } catch (e) { log(`${label}: status check failed (${String(e.message ?? e).slice(0, 60)}), retrying`); continue; }     // a network blip never kills the wait
+        s = await rp(`/status/${sub.id}`);
         if (s.status === "IN_PROGRESS" && !started) { started = Date.now(); log(`${label}: running${s.workerId ? ` on ${s.workerId}` : ""} after ${((started - t0) / 1000).toFixed(0)} s`); }
         if (["COMPLETED", "FAILED", "CANCELLED", "TIMED_OUT"].includes(s.status)) break;
         if ((started && Date.now() - started > maxRunSec * 1000) || Date.now() - t0 > (maxRunSec + 1800) * 1000) {

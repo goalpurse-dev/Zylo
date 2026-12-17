@@ -12,13 +12,9 @@ kill_timeout = 30
 [env]
   BLOCKY_WORLDS_BLENDER_ACCESS = "everyone"
   BLOCKY_WORLDS_POLL_SEC = "10"
-  # (2026-12-02) 2 video + 1 preview worker per 3 GB machine: 4 videos finishing at once ran a machine out of memory and
-  # CPU (load 12, 380 MB free) and its saves to the database failed ("fetch failed")
-  BLOCKY_WORLDS_SLOTS_VIDEO = "2"
-  BLOCKY_WORLDS_SLOTS_PREVIEW = "1"
 
-# (owner 2026-11-29, "Fly cost: maximum $40 a month") SEVERAL VIDEOS PER MACHINE: each machine runs multi.mjs = 2 video
-# workers + 1 free-preview worker (BLOCKY_WORLDS_SLOTS_VIDEO / _PREVIEW). Two machines = 4 videos + 2 previews at once,
+# (owner 2026-11-29, "Fly cost: maximum $40 a month") SEVERAL VIDEOS PER MACHINE: each machine runs multi.mjs = 4 video
+# workers + 2 free-preview workers (BLOCKY_WORLDS_SLOTS_VIDEO / _PREVIEW). Two machines = 8 videos + 4 previews at once,
 # 2 x shared-cpu-2x 3 GB = about $33 a month. Scale: flyctl scale count app=2
 [processes]
   app = "node scripts/blockyWorlds/studioWorker/multi.mjs"

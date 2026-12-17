@@ -28,7 +28,7 @@ export const LITTLE_DUDE_II = Object.freeze({
   }),
   outputFormat: "mp3_44100_128",
 });
-export const SCRUFFY_DUCK = Object.freeze({
+export const NARRATOR = Object.freeze({
   provider: "elevenlabs",
   voiceId: "8VJBrRk4O7tFoB5kqxa6",
   voiceName: "Scruffy Duck",
@@ -36,21 +36,6 @@ export const SCRUFFY_DUCK = Object.freeze({
   settings: Object.freeze({ stability: 0.5, similarity_boost: 0.75, style: 0, use_speaker_boost: true, speed: 1.2 }),
   outputFormat: "mp3_44100_128",
 });
-/** the owner's own ElevenLabs voice "roblox-story" (owner 2026-11-22: the default narrator of In This Town from now on) */
-export const ROBLOX_STORY = Object.freeze({
-  provider: "elevenlabs",
-  voiceId: "NUklOYr6pNs1RxzJVQB5",
-  voiceName: "roblox-story",
-  model: "eleven_multilingual_v2",
-  // owner 2026-11-24 (the curtains story, sample B): STABLE: one even voice, no accent drift: stability 0.75,
-  // similarity max, style 0, speaker boost on, multilingual v2, 1.2 (was 0.35 / 0.8 / style 0.3: it varied too much)
-  settings: Object.freeze({ stability: 0.75, similarity_boost: 1.0, style: 0, use_speaker_boost: true, speed: 1.2 }),
-  outputFormat: "mp3_44100_128",
-  // round 3 (owner): made at 1.2, then sped up afterwards, pitch kept (voice/eleven.mjs: atempo pace / speed);
-  // round 5 (owner 2026-11-22): 1.3x was the default; round 9d (owner 2026-11-23): 1.2x (slower, the reference's length)
-  pace: 1.2,
-});
-export const NARRATOR = ROBLOX_STORY;
 
 /**
  * The narrators to choose from: scruffy_duck = NARRATOR, the default (2026-11-12); little_dude_ii, the one before. The
@@ -58,8 +43,7 @@ export const NARRATOR = ROBLOX_STORY;
  * option skghcThhrhzKre1Ny7M7 is gone: the voice never reached the account.)
  */
 export const NARRATORS = Object.freeze({
-  roblox_story: ROBLOX_STORY,
-  scruffy_duck: SCRUFFY_DUCK,
+  scruffy_duck: NARRATOR,
   little_dude_ii: LITTLE_DUDE_II,
 });
 

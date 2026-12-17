@@ -18,6 +18,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../../..");
@@ -88,6 +89,56 @@ export function kitFiles(kit) {
   return walk(kit).map(relK).filter((f) => keep(f) && !KIT_SKIP.test(f)).sort();
 }
 
+// THE THREE.JS ENGINE'S DATA FILES: the parts, cast, places and library, plus what the engine learned and tested (the
+// tested cameras staging_tested / place_cams_tested and learned/). (2026-11-28) Every reader falls back to nothing when a
+// file is missing, so a build without them silently ran a weaker engine: hence the live list below.
+export const dataKeep = (r) => /^parts\/(index|palette)\.json$/.test(r) || /^parts\/glb\/.+\.glb$/.test(r) || /^cast2\/[^/]+\.(glb|json)$/.test(r) || /^v2places\/[^/]+\.json$/.test(r) || /^library\/[^/]+\.json$/.test(r)
+  || /^(staging_tested|place_cams_tested)\.json$/.test(r) || /^learned\/(things|staging|show_patterns|behave|rules|script_shapes|moves)\.json$/.test(r);
+/** the live data list (committed): [{ file, bytes, sha256 }] */
+export const DATA_LIST = path.join(HERE, "threejs-data-live.json");
+export const liveDataList = () => JSON.parse(fs.readFileSync(DATA_LIST, "utf8")).files;
+/** the found data files against the live list: every listed file present with its sha256, nothing else.
+ *  present: the data file names found; hashOf(name) -> sha256 hex */
+export function checkData(expected, present, hashOf) {
+  const want = new Map(expected.map((f) => [f.file, f.sha256]));
+  const have = new Set(present.filter(dataKeep));
+  const missing = [...want.keys()].filter((f) => !have.has(f));
+  const extra = [...have].filter((f) => !want.has(f));
+  const changed = [...want.keys()].filter((f) => have.has(f) && hashOf(f) !== want.get(f));
+  const problems = [
+    ...(missing.length ? [`${missing.length} of ${want.size} engine data files missing: ${missing.slice(0, 10).join(", ")}${missing.length > 10 ? ", ..." : ""}`] : []),
+    ...(changed.length ? [`${changed.length} engine data files differ from the live list: ${changed.slice(0, 10).join(", ")}${changed.length > 10 ? ", ..." : ""}`] : []),
+    ...(extra.length ? [`${extra.length} engine data files not in the live list: ${extra.slice(0, 10).join(", ")}${extra.length > 10 ? ", ..." : ""}`] : []),
+  ];
+  return { ok: !problems.length, missing, changed, extra, problems };
+}
+const sha256File = (p) => createHash("sha256").update(fs.readFileSync(p)).digest("hex");
+/** the data, from the bucket (THREEJS_DATA_BUCKET_PREFIX: each listed file fetched from R2 into a local cache folder) or
+ *  a folder (THREEJS_DATA_DIR, default reference/blocky-worlds/threejs), checked against the live list */
+export async function engineData({ env = process.env, list = liveDataList() } = {}) {
+  let dir = env.THREEJS_DATA_DIR || path.join(ROOT, "reference/blocky-worlds/threejs"), from = dir;
+  const prefix = String(env.THREEJS_DATA_BUCKET_PREFIX ?? "").replace(/^\/+|\/+$/g, "");
+  if (prefix) {
+    const { r2Config, r2Presign } = await import(pathToFileURL(path.join(ROOT, "supabase/functions/_shared/clipping/r2.js")).href);
+    const cfg = r2Config((k) => env[k]);
+    if (!cfg) return { ok: false, problems: ["THREEJS_DATA_BUCKET_PREFIX is set but R2 is not (R2_S3_URL or R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY / R2_ENDPOINT)"] };
+    dir = path.join(os.tmpdir(), "zyvo-threejs-data", prefix.replace(/[^\w.-]+/g, "_")); from = `r2:${cfg.bucket}/${prefix}`;
+    const failed = [];
+    for (const f of list) {
+      const dst = path.join(dir, f.file);
+      if (fs.existsSync(dst) && sha256File(dst) === f.sha256) continue;
+      const res = await fetch(await r2Presign(cfg, "GET", `${prefix}/${f.file}`, { expires: 600 })).catch(() => null);
+      if (!res?.ok) { failed.push(f.file); continue; }
+      fs.mkdirSync(path.dirname(dst), { recursive: true }); fs.writeFileSync(dst, Buffer.from(await res.arrayBuffer()));
+    }
+    if (failed.length) return { ok: false, problems: [`${failed.length} engine data files could not be read from ${from}: ${failed.slice(0, 10).join(", ")}`] };
+  }
+  const present = walk(dir).map((f) => path.relative(dir, f).split(path.sep).join("/"));
+  const chk = checkData(list, present, (f) => sha256File(path.join(dir, f)));
+  if (!chk.ok) return { ok: false, problems: chk.problems.map((p) => `${p} (data from ${from})`) };
+  return { ok: true, dir, from, files: list.map((f) => ({ file: f.file, bytes: f.bytes, sha256: f.sha256 })).sort((a, b) => (a.file < b.file ? -1 : 1)) };
+}
+
 /** a repo file's bytes at a git ref (the COMMITTED version), or null when the ref has no such file */
 export function gitBytes(ref, p) {
   const r = spawnSync("git", ["-C", ROOT, "show", `${ref}:${p}`], { maxBuffer: 256 * 1024 * 1024 });
@@ -127,20 +178,14 @@ export async function buildContext(out, { kit = process.env.BLOCKY_WORLDS_KIT_DI
   if (laptop.length) return { ok: false, out, files: files.length, missing: laptop.map((x) => `laptop path in ${x}`) };
   const kf = kitFiles(kit);
   for (const f of kf) cp(path.join(kit, f), path.join(out, "kit", f));
-  // THE THREE.JS ENGINE'S DATA (generated models + place files, not code; too big for git): copied from its data folder,
-  // each file listed with its sha256 in build/threejs-data.json
-  const DATA = process.env.THREEJS_DATA_DIR || path.join(ROOT, "reference/blocky-worlds/threejs");
-  // (2026-11-28) + what the engine LEARNED and TESTED: the tested cameras (staging_tested, place_cams_tested) and learned/
-  // (things, staging, show patterns, place behaviour, rules, script shapes). Every reader falls back to nothing when a file is
-  // missing, so before this the worker silently ran without them (the laptop had them)
-  const keep = (r) => /^parts\/(index|palette)\.json$/.test(r) || /^parts\/glb\/.+\.glb$/.test(r) || /^cast2\/[^/]+\.(glb|json)$/.test(r) || /^v2places\/[^/]+\.json$/.test(r) || /^library\/[^/]+\.json$/.test(r)
-    || /^(staging_tested|place_cams_tested)\.json$/.test(r) || /^learned\/(things|staging|show_patterns|behave|rules|script_shapes|moves)\.json$/.test(r);
-  const dataFiles = walk(DATA).map((f) => path.relative(DATA, f).split(path.sep).join("/")).filter(keep).sort();
-  if (!dataFiles.length) return { ok: false, out, missing: [`the Three.js engine data at ${DATA}`] };
-  const { createHash } = await import("node:crypto");
-  const listed = [];
-  for (const r of dataFiles) { const src = path.join(DATA, r), b = fs.readFileSync(src); cp(src, path.join(out, "app", "reference/blocky-worlds/threejs", r)); listed.push({ file: r, bytes: b.length, sha256: createHash("sha256").update(b).digest("hex") }); }
-  fs.writeFileSync(path.join(out, "app", "build", "threejs-data.json"), JSON.stringify({ from: DATA, files: listed, at: new Date().toISOString() }, null, 1));
+  // THE THREE.JS ENGINE'S DATA (generated models + place files, not code; too big for git). (owner 2026-12-17) Read from
+  // the bucket (THREEJS_DATA_BUCKET_PREFIX, an R2 key prefix) or a data folder (THREEJS_DATA_DIR, e.g. the snapshot
+  // folder), and the build REFUSES unless every file of the live list (threejs-data-live.json, all 3,239) is there with
+  // the same sha256 and no other data file is. The list goes into the image as build/threejs-data.json.
+  const data = await engineData();
+  if (!data.ok) return { ok: false, out, missing: data.problems };
+  for (const f of data.files) cp(path.join(data.dir, f.file), path.join(out, "app", "reference/blocky-worlds/threejs", f.file));
+  fs.writeFileSync(path.join(out, "app", "build", "threejs-data.json"), JSON.stringify({ from: data.from, files: data.files, at: new Date().toISOString() }, null, 1));
   put("scripts/blockyWorlds/studioWorker/Dockerfile", path.join(out, "Dockerfile"));
   put("scripts/blockyWorlds/studioWorker/fly.toml", path.join(out, "fly.toml"));
   if (notCommitted.length) return { ok: false, out, ref, missing: notCommitted };

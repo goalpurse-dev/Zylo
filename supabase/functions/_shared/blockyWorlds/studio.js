@@ -88,8 +88,8 @@ export function studioProgressAt(run) {
 export const workerAlive = (rows = [], now = Date.now(), cfg = STUDIO) => (rows ?? []).some((w) => now - ms(w.seen_at) <= cfg.workerSeenSec * 1000);
 
 /** The place in the Studio line (oldest queued first) and the time until ready, for the run view. */
-// (owner 2026-12-02) THE LANES: 2 machines x (2 video + 1 preview worker): 4 videos and 2 free previews at once (a preview waits only behind previews)
-export const QUEUE_SLOTS = { video: 4, preview: 2 }, PREVIEW_ETA_SEC = 180;
+// (owner 2026-11-29) THE LANES: 2 machines x (4 video + 2 preview workers): 8 videos and 4 free previews at once (a preview waits only behind previews)
+export const QUEUE_SLOTS = { video: 8, preview: 4 }, PREVIEW_ETA_SEC = 180;
 export function studioQueue(run, queuedRuns = [], now = Date.now()) {
   const isPv = Boolean(run.render?.preview), eta = isPv ? PREVIEW_ETA_SEC : studioEtaSec(run.length_sec ?? 60), slots = isPv ? QUEUE_SLOTS.preview : QUEUE_SLOTS.video;
   if (run.status !== "queued" || run.worker_id) {
