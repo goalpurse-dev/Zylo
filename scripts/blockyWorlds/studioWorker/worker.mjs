@@ -171,7 +171,10 @@ while (!stopping) {
     if (!d.ok) { if (Date.now() - idleNote > 600000) { say(`not taking runs: ${d.reason}`); idleNote = Date.now(); } gate = null; await sleep(60000); continue; }
     // (owner 2026-11-29) a preview-lane machine (--lane preview) takes free previews only, so one never waits behind a video
     const run = RUN_LANE === "preview" ? await db.claimPreview(cfg.workerId) : await db.claim(cfg.workerId);
-    if (!run && RUN_LANE === "preview") { await sleep(Number(process.env.BLOCKY_WORLDS_POLL_SEC ?? 10) * 1000 / 2); continue; }
+    // (owner 2026-12-17: the free preview is off, the preview workers polled every 5 s for nothing) the same idle backoff
+    // as the video workers: 10 -> 15 -> 23 -> 30 s while nothing waits, back to 10 s after a run (the video workers
+    // take previews too, so a preview never waits longer than one idle poll)
+    if (!run && RUN_LANE === "preview") { await sleep(idleSec * 1000); idleSec = Math.min(IDLE_MAX_SEC, Math.round(idleSec * 1.5)); continue; }
     if (!run) {
       // THE ZYVO CONNECTOR (studioJobs.mjs): a voice or a finish when no video run waits (video runs always first;
       // a video that arrives while a finish runs is taken at the next poll, the finish carries on in its lane)
