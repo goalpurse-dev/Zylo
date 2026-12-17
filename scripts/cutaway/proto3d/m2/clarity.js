@@ -22,6 +22,46 @@ const overlapXZ = (a, b, pad = 0) => a.min[0] < b.max[0] - pad && b.min[0] < a.m
 export const CAR_SETTINGS = new Set(["garage", "street", "carwash"]);
 export const settingOf = (W = {}) => W.backdrop?.type ?? (W.house === false ? "plain" : "yard");
 
+// What a line's words ask of the part it shows, as the verbs that could play it, in order (the spray gap of 2026-11-12:
+// "the spray droops" and "heads spray the lawn" named a spray with nothing to do, and the sprinkler plan was refused)
+const WANTS = [
+  [/\b(droop|sag|weak|fade|die|dies|dying|dribbl|trickl|sputter|peter)/i, ["droop", "slow", "dim", "shrink", "sag"]],
+  [/\b(spray|pour|flow|run|leak|drip|gush|spurt|squirt|stream|flood|fill|rise|rising|start|water|soak|wet|switch(es|ed)? on|turn(s|ed)? on)/i, ["start", "on", "flow", "go", "fill", "rise", "grow", "pour", "leak", "drip", "spray"]],
+  [/\b(spin|turn|rotat|whirl|grind|churn|stir|mix)/i, ["spin", "turn", "rotate", "run", "go", "start"]],
+  [/\b(open|lift|rais|climb|pump|push|press)/i, ["open", "lift", "raise", "rise", "push", "pump", "press", "go"]],
+  [/\b(fall|drop|sink|slid|slide|tip|tilt)/i, ["fall", "drop", "sink", "slide", "tip", "tilt", "go"]],
+  [/\b(glow|light|shine|heat|warm|hot)/i, ["glow", "lights", "on", "heat", "start"]],
+  [/\b(crack|break|burst|snap|split|jam|clog|block)/i, ["crack", "burst", "snap", "break", "jam", "clog", "grow", "go"]],
+  [/\b(build|appear|show|add|install|arrive|come)/i, ["show", "pop", "build", "grow", "start", "go"]],
+];
+const ANY = ["start", "go", "on", "show", "pop", "grow", "run", "spin", "pulse"];
+/**
+ * Free, custom plans only (layout.approved !== true): every beat whose shown part has no visible action gets one from its
+ * line's own words, among the verbs the part really has (a designed rig: its move whose name the line says, else the
+ * line's kind of action, else its first move). Mutates L.beats; returns notes for the trace.
+ */
+export function giveVerbs(L, sentences = [], verbsOf) {
+  const notes = [];
+  if (L?.approved === true || typeof verbsOf !== "function") return notes;
+  const parts = new Map((L.parts ?? []).map((p) => [p.id, p]));
+  for (const b of L.beats ?? []) {
+    const p = parts.get(b.shows?.p); if (!p || b.s === "congrats") continue;
+    if ((b.do ?? []).some((a) => a.p === p.id && !AWAY.test(a.v))) continue;
+    const vs = verbsOf(p).filter((v) => !AWAY.test(v) && !/Back$/.test(v) && v !== "hide");
+    if (!vs.length) continue;
+    const said = `${b.shows?.does ?? ""} ${(sentences.find((s) => s.role === b.s)?.text) ?? ""}`;
+    const words = said.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+    const named = vs.find((v) => v.length >= 4 && words.some((w) => v.toLowerCase().startsWith(w.slice(0, 4)) || w.startsWith(v.toLowerCase().slice(0, 4))));
+    const want = WANTS.filter(([re]) => re.test(said)).flatMap(([, list]) => list);
+    const v = named ?? want.find((x) => vs.includes(x)) ?? ANY.find((x) => vs.includes(x)) ?? vs[0];
+    // (a droop in the same beat as a stop of that part would never be seen: the droop is the dying off)
+    const dropStop = v === "droop" && (b.do ?? []).some((a) => a.p === p.id && /^(stop|off)$/.test(a.v));
+    b.do = [...(b.do ?? []).filter((a) => !(dropStop && a.p === p.id && /^(stop|off)$/.test(a.v))), { p: p.id, v }];
+    notes.push(`${b.s}: ${p.id} had nothing to do; it plays "${v}"${dropStop ? " instead of stopping" : ""} ("${String(b.shows?.does ?? "").slice(0, 40)}")`);
+  }
+  return notes;
+}
+
 export function clarityChecks(L, sentences) {
   const problems = [], warnings = [];
   const W = L.world ?? {}, cut = W.cut, setting = settingOf(W), parts = new Map(L.parts.map((p) => [p.id, p]));
@@ -32,7 +72,9 @@ export function clarityChecks(L, sentences) {
     if (!b?.shows?.p) { problems.push(`sentence ${s.role}: no shows {p, does}: name the part that visibly does "${s.text}"`); continue; }
     if (!parts.has(b.shows.p)) { problems.push(`sentence ${s.role}: shows names ${b.shows.p}, which is not a part`); continue; }
     const acts = (b.do ?? []).filter((a) => a.p === b.shows.p && !AWAY.test(a.v));
-    if (!acts.length) problems.push(`sentence ${s.role}: ${b.shows.p} (${b.shows.does}) does nothing in this beat; give it the verb that shows it, or show the part that does`);
+    // (a custom plan is never refused for this, the owner's rule of 2026-11-12: giveVerbs gives the part a movement from
+    // its line first; one with no fitting verb at all is a warning)
+    if (!acts.length) (L.approved === true ? problems : warnings).push(`sentence ${s.role}: ${b.shows.p} (${b.shows.does}) does nothing in this beat; give it the verb that shows it, or show the part that does`);
   }
   // 2. finishing touches that belong in the setting
   // ("plain" is the yard's lawn with the house taken away: grass, bushes and young trees belong there too; it refused them

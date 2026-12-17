@@ -57,9 +57,10 @@ test("lengths are 30 s (default) and 60 s", () => {
   assert.deepEqual([...LENGTHS], [30, 60]);
 });
 
-test("premade topics are 30 s only for now, custom topics keep both; the server refuses the rest", () => {
+test("premade topics are 30 s only for now, custom topics are 60 s only (owner, 2026-11-12); the server refuses the rest", () => {
   assert.deepEqual([...lengthsFor("premade")], [30]);
-  assert.deepEqual([...lengthsFor("custom")], [30, 60]);
+  assert.deepEqual([...lengthsFor("custom")], [60]);
+  assert.equal(videoCredits("custom", 60), 195);
   const server = readFileSync("supabase/functions/cutaway-api/index.ts", "utf8");
   assert.ok(server.indexOf("lengthsFor(quote.kind).includes(lengthSec)") < server.indexOf('admin.rpc("cutaway_start_run"'), "refused before anything is charged");
 });

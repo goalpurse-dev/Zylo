@@ -1,0 +1,212 @@
+{
+ "hash": "*",
+ "by": "real run d38b9e94-65fe-4ce5-92ae-f44e425baec1",
+ "searches": 0,
+ "data": {
+  "why": "A lawn sprinkler built as six But/So loops on the lawn, with the cut face showing the buried pipe. The hook opens close on the sprinkler head, the thing that returns working at the end. Each fix adds one real part (spinning head, buried pipe, zone valve, rain sensor, timer), and each problem is a visible consequence: a puddle, dry corners, a weak spray, runoff to the street. The tennis ball is on the lawn from the first frame and rides the runoff.",
+  "sceneJson": "{\"world\":{\"cut\":[-6,6,-2,1.2],\"house\":[-8,0,-30],\"porch\":false,\"trees\":[[-14,-9],[13,-6,0.9]],\"road\":[8.5,0.01,-57],\"rocksAvoid\":[[-7,8,-2,0]]},\"parts\":[{\"id\":\"light\",\"kind\":\"light\",\"params\":{\"storm\":true}},{\"id\":\"rain\",\"kind\":\"rain\",\"params\":{\"x0\":-14,\"x1\":14,\"z0\":-10,\"z1\":-0.1,\"yTop\":14,\"yBot\":0,\"count\":800,\"width\":0.02,\"opacity\":0.35}},{\"id\":\"head\",\"kind\":\"rig\",\"params\":{\"name\":\"sprinkler head\",\"synonyms\":[\"head\"],\"pos\":[-3,0,-0.06],\"scale\":3,\"nodes\":[{\"id\":\"base\",\"at\":[0,0,0],\"shapes\":[{\"shape\":\"cylinder\",\"r\":0.08,\"h\":0.5,\"axis\":\"y\",\"at\":[0,0.25,0],\"look\":\"metal\",\"color\":\"#3d6fb0\"}]},{\"id\":\"cap\",\"parent\":\"base\",\"at\":[0,0.5,0],\"shapes\":[{\"shape\":\"cylinder\",\"r\":0.07,\"h\":0.2,\"axis\":\"y\",\"at\":[0,0.1,0],\"look\":\"plastic\",\"color\":\"#222222\"},{\"shape\":\"box\",\"size\":[0.25,0.06,0.06],\"at\":[0.14,0.2,0],\"look\":\"plastic\",\"color\":\"#222222\"}],\"moves\":[{\"name\":\"spin\",\"type\":\"spin\",\"axis\":\"y\",\"turns\":0.8}]}]}},{\"id\":\"head2\",\"kind\":\"rig\",\"params\":{\"name\":\"sprinkler head two\",\"synonyms\":[\"heads\"],\"pos\":[1,0,-0.06],\"scale\":3,\"nodes\":[{\"id\":\"base\",\"at\":[0,0,0],\"shapes\":[{\"shape\":\"cylinder\",\"r\":0.08,\"h\":0.5,\"axis\":\"y\",\"at\":[0,0.25,0],\"look\":\"metal\",\"color\":\"#3d6fb0\"},{\"shape\":\"cylinder\",\"r\":0.07,\"h\":0.2,\"axis\":\"y\",\"at\":[0,0.6,0],\"look\":\"plastic\",\"color\":\"#222222\"}],\"moves\":[{\"name\":\"appear\",\"type\":\"appear\"}]}]}},{\"id\":\"head3\",\"kind\":\"rig\",\"params\":{\"name\":\"sprinkler head three\",\"synonyms\":[\"heads\"],\"pos\":[5,0,-0.06],\"scale\":3,\"nodes\":[{\"id\":\"base\",\"at\":[0,0,0],\"shapes\":[{\"shape\":\"cylinder\",\"r\":0.08,\"h\":0.5,\"axis\":\"y\",\"at\":[0,0.25,0],\"look\":\"metal\",\"color\":\"#3d6fb0\"},{\"shape\":\"cylinder\",\"r\":0.07,\"h\":0.2,\"axis\":\"y\",\"at\":[0,0.6,0],\"look\":\"plastic\",\"color\":\"#222222\"}],\"moves\":[{\"name\":\"appear\",\"type\":\"appear\"}]}]}},{\"id\":\"jet\",\"kind\":\"flow\",\"params\":{\"path\":[[-3,2.1,-0.06],[-3,3,-0.06],[-3,0.1,-0.4]],\"look\":\"spray\",\"count\":30}},{\"id\":\"fan1\",\"kind\":\"flow\",\"params\":{\"path\":[[-3,2.1,-0.06],[-4.2,2.8,-1.5],[-6,0.1,-3.5]],\"look\":\"spray\",\"count\":50}},{\"id\":\"fan2\",\"kind\":\"flow\",\"params\":{\"path\":[[1,2.1,-0.06],[-0.2,2.8,-1.5],[-2,0.1,-3.5]],\"look\":\"spray\",\"count\":50}},{\"id\":\"fan3\",\"kind\":\"flow\",\"params\":{\"path\":[[5,2.1,-0.06],[3.8,2.8,-1.5],[2,0.1,-3.5]],\"look\":\"spray\",\"count\":50}},{\"id\":\"runoff\",\"kind\":\"flow\",\"params\":{\"path\":[[-3,0.12,-3],[14,0.12,-3]],\"look\":\"water\",\"count\":40}},{\"id\":\"puddles\",\"kind\":\"puddles\",\"params\":{\"list\":[[-3,-2.5,1.2,0.8]],\"rise\":[0.3,0.2],\"fall\":[0.2,0]}},{\"id\":\"corners\",\"kind\":\"arrows\",\"params\":{\"list\":[{\"at\":[-8,1.2,-3],\"dir\":[0,-1],\"travel\":1,\"phase\":0},{\"at\":[8,1.2,-3],\"dir\":[0,-1],\"travel\":1,\"phase\":0.4}],\"opts\":{\"color\":\"#ffd23d\",\"scale\":1.2}}},{\"id\":\"dig\",\"kind\":\"dig\",\"params\":{\"clumps\":120,\"mound\":{\"x\":9,\"z\":-4,\"rx\":1.5,\"rz\":1.2,\"h\":1}}},{\"id\":\"pipe\",\"kind\":\"pipeRun\",\"params\":{\"path\":[[7.5,-0.6,-0.06],[-3,-0.6,-0.06]],\"r\":0.15}},{\"id\":\"r1\",\"kind\":\"riser\",\"params\":{\"x\":-3,\"z\":-0.06,\"y0\":-0.6,\"y1\":0,\"r\":0.1}},{\"id\":\"r2\",\"kind\":\"riser\",\"params\":{\"x\":1,\"z\":-0.06,\"y0\":-0.6,\"y1\":0,\"r\":0.1}},{\"id\":\"r3\",\"kind\":\"riser\",\"params\":{\"x\":5,\"z\":-0.06,\"y0\":-0.6,\"y1\":0,\"r\":0.1}},{\"id\":\"valve\",\"kind\":\"boxPop\",\"params\":{\"size\":[1.2,0.5,0.9],\"pos\":[7.5,0.25,-0.06],\"mat\":\"machineBody\"}},{\"id\":\"valveOutline\",\"kind\":\"outline\",\"params\":{\"of\":\"valve\"}},{\"id\":\"timer\",\"kind\":\"counter\",\"params\":{\"pos\":[7.5,1.3,-0.06],\"size\":0.9,\"from\":9,\"to\":0}},{\"id\":\"sensor\",\"kind\":\"rig\",\"params\":{\"name\":\"rain sensor\",\"synonyms\":[\"sensor\"],\"pos\":[9.8,0,-1.5],\"scale\":2,\"nodes\":[{\"id\":\"post\",\"at\":[0,0,0],\"shapes\":[{\"shape\":\"cylinder\",\"r\":0.04,\"h\":0.6,\"axis\":\"y\",\"at\":[0,0.3,0],\"look\":\"metal\"},{\"shape\":\"box\",\"size\":[0.3,0.08,0.3],\"at\":[0,0.64,0],\"look\":\"plastic\",\"color\":\"#3d6fb0\"}],\"moves\":[{\"name\":\"appear\",\"type\":\"appear\"}]},{\"id\":\"lamp\",\"parent\":\"post\",\"at\":[0,0.7,0.16],\"shapes\":[{\"shape\":\"light\",\"r\":0.05,\"color\":\"#3aff6a\"}],\"moves\":[{\"name\":\"light\",\"type\":\"light\"}]}]}},{\"id\":\"ball\",\"kind\":\"token\",\"params\":{\"type\":\"tennisBall\",\"pos\":[-1,0,-3],\"path\":[[-1,0.2,-3],[3,0.2,-3],[9,0.2,-3],[14,0.2,-3]],\"size\":0.5}},{\"id\":\"grass\",\"kind\":\"wipe\",\"params\":{\"box\":{\"x0\":-6.1,\"x1\":6.1,\"y0\":-0.2,\"y1\":0.08,\"z0\":-2.1,\"z1\":0},\"mat\":\"grass\",\"axis\":\"x\",\"r\":0.08,\"uvScale\":0.25}},{\"id\":\"sign\",\"kind\":\"sign\",\"params\":{\"at\":[4,0.08,-6],\"rotY\":0.2,\"scale\":1.3}}],\"beats\":[{\"s\":\"hook\",\"shows\":{\"p\":\"head\",\"does\":\"a bare pipe stands in the lawn and jets water\"},\"do\":[{\"p\":\"head\",\"v\":\"show\",\"w\":\"pipe\"},{\"p\":\"ball\",\"v\":\"sit\",\"w\":\"lawn\"},{\"p\":\"jet\",\"v\":\"start\",\"w\":\"open\"}],\"shots\":[{\"focus\":[\"head\"],\"view\":\"home\",\"type\":\"close\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"problem\",\"shows\":{\"p\":\"puddles\",\"does\":\"puddle forms and the ball washes along\"},\"do\":[{\"p\":\"puddles\",\"v\":\"rise\",\"w\":\"soaks\"},{\"p\":\"ball\",\"v\":\"ride\",\"w\":\"patch\",\"amp\":0.3}],\"shots\":[{\"focus\":[\"head\",\"puddles\"],\"view\":\"home\",\"type\":\"mid\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"fix1\",\"shows\":{\"p\":\"fan1\",\"does\":\"head spins and fans water\"},\"do\":[{\"p\":\"head\",\"v\":\"spin\",\"w\":\"spinning\"},{\"p\":\"jet\",\"v\":\"stop\",\"w\":\"head\"},{\"p\":\"fan1\",\"v\":\"start\",\"w\":\"head\"},{\"p\":\"puddles\",\"v\":\"dry\",\"w\":\"add\"}],\"shots\":[{\"focus\":[\"head\",\"fan1\"],\"view\":\"home\",\"type\":\"mid\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"problem2\",\"shows\":{\"p\":\"corners\",\"does\":\"far corners stay dry\"},\"do\":[{\"p\":\"corners\",\"v\":\"show\",\"w\":\"corners\"}],\"shots\":[{\"focus\":[\"home\"],\"view\":\"high\",\"type\":\"wide\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"fix2\",\"shows\":{\"p\":\"pipe\",\"does\":\"pipe grows through the trench and heads appear\"},\"do\":[{\"p\":\"corners\",\"v\":\"hide\",\"w\":\"So\"},{\"p\":\"dig\",\"v\":\"dig\",\"w\":\"dig\"},{\"p\":\"pipe\",\"v\":\"grow\",\"w\":\"pipe\",\"d\":1.2},{\"p\":\"r1\",\"v\":\"grow\",\"w\":\"pipe\"},{\"p\":\"r2\",\"v\":\"grow\",\"w\":\"heads\"},{\"p\":\"r3\",\"v\":\"grow\",\"w\":\"heads\"},{\"p\":\"head2\",\"v\":\"appear\",\"w\":\"heads\"},{\"p\":\"head3\",\"v\":\"appear\",\"w\":\"heads\"},{\"p\":\"fan2\",\"v\":\"start\",\"w\":\"heads\"},{\"p\":\"fan3\",\"v\":\"start\",\"w\":\"heads\"}],\"shots\":[{\"focus\":[\"pipe\"],\"view\":\"home\",\"type\":\"mid\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"problem3\",\"shows\":{\"p\":\"fan3\",\"does\":\"all the sprays droop and die off\"},\"do\":[{\"p\":\"fan1\",\"v\":\"stop\",\"w\":\"droops\"},{\"p\":\"fan2\",\"v\":\"stop\",\"w\":\"droops\"},{\"p\":\"fan3\",\"v\":\"stop\",\"w\":\"droops\"}],\"shots\":[{\"focus\":[\"pipe\"],\"view\":\"home\",\"type\":\"mid\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"fix3\",\"shows\":{\"p\":\"valve\",\"does\":\"valve appears and opens one zone\"},\"do\":[{\"p\":\"valve\",\"v\":\"show\",\"w\":\"valve\"},{\"p\":\"fan1\",\"v\":\"start\",\"w\":\"opens\"}],\"shots\":[{\"focus\":[\"valve\",\"pipe\"],\"view\":\"home\",\"type\":\"mid\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"name\",\"shows\":{\"p\":\"valveOutline\",\"does\":\"outline the zone valve\"},\"do\":[{\"p\":\"valveOutline\",\"v\":\"show\",\"w\":\"zone\"}],\"shots\":[{\"focus\":[\"valve\"],\"view\":\"home\",\"type\":\"close\",\"hero\":true,\"word\":\"\"}]},{\"s\":\"problem4\",\"shows\":{\"p\":\"runoff\",\"does\":\"rain falls while water runs to the street\"},\"do\":[{\"p\":\"valveOutline\",\"v\":\"hide\",\"w\":\"But\"},{\"p\":\"light\",\"v\":\"storm\",\"w\":\"But\"},{\"p\":\"rain\",\"v\":\"start\",\"w\":\"rain\"},{\"p\":\"fan2\",\"v\":\"start\",\"w\":\"opens\"},{\"p\":\"runoff\",\"v\":\"start\",\"w\":\"flooding\"},{\"p\":\"puddles\",\"v\":\"rise\",\"w\":\"flooding\"},{\"p\":\"ball\",\"v\":\"ride\",\"w\":\"street\",\"amp\":0.7,\"d\":2}],\"shots\":[{\"focus\":[\"home\"],\"view\":\"home\",\"type\":\"wide\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"fix4\",\"shows\":{\"p\":\"sensor\",\"does\":\"sensor lights and shuts the water\"},\"do\":[{\"p\":\"sensor\",\"v\":\"appear\",\"w\":\"sensor\"},{\"p\":\"sensor\",\"v\":\"light\",\"w\":\"shuts\"},{\"p\":\"fan1\",\"v\":\"stop\",\"w\":\"shuts\"},{\"p\":\"fan2\",\"v\":\"stop\",\"w\":\"shuts\"},{\"p\":\"fan3\",\"v\":\"stop\",\"w\":\"shuts\"},{\"p\":\"runoff\",\"v\":\"stop\",\"w\":\"shuts\"},{\"p\":\"rain\",\"v\":\"stop\",\"w\":\"shuts\"},{\"p\":\"light\",\"v\":\"clear\",\"w\":\"shuts\"},{\"p\":\"puddles\",\"v\":\"dry\",\"w\":\"shuts\"}],\"shots\":[{\"focus\":[\"sensor\",\"valve\"],\"view\":\"home\",\"type\":\"mid\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"problem5\",\"shows\":{\"p\":\"corners\",\"does\":\"the lawn stays dry while the valve stays shut\"},\"do\":[{\"p\":\"corners\",\"v\":\"show\",\"w\":\"shut\"}],\"shots\":[{\"focus\":[\"home\"],\"view\":\"high\",\"type\":\"wide\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"fix5\",\"shows\":{\"p\":\"timer\",\"does\":\"timer counts down and sprays restart\"},\"do\":[{\"p\":\"corners\",\"v\":\"hide\",\"w\":\"So\"},{\"p\":\"timer\",\"v\":\"show\",\"w\":\"timer\"},{\"p\":\"timer\",\"v\":\"count\",\"w\":\"restarts\",\"d\":2},{\"p\":\"fan1\",\"v\":\"start\",\"w\":\"restarts\"},{\"p\":\"fan2\",\"v\":\"start\",\"w\":\"restarts\"},{\"p\":\"fan3\",\"v\":\"start\",\"w\":\"restarts\"}],\"shots\":[{\"focus\":[\"valve\",\"timer\"],\"view\":\"home\",\"type\":\"mid\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"finish\",\"shows\":{\"p\":\"fan1\",\"does\":\"grass back, heads spray the lawn\"},\"do\":[{\"p\":\"timer\",\"v\":\"hide\",\"w\":\"Add\"},{\"p\":\"dig\",\"v\":\"refill\",\"w\":\"Add\"},{\"p\":\"grass\",\"v\":\"grow\",\"w\":\"grass\"},{\"p\":\"ball\",\"v\":\"show\",\"w\":\"back\"},{\"p\":\"fan1\",\"v\":\"start\",\"w\":\"spray\"},{\"p\":\"fan2\",\"v\":\"start\",\"w\":\"spray\"},{\"p\":\"fan3\",\"v\":\"start\",\"w\":\"spray\"}],\"shots\":[{\"focus\":[\"home\"],\"view\":\"home\",\"type\":\"\",\"hero\":false,\"word\":\"\"}]},{\"s\":\"congrats\",\"do\":[],\"shots\":[{\"focus\":[\"home\"],\"view\":\"home\",\"type\":\"\",\"hero\":false,\"word\":\"\"}]}],\"audio\":{\"cards\":[{\"text\":\"24 VOLTS\",\"at\":{\"s\":\"name\",\"w\":\"24\",\"o\":0},\"d\":1.6}],\"sfx\":[{\"lib\":\"water_rush\",\"at\":{\"s\":\"hook\",\"w\":\"open\",\"o\":0},\"d\":1.2},{\"lib\":\"dirt\",\"at\":{\"s\":\"fix2\",\"w\":\"dig\",\"o\":0},\"d\":1.2},{\"lib\":\"water_rush\",\"at\":{\"s\":\"problem4\",\"w\":\"flooding\",\"o\":0},\"d\":1.4}],\"chimes\":[{\"s\":\"name\",\"w\":\"\",\"o\":0},{\"s\":\"congrats\",\"w\":\"\",\"o\":0}],\"rain\":[{\"s\":\"problem4\",\"w\":\"rain\",\"o\":0},{\"s\":\"fix4\",\"w\":\"shuts\",\"o\":0}]}}",
+  "sentences": [
+   {
+    "role": "hook",
+    "text": "If you stick a pipe in the lawn and open the tap, you have a sprinkler."
+   },
+   {
+    "role": "problem",
+    "text": "But one bare pipe soaks one patch."
+   },
+   {
+    "role": "fix1",
+    "text": "So you add a spinning head."
+   },
+   {
+    "role": "problem2",
+    "text": "But one head leaves the corners dry."
+   },
+   {
+    "role": "fix2",
+    "text": "So you dig and bury a pipe to heads."
+   },
+   {
+    "role": "problem3",
+    "text": "But with every head on, the spray droops."
+   },
+   {
+    "role": "fix3",
+    "text": "So you add a valve that opens one zone."
+   },
+   {
+    "role": "name",
+    "text": "This is a zone valve, using 24 volts."
+   },
+   {
+    "role": "problem4",
+    "text": "But the valve opens in rain, flooding the street."
+   },
+   {
+    "role": "fix4",
+    "text": "So you add a rain sensor that shuts it."
+   },
+   {
+    "role": "problem5",
+    "text": "But the wet sensor keeps it shut for days."
+   },
+   {
+    "role": "fix5",
+    "text": "So you add a timer that restarts it."
+   },
+   {
+    "role": "finish",
+    "text": "Add the grass back, and heads spray the lawn."
+   },
+   {
+    "role": "congrats",
+    "text": "Congratulations, you have built a sprinkler."
+   }
+  ],
+  "story": {
+   "title": "How a Lawn Sprinkler System Works",
+   "hero": "a zone valve",
+   "parts": [
+    "sprinkler head",
+    "pipe",
+    "valve",
+    "rain sensor",
+    "timer",
+    "tennis ball"
+   ],
+   "flow": [
+    "bare pipe",
+    "lawn",
+    "buried pipe",
+    "valve",
+    "street"
+   ],
+   "recurring": {
+    "p": "ball",
+    "what": "a tennis ball"
+   },
+   "ideas": [
+    {
+     "role": "hook",
+     "idea": "a pipe in the lawn with the tap open is already a sprinkler"
+    },
+    {
+     "role": "problem",
+     "idea": "a bare pipe soaks one patch and the ball sits in the wet"
+    },
+    {
+     "role": "fix1",
+     "idea": "a spinning head fans the water around"
+    },
+    {
+     "role": "problem2",
+     "idea": "one head only reaches a circle, so the corners stay dry"
+    },
+    {
+     "role": "fix2",
+     "idea": "a buried pipe feeds a row of heads"
+    },
+    {
+     "role": "problem3",
+     "idea": "with every head on at once the pressure drops"
+    },
+    {
+     "role": "fix3",
+     "idea": "a zone valve opens one set of heads at a time"
+    },
+    {
+     "role": "name",
+     "idea": "the zone valve opens on a 24 volt signal"
+    },
+    {
+     "role": "problem4",
+     "idea": "the valve opens in the rain and runoff reaches the street"
+    },
+    {
+     "role": "fix4",
+     "idea": "a rain sensor shuts the valve when it is wet"
+    },
+    {
+     "role": "problem5",
+     "idea": "the sensor keeps the valve shut and the lawn goes dry"
+    },
+    {
+     "role": "fix5",
+     "idea": "a timer restarts the sprinklers"
+    },
+    {
+     "role": "finish",
+     "idea": "the grass goes back and the heads spray the lawn"
+    },
+    {
+     "role": "congrats",
+     "idea": "you built a working sprinkler"
+    }
+   ],
+   "chain": [
+    {
+     "problem": "problem",
+     "causedBy": "hook",
+     "shows": "puddle under a bare pipe, ball in the wet",
+     "stakes": "the lawn",
+     "size": 2,
+     "at": "bare pipe",
+     "scale": "thing"
+    },
+    {
+     "problem": "problem2",
+     "causedBy": "fix1",
+     "shows": "far corners left dry",
+     "stakes": "the lawn",
+     "size": 4,
+     "at": "lawn",
+     "scale": "house"
+    },
+    {
+     "problem": "problem3",
+     "causedBy": "fix2",
+     "shows": "the sprays droop",
+     "stakes": "the lawn",
+     "size": 6,
+     "at": "buried pipe",
+     "scale": "house"
+    },
+    {
+     "problem": "problem4",
+     "causedBy": "fix3",
+     "shows": "runoff floods the street in the rain",
+     "stakes": "the street",
+     "size": 8,
+     "at": "street",
+     "scale": "street"
+    },
+    {
+     "problem": "problem5",
+     "causedBy": "fix4",
+     "shows": "dry corners return while the sensor holds the valve shut",
+     "stakes": "the lawn",
+     "size": 9,
+     "at": "valve",
+     "scale": "town"
+    }
+   ],
+   "surprises": [
+    {
+     "claim": "Sprinkler zone valves usually run on 24 volts AC",
+     "role": "name",
+     "search": "sprinkler zone valve solenoid 24 volts AC"
+    },
+    {
+     "claim": "A lawn needs about 1 inch of water a week",
+     "role": "problem",
+     "search": "how much water does a lawn need per week inch"
+    },
+    {
+     "claim": "Rain sensors shut off sprinklers using discs that swell when wet",
+     "role": "fix4",
+     "search": "how a sprinkler rain sensor works hygroscopic discs"
+    }
+   ]
+  }
+ }
+}

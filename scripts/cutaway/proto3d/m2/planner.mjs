@@ -12,6 +12,8 @@ import { SETTING_PROPS, GENERIC_DECOR } from "./catalog.js";
 import { handbookText } from "./handbook.js";
 import { FACTS_SCHEMA, layoutFromScene, ROLES, SCENE_REPLY_SCHEMA, SCRIPT_SCHEMA, sceneFromLayout } from "./plan.js";
 import { solveLayout as solveLayoutRaw } from "./solver.js";
+import { giveVerbs } from "./clarity.js";
+import { verbsOf } from "./language.js";
 import { chainProblems, linkProblems, VISIBLE } from "./chain.js";
 import { actOnTheWord, storyRuleProblems } from "./storyRules.js";
 import { movesOf } from "./rig.js";
@@ -49,7 +51,13 @@ const roleScript = (L, words) => words; // (kept for symmetry; scripts carry the
 // (the owner's competitor study of 2026-11-11, "many short loops": 60 s gets 10-12 But/So loops of 8-15 word sentences,
 // 30 s 5-6, so a new plan has 20-28 beats (60 s) or 12-16 (30 s) inside the same word budget; the lower ends stay for the
 // approved premade scripts; m2/storyRules.js)
-const SHORT_SLACK = { 30: 2, 60: 15 };
+// (60 s: under 200 words is short, the owner's rule of 2026-11-12: a 60 s order is 55-68 s, and the voice reads about 3.6
+// words a second, so 185 words ran about 51 s)
+const SHORT_SLACK = { 30: 2, 60: 0 };
+// the fewest But/So loops a plan may have (the same rule): fewer is a repair, never a pass
+export const MIN_LOOPS = { 60: 8 };
+// the finished length a new plan must land in, seconds with the end card (a 60 s order: 55-68 s)
+export const LENGTH_RANGE = { 60: [55, 68] };
 export const LENGTH = { 30: { words: [95, 120], sentences: [10, 16], beats: [12, 16], over: 126, maxSpeech: 32.8 }, 60: { words: [200, 235], sentences: [14, 28], beats: [20, 28], over: 235, maxSpeech: 62.8 } };
 export const WORD_TOLERANCE = 0.05;
 // the beat plan's reply limit (Sonnet 5.5 allows 128,000): a 60 s plan thinks long
@@ -864,8 +872,11 @@ ${models.map((m) => `- ${m.file}`).join("\n")}` : ""}`;
     if (capped.dropped.length) trace.push({ label: "beats over the cap (free)", dropped: capped.dropped });
     const ideas = Object.fromEntries((story.ideas ?? []).map((x) => [x.role, x.idea]));
     const draft = draftSentences(conv.layout, ideas);
+    // a shown part with nothing to do gets a movement from its line (free; the spray gap of 2026-11-12)
+    const replySentences = Array.isArray(r.data.sentences) ? r.data.sentences : [];
+    const gave = guard("give verbs", () => giveVerbs(conv.layout, replySentences.length ? replySentences : draft, verbsOf), BUGS, []);
     // (what the free bookkeeping changed, said in the trace: scene language v2, no silent changes)
-    if (story.notes?.length || draft.notes?.length) trace.push({ label: "plan bookkeeping (free)", notes: [...(story.notes ?? []), ...(draft.notes ?? [])] });
+    if (story.notes?.length || draft.notes?.length || gave.length) trace.push({ label: "plan bookkeeping (free)", notes: [...(story.notes ?? []), ...(draft.notes ?? []), ...gave] });
     const solved = solveLayout(conv.layout, draft);
     // (a bookkeeping slip is logged and skipped: never a paid repair, bookkeeping.js)
     const problems = splitBugs([...conv.problems, ...guard("beat plan check", () => beatPlanProblems(conv.layout, story, lengthSec), BUGS, []), ...solved.problems], BUGS);
@@ -877,7 +888,7 @@ ${models.map((m) => `- ${m.file}`).join("\n")}` : ""}`;
     // (a reply with no story.flow key at all was recorded before the rules (the schema requires it now): its story rules are
     // warnings, so the free failure replays still replay)
     const strict = round === 1 && "flow" in (r.data.story ?? {});
-    return { scene, story, conv, ideas, draft, sentences, problems: strict ? [...problems, ...SR.problems] : problems, warnings: [...solved.warnings, ...(strict ? [] : SR.problems.map((p) => `${p} (a story rule${round === 1 ? ", a reply made before the rule" : ", kept after the repair"})`)), ...SR.warnings, ...openingProblems(conv.layout, lastOpening).map((p) => `${p} (fixed after the plan: the hook shot is moved)`)], why: r.data.why };
+    return { loops: Number(SR.stats?.loops) || 0, scene, story, conv, ideas, draft, sentences, problems: strict ? [...problems, ...SR.problems] : problems, warnings: [...solved.warnings, ...(strict ? [] : SR.problems.map((p) => `${p} (a story rule${round === 1 ? ", a reply made before the rule" : ", kept after the repair"})`)), ...SR.warnings, ...openingProblems(conv.layout, lastOpening).map((p) => `${p} (fixed after the plan: the hook shot is moved)`)], why: r.data.why };
   };
   // 1. the beat plan (120,000 tokens: the real 60 s swimming pool plan of 2026-10-29 used 45,000 of the old 64,000, and
   // a cut-off reply is a failed attempt; it costs only what is used)
@@ -893,6 +904,19 @@ ${models.map((m) => `- ${m.file}`).join("\n")}` : ""}`;
     const opening = openingProblems(B2.conv.layout, lastOpening);
     B = { ...B2, problems: B2.problems.filter((p) => !opening.includes(p)), warnings: [...B2.warnings, ...opening] };
     trace.push({ label: "beat plan checks (repair)", problems: B.problems, warnings: B.warnings });
+  }
+  // LENGTH (the owner's rule of 2026-11-12, "never short again"): a 60 s plan with fewer than MIN_LOOPS But/So loops is
+  // a repair, never a pass: the writer adds loops before anything else is paid; still short after it, the plan stops
+  // here (refunded, before the voice). The garbage disposal of 2026-11-12 came out 31 s from a 60 s order.
+  const minLoops = MIN_LOOPS[lengthSec] ?? 0;
+  if (!B.problems.length && B.loops < minLoops) {
+    trace.push({ label: "too few loops", loops: B.loops, want: minLoops });
+    r = await step("beats repair (length)", { system: SYS, user: `${user}\n\nYour beat plan below is too SHORT for ${lengthSec} s: it has ${B.loops} But/So loops and a ${lengthSec} s video needs at least ${minLoops} (aim for ${minLoops + 2}). Add problem/fix beats (problemN "But ..." then fixN "So you add ..."), each a new visible problem and the part that fixes it, until it has at least ${minLoops} loops and ${LENGTH[lengthSec].words[0]}-${LENGTH[lengthSec].words[1]} words of narration. Keep everything that works; return the whole plan again.\nYour story:\n${JSON.stringify(B.story)}${B.sentences ? `\nYour narration (sentences):\n${B.sentences.map((s) => `${s.role}: ${s.text}`).join("\n")}` : ""}\nYour layout (sceneJson):\n${r.data.sceneJson}`, schema: BEATS_REPLY_SCHEMA, effort: "medium", maxTokens: BEATS_MAX_TOKENS, timeoutMs: BEATS_TIMEOUT_MS });
+    const B3 = plan(r, 3);
+    const opening = openingProblems(B3.conv.layout, lastOpening);
+    B = { ...B3, problems: B3.problems.filter((p) => !opening.includes(p)), warnings: [...B3.warnings, ...opening] };
+    if (B.loops < minLoops) B.problems.push(`too short: ${B.loops} But/So loops after the length repair; a ${lengthSec} s video needs at least ${minLoops}`);
+    trace.push({ label: "beat plan checks (length repair)", loops: B.loops, problems: B.problems, warnings: B.warnings });
   }
   // (hold: a custom plan's motions hold at 70% of travel through their line and its problem lines carry a red state
   // label; compile.mjs. Premade keeps its approved timing)

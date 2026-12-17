@@ -67,3 +67,21 @@ test("opsMargin is owner-only and read-only; the ops page shows the card", () =>
   assert.match(page, /action: "opsMargin"/);
   assert.match(page, /<MarginCard m=\{marginData\} \/>/);
 });
+
+test("an owner test run's capUsd only lowers the spending brake, and a cap-only fallback keeps the fallback path working", async () => {
+  const { runCapFor, RUN_CAP_USD } = await import("../supabase/functions/_shared/cutaway/jobs.js");
+  const { onEvent } = await import("../supabase/functions/_shared/cutaway/orchestrate.js");
+  const base = { kind: "custom", length_sec: 30 };
+  assert.equal(runCapFor(base), RUN_CAP_USD.custom30);
+  assert.equal(runCapFor({ ...base, fallback: { capUsd: 1.2 } }), 1.2);
+  assert.equal(runCapFor({ ...base, fallback: { capUsd: 9 } }), RUN_CAP_USD.custom30);
+  assert.equal(runCapFor({ ...base, fallback: { capUsd: "x" } }), RUN_CAP_USD.custom30);
+  const r = onEvent({ id: "r", status: "render", provider: "fly", attempt: 1, fallback: { capUsd: 1.2 } }, { event: "chunk", index: 0, attempt: 1 });
+  assert.equal(r.patch.fallback.capUsd, 1.2);
+  assert.deepEqual(r.patch.fallback.chunks, []);
+});
+
+test("cutaway-api: only the owner can set a run's capUsd", () => {
+  const api = fs.readFileSync(new URL("../supabase/functions/cutaway-api/index.ts", import.meta.url), "utf8");
+  assert.match(api, /if \(who\.owner && Number\.isFinite\(ownCap\) && ownCap > 0\)/);
+});

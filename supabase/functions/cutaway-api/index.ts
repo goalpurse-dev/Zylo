@@ -315,7 +315,7 @@ async function handle(req: Request, trace: Trace) {
     const quote = await serverQuote(who.user.id, topic, lengthSec, { log: action === "start" && body?.dryRun !== true, open: await openFor(Boolean(who.owner)) });
     if (action === "quote") return { quote };
     if (!quote.buildable) throw new ApiError("CANT_BUILD", cantBuildMessage(quote.missing), { missing: quote.missing, closest: quote.closest }, `not buildable: ${quote.missing.join(", ") || "-"}`);
-    if (!lengthsFor(quote.kind).includes(lengthSec)) throw new ApiError("BAD_INPUT", "Premade topics are 30 seconds for now.");
+    if (!lengthsFor(quote.kind).includes(lengthSec)) throw new ApiError("BAD_INPUT", quote.kind === "custom" ? "Custom topics are 60 seconds." : "Premade topics are 30 seconds for now.");
 
     // the caps, read fresh (fail closed), before anything is charged
     trace.step = "cap check";

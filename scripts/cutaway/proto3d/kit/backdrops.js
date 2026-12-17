@@ -433,6 +433,20 @@ export function backdrop(ctx, opts) {
     const wx = Number.isFinite(opts.windowX) ? opts.windowX : Math.max(g0 - 0.7 * k, L0 + ww / 2 + 0.4 * k);
     const wLeft = wx < (g0 + g1) / 2, side = wLeft ? 1 : -1; // side: toward the run without the window
     run(L0, g0); run(g1, R0);
+    // the counter over the gap (custom layouts, m2/layoutRules.js "a real kitchen", 2026-11-12): the worktop runs across
+    // at the appliance's own height with a steel sink set in it and an open cabinet under it (side panels, no doors): the
+    // garbage disposal and the pipes under a sink are seen in it, never on a table in the middle of the floor
+    const CT = opts.counter;
+    if (CT && g1 - g0 > 0.4 && Number.isFinite(CT.y)) {
+      const cy = CT.y, th = 0.06 * k, cm = (g0 + g1) / 2;
+      box(wood, g1 - g0 + 0.04 * k, th, D + 0.06 * k, cm, cy - th / 2, back + (D + 0.06 * k) / 2, scene, 0.015 * k);
+      for (const x of [g0 + 0.02 * k, g1 - 0.02 * k]) box(cab, 0.04 * k, cy - th - top, D, x, top + (cy - th - top) / 2, back + D / 2, scene, 0.005 * k);
+      box(dark, g1 - g0, 0.1 * k, D - 0.06 * k, cm, top + 0.05 * k, back + D / 2 - 0.03 * k, scene, 0.01); // the plinth
+      const sx = Math.min(g1 - 0.55 * k, Math.max(g0 + 0.55 * k, Number.isFinite(CT.sinkX) ? CT.sinkX : cm)), sz = back + D * 0.55;
+      box(steel, 1.0 * k, 0.03 * k, 0.5 * k, sx, cy + 0.012 * k, sz, scene, 0.02 * k);
+      box(dark, 0.84 * k, 0.02 * k, 0.38 * k, sx, cy + 0.022 * k, sz, scene, 0.01 * k);
+      if (CT.tap !== false) { cyl(steel, 0.03 * k, 0.4 * k, sx, cy + 0.2 * k, sz - 0.3 * k, scene, "y", 10); box(steel, 0.05 * k, 0.05 * k, 0.22 * k, sx, cy + 0.39 * k, sz - 0.2 * k, scene, 0.02 * k); }
+    }
     // the slot behind the appliance: tiled from the floor to the splashback's top, a skirting at its foot (no bare wall)
     if (g1 - g0 > 0.1) { face(ctx, tileMat(ctx, splash, g1 - g0, sTop - top, 0.15 * k), g1 - g0, sTop - top, (g0 + g1) / 2, (top + sTop) / 2, back + 0.01);
       box(std({ color: C("#f4f1ea"), roughness: 0.6 }), g1 - g0, 0.06 * k, 0.03 * k, (g0 + g1) / 2, top + 0.03 * k, back + 0.03, scene, 0.005); }
@@ -443,7 +457,7 @@ export function backdrop(ctx, opts) {
     if (laundry && wLeft) shelves(wr, R0 - 0.3 * k); else uppers(wr, R0);
     windowAt(ctx, { x: wx, y: wy, z: back, w: ww, h: wh, f: fw });
     // the sink (a steel basin set in the worktop; a deep white tub in a laundry) and its tap, when the window is over a run
-    if ((wx + 0.6 * k < g0 && wx - 0.6 * k > L0) || (wx - 0.6 * k > g1 && wx + 0.6 * k < R0)) {
+    if (!CT && ((wx + 0.6 * k < g0 && wx - 0.6 * k > L0) || (wx - 0.6 * k > g1 && wx + 0.6 * k < R0))) {
       if (laundry) { box(std({ color: C("#f2f3f1"), roughness: 0.3 }), 0.9 * k, 0.05 * k, 0.5 * k, wx, wt + 0.04 * k, back + 0.34 * k, scene, 0.02 * k); box(std({ color: C("#c9ced2"), roughness: 0.3 }), 0.76 * k, 0.02 * k, 0.38 * k, wx, wt + 0.06 * k, back + 0.34 * k, scene, 0.01 * k); }
       else { box(steel, 1.0 * k, 0.03 * k, 0.45 * k, wx, wt + 0.035 * k, back + 0.34 * k, scene, 0.02 * k); box(dark, 0.85 * k, 0.02 * k, 0.33 * k, wx, wt + 0.045 * k, back + 0.34 * k, scene, 0.01 * k); }
       cyl(steel, 0.03 * k, 0.4 * k, wx, wt + 0.23 * k, back + 0.1 * k, scene, "y", 10); box(steel, 0.05 * k, 0.05 * k, 0.22 * k, wx, wt + 0.42 * k, back + 0.2 * k, scene, 0.02 * k);
