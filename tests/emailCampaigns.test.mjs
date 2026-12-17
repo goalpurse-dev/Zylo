@@ -66,7 +66,9 @@ test("the sender: only with the secret, one email a tick, consent and the gate b
   assert.match(src, /\.in\("status", \["approved", "sending"\]\)\.lte\("starts_at", now\)/, "a waiting campaign is never touched");
   const tick = src.slice(src.indexOf("async function tick()"));
   assert.ok(tick.indexOf("campaignStopReason(n)") < tick.indexOf("await sendOne(c, def)"), "the stop rules are checked before anything is sent");
-  assert.equal(src.split("await sendOne(").length - 1, 1, "one email per campaign per tick");
+  // one email per campaign per tick, except a campaign with perTick (spin1, owner 2026-12-11: at most 3)
+  assert.equal(src.split("await sendOne(").length - 1, 2, "one email per campaign per tick (plus the perTick loop)");
+  assert.ok(src.includes("Math.min(Number(def.perTick ?? 1), 3)"));
   const one = src.slice(src.indexOf("async function sendOne"), src.indexOf("async function tick()"));
   assert.match(one, /if \(!p \|\| p\.email_updates !== true\) \{ await settle\("skipped", \{ reason: "no_consent" \}\); return "skipped"; \}/);
   assert.match(one, /claimEmail\(sb, row\.email, `campaign:\$\{c\.id\}`, "marketing"\)/);
