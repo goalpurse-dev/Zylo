@@ -65,7 +65,7 @@ export function draftView(d) {
   };
 }
 
-export function makeDirector({ store, llm, user, references = null, spell = null, now = () => Date.now() }) {
+export function makeDirector({ store, llm, user, references = null, spell = null, spend = null, now = () => Date.now() }) {
   const spellSeen = new Map();   // one check per plan version (draft id + updated_at)
   const dayAgo = () => new Date(now() - 86_400_000).toISOString();
 
@@ -79,13 +79,16 @@ export function makeDirector({ store, llm, user, references = null, spell = null
     const u = await user(userId).catch(() => ({ paid: false }));
     return { max: DIRECTOR_LIMITS[kind][u?.paid ? "paid" : "free"], paid: Boolean(u?.paid) };
   }
+  // spend(who): the AI spend cap for Maestro + the Director together (_shared/aiSpendCap.js), checked before any model call
   async function cap(userId, kind) {
     const { max, paid } = await capOf(userId, kind);
+    const refuse = spend ? await Promise.resolve(spend({ paid })).catch(() => null) : null;
+    if (refuse) throw new DirectorError(refuse.code, refuse.message, refuse.status, refuse.extra);
     if ((await store.countUsage(userId, kind, dayAgo())) >= max) {
       const what = kind === "plan" ? `${max} plans` : `${max} changes`;
       throw new DirectorError("DAILY_LIMIT", paid ? `You've hit today's limit of ${what}. More tomorrow.` : `You've hit today's limit of ${what} on the free plan. Upgrade for more, or come back tomorrow.`, 429, { limit: max, upgrade_url: paid ? null : "/pricing" });
     }
-    return max;
+    return { max, paid };
   }
   async function planStatus(userId) {
     const u = await user(userId);
@@ -105,7 +108,7 @@ export function makeDirector({ store, llm, user, references = null, spell = null
       if (!style.lengths.includes(lengthSec)) throw new DirectorError("BAD_INPUT", `${style.name} can be ${style.lengths.join(", ")} seconds long.`);
       const format = formatOk(b.format) && style.formats.includes(b.format) ? b.format : style.formats[0];
       if ((await store.countDrafts(userId)) >= LIMITS.draftsPerUser) throw new DirectorError("LIMIT", "You have a lot of drafts. Delete a few old ones first.");
-      const planMax = await cap(userId, "plan");
+      const { max: planMax, paid: planPaid } = await cap(userId, "plan");
       const extras = cleanExtras(b.extras, userId);
       if (style.episodeOptions) {
         const inputs = cleanInputs(style.id, extras.inputs);
@@ -151,7 +154,7 @@ export function makeDirector({ store, llm, user, references = null, spell = null
           if (engine === "town") extras.reference.townNote = townNote(breakdown, extras.reference.copy);
         } else delete extras.reference;
       }
-      const usageId = await store.logUsage({ user_id: userId, kind: "plan", ok: false });
+      const usageId = await store.logUsage({ user_id: userId, kind: "plan", ok: false, free: !planPaid });
       const meta = {};
       let sb;
       try {
@@ -180,8 +183,8 @@ export function makeDirector({ store, llm, user, references = null, spell = null
       if (!style) throw new DirectorError("BAD_INPUT", "That template isn't available any more.");
       // a picked-story template changes only through its buttons (a typed change could ask for what it can't show)
       if (style.scenarios && !isScaryAsk(ask)) throw new DirectorError("BAD_INPUT", "Use the buttons below to change this story.");
-      await cap(userId, "revise");
-      const usageId = await store.logUsage({ user_id: userId, kind: "revise", draft_id: d.id, ok: false });
+      const { paid: revisePaid } = await cap(userId, "revise");
+      const usageId = await store.logUsage({ user_id: userId, kind: "revise", draft_id: d.id, ok: false, free: !revisePaid });
       const current = { title: d.title, hook: d.hook, scenes: d.scenes };
       const meta = {};
       let next, reply;

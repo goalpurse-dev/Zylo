@@ -6,6 +6,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { aiFetch } from "../ai.js";
 import { makeDirector } from "./api.js";
+import { spendGate } from "../aiSpendGate.ts";
 import { SPELL } from "./spelling.js";
 import { canWrite } from "../blockyWorlds/access.js";
 
@@ -111,4 +112,4 @@ async function spellLlm(r: any) {
   if (res.stop_reason === "refusal" || res.stop_reason === "max_tokens") throw new Error(`spell ${res.stop_reason}`);
   return JSON.parse((res.content ?? []).filter((b: any) => b.type === "text").map((b: any) => b.text).join(""));
 }
-export const makeDirectorFor = (admin: any) => makeDirector({ store: directorStore(admin), llm: plannerLlm, user: directorUser(admin), references: directorReferences(admin), spell: spellLlm });
+export const makeDirectorFor = (admin: any) => makeDirector({ store: directorStore(admin), llm: plannerLlm, user: directorUser(admin), references: directorReferences(admin), spell: spellLlm, spend: spendGate(admin) });

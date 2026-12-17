@@ -17,6 +17,7 @@ import { alertAdmin } from "../_shared/adminAlert.ts";
 import { requireUser } from "../shared/auth.ts";
 import { MAESTRO, MaestroError, THINKING_BETA, makeMaestro } from "../_shared/maestro/brain.js";
 import { makeDirectorFor } from "../_shared/director/deno.ts";
+import { spendGate } from "../_shared/aiSpendGate.ts";
 import { canWrite } from "../_shared/blockyWorlds/access.js";
 import { blockyOwners } from "../_shared/blockyWorlds/gate.js";
 import { STUDIO_V2_CLOSED, studioV2Allowed, studioV2ForGuests, studioV2Testers } from "../_shared/studioV2/access.js";
@@ -120,7 +121,7 @@ const references = {
     return data?.breakdown ?? null;
   },
 };
-const maestro = makeMaestro({ store, claude, director: makeDirectorFor(admin), user, prices, references });
+const maestro = makeMaestro({ store, claude, director: makeDirectorFor(admin), user, prices, references, spend: spendGate(admin) });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });

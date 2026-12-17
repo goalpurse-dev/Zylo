@@ -272,7 +272,7 @@ function costOf(model, usage) {
   return +((input + Number(usage.output_tokens ?? 0) * p.output) / 1e6).toFixed(6);
 }
 
-export function makeMaestro({ store, claude, director, user, prices = async () => null, references = null, now = () => Date.now(), live = LIVE }) {
+export function makeMaestro({ store, claude, director, user, prices = async () => null, references = null, spend = null, now = () => Date.now(), live = LIVE }) {
   const dayAgo = () => new Date(now() - 86_400_000).toISOString();
   const base = systemPrompt(MAESTRO_STYLES, live);
   const tools = toolDefs();
@@ -466,6 +466,9 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
       let tagged = b.templateId ? styleById(String(b.templateId)) : null;
       const st = await status(userId);
       if (st.left <= 0) throw new MaestroError("DAILY_LIMIT", `You've hit today's limit of ${st.limit} Maestro messages${st.plan === "free" ? " on the free plan" : ""}. ${st.plan === "generative" ? "More tomorrow." : "Upgrade for more, or come back tomorrow."}`, 429, { limit: st.limit, upgrade_url: st.plan === "generative" ? null : "/pricing" });
+      // (owner 2026-12-17) the AI spend cap for Maestro + the Director together (_shared/aiSpendCap.js), before any model call
+      const refuse = spend ? await Promise.resolve(spend({ paid: st.smart })).catch(() => null) : null;
+      if (refuse) throw new MaestroError(refuse.code, refuse.message, refuse.status, refuse.extra);
       let chat = b.chatId ? await mine(userId, b.chatId) : null;
       let history = chat ? await store.listMessages(chat.id) : [];
       // a long chat is compacted, then goes on (it is never closed)
@@ -513,7 +516,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
       const content = `${factsNote}${tagged ? `[Template: ${tagged.name} (${tagged.id})]\n` : ""}${refLine}${scriptLine}${imgLine}${text}\n[facts ${version}]`;
       const turn = [{ role: "user", content }];
       const messages = [...replay.flatMap(rowMessages), ...turn];
-      const usageId = await store.logUsage({ user_id: userId, chat_id: chat.id, model, ok: false });
+      const usageId = await store.logUsage({ user_id: userId, chat_id: chat.id, model, ok: false, free: !(u.paid || u.owner) });
       const userRow = await store.insertMessage({ chat_id: chat.id, user_id: userId, role: "user", text, template_id: tagged?.id ?? null, raw: turn, ...(attached ? { cards: [attached] } : {}) });
 
       const cards = refCard ? [refCard] : [];
