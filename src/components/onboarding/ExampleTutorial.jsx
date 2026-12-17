@@ -77,7 +77,7 @@ function ExamplePlayer({ example, onEnded }) {
     v.play().catch(() => { v.muted = true; setMuted(true); v.play().catch(() => {}); });
   }, [example.key]);
   return (
-    <div className="relative mx-auto aspect-[9/16] w-full max-w-[330px] overflow-hidden rounded-3xl border border-white/10 bg-black" data-testid="example-player">
+    <div className="relative mx-auto aspect-[9/16] w-full max-w-[min(330px,calc((100dvh-290px)*9/16))] overflow-hidden rounded-3xl border border-white/10 bg-black" data-testid="example-player">
       <ExampleBadge />
       <video ref={ref} src={example.video} poster={example.poster} playsInline controlsList="nodownload" disablePictureInPicture onEnded={onEnded}
         muted={muted} className="h-full w-full object-cover" onContextMenu={(e) => e.preventDefault()} />
