@@ -113,7 +113,7 @@ export function FinalCta() {
       <div className="mx-auto max-w-[900px] overflow-hidden rounded-[28px] border border-lime-300/25 bg-[radial-gradient(ellipse_80%_120%_at_50%_0%,rgba(190,242,100,0.16),transparent_70%)] px-6 py-10 text-center md:py-14">
         <h2 className="text-[30px] font-black leading-tight tracking-[-0.03em] text-white md:text-[44px]">Your next video starts with one idea.</h2>
         <p className="mx-auto mt-3 max-w-[560px] text-[15.5px] text-white/80">
-          Start free. Plans from <b className="text-white">€18/month</b>: {PRICING_PLANS.starter.credits.toLocaleString("en-US")} credits, that's about <b className="text-lime-300">{claudeTownVideos(PRICING_PLANS.starter.credits)} In This Town videos with the Claude connection</b> ({CLAUDE_TOWN_SECONDS} s each) or <b className="text-lime-300">{starter.images} quick images</b> every month.
+          Start free. Plans from <b className="text-white">€18/month</b>: {PRICING_PLANS.starter.credits.toLocaleString("en-US")} credits, that's about <b className="text-lime-300">{starter.town} In This Town videos made on Zyvo, or about {claudeTownVideos(PRICING_PLANS.starter.credits)} with the Claude connection</b> ({CLAUDE_TOWN_SECONDS} s each), or <b className="text-lime-300">{starter.images} quick images</b> every month.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button type="button" onClick={() => setSignUp(true)} className="rounded-xl bg-lime-300 px-6 py-3 text-[15px] font-black text-[#11150D] shadow-[0_0_30px_rgba(190,242,100,.35)] hover:bg-lime-200">Start for free</button>

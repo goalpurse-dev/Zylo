@@ -14,7 +14,7 @@ import { exampleByKey, examplesFor } from "../../lib/exampleChoice";
 import { Confetti } from "./FirstGenFlow.jsx";
 import ComparePlansSheet from "./ComparePlansSheet.jsx";
 import { RECOMMENDED_PLAN } from "./planChoice";
-import { CLAUDE_TOWN_CREDITS, CLAUDE_TOWN_SECONDS } from "../../data/planEquivalents";
+import { CLAUDE_TOWN_CREDITS, CLAUDE_TOWN_SECONDS, TOWN_VIDEO_CREDITS } from "../../data/planEquivalents";
 import { studioPath } from "../../data/styles";
 import "./onboarding.css";
 
@@ -27,7 +27,7 @@ const exampleTemplateLink = (example) => `${studioPath("short-form")}?template=$
 // (owner 2026-12-17) How many "videos like this one" a plan makes. In This Town: through the Claude connection
 // (Use with Claude), 60 s each (data/planEquivalents.js). Cutaway can't be made there: its own Zyvo price.
 function countBasis(example) {
-  if (example.template === "in-this-town") return { each: CLAUDE_TOWN_CREDITS, via: " with the Claude connection", basis: ` (${CLAUDE_TOWN_SECONDS} s each)` };
+  if (example.template === "in-this-town") return { each: CLAUDE_TOWN_CREDITS, zyvoEach: TOWN_VIDEO_CREDITS, via: " with the Claude connection", basis: ` (${CLAUDE_TOWN_SECONDS} s each)` };
   return { each: example.credits, via: "", basis: "" };
 }
 const QUIET = "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.03] px-2 text-[14px] font-bold text-white/80 transition hover:border-white/35 hover:text-white";
@@ -115,6 +115,10 @@ function MakeYourOwn({ example, adminLook, onExplore }) {
   const firstMonth = (id) => (dealOn && id === LAUNCH_DEAL.plan && plan(id) ? money(launchDealPrice(plan(id).monthly)) : null);
   const count = countBasis(example);
   const videosFor = (id) => Math.max(1, Math.floor(PRICING_PLANS[id].credits / count.each));
+  // (owner 2026-12-17) both numbers, so nobody is misled: made on Zyvo, or through the Claude connection, same 60 s basis
+  const countLine = (id) => (count.zyvoEach
+    ? `about ${Math.floor(PRICING_PLANS[id].credits / count.zyvoEach)} videos like this one made on Zyvo, or about ${videosFor(id)}${count.via}${count.basis}`
+    : `about ${videosFor(id)} videos like this one`);
   const main = PRICING_PLANS[RECOMMENDED_PLAN];
 
   const choose = (planId) => (adminLook ? setAdminNote(true) : pay.run(planId, () => {
@@ -151,7 +155,7 @@ function MakeYourOwn({ example, adminLook, onExplore }) {
         </button>
       </div>
       <ul className="mt-3.5 grid gap-2 text-[14.5px] font-semibold leading-snug text-white/90">
-        <li className="flex justify-center gap-2.5 md:justify-start"><Tick /><span><b className="text-lime-300">{main.credits.toLocaleString("en-US")} credits every month:</b> about {videosFor(RECOMMENDED_PLAN)} videos like this one{count.via}{count.basis}.</span></li>
+        <li className="flex justify-center gap-2.5 md:justify-start"><Tick /><span><b className="text-lime-300">{main.credits.toLocaleString("en-US")} credits every month:</b> {countLine(RECOMMENDED_PLAN)}.</span></li>
         <li className="hidden gap-2.5 md:flex"><Tick /><span><b className="text-lime-300">Every template included:</b> stories, explainers, images and more.</span></li>
       </ul>
       <p className="mt-3 hidden flex-wrap justify-center gap-x-2.5 gap-y-1 text-[12px] font-semibold text-white/55 md:flex" data-testid="first-video-trust"><span>Cancel anytime</span><span>·</span><span>Secure payment by Stripe</span><span>·</span><span>Apple Pay &amp; Google Pay</span></p>
@@ -160,7 +164,7 @@ function MakeYourOwn({ example, adminLook, onExplore }) {
           <button key={id} type="button" disabled={pay.busy != null} onClick={() => { trackFunnel("upgrade_click", { button: `plan:${id}`, example: example.key }); choose(id); }} data-testid="first-video-plan-button" data-plan={id}
             className="flex min-h-[48px] flex-col justify-center rounded-xl border border-white/15 px-3 py-2 text-left text-[13px] text-white/70 transition hover:border-white/30 disabled:opacity-60">
             <span className="flex items-center justify-between gap-2"><b className="text-white">{PRICING_PLANS[id].name}</b><span>{priceOf(id)} a month</span></span>
-            <span className="text-[12px] text-white/50">about {videosFor(id)} videos like this one a month{count.via}{count.basis}</span>
+            <span className="text-[12px] text-white/50">Each month, {countLine(id)}</span>
           </button>
         ))}
       </div>

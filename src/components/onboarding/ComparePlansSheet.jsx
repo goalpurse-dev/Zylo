@@ -32,7 +32,7 @@ export default function ComparePlansSheet({ prices, choose, busy, adminNote, onC
     return [
       ["Monthly credits", plan.credits.toLocaleString("en-US")],
       [eachLabel ?? "Videos like this one", `about ${Math.floor(plan.credits / creditsEach)}`],
-      [eachLabel ? "In This Town videos made on Zyvo" : "In This Town videos", `≈ ${planEquivalents(plan.credits).town}`],
+      [eachLabel ? "In This Town videos made on Zyvo (60 s each)" : "In This Town videos", `≈ ${planEquivalents(plan.credits).town}`],
       ["Quick images", `≈ ${planEquivalents(plan.credits).images.toLocaleString("en-US")}`],
       ["Max quality", plan.modelAccess[plan.modelAccess.length - 1]],
       ["Templates and tools", "All included"],
