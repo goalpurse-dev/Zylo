@@ -110,7 +110,7 @@ test("senders: marketing on mail.tryzyvo.com only", () => {
   assert.deepEqual(rootFrom, ["supabase/functions/_shared/adminAlert.ts", "supabase/functions/_shared/blocky/alerts.js", "supabase/functions/_shared/blocky/spendWatch.js", "supabase/functions/_shared/fruit/alerts.js"]);
   const sample = campaignMessage({ profile: { id: "00000000-0000-0000-0000-000000000000", email: "a@example.net", full_name: "Alex Example" }, campaign: "long_form_launch", render: LongFormLaunchEmail, env: { EMAIL_UNSUBSCRIBE_SECRET: "test-secret", SUPABASE_URL: "https://project.supabase.co" } });
   assert.equal(sample.from, "Zyvo <updates@mail.tryzyvo.com>");
-  assert.match(sample.headers["List-Unsubscribe"], /^<https:\/\/project\.supabase\.co\/functions\/v1\/email-unsubscribe\?u=[^>]+&t=[^>]+>$/);
+  assert.match(sample.headers["List-Unsubscribe"], /^<https:\/\/www\.tryzyvo\.com\/api\/email-unsubscribe\?u=[^>]+&t=[^>]+>$/);
   assert.equal(sample.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
   assert.match(sample.html, /href="https:\/\/www\.tryzyvo\.com\/unsubscribe\?u=/);
   assert.match(sample.text, /Unsubscribe: https:\/\/www\.tryzyvo\.com\/unsubscribe\?u=/);

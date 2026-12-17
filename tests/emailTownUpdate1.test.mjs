@@ -8,7 +8,7 @@ import { CAMPAIGNS, TOWN_URL } from "../supabase/functions/_shared/campaigns.js"
 
 // "In this town got a big update" (owner, 2026-11-29): plain, one link (the In This Town page) plus the unsubscribe.
 const root = fileURLToPath(new URL("..", import.meta.url));
-const read = (p) => readFileSync(join(root, p), "utf8");
+const read = (p) => readFileSync(join(root, p), "utf8").replace(/\r\n/g, "\n");
 const footer = emailFooter({ unsubscribeUrl: "https://www.tryzyvo.com/unsubscribe?u=1&t=2", why: "why", plain: true });
 const TEXT = "Hey,\n\nIt's Niko from Zyvo.\n\nA lot of you tried In This Town and told me what wasn't working. So I rebuilt it.\n\nWhat's new:\n- A new engine, so every scene looks much better\n- You see the scenes before your video is made, and can tell it what to change\n- Videos are now 60 to 120 seconds\n\nYou can try the first 10 seconds free.\n\nTry it here: tryzyvo.com/workspace/in-this-town\n\nSend me what you make, I want to see it.\n\nNiko\n\n--\n";
 

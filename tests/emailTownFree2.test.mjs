@@ -8,7 +8,7 @@ import { CAMPAIGNS, TOWN_FREE_URL } from "../supabase/functions/_shared/campaign
 
 // "Your In This Town video is waiting" (owner, 2026-11-23): plain, one link (the free In This Town) plus the unsubscribe.
 const root = fileURLToPath(new URL("..", import.meta.url));
-const read = (p) => readFileSync(join(root, p), "utf8");
+const read = (p) => readFileSync(join(root, p), "utf8").replace(/\r\n/g, "\n");
 const footer = emailFooter({ unsubscribeUrl: "https://www.tryzyvo.com/unsubscribe?u=1&t=2", why: "why", plain: true });
 const TEXT = "Hey,\n\nIt's Niko from Zyvo.\n\nIn This Town is the best thing we've ever made, and people are already making their first Roblox shorts with it.\n\nYou can make yours for free. Open Zyvo, go to MCP, then Templates, then In This Town.\n\nMake yours here: tryzyvo.com/workspace/mcp/templates/in-this-town\n\nSend me what you make, I want to see it.\n\nNiko\n\n--\n";
 
