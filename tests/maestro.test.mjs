@@ -63,7 +63,9 @@ test("plans: 15 / 100 / 300 / 600 messages a day (owner 2026-11-30: free 15); Ha
 
 test("what Maestro knows: every template with its lengths, versions, price and how it's made; the money rule", () => {
   const p = systemPrompt();
-  for (const s of STYLES) assert.ok(p.includes(`- ${s.id} · ${s.name}`), s.id);
+  for (const s of STYLES) assert.equal(p.includes(`- ${s.id} · ${s.name}`), s.id !== "thirty-days", s.id);
+  // (owner 2026-12-13) 30 Days is unreleased: not listed, not plannable
+  assert.ok(!JSON.stringify(toolDefs()).includes("thirty-days"));
   assert.match(p, /in-this-town · In This Town .*Versions: Funny \(funny\), Spooky \(spooky\), Wholesome \(wholesome\)/);
   assert.match(p, /exactly 60 s 219 credits, 90 s 313 credits, 120 s 407 credits/);
   assert.match(p, /THE USER presses it; you never start, charge or promise anything yourself/);

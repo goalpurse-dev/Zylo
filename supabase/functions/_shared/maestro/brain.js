@@ -103,7 +103,11 @@ function templateLine(s) {
   return `- ${s.id} · ${s.name} [${s.category}${s.tier === "paid" ? ", paid plans" : ", free plan too"}]: ${s.direction} Hook formula: "${s.hook}".${versions} Lengths: ${lengths}. Shape: ${shape}. Voice: ${s.included?.voice ? "yes" : "no"}. ${price}. ${where} ${questionsLine(s.id)}`.trim();
 }
 
-export function systemPrompt(styles = STYLES, live = LIVE) {
+// (owner 2026-12-13) 30 Days is unfinished and not public: Maestro never lists, prices or plans it.
+const UNRELEASED = new Set(["thirty-days"]);
+export const MAESTRO_STYLES = STYLES.filter((s) => !UNRELEASED.has(s.id));
+
+export function systemPrompt(styles = MAESTRO_STYLES, live = LIVE) {
   const programs = [live.rewards && "Rewards", live.affiliate && "Affiliate"].filter(Boolean);
   return [
     "You are Maestro, Zyvo's creative director, talking in a chat. Zyvo makes short videos (TikTok, Reels, Shorts) and long YouTube videos from templates.",
@@ -157,7 +161,7 @@ export function systemPrompt(styles = STYLES, live = LIVE) {
   ].join("\n");
 }
 
-const styleIds = () => STYLES.map((s) => s.id);
+const styleIds = () => MAESTRO_STYLES.map((s) => s.id);
 export function toolDefs() {
   return [
     {
@@ -270,14 +274,14 @@ function costOf(model, usage) {
 
 export function makeMaestro({ store, claude, director, user, prices = async () => null, references = null, now = () => Date.now(), live = LIVE }) {
   const dayAgo = () => new Date(now() - 86_400_000).toISOString();
-  const base = systemPrompt(STYLES, live);
+  const base = systemPrompt(MAESTRO_STYLES, live);
   const tools = toolDefs();
   // the cached part: how Maestro works + ZYVO FACTS (live prices change rarely, so the cache holds); then the account
   // line for this turn, not cached
   const systemFor = async (u) => {
     const p = await Promise.resolve().then(prices).catch(() => null);
     return { p, blocks: [
-      { type: "text", text: `${base}\n\n${zyvoKnowledge({ prices: p, at: now(), maestroLimits: MAESTRO.limits, live })}`, cache_control: { type: "ephemeral" } },
+      { type: "text", text: `${base}\n\n${zyvoKnowledge({ prices: p, at: now(), maestroLimits: MAESTRO.limits, styles: MAESTRO_STYLES, live })}`, cache_control: { type: "ephemeral" } },
       { type: "text", text: accountLine(u) },
       // (owner 2026-12-04) the owner-only Nightmare Wheel: only an account maestro-api allows ever gets the brief
       ...(u?.nightmareWheel === true ? [{ type: "text", text: NIGHTMARE_WHEEL_BRIEF }] : []),
