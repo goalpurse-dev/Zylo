@@ -2,7 +2,7 @@
 // watch it in full (clearly labelled "Example made with Zyvo"), then "Make your own like this" with the real price,
 // the launch deal's first month while it runs. The examples live in src/data/onboardingExamples.js.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, Compass, Gift, Hand, Loader2, Play, Scale, Sparkles, VolumeX } from "lucide-react";
+import { ArrowLeft, Check, Compass, Gift, Hand, Loader2, Play, Scale, Sparkles, VolumeX, Wand2 } from "lucide-react";
 import { startCheckout } from "../../lib/payments";
 import usePaymentAction from "../../hooks/usePaymentAction";
 import { formatMoney, usePlanPrices } from "../../lib/planPrices";
@@ -14,11 +14,22 @@ import { exampleByKey, examplesFor } from "../../lib/exampleChoice";
 import { Confetti } from "./FirstGenFlow.jsx";
 import ComparePlansSheet from "./ComparePlansSheet.jsx";
 import { RECOMMENDED_PLAN } from "./planChoice";
+import { CLAUDE_TOWN_CREDITS, CLAUDE_TOWN_SECONDS } from "../../data/planEquivalents";
+import { studioPath } from "../../data/styles";
 import "./onboarding.css";
 
 const OTHER_PLANS = ["pro", "generative"];
 const LOOP_SEC = 5;      // a card plays this much of its video, over and over
-const SKIP_AFTER_SEC = 8; // "Skip to the plans" shows up after this much of the example
+
+/** "Make one like this": Short Form with the example's template already open */
+const exampleTemplateLink = (example) => `${studioPath("short-form")}?template=${encodeURIComponent(example.template ?? "")}`;
+
+// (owner 2026-12-17) How many "videos like this one" a plan makes. In This Town: through the Claude connection
+// (Use with Claude), 60 s each (data/planEquivalents.js). Cutaway can't be made there: its own Zyvo price.
+function countBasis(example) {
+  if (example.template === "in-this-town") return { each: CLAUDE_TOWN_CREDITS, via: " with the Claude connection", basis: ` (${CLAUDE_TOWN_SECONDS} s each)` };
+  return { each: example.credits, via: "", basis: "" };
+}
 const QUIET = "inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.03] px-2 text-[14px] font-bold text-white/80 transition hover:border-white/35 hover:text-white";
 const NEW_CUSTOMER = { hasSub: false, isPaid: false }; // only free accounts reach the tutorial
 
@@ -56,7 +67,7 @@ function CardClip({ example }) {
 }
 
 // The example, big, with sound when the browser allows it.
-function ExamplePlayer({ example, onEnded, onProgress }) {
+function ExamplePlayer({ example, onEnded }) {
   const ref = useRef(null);
   const [muted, setMuted] = useState(false);
   useEffect(() => {
@@ -69,7 +80,7 @@ function ExamplePlayer({ example, onEnded, onProgress }) {
     <div className="relative mx-auto aspect-[9/16] w-full max-w-[330px] overflow-hidden rounded-3xl border border-white/10 bg-black" data-testid="example-player">
       <ExampleBadge />
       <video ref={ref} src={example.video} poster={example.poster} playsInline controlsList="nodownload" disablePictureInPicture onEnded={onEnded}
-        onTimeUpdate={(e) => onProgress(e.currentTarget.currentTime)} muted={muted} className="h-full w-full object-cover" onContextMenu={(e) => e.preventDefault()} />
+        muted={muted} className="h-full w-full object-cover" onContextMenu={(e) => e.preventDefault()} />
       {muted && (
         <button type="button" data-testid="example-sound" onClick={() => { const v = ref.current; if (v) { v.muted = false; v.play().catch(() => {}); } setMuted(false); }}
           className="absolute left-1/2 top-12 flex -translate-x-1/2 items-center gap-2 rounded-full bg-lime-300 px-4 py-2 text-[14px] font-black text-[#11150D] shadow-lg">
@@ -102,7 +113,8 @@ function MakeYourOwn({ example, adminLook, onExplore }) {
   const priceOf = (id) => { const p = plan(id); return p ? money(p.monthly) : "…"; };
   const dealOn = launchDealForViewer(deal, NEW_CUSTOMER);
   const firstMonth = (id) => (dealOn && id === LAUNCH_DEAL.plan && plan(id) ? money(launchDealPrice(plan(id).monthly)) : null);
-  const videosFor = (id) => Math.max(1, Math.floor(PRICING_PLANS[id].credits / example.credits));
+  const count = countBasis(example);
+  const videosFor = (id) => Math.max(1, Math.floor(PRICING_PLANS[id].credits / count.each));
   const main = PRICING_PLANS[RECOMMENDED_PLAN];
 
   const choose = (planId) => (adminLook ? setAdminNote(true) : pay.run(planId, () => {
@@ -139,7 +151,7 @@ function MakeYourOwn({ example, adminLook, onExplore }) {
         </button>
       </div>
       <ul className="mt-3.5 grid gap-2 text-[14.5px] font-semibold leading-snug text-white/90">
-        <li className="flex justify-center gap-2.5 md:justify-start"><Tick /><span><b className="text-lime-300">{main.credits.toLocaleString("en-US")} credits every month:</b> about {videosFor(RECOMMENDED_PLAN)} videos like this one.</span></li>
+        <li className="flex justify-center gap-2.5 md:justify-start"><Tick /><span><b className="text-lime-300">{main.credits.toLocaleString("en-US")} credits every month:</b> about {videosFor(RECOMMENDED_PLAN)} videos like this one{count.via}{count.basis}.</span></li>
         <li className="hidden gap-2.5 md:flex"><Tick /><span><b className="text-lime-300">Every template included:</b> stories, explainers, images and more.</span></li>
       </ul>
       <p className="mt-3 hidden flex-wrap justify-center gap-x-2.5 gap-y-1 text-[12px] font-semibold text-white/55 md:flex" data-testid="first-video-trust"><span>Cancel anytime</span><span>·</span><span>Secure payment by Stripe</span><span>·</span><span>Apple Pay &amp; Google Pay</span></p>
@@ -148,7 +160,7 @@ function MakeYourOwn({ example, adminLook, onExplore }) {
           <button key={id} type="button" disabled={pay.busy != null} onClick={() => { trackFunnel("upgrade_click", { button: `plan:${id}`, example: example.key }); choose(id); }} data-testid="first-video-plan-button" data-plan={id}
             className="flex min-h-[48px] flex-col justify-center rounded-xl border border-white/15 px-3 py-2 text-left text-[13px] text-white/70 transition hover:border-white/30 disabled:opacity-60">
             <span className="flex items-center justify-between gap-2"><b className="text-white">{PRICING_PLANS[id].name}</b><span>{priceOf(id)} a month</span></span>
-            <span className="text-[12px] text-white/50">about {videosFor(id)} videos like this a month</span>
+            <span className="text-[12px] text-white/50">about {videosFor(id)} videos like this one a month{count.via}{count.basis}</span>
           </button>
         ))}
       </div>
@@ -159,20 +171,21 @@ function MakeYourOwn({ example, adminLook, onExplore }) {
       </div>
       <p className="mt-2 text-center text-[12.5px] leading-snug text-white/50 pb-28 md:pb-0">Free to look around: 5 free images and every template to browse.</p>
       {comparing && <ComparePlansSheet prices={prices} choose={(id) => { trackFunnel("compare_plan_click", { plan: id, example: example.key }); choose(id); }} busy={pay.busy} adminNote={adminNote} onClose={closeCompare}
-        note="Monthly prices, cancel anytime." creditsEach={example.credits} firstMonth={firstMonth} />}
+        note="Monthly prices, cancel anytime." creditsEach={count.each} eachLabel={count.via ? `Videos like this one${count.via}${count.basis}` : null} firstMonth={firstMonth} />}
     </section>
   );
 }
 
 /**
  * goals: the survey's "What do you want to make?" answers. startKey + startOnPlans: back from Stripe without paying
- * (?plans=1&example=<key>), straight to the plans with the same example. onLeave(skipped): to Home.
+ * (?plans=1&example=<key>), straight to the plans with the same example. onLeave(skipped, to): to Home, or to `to`
+ * ("Make one like this": Short Form with the example's template).
  */
 export default function ExampleTutorial({ goals = [], startKey = null, startOnPlans = false, adminLook = false, adminBar = null, onLeave }) {
+  const onMake = (example) => onLeave(false, exampleTemplateLink(example));
   const examples = useMemo(() => examplesFor(goals), [goals]);
   const [picked, setPicked] = useState(() => (startOnPlans ? exampleByKey(startKey) : null));
   const [stage, setStage] = useState(startOnPlans ? "plans" : "pick"); // pick -> watch -> plans
-  const [canSkip, setCanSkip] = useState(false);
   const matched = Array.isArray(goals) && goals.length > 0;
 
   useEffect(() => {
@@ -190,7 +203,6 @@ export default function ExampleTutorial({ goals = [], startKey = null, startOnPl
   const watch = () => {
     if (!picked) return;
     trackFunnel("tutorial_step_completed", { step: 2, example: picked.key });
-    setCanSkip(false);
     setStage("watch");
   };
 
@@ -210,18 +222,26 @@ export default function ExampleTutorial({ goals = [], startKey = null, startOnPl
     );
   }
 
+  // (owner 2026-12-17) Back, Skip and "Make one like this" from the first second: nobody has to watch to the end.
   if (stage === "watch" && picked) {
     return (
       <div className={screen} data-testid="example-watch">{adminBar}
-        <div className="flex items-center justify-between"><Dots step={3} /><span /></div>
+        <div className="flex items-center justify-between gap-3">
+          <button type="button" onClick={() => setStage("pick")} data-testid="example-back" className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2 text-[14px] font-bold text-white/70 transition hover:text-white"><ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back</button>
+          <Dots step={3} />
+          <button type="button" onClick={() => toPlans(false)} data-testid="example-skip" className="min-h-[40px] rounded-xl px-2 text-[14px] font-bold text-white/70 transition hover:text-white">Skip</button>
+        </div>
         <div className="mx-auto my-auto flex w-full max-w-[460px] flex-col items-center py-4">
           <Confetti />
           <h1 className="mb-1 text-center text-[24px] font-black leading-tight tracking-tight text-white">{picked.title}</h1>
           <p className="mb-4 text-center text-[13.5px] text-white/60" data-testid="example-label">An example video made with Zyvo. Next: make your own like it.</p>
-          <ExamplePlayer example={picked} onEnded={() => toPlans(true)} onProgress={(t) => { if (t >= SKIP_AFTER_SEC && !canSkip) setCanSkip(true); }} />
-          <div className="mt-4 flex h-[48px] items-center">
-            {canSkip && <button type="button" onClick={() => toPlans(false)} data-testid="example-skip" className="text-[14px] font-bold text-white/55 underline underline-offset-4 transition hover:text-white">Skip to make my own</button>}
-          </div>
+          <ExamplePlayer example={picked} onEnded={() => toPlans(true)} />
+          {picked.template && (
+            <button type="button" onClick={() => { trackFunnel("upgrade_click", { button: "make_like_this", example: picked.key }); onMake(picked); }} data-testid="example-make-like-this"
+              className="mt-4 inline-flex min-h-[52px] w-full max-w-[330px] items-center justify-center gap-2 rounded-2xl bg-lime-300 px-4 text-[17px] font-black text-[#11150D] transition hover:bg-lime-200">
+              <Wand2 className="h-5 w-5" aria-hidden="true" /> Make one like this
+            </button>
+          )}
         </div>
       </div>
     );

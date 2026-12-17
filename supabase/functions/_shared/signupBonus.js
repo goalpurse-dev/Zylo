@@ -32,7 +32,7 @@ export function signupBonusTimeLeft(expiresAt, at = Date.now()) {
 /** What the upgrade screen and the Home card say; null when over. */
 export function signupBonusLine(expiresAt, at = Date.now()) {
   const left = signupBonusTimeLeft(expiresAt, at);
-  return left ? `Your sign-up bonus: +${SIGNUP_BONUS.credits} credits, ends in ${left}` : null;
+  return left ? `Your sign-up bonus: +${SIGNUP_BONUS.credits} credits with your first paid plan, ends in ${left}` : null;
 }
 
 /** For the emails to come. Nothing sends this yet; signup_bonuses.reminder_sent_at is there to send it once. */

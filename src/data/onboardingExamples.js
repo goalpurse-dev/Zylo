@@ -12,6 +12,7 @@
 //   loop      optional: a short silent clip for the card; without one, the card plays the start of `video`, muted
 //   goals     which survey answers it suits ("What do you want to make?"): faceless, longform, business, exploring
 //   makeLink  where "make one like this" leads once they have a plan
+//   template  the Short Form template "Make one like this" opens (/create/short-form?template=<id>)
 //   credits   what one video like it costs, for "about N videos like this one" on the plans screen
 //
 // Videos must be OUR OWN renders: they are labelled "made with Zyvo".
@@ -30,6 +31,7 @@ export const ONBOARDING_EXAMPLES = [
     loop: "/in-this-town/clips/milo-a.mp4",
     goals: ["faceless", "exploring"],
     makeLink: IN_THIS_TOWN_PATH,
+    template: "in-this-town",
     credits: IN_THIS_TOWN_PRICE.credits,
   },
   {
@@ -41,6 +43,7 @@ export const ONBOARDING_EXAMPLES = [
     loop: "/in-this-town/clips/plane-a.mp4",
     goals: ["faceless", "longform"],
     makeLink: IN_THIS_TOWN_PATH,
+    template: "in-this-town",
     credits: IN_THIS_TOWN_PRICE.credits,
   },
   {
@@ -52,6 +55,7 @@ export const ONBOARDING_EXAMPLES = [
     loop: "/in-this-town/clips/tower-a.mp4",
     goals: ["faceless"],
     makeLink: IN_THIS_TOWN_PATH,
+    template: "in-this-town",
     credits: IN_THIS_TOWN_PRICE.credits,
   },
   {
@@ -62,6 +66,7 @@ export const ONBOARDING_EXAMPLES = [
     poster: "/onboarding/demo/landfill.jpg",
     goals: ["longform", "exploring", "faceless"],
     makeLink: `${CUTAWAY_PATH}?topic=Landfill`,
+    template: "cutaway-explainer",
     credits: CUTAWAY_30S_CREDITS,
   },
   {
@@ -72,6 +77,7 @@ export const ONBOARDING_EXAMPLES = [
     poster: "/onboarding/demo/french_drain.jpg",
     goals: ["business", "longform"],
     makeLink: `${CUTAWAY_PATH}?topic=French%20drain`,
+    template: "cutaway-explainer",
     credits: CUTAWAY_30S_CREDITS,
   },
 ];

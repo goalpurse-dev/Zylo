@@ -2,7 +2,7 @@
 // the onboarding spin and Maestro's prize card, and the "armed" prize a Create button sends with the start.
 // The server decides everything (who may, the roll, the prize); the page only shows it. Local test (?mock=1 on
 // localhost) talks to scripts/clipping/localServer.mjs, which plays the same rules with mock accounts.
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { supabase } from "./supabaseClient";
 import { useAuth } from "../context/AuthContext";
 import { LOCAL } from "./clippingApi";
@@ -126,7 +126,10 @@ export function usePrizeFor(template, enabled = true) {
   const w = useWheel(enabled ? user?.id ?? (WHEEL_MOCK ? "local" : null) : null);
   useEffect(() => { if (enabled && template) armFromUrl(template); }, [template, enabled]);
   const p = enabled && template ? armedPrize(template, w) : null;
-  return p ? { id: p.id, length: p.length ?? prizeByTemplate(template)?.length ?? 60, label: p.label } : null;
+  // (2026-12-17) the same object until the prize changes: pages list it in effect dependencies, and a new object on
+  // every render looped them forever (Clipping after the onboarding spin: the page froze, links changed only the address)
+  const id = p?.id ?? null, length = p ? p.length ?? prizeByTemplate(template)?.length ?? 60 : null, label = p?.label ?? null;
+  return useMemo(() => (id ? { id, length, label } : null), [id, length, label]);
 }
 /** a prize was used by a start: forget it here and ask the server again */
 export function prizeUsed() { disarmPrize(); wheelChanged(); }

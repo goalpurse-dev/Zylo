@@ -77,6 +77,11 @@ test("site: the popup never shows during checkout, sign-up or onboarding; the ol
   assert.ok(popup.includes(String(NEWS_POPUP_HIDDEN).slice(1, -1).replace(/\//g, "\\/")) || popup.includes("billing|checkout|signup|login|auth|welcome|onboarding|connect|admin"));
   for (const p of ["/billing/success", "/billing/continue", "/signup", "/login", "/auth/callback", "/welcome/first-video"]) assert.ok(NEWS_POPUP_HIDDEN.test(p), p);
   for (const p of ["/", "/pricing", "/blog/what-is-zyvo", "/create/clipping", "/in-this-town"]) assert.ok(!NEWS_POPUP_HIDDEN.test(p), p);
+  // (owner 2026-12-17) never over a making page's buttons: Short Form, the templates, Maestro, generate, the workspaces
+  const making = new RegExp(popup.match(/NEWS_POPUP_MAKING = \/(.+)\/;/)[1]);
+  for (const p of ["/create/short-form", "/create", "/maestro", "/maestro/first-video", "/generate", "/workspace/in-this-town", "/long-form"]) assert.ok(making.test(p), p);
+  for (const p of ["/", "/pricing", "/blog/what-is-zyvo", "/in-this-town", "/creators"]) assert.ok(!making.test(p), p);
+  assert.ok(popup.includes("NEWS_POPUP_HIDDEN.test(location.pathname) || NEWS_POPUP_MAKING.test(location.pathname)"));
   assert.match(popup, /const SLIDE_MS = 7000;/);
   assert.match(popup, /mark_announcement_seen", \{ p_key: NEWS_POPUP_KEY \}/);
   const layout = readFileSync(new URL("../src/pages/workspace/layout.jsx", import.meta.url), "utf8");

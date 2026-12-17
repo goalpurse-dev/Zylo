@@ -62,7 +62,7 @@ test("the sign-up bonus: their own 3 days, first plan only, judged by the paymen
 
 test("the sign-up bonus line says the real time left and stops at the end", () => {
   const end = "2026-11-05T12:00:00Z", at = (h, m = 0) => Date.parse(end) - h * 3600000 - m * 60000;
-  assert.equal(signupBonusLine(end, at(62)), "Your sign-up bonus: +50 credits, ends in 2 days 14 h");
+  assert.equal(signupBonusLine(end, at(62)), "Your sign-up bonus: +50 credits with your first paid plan, ends in 2 days 14 h");
   assert.equal(signupBonusTimeLeft(end, at(25)), "1 day 1 h");
   assert.equal(signupBonusTimeLeft(end, at(5, 12)), "5 h 12 min");
   assert.equal(signupBonusTimeLeft(end, at(0, 12)), "12 min");

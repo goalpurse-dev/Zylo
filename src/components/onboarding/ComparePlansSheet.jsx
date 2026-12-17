@@ -11,9 +11,10 @@ import { planEquivalents } from "../../data/planEquivalents";
 
 const LONG_FORM_TIER = "v2";
 
-// note: the line under the title. creditsEach: what one "video like this one" costs. firstMonth(id): the launch deal's first
+// note: the line under the title. creditsEach: what one "video like this one" costs (eachLabel: that row's name, when
+// the count has a basis to say, e.g. the Claude connection). firstMonth(id): the launch deal's first
 // month's price for that plan, formatted, or null: shown with the normal price struck through.
-export default function ComparePlansSheet({ prices, choose, busy, adminNote, onClose, note = "Your video finishes free with any plan. Monthly prices, cancel anytime.", creditsEach = PRICES.video.credits.premade[30], firstMonth = () => null }) {
+export default function ComparePlansSheet({ prices, choose, busy, adminNote, onClose, note = "Your video finishes free with any plan. Monthly prices, cancel anytime.", creditsEach = PRICES.video.credits.premade[30], eachLabel = null, firstMonth = () => null }) {
   const lf = useLongFormTiers();
   const closeRef = useRef(null);
 
@@ -30,8 +31,8 @@ export default function ComparePlansSheet({ prices, choose, busy, adminNote, onC
     const plan = PRICING_PLANS[id], perMinute = lf.tiers?.[LONG_FORM_TIER]?.perMinute;
     return [
       ["Monthly credits", plan.credits.toLocaleString("en-US")],
-      ["Videos like this one", `about ${Math.floor(plan.credits / creditsEach)}`],
-      ["In This Town videos", `≈ ${planEquivalents(plan.credits).town}`],
+      [eachLabel ?? "Videos like this one", `about ${Math.floor(plan.credits / creditsEach)}`],
+      [eachLabel ? "In This Town videos made on Zyvo" : "In This Town videos", `≈ ${planEquivalents(plan.credits).town}`],
       ["Quick images", `≈ ${planEquivalents(plan.credits).images.toLocaleString("en-US")}`],
       ["Max quality", plan.modelAccess[plan.modelAccess.length - 1]],
       ["Templates and tools", "All included"],

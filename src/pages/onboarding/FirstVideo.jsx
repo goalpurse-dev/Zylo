@@ -270,10 +270,11 @@ export default function FirstVideo() {
     return s;
   }, [adminMode, demo, unlock]);
 
-  const leave = useCallback(async (skipped) => {
+  // to: where they go next (Home, or "Make one like this": Short Form with the example's template)
+  const leave = useCallback(async (skipped, to = "/") => {
     if (skipped) trackFunnel("tutorial_skipped", { step: run ? 2 : picked ? 2 : 1 });
     if (!adminMode) await supabase.rpc("finish_onboarding_tutorial").then(() => {}, () => {});
-    navigate("/");
+    navigate(typeof to === "string" ? to : "/");
   }, [adminMode, navigate, picked, run]);
 
   useEffect(() => {
