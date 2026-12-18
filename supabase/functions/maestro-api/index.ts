@@ -47,6 +47,7 @@ const store = {
   async listMessages(chatId: string) { return (await admin.from("maestro_messages").select("*").eq("chat_id", chatId).order("id", { ascending: true }).limit(MAESTRO.turnsPerChat + 2)).data ?? []; },
   async insertMessage(row: any) { return must(await admin.from("maestro_messages").insert(row).select("*").single()); },
   async deleteMessage(id: number) { await admin.from("maestro_messages").delete().eq("id", id); },
+  async updateMessage(id: number, patch: any) { return must(await admin.from("maestro_messages").update(patch).eq("id", id).select("*").single()); },
   // (2026-11-29) the chat a plan came from (its message's cards carry the draft id): the Library's "Open its chat"
   async chatOfDraft(userId: string, draftId: string) { return (await admin.from("maestro_messages").select("chat_id").eq("user_id", userId).contains("cards", [{ draftId }]).order("id", { ascending: false }).limit(1)).data?.[0]?.chat_id ?? null; },
   // only answers that worked count toward the day
@@ -153,13 +154,14 @@ Deno.serve(async (req) => {
       // Claude (and its backup) didn't answer: the owner's failure alerts (grouped, once per 6 h); the reason stays server-side
       if (e.code === "BUSY") {
         const { reason, ...extra } = (e.extra ?? {}) as any;
-        await alertAdmin("Maestro: the model didn't answer", `A Maestro message failed: ${reason ?? "no reason"}.\nThe user saw "Maestro is taking a break, try again in a minute." Nothing was counted against their day.`, "maestro-api").catch(() => {});
+        // (2026-12-18) the email says what the user really saw (it used to quote a line the page never shows)
+        await alertAdmin("Maestro: the model didn't answer", `A Maestro message failed: ${reason ?? "no reason"}.\nThe user saw their message stay in the chat with "${e.message}" under it and a Try again button. Nothing was counted against their day.`, "maestro-api").catch(() => {});
         return err(req, e.message, e.status, { code: e.code, ...extra });
       }
       return err(req, e.message, e.status, { code: e.code, ...e.extra });
     }
     console.error("[maestro-api]", (e as any)?.message ?? e, iso());
-    await alertAdmin("Maestro: server error", `maestro-api failed: ${String((e as any)?.message ?? e).slice(0, 300)}`, "maestro-api").catch(() => {});
+    await alertAdmin("Maestro: server error", `maestro-api failed: ${String((e as any)?.message ?? e).slice(0, 300)}\nThe user saw "Maestro is taking a break, try again in a minute." under the chat box, with what they typed put back in the box.`, "maestro-api").catch(() => {});
     return err(req, "Maestro is taking a break, try again in a minute.", 500, { code: "SERVER" });
   }
 });

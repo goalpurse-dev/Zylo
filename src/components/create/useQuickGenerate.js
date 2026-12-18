@@ -10,15 +10,21 @@ import useToolPriceQuotes from "../../hooks/useToolPriceQuotes";
 import { DIRECTOR_MOCK } from "../../lib/director";
 import { refreshRecent } from "./useRecent";
 import { trackCreate } from "./useCatalog";
+import { meetsPlan } from "../../lib/planGating";
 
 // QUICK GENERATE's defaults (the classic makers keep every model and setting: "More settings")
 export const QUICK = Object.freeze({
   imageModel: "image:nano.2", imageRes: "2k",
   videoModel: "video:seedance15pro", videoRes: "720p",
+  // tool_prices.min_plan of the clip model: job-worker refuses it for free accounts (34 refusals 18 Nov-18 Dec)
+  videoMinPlan: "starter",
   sizes: { image: [["9:16", "Tall"], ["1:1", "Square"], ["16:9", "Wide"]], video: [["9:16", "Tall"], ["16:9", "Wide"]] },
   lengths: [5, 8, 10],
 });
 const MAX_KEEP = 40;
+
+/** Short clips need QUICK.videoMinPlan: locked for free accounts and guests (affiliates rank as Starter, like job-worker). */
+export const clipLockedFor = (plan) => !meetsPlan(plan, QUICK.videoMinPlan);
 const nid = () => Math.random().toString(36).slice(2, 10);
 
 /** the server's price for exactly one quick job (image, or video of `seconds`) */

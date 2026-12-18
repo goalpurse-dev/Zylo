@@ -87,6 +87,8 @@ function memory() {
     async voiceWords() { return [{ word: "And", start: 0, end: 0.2 }]; },
     // Studio v2: Director plans built with Claude (director_claim_claude_video as the SQL does it)
     drafts: [], claude: [], events: [],
+    // an In This Town script id = anything that is not one of the planted Director plans
+    async townDraftExists(u, did) { return !store.drafts.some((d) => d.id === did); },
     async getDirectorDraft(u, did) { return store.drafts.find((d) => d.id === did && d.user_id === u && !d.deleted_at) ?? null; },
     async countClaudeVideos(u, since) { return store.claude.filter((c) => c.user_id === u && c.created_at >= since).length; },
     async claimClaudeVideo(u, did, style, since, limit) { if (store.claude.some((c) => c.user_id === u && c.draft_id === did)) return "ok"; if (limit != null && store.claude.filter((c) => c.user_id === u && c.created_at >= since).length >= limit) return "LIMIT"; store.claude.push({ user_id: u, draft_id: did, style_id: style, created_at: iso(), project_id: null, finished_at: null }); return "ok"; },
@@ -107,6 +109,7 @@ function setup({ plan = "pro", access = "owner", writeFails = false } = {}) {
     apiCalls.push({ userId, ...body });
     if (body.action === "ideas" || body.action === "topicIdeas") return { ideas: [{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", opener: "In this town, your shadow tells everyone how you feel.", title: "Shadow Talk", premise: "p", teaser: "t", moodLabel: "Funny" }], batchesLeft: 4 };
     if (body.action === "writeScript") { if (writeFails) throw Object.assign(new Error("No script passed our checks."), { code: "WRITER" }); return { id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", title: "Shadow Talk", lengthSec: 90, lines: [{ text: "My shadow just told the whole class I like Mia." }], ready: true, check: { problems: [] }, notes: [] }; }
+    if (body.action === "saveScript") return { id: "ffffffff-ffff-4fff-8fff-ffffffffffff", title: body.title, lengthSec: body.lengthSec, check: { problems: body.lines.some((l) => /CAVE/.test(l.text)) ? ["It needs a cave."] : [] } };
     if (body.action === "start") return { id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", status: "queued", title: "Shadow Talk" };
     if (body.action === "status") return { status: "rendering", stage: "rendering", pct: 40 };
     if (body.action === "list") return { runs: [] };
@@ -686,4 +689,42 @@ test("a Claude-built plan: report_studio_project links it; the finished finish m
   await call(s, at, "check_progress", { job_id: "99999999-9999-4999-8999-999999999999" });
   assert.equal(s.store.events.length, 1, "counted once");
   assert.ok(s.store.claude[0].finished_at);
+});
+
+test("make_video_in_zyvo with a Director plan id (2026-12-18: 15 of 44 jobs failed 'We couldn't find that script'): the plan's lines word for word, then the usual prepay and start", async () => {
+  const s = setup();
+  const at = (await connect(s)).tok.body.access_token;
+  const d = plantDraft(s, OWNER);
+  const q = await call(s, at, "make_video_in_zyvo", { draft_id: d.id });
+  assert.equal(q.structuredContent.price_credits, VIDEO_CREDITS);
+  const b0 = s.store.balance[OWNER];
+  const v = await call(s, at, "make_video_in_zyvo", { draft_id: d.id, confirm_token: q.structuredContent.confirm_token });
+  assert.equal(v.structuredContent.status, "done", JSON.stringify(v.structuredContent));
+  const save = s.apiCalls.find((c) => c.action === "saveScript");
+  assert.deepEqual(save.lines, [{ text: "In this town, everybody sings. Except me." }, { text: "So I hummed." }], "the plan's lines, word for word");
+  assert.equal(save.title, "Everybody sings");
+  assert.equal(save.lengthSec, 60, "the shortest In This Town length for a 30 s plan");
+  assert.equal(s.apiCalls.find((c) => c.action === "start").draftId, "ffffffff-ffff-4fff-8fff-ffffffffffff", "the saved script is what starts");
+  assert.equal(s.store.balance[OWNER], b0 - VIDEO_CREDITS, "paid once, through the site's prepay");
+
+  // a plan whose lines fail In This Town's check: refused before the prepay, nothing taken
+  const bad = plantDraft(s, OWNER); bad.scenes[0].narration = "We go into the CAVE.";
+  const bq = await call(s, at, "make_video_in_zyvo", { draft_id: bad.id });
+  const b1 = s.store.balance[OWNER];
+  const br = await call(s, at, "make_video_in_zyvo", { draft_id: bad.id, confirm_token: bq.structuredContent.confirm_token });
+  assert.equal(br.isError, true);
+  assert.match(br.content[0].text, /needs a fix first: It needs a cave/);
+  assert.equal(s.store.balance[OWNER], b1, "nothing charged");
+
+  // another template's plan, or someone else's plan: refused at the price step, no job at all
+  const other = plantDraft(s, OWNER, "cutaway-explainer");
+  const jobs = s.store.t.jobs.length;
+  const oq = await call(s, at, "make_video_in_zyvo", { draft_id: other.id });
+  assert.equal(oq.isError, true);
+  assert.match(oq.content[0].text, /makes In This Town videos/);
+  const theirs = plantDraft(s, OTHER);
+  const tq = await call(s, at, "make_video_in_zyvo", { draft_id: theirs.id });
+  assert.equal(tq.isError, true);
+  assert.match(tq.content[0].text, /No script or plan with that id/);
+  assert.equal(s.store.t.jobs.length, jobs, "no job for a refused id");
 });

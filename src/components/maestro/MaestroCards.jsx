@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { pollWhileVisible } from "../../lib/visiblePoll";
 import { Link, useNavigate } from "react-router-dom";
-import { Clapperboard, Download, ExternalLink, Image as ImageIcon, Loader2, Maximize2, RotateCcw, Sparkles, X } from "lucide-react";
+import { Clapperboard, Coins, Download, ExternalLink, Image as ImageIcon, Loader2, Maximize2, RotateCcw, Sparkles, X } from "lucide-react";
 import { createPortal } from "react-dom";
 
 /** the finished video, large (owner 2026-11-29): over the page, Esc or the button closes it */
@@ -126,6 +126,14 @@ export function PlanCard({ card, onAsk }) {
   const [generate, setGenerate] = useState(false);
   const how = style?.engine?.direct ?? "page";
   const genCard = { type: "generate", draftId: card.draftId, styleId: card.styleId, title: card.title, seconds: card.seconds, how, credits: how === "town" ? townPrice(card.seconds) : creditsFor(style, card.seconds), exact: how === "town", autoStart: true };
+  // (owner 2026-12-18) the price AND the balance on the plan card itself; too few credits -> "Get credits" (pricing),
+  // the plan stays on screen. The balance counts only once it was really read (never a "0" flash while loading).
+  // ?mock=1 on localhost: ?balance=N sets the balance the card shows (screenshots; dev only)
+  const bal = useProfileCredits({ withKnown: true });
+  const balance = MAESTRO_MOCK ? Number(new URLSearchParams(window.location.search).get("balance") ?? 500) : bal.known ? bal.credits : null;
+  const fvPlan = useFreeVideo();
+  const freePlan = how === "town" && !MAESTRO_MOCK && freeAvailable(fvPlan, card.styleId);
+  const shortPlan = !freePlan && balance != null && Number(balance) < Number(genCard.credits);
   const version = style?.variants?.find((v) => v.id === card.variant);
   // (owner 2026-11-29) the script chips and Edit scenes belong to the script stage: gone once a video is being made
   const [made, setMade] = useState(() => madeRun(readRun(card.draftId)));
@@ -176,10 +184,23 @@ export function PlanCard({ card, onAsk }) {
             {spell.error && <p className="mt-1.5 text-rose-200">{spell.error}</p>}
           </div>
         )}
-        {!generate && !style?.planningOnly && (
-          <button type="button" onClick={() => setGenerate(true)} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14.5px] font-black text-[#11150D] hover:bg-lime-200" data-testid="plan-generate">
-            <Sparkles className="h-4 w-4" />{how === "page" ? `Open ${style?.name ?? "the template"} with this plan` : `Generate · ${genCard.credits} credits`}
-          </button>
+        {!generate && !style?.planningOnly && !made && shortPlan && (
+          <div className="mt-3 rounded-xl border border-white/12 bg-black/20 p-3" data-testid="plan-short">
+            <p className="text-[13.5px] text-white/90">This video costs <b>{how === "page" ? "about " : ""}{genCard.credits} credits</b>. You have <b>{balance}</b>.</p>
+            <div className="mt-2 flex gap-2">
+              <Link to="/pricing" className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14.5px] font-black text-[#11150D] hover:bg-lime-200" data-testid="plan-get-credits"><Coins className="h-4 w-4" />Get credits</Link>
+              {LIVE.rewards && <Link to="/rewards" className="inline-flex items-center rounded-xl border border-white/15 px-3 py-2.5 text-[13px] font-bold text-white" data-testid="plan-free-credits">Free credits</Link>}
+            </div>
+            <p className="mt-1.5 text-center text-[11.5px] text-white/55">Your plan stays here. Nothing is charged until you press Generate.</p>
+          </div>
+        )}
+        {!generate && !style?.planningOnly && !(shortPlan && !made) && (
+          <>
+            <button type="button" onClick={() => setGenerate(true)} className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-lime-300 px-4 py-2.5 text-[14.5px] font-black text-[#11150D] hover:bg-lime-200" data-testid="plan-generate">
+              <Sparkles className="h-4 w-4" />{freePlan ? "Make my free video" : how === "page" ? `Open ${style?.name ?? "the template"} with this plan` : `Generate · ${genCard.credits} credits`}
+            </button>
+            {balance != null && !freePlan && <p className="mt-1.5 text-center text-[12px] text-white/60" data-testid="plan-balance">{how === "page" ? `About ${genCard.credits} credits` : `${genCard.credits} credits`} · you have {balance}</p>}
+          </>
         )}
         {generate && !style?.planningOnly && <GenerateCard card={genCard} onAsk={onAsk} />}
         {style?.planningOnly && <Link to={directorPath(card.draftId)} className="mt-3 inline-flex rounded-xl bg-lime-300 px-4 py-2 text-[14px] font-black text-[#11150D] hover:bg-lime-200">Open episode plan</Link>}

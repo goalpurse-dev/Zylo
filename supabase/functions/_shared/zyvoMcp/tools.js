@@ -13,7 +13,9 @@ import { canRemoveEndCard, canWrite } from "../blockyWorlds/access.js";
 import { safetyProblems, storyTextProblem, topicProblem } from "../blockyWorlds/safety.js";
 import { FINISH_CREDITS, KIT, LIMITS, PROJECT_LIMITS, QUOTE, secondsOfScript, UPLOAD, URLS, VIDEO_CREDITS, voiceCredits, WORST_USD, WRITE_SCRIPT_CREDITS } from "./config.js";
 import { canonical, inputHash, randomToken, sha256Hex } from "./crypto.js";
-import { publicStyle, STYLES, styleById } from "../director/styles.js";
+import { publicStyle, STYLES, styleById, townLengthOf } from "../director/styles.js";
+import { isTownStyle } from "../director/pace.js";
+import { townLines } from "../director/townLines.js";
 import { LIMITS as DIRECTOR_LIMITS, monthStart, totalSeconds } from "../director/storyboard.js";
 import { absolute, draftGuide, styleGuide, UPGRADE_URL } from "../director/claudeGuide.js";
 
@@ -61,7 +63,7 @@ export const TOOLS = [
     inputSchema: { type: "object", properties: { project_id: str("from report_studio_project"), format: { type: "string", enum: ["mp4", "mov", "webm"], description: "the recording's file type (default mp4)" }, ...confirmProp }, required: ["project_id"] } },
   { name: "make_video_in_zyvo", title: "Make the whole video in Zyvo", scope: "videos", annotations: PAID,
     description: `Paid: ${VIDEO_CREDITS} credits ($${usd(VIDEO_CREDITS)}), script included. Zyvo builds, films and renders the whole In This Town video itself (no Roblox Studio needed). From a topic, a story text, or a script written with write_script. Price first, then confirm. Needs a paid Zyvo plan.`,
-    inputSchema: { type: "object", properties: { topic: str("a topic (2-200 characters)"), story: str("or a longer story text (25 words to ~3,000 characters)"), draft_id: str("or a script id from write_script"), ...confirmProp } } },
+    inputSchema: { type: "object", properties: { topic: str("a topic (2-200 characters)"), story: str("or a longer story text (25 words to ~3,000 characters)"), draft_id: str("or a script id from write_script, or a Zyvo plan id from get_draft (an In This Town plan: its lines are used word for word)"), ...confirmProp } } },
   { name: "get_my_plan", title: "My Zyvo plan", scope: null, annotations: FREE_RO,
     description: "Free. The user's Zyvo plan, credit balance and whether videos get the 2-second end card (\"Made with Zyvo AI · tryzyvo.com\"): on for Free and Starter, off for Pro and higher. The Studio kit asks this before the shot list.",
     inputSchema: { type: "object", properties: {} } },
@@ -414,7 +416,18 @@ export function makeTools(deps) {
       if ([topic, story, draftId].filter(Boolean).length !== 1) throw new ToolError("BAD_INPUT", "Give ONE of: topic, story, draft_id.");
       if (topic) { const bad = topicProblem(topic); if (bad) throw new ToolError("BAD_INPUT", bad); }
       if (story) { const bad = storyTextProblem(story); if (bad) throw new ToolError("BAD_INPUT", bad); }
-      if (draftId && !UUID.test(draftId)) throw new ToolError("BAD_INPUT", "draft_id: the id write_script gave.");
+      if (draftId && !UUID.test(draftId)) throw new ToolError("BAD_INPUT", "draft_id: the id write_script or get_draft gave.");
+      // (2026-12-18) a Zyvo Director plan's id ("Make it with your Claude", get_draft) is not an In This Town script id:
+      // 15 of 44 connector jobs (11-18 Dec) failed "We couldn't find that script" for it. Its lines become the script
+      // word for word (the site's own saveScript, the same lines as the site's Generate button); anything else is
+      // refused here, at the price step, before any job or charge.
+      let plan = null;
+      if (draftId && !(store.townDraftExists ? await store.townDraftExists(ctx.userId, draftId) : true)) {
+        plan = await store.getDirectorDraft(ctx.userId, draftId);
+        if (!plan) throw new ToolError("NOT_FOUND", "No script or plan with that id on this account. Use the draft_id write_script or get_draft gave.");
+        if (!isTownStyle(styleById(plan.style_id))) throw new ToolError("BAD_INPUT", `make_video_in_zyvo makes In This Town videos; this plan is ${styleById(plan.style_id)?.name ?? plan.style_id}. Open it on tryzyvo.com and press Generate there.`);
+        if (!townLines(plan).length) throw new ToolError("NOT_READY", "This plan has no lines yet.");
+      }
       const u = await user(ctx.userId);
       if (!u.owner && !canWrite(u.plan)) throw new ToolError("UPGRADE", "Making the whole video in Zyvo needs a paid plan (Starter or higher).", { upgrade_url: `${URLS.site}/pricing` });
       await dailyLimit(ctx.userId, "make_video_in_zyvo");
@@ -427,7 +440,14 @@ export function makeTools(deps) {
       const job = await paid(ctx, "make_video_in_zyvo", input, { credits, kind: "video", jobInput: { topic, story, draft_id: draftId, credits, paid_script: paidScript } });
       const p = task(job, async () => {
         let d;
-        if (draftId) {
+        if (plan) {
+          // the plan's lines saved as the user's own In This Town script (checked, nothing charged yet), then paid as below
+          const saved = await api(ctx.userId, { action: "saveScript", lines: townLines(plan).map((text) => ({ text })), title: String(plan.title ?? "").slice(0, 80), lengthSec: townLengthOf(totalSeconds(plan) || plan.length_sec) });
+          const problems = saved?.check?.problems ?? [];
+          if (problems.length) throw new ToolError("NOT_READY", `The plan's script needs a fix first: ${String(problems[0])}`);
+          await store.prepayDraft(ctx.userId, saved.id, credits, 25, job.id);
+          d = { id: saved.id };
+        } else if (draftId) {
           await store.prepayDraft(ctx.userId, draftId, credits, paidScript ? 0 : 25, job.id);
           d = { id: draftId };
         } else if (story) {

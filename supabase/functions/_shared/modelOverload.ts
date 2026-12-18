@@ -26,6 +26,14 @@ export const OVERLOAD_JITTER_S = 15;
 export const OVERLOAD_SWITCH_AFTER_S = 300;       // overloaded this long -> the backup model
 export const OVERLOAD_GIVE_UP_S = 30 * 60;        // one job waiting this long (no backup) ends, uncharged
 export const RAMP_RECHECK_S = 5;
+// 2026-12-18: the switch to the backup stuck for three weeks. Overloaded on 27 Nov 15:10-15:20, then every
+// request went to the backup, so the main model never answered again and "since" was never cleared (1,842
+// switches, 174 alert emails). Now the switch re-checks by itself: no new overload answer for
+// OVERLOAD_RECHECK_S after the last pause ended -> the main model is tried again, one request at a time
+// (ramp 1). Still overloaded: that one request waits its retryAfter and the switch is back at once. And an
+// overload long after the last one (OVERLOAD_FORGET_S) is a new run: its 5 minutes start again.
+export const OVERLOAD_RECHECK_S = 10 * 60;
+export const OVERLOAD_FORGET_S = 60 * 60;
 export const HIGH_DEMAND_COPY = "High demand, continuing in a moment.";
 export const HIGH_DEMAND_ENDED_COPY = "High demand right now, so nothing was charged. Please try again in a few minutes.";
 const envInt = (name: string, def: number) => { try { const v = Number((globalThis as any).Deno?.env?.get(name)); return Number.isFinite(v) && v > 0 ? Math.floor(v) : def; } catch { return def; } };
@@ -55,7 +63,9 @@ export const CLOSED: Breaker = { until: null, since: null, ramp: 0 };
 export function onOverload(b: Breaker, retryAfterS: number, nowMs: number, rand: () => number = Math.random): Breaker {
   const until = nowMs + waitWithJitter(retryAfterS, rand) * 1000;
   // Several requests refused in the same second all report: the longest wait wins.
-  return { until: new Date(Math.max(until, b.until ? Date.parse(b.until) : 0)).toISOString(), since: b.since ?? new Date(nowMs).toISOString(), ramp: 1 };
+  const lastUntil = b.until ? Date.parse(b.until) : 0;
+  const newRun = !b.since || !lastUntil || nowMs - lastUntil > OVERLOAD_FORGET_S * 1000;
+  return { until: new Date(Math.max(until, lastUntil)).toISOString(), since: newRun ? new Date(nowMs).toISOString() : b.since, ramp: 1 };
 }
 export function onSuccess(b: Breaker): Breaker {
   if (b.ramp === 1) return { until: null, since: null, ramp: 2 };
@@ -67,7 +77,9 @@ export function gate(b: Breaker, nowMs: number, ahead: number): { allow: true } 
   if (b.ramp > 0 && ahead >= b.ramp) return { allow: false, waitS: RAMP_RECHECK_S, why: "ramp" };
   return { allow: true };
 }
-export const overloadedTooLong = (b: Breaker, nowMs: number) => !!b.since && nowMs - Date.parse(b.since) > OVERLOAD_SWITCH_AFTER_S * 1000;
+// Overloaded for over 5 minutes AND the last overload answer is recent: a quiet OVERLOAD_RECHECK_S after
+// the last pause ended means the main model gets tried again (see above).
+export const overloadedTooLong = (b: Breaker, nowMs: number) => !!b.since && !!b.until && nowMs - Date.parse(b.since) > OVERLOAD_SWITCH_AFTER_S * 1000 && nowMs - Date.parse(b.until) <= OVERLOAD_RECHECK_S * 1000;
 // One user's batch: at most `max` requests to one model at a time.
 export const overBatchCap = (ahead: number, max = BATCH_MAX_PER_MODEL) => ahead >= max;
 

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   AI_MODELS, aiFetch, aiStats, callerFromStack, claudeCostUsd, claudeFailureReason, claudeModelFor, claudeSchema, conform,
-  setClaudeTransportForTests, toClaudeRequest, toOpenAIResponse,
+  BACKUP_MODEL, backupBody, setClaudeTransportForTests, toClaudeRequest, toOpenAIResponse,
 } from "../supabase/functions/_shared/ai.js";
 import { alertGroupKey } from "../supabase/functions/_shared/adminAlert.ts";
 import { SERVICES, instantAlerts, judge, summarizeBackup } from "../supabase/functions/_shared/opsHealth.js";
@@ -197,6 +197,39 @@ test("aiFetch: Claude answers, OpenAI is never reached", async () => {
     assert.equal(calls.claude.length, 1);
     assert.equal(calls.openai.length, 0);
   } finally { teardown(); }
+});
+
+test("aiFetch backup: OpenAI 404 for the asked model (the key can't use gpt-5-mini) → once more on gpt-4o-mini, logged with OpenAI's reason", async () => {
+  setup({ OPENAI_API_KEY: "sk-x" });
+  try {
+    const answers = [json(404, { error: { message: "The model `gpt-5-mini` does not exist or you do not have access to it." } }), json(200, { choices: [{ message: { content: "{}" } }] })];
+    const calls = { openai: [] };
+    setClaudeTransportForTests(async () => ({ status: 400, json: null, error: "400 Your credit balance is too low", ms: 1 }));
+    globalThis.fetch = async (url, init) => { calls.openai.push(JSON.parse(init.body)); return answers.shift(); };
+    const used = aiStats.backup_used;
+    const r = await post(CHAT, { ...chatBody, model: "gpt-5-mini", reasoning_effort: "low" });
+    assert.equal(r.status, 200);
+    assert.equal(calls.openai.length, 2);
+    assert.equal(calls.openai[0].model, "gpt-5-mini");
+    assert.equal(calls.openai[1].model, BACKUP_MODEL);
+    assert.equal(calls.openai[1].reasoning_effort, undefined, "gpt-5-only fields left out");
+    assert.deepEqual(calls.openai[1].messages, chatBody.messages);
+    assert.equal(aiStats.backup_used, used + 1);
+    assert.match(aiStats.notes.at(-1), /on gpt-4o-mini/);
+    // already on the backup model: no second try; the failure line carries OpenAI's reason
+    answers.push(json(404, { error: { message: "no access" } }));
+    calls.openai.length = 0;
+    const failed = aiStats.backup_failed;
+    assert.equal((await post(CHAT, { ...chatBody, model: BACKUP_MODEL })).status, 404);
+    assert.equal(calls.openai.length, 1);
+    assert.equal(aiStats.backup_failed, failed + 1);
+    assert.match(aiStats.notes.at(-1), /OpenAI failed too: 404 no access/);
+  } finally { teardown(); }
+});
+
+test("backupBody: the model swapped, gpt-5-only fields dropped, nothing else touched", () => {
+  const b = backupBody({ model: "gpt-5-mini", reasoning: { effort: "low" }, text: { verbosity: "low", format: { type: "json_schema" } }, input: "x", max_output_tokens: 9 });
+  assert.deepEqual(b, { model: "gpt-4o-mini", text: { format: { type: "json_schema" } }, input: "x", max_output_tokens: 9 });
 });
 
 test("aiFetch: Claude refuses the schema → once more with the schema in the prompt", async () => {

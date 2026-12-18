@@ -59,6 +59,10 @@ export function factsVersion(text) {
 export const FACTS_TAG = /\[facts ([a-z0-9]+)\]/;
 export const FACTS_CHANGED_NOTE = "[Zyvo's prices, lengths or rules changed since earlier in this chat. Use only the numbers in ZYVO FACTS and on the cards now; numbers in earlier messages may be out of date.]";
 const isCompaction = (m) => m.role === "assistant" && (m.cards ?? []).some((c) => c?.type === "compacted");
+/** what the user sees under a message Claude never answered (the page shows it with Try again) */
+export const BUSY_TEXT = "We're having a short outage, try again soon.";
+/** a user message kept after Claude failed to answer it */
+export const isFailedRow = (m) => m?.role === "user" && (m.cards ?? []).some((c) => c?.type === "failed");
 /** the stored rows a turn replays: from the last compaction on, without a user message that never got an answer */
 export function replayRows(history) {
   const last = history.map(isCompaction).lastIndexOf(true);
@@ -123,13 +127,13 @@ export function systemPrompt(styles = MAESTRO_STYLES, live = LIVE) {
     "HOW TO MAKE A TEMPLATE VIDEO",
     "1. Find the template. If the user named one or a message starts with [Template: ...], use it. If it's unclear, suggest the 1-3 best templates with one line each and ask which.",
     "2. Ask that template's questions in ONE short message, each with a default so the user can just say \"go\": the idea (only if missing), the length (only its lengths), the version (only if it has versions), the shape (only if it has two). Skip questions the user already answered.",
-    "3. Call make_plan. Then tell the user in one line what the plan is (the card shows every scene) and ask if they want anything changed.",
+    "3. Call make_plan. Then tell the user in one line what the plan is (the card shows every scene, the price, their balance and a Generate button they can press as soon as they like it) and ask if they want anything changed.",
     "   And that template's own questions from its 'Ask:' list (the same ones its own page asks), each with its default. Pass the answers to make_plan and offer_generate as inputs, by the [name] in brackets; a default the user accepted with \"go\" is passed too. Questions its page asks ('Its page asks:') are answered on that page: say so in one line when you offer it.",
     "   For Scary Stories (the-witness), never make_plan: it is made in this chat with ONE card. Help the user pick a story from its list (by its labels; never a typed idea: steer anything typed to the closest story), optionally one of THAT story's twists (default Surprise me) and how many episodes (2-5, default 3: each 70-80 s episode ends on a cliffhanger, the last on the twist). Then call offer_scary with the picks: its card shows the story, the twist and the Make episode 1 button with the price. One episode costs the price in ZYVO FACTS; the card shows the exact number. When the ACCOUNT line says FREE SCARY EPISODE, say their first episode is free (the card shows the price crossed out and 0): it is one of our stories as it is (their own idea comes with a paid plan), it is kept for 4 days, and episode 2 needs a plan. Each finished episode offers the next one.",
     "4. For any change (\"make the hook better\", \"change scene 2\", \"shorter\"), call change_plan with their words. Only what they asked changes.",
     "   The user's own premise or first line (\"In this town, something knocks on every door at midnight...\") goes to make_plan as the idea WORD FOR WORD: never reshape it into another hook, never add \"Except me\". With no line of their own, any hook shape that fits the idea is fine; \"Except me\" is only one of them.",
     "   In This Town lengths: the plan's script_length says its words and the range for its length. A script over words_at_most must be shortened (or the video made longer); a script under words_needed is FINE (the engine adds lines and keeps every line as written): never cut or trim it to fix a length message. When a change was asked, say you changed it only after change_plan returned the new plan.",
-    "5. When they are happy (or say make it / generate), call offer_generate. The card shows the price and a Generate now button. THE USER presses it; you never start, charge or promise anything yourself. Never say a video is being made or is done unless the chat shows it.",
+    "5. Every plan card already has its Generate button (or Get credits when their balance is short): never ask whether to show or set up the Generate button. When they say make it / generate, call offer_generate. The card shows the price and a Generate now button. THE USER presses it; you never start, charge or promise anything yourself. Never say a video is being made or is done unless the chat shows it.",
     "",
     "SCRIPT AND PICTURES",
     "- Before your FIRST make_plan in a chat, unless the user already attached a script or pictures, ask ONCE (together with the template's questions): \"Do you have a script or reference images? Tap + to add them, or say no and I'll write it.\" Never ask it again in that chat.",
@@ -471,6 +475,11 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
       if (refuse) throw new MaestroError(refuse.code, refuse.message, refuse.status, refuse.extra);
       let chat = b.chatId ? await mine(userId, b.chatId) : null;
       let history = chat ? await store.listMessages(chat.id) : [];
+      // (2026-12-18) "Try again" under a message that failed: that kept message is replaced by this send (its script and
+      // pictures carried over), so the chat shows the words once
+      const retried = b.retryOf != null ? history.find((m) => String(m.id) === String(b.retryOf) && isFailedRow(m)) ?? null : null;
+      const carried = retried?.cards?.find((c) => c?.type === "attached") ?? null;
+      if (retried) { await Promise.resolve(store.deleteMessage?.(retried.id)).catch(() => {}); history = history.filter((m) => m !== retried); }
       // a long chat is compacted, then goes on (it is never closed)
       let compacted = null;
       if (chat && replayRows(history).length >= MAESTRO.compactAt) {
@@ -499,9 +508,9 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
           refCard = { type: "reference", scanId: b.reference.id, card: cardSummary(breakdown), copy };
         }
       }
-      const sentImages = live.referenceImages && Array.isArray(b.referenceImages) ? b.referenceImages.slice(0, REFERENCE.maxImages).map((x) => ({ path: clean(x?.path, 300), role: REFERENCE.imageRoles.includes(x?.role) ? x.role : "style" })).filter((x) => x.path.startsWith(`${userId}/`)) : [];
+      const sentImages = live.referenceImages && Array.isArray(b.referenceImages ?? carried?.images) ? (b.referenceImages ?? carried.images).slice(0, REFERENCE.maxImages).map((x) => ({ path: clean(x?.path, 300), role: REFERENCE.imageRoles.includes(x?.role) ? x.role : "style" })).filter((x) => x.path.startsWith(`${userId}/`)) : [];
       const refLine = reference ? `[Reference video ${reference.id}: ${refCard.card.seconds} s, ${refCard.card.shots} shots (about ${refCard.card.avgShot} s each), ${refCard.card.pace}; hook: ${refCard.card.hook ?? "?"}; structure: ${refCard.card.structure ?? "?"}; look: ${refCard.card.look ?? "?"}; captions: ${refCard.card.captions}. COPY: ${COPY_PARTS.filter((p) => reference.copy[p.id]).map((p) => p.label).join(", ")}]\n` : "";
-      const sentScript = clean(b.script, OWN_SCRIPT_MAX);
+      const sentScript = clean(b.script ?? carried?.script, OWN_SCRIPT_MAX);
       const attached = sentScript || sentImages.length ? { type: "attached", ...(sentScript ? { script: sentScript, words: sentScript.split(/\s+/).filter(Boolean).length } : {}), ...(sentImages.length ? { images: sentImages } : {}) } : null;
       const lastAttached = (key) => [...history].reverse().map((m) => (m.role === "user" ? (m.cards ?? []).find((c) => c?.type === "attached" && c[key]) : null)).find(Boolean)?.[key] ?? null;
       const ownScript = sentScript || lastAttached("script") || null;
@@ -549,9 +558,12 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
         }
       } catch (e) {
         console.error("[maestro] claude failed:", e?.message ?? e);
-        // the unanswered message is taken out (the page puts the words back in the box); nothing is counted against the day
-        await Promise.resolve(store.deleteMessage?.(userRow.id)).catch(() => {});
-        throw new MaestroError("BUSY", "We're having a short outage, try again soon.", 502, { reason: String(e?.message ?? e).slice(0, 200) });
+        // (2026-12-18) the unanswered message STAYS in the chat, marked failed, with a Try again button on the page (it
+        // used to be deleted, and almost nobody typed it again); replayRows leaves it out of what Claude is sent. Nothing
+        // is counted against the day.
+        const failedCards = [...(userRow.cards ?? []), { type: "failed", text: BUSY_TEXT }];
+        const kept = (await Promise.resolve(store.updateMessage?.(userRow.id, { cards: failedCards })).catch(() => null)) ?? { ...userRow, cards: failedCards };
+        throw new MaestroError("BUSY", BUSY_TEXT, 502, { reason: String(e?.message ?? e).slice(0, 200), kept: messageView(kept), chat: chatView(chat) });
       }
       // a tool round left last (rare): close the turn so the next request is valid
       if (added.at(-1)?.role === "user") added.push({ role: "assistant", content: [{ type: "text", text: finalText || "Done." }] });

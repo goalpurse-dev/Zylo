@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import RunReview from "../../components/maestro/RunReview";
 import { FREE_FIRST_MESSAGE, freeAvailable, freeFunnel, useFreeVideo } from "../../lib/freeVideo";
-import { ArrowUp, Coins, FileText, Film, ImagePlus, Loader2, Menu, PanelLeftClose, PanelLeftOpen, Plus, Trash2, X } from "lucide-react";
+import { ArrowUp, Coins, FileText, Film, ImagePlus, Loader2, Menu, PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { BreakdownCard, ScanProgress } from "../../components/reference/ReferenceInputs";
 import { useReferenceScan } from "../../components/reference/useReferenceScan";
 import { REFERENCE_IMAGES_UI, REFERENCE_MOCK, REFERENCE_UI, uploadReferenceImage } from "../../lib/references";
@@ -197,7 +197,8 @@ export default function MaestroPage() {
   const suggestions = useMemo(() => (tag ? [] : suggestTemplates(text, styles)), [text, styles, tag]);
   const typed = useTypewriter(PROMPT_LINES, { active: !text && !focused, fallback: "Ask Maestro anything" });
 
-  const send = useCallback(async (raw, templateId = tag) => {
+  // retryOf: the id of a kept message that failed ("Try again" under it): the server replaces it with this send
+  const send = useCallback(async (raw, templateId = tag, { retryOf = null } = {}) => {
     const t = String(raw ?? "").trim();
     if (!t || sending) return;
     // a visitor: the offer, and what they typed waits through sign-up (back in this box after it)
@@ -212,11 +213,12 @@ export default function MaestroPage() {
         ...(reference ? { reference, ...(REFERENCE_MOCK ? { referenceCard: rs.scan.card } : {}) } : {}),
         ...(refImages.length ? { referenceImages: refImages.map(({ path, role }) => ({ path, role })) } : {}),
         ...(script.trim() ? { script: script.trim() } : {}),
+        ...(retryOf != null ? { retryOf } : {}),
       });
       if (reference) rs.clear();
       setRefImages([]);
       setScript(""); setScriptOpen(false);
-      setMessages((list) => [...list, ...r.messages]);
+      setMessages((list) => [...list.filter((m) => retryOf == null || m.id !== retryOf), ...r.messages]);
       setNewest(r.messages[1]?.id ?? null);
       // (owner 2026-11-29) a plan Maestro changed: its open Generate cards load the new lines (they never send the old ones)
       for (const m of r.messages ?? []) for (const c of m.cards ?? []) if (c?.type === "plan" && c.draftId) window.dispatchEvent(new CustomEvent("zyvo:draft-changed", { detail: { draftId: c.draftId } }));
@@ -224,6 +226,15 @@ export default function MaestroPage() {
       if (!chat && !chatId) { created.current = r.chat.id; setChat(r.chat); navigate(maestroChatPath(r.chat.id), { replace: true }); refreshMaestroChats(); }
       trackCreate("maestro_message", { target: templateId ?? null });
     } catch (e) {
+      // (2026-12-18) Claude didn't answer: the server kept the message in the chat, marked failed; it shows with its
+      // Try again button (the words are not put back in the box)
+      if (e.code === "BUSY" && e.kept?.id != null) {
+        const kept = e.kept;
+        setMessages((list) => [...list.filter((m) => m.id !== kept.id && (retryOf == null || m.id !== retryOf)), kept]);
+        if (!chat && !chatId && e.chat?.id) { created.current = e.chat.id; setChat(e.chat); navigate(maestroChatPath(e.chat.id), { replace: true }); refreshMaestroChats(); }
+        toBottom();
+        return;
+      }
       setError(e.code === "DAILY_LIMIT" ? e.message : e.code === "SIGN_IN" ? "Sign in to chat with Maestro." : e.message || "We're having a short outage, try again soon.");
       setLimitUp(e.code === "DAILY_LIMIT" ? (e.upgrade_url ?? null) : undefined);
       setText(t); setTag(templateId);
@@ -443,6 +454,12 @@ export default function MaestroPage() {
                   {m.templateId && <div className="mb-1"><TemplateTag id={m.templateId} /></div>}
                   {(() => { const a = m.cards?.find((c) => c?.type === "attached"); return a ? <div className="mb-1 flex flex-wrap gap-1.5 text-[11.5px] font-bold text-lime-200">{a.script && <span className="inline-flex items-center gap-1 rounded-full bg-lime-300/10 px-2 py-0.5"><FileText className="h-3 w-3" />My script · {a.words} words</span>}{a.images?.length > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-lime-300/10 px-2 py-0.5"><ImagePlus className="h-3 w-3" />{a.images.length} picture{a.images.length > 1 ? "s" : ""}</span>}</div> : null; })()}
                   <span className="whitespace-pre-wrap">{m.text}</span>
+                  {(() => { const f = m.cards?.find((c) => c?.type === "failed"); return f ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-white/10 pt-2 text-[12.5px] text-rose-200" data-testid="maestro-failed" role="status">
+                      <span>{f.text || "We're having a short outage, try again soon."}</span>
+                      <button type="button" disabled={Boolean(sending)} onClick={() => send(m.text, m.templateId ?? null, { retryOf: m.id })} className="inline-flex items-center gap-1 rounded-full bg-lime-300 px-2.5 py-0.5 text-[12px] font-black text-[#11150D] hover:bg-lime-200 disabled:opacity-60" data-testid="maestro-retry"><RotateCcw className="h-3 w-3" />Try again</button>
+                    </div>
+                  ) : null; })()}
                 </div>
               </div>
             ) : <Answer key={m.id} m={m} reveal={m.id === newest} onAsk={(t) => send(t, null)} onShown={toBottom} />)}

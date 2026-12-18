@@ -27,6 +27,22 @@ import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 
 const OPENAI_HOST = "https://api.openai.com/";
 const CLAUDE_TIMEOUT_MS = 120_000;
+
+// (2026-12-18) The backup's model. Every backup call from 2026-12-12 to 12-18 (356) answered 404: the server's OpenAI
+// key can't use gpt-5-mini, which the Director, Long Form and the story apps ask for. gpt-4o-mini is the model
+// ops-health sends a real 1-token request to on every run (OPENAI_PROBE), so it is known to answer with that key.
+// A backup that gets 404 for its model tries once more on this one, with the gpt-5-only fields left out.
+export const BACKUP_MODEL = "gpt-4o-mini";
+export function backupBody(body) {
+  const b = { ...body, model: BACKUP_MODEL };
+  for (const k of ["reasoning_effort", "reasoning", "verbosity"]) delete b[k];
+  if (b.text && typeof b.text === "object" && "verbosity" in b.text) { const { verbosity: _v, ...t } = b.text; b.text = t; }
+  return b;
+}
+/** OpenAI's own error line ("The model `x` does not exist or you do not have access to it."), for the log */
+async function openaiErrorOf(res) {
+  try { const j = await res.clone().json(); return String(j?.error?.message ?? j?.error?.code ?? "").slice(0, 200) || null; } catch { return null; }
+}
 const CACHE_SYSTEM_MIN_CHARS = 6000;   // shorter system prompts are under Claude's minimum cacheable size anyway
 
 // Model names and prices live in aiModels.js (no imports there: the browser reads the prices too).
@@ -433,11 +449,19 @@ export async function aiFetch(url, init = {}, opts = {}) {
   if (canBackUp) {
     let res = null, thrown = null;
     try { res = await fetch(url, init); } catch (e) { thrown = e; }
+    // the key can't use the asked model (404): once more on BACKUP_MODEL
+    if (res?.status === 404 && body && body.model !== BACKUP_MODEL) {
+      details.openaiFirst = { model: body.model ?? null, status: 404, error: await openaiErrorOf(res) };
+      await res.body?.cancel?.().catch?.(() => {});
+      res = null;
+      try { res = await fetch(url, { ...init, body: JSON.stringify(backupBody(body)) }); details.openaiModel = BACKUP_MODEL; } catch (e) { thrown = e; }
+    }
     if (res?.ok) {
-      await background(logEvent("backup_used", "warn", `${reason}; OpenAI answered (${caller})`, details));
+      await background(logEvent("backup_used", "warn", `${reason}; OpenAI answered (${caller}${details.openaiFirst ? `, on ${BACKUP_MODEL}` : ""})`, details));
       return res;
     }
-    await background(logEvent("backup_failed", "error", `${reason}; OpenAI failed too: ${res ? res.status : String(thrown?.message ?? thrown)}`, details));
+    if (res) details.openaiError = await openaiErrorOf(res);
+    await background(logEvent("backup_failed", "error", `${reason}; OpenAI failed too: ${res ? `${res.status}${details.openaiError ? ` ${details.openaiError}` : ""}` : String(thrown?.message ?? thrown)}`, details));
     if (res) return res;
     return errorResponse(claude?.status ?? 0, `Claude: ${failure}`);
   }

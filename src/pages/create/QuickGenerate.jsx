@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Clapperboard, Download, Image as ImageIcon, ImagePlus, Loader2, MessageCircle, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
+import { Clapperboard, Download, Image as ImageIcon, ImagePlus, Loader2, Lock, MessageCircle, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
 import SignUpOffer from "../../components/create/SignUpOffer";
 import { useAuth } from "../../context/AuthContext";
 import { useProfileCredits } from "../../hooks/useProfileCredits";
+import usePlanCode from "../../hooks/usePlanCode";
+import { PLAN_LABELS } from "../../lib/planGating";
+import UpgradeDialog from "../../components/ui/zyvo/UpgradeDialog";
 import { uploadUserFile } from "../../lib/storage";
 import { saveMediaToDevice } from "../../lib/downloadMedia";
 import { DIRECTOR_MOCK } from "../../lib/director";
-import { QUICK, useQuickGenerate, useQuickPrice } from "../../components/create/useQuickGenerate";
+import { QUICK, clipLockedFor, useQuickGenerate, useQuickPrice } from "../../components/create/useQuickGenerate";
 import { QUICK_INSPIRATION } from "../../components/create/quickInspiration";
 import { clearPendingPrompt, peekPendingPrompt } from "../../lib/pendingPrompt";
 import { Lime, PageGlow } from "../../components/create/PageGlow";
@@ -23,6 +26,10 @@ export default function QuickGenerate() {
   const navigate = useNavigate();
   const { user } = useAuth() ?? {};
   const balance = useProfileCredits();
+  // Short clips are a Starter model: free accounts see them locked before they try (the server refuses them anyway).
+  const planInfo = usePlanCode(user?.id ?? null);
+  const clipLocked = DIRECTOR_MOCK ? new URLSearchParams(location.search).get("plan") === "free" : !planInfo.loading && clipLockedFor(planInfo.plan);
+  const [upgrade, setUpgrade] = useState(false);
   const { items, start, remove } = useQuickGenerate("quick-generate");
   const [mode, setMode] = useState(location.state?.mode === "video" ? "video" : "image");
   const [size, setSize] = useState("9:16");
@@ -43,6 +50,8 @@ export default function QuickGenerate() {
   // always opens at the top
   useEffect(() => { document.title = "Quick Generate | Zyvo"; document.getElementById("workspace-scroll")?.scrollTo({ top: 0 }); }, []);
   useEffect(() => { if (!QUICK.sizes[mode].some(([k]) => k === size)) setSize("9:16"); }, [mode, size]);
+  useEffect(() => { if (clipLocked && mode === "video") setMode("image"); }, [clipLocked, mode]);
+  const pickMode = (id) => { if (id === "video" && clipLocked) { setUpgrade(true); return; } setMode(id); };
   // the text box grows with the text, never below 2 lines (an empty box must always be visible)
   useEffect(() => { const el = box.current; if (!el) return; el.style.height = "auto"; el.style.height = `${Math.max(52, Math.min(el.scrollHeight, Math.round(window.innerHeight * 0.3)))}px`; }, [prompt]);
 
@@ -61,6 +70,7 @@ export default function QuickGenerate() {
     const n = again ? 1 : count;
     if (req.prompt.length < 3) { setError("Describe what you want in a few words."); box.current?.focus(); return; }
     if (!user && !DIRECTOR_MOCK) { setSignIn(true); return; }
+    if (req.mode === "video" && clipLocked) { setUpgrade(true); return; }
     const each = again?.credits ?? price;
     if (each == null && !DIRECTOR_MOCK) { setError("Getting the price… try again in a second."); return; }
     setError(null); setGoing(true);
@@ -70,7 +80,7 @@ export default function QuickGenerate() {
     setGoing(false);
     if (!again) setPrompt("");
   };
-  const reuse = (m) => { setMode(m.mode); setSize(m.size); if (m.seconds) setSeconds(m.seconds); setPrompt(m.prompt); setRef(m.ref ?? null); document.getElementById("workspace-scroll")?.scrollTo({ top: 0, behavior: "smooth" }); requestAnimationFrame(() => box.current?.focus()); };
+  const reuse = (m) => { pickMode(m.mode); setSize(m.size); if (m.seconds) setSeconds(m.seconds); setPrompt(m.prompt); setRef(m.ref ?? null); document.getElementById("workspace-scroll")?.scrollTo({ top: 0, behavior: "smooth" }); requestAnimationFrame(() => box.current?.focus()); };
   const toMaestro = (m) => navigate(MAESTRO_PATH, { state: { text: `Make a short video from this idea: ${m.prompt}` } });
   const inspire = (x) => { setMode("image"); setPrompt(x.prompt); document.getElementById("workspace-scroll")?.scrollTo({ top: 0, behavior: "smooth" }); requestAnimationFrame(() => box.current?.focus()); };
 
@@ -86,8 +96,13 @@ export default function QuickGenerate() {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className="flex items-center gap-0.5 rounded-full bg-white/[0.06] p-0.5" role="radiogroup" aria-label="What to make">
               {[["image", "Image", <ImageIcon key="i" className="h-3.5 w-3.5" />], ["video", "Short clip", <Clapperboard key="v" className="h-3.5 w-3.5" />]].map(([id, label, icon]) => (
-                <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setMode(id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-bold transition ${mode === id ? "bg-white text-black" : "text-white/80 hover:text-white"}`}>{icon}{label}</button>
+                <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => pickMode(id)}
+                  data-testid={id === "video" && clipLocked ? "quick-clip-locked" : undefined}
+                  title={id === "video" && clipLocked ? `Short clips come with the ${PLAN_LABELS[QUICK.videoMinPlan]} plan` : undefined}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-bold transition ${mode === id ? "bg-white text-black" : "text-white/80 hover:text-white"}`}>
+                  {id === "video" && clipLocked ? <Lock className="h-3.5 w-3.5" /> : icon}{label}
+                  {id === "video" && clipLocked && <span className="rounded-full bg-lime-300/15 px-1.5 py-px text-[10.5px] font-bold text-lime-300">{PLAN_LABELS[QUICK.videoMinPlan]} plan</span>}
+                </button>
               ))}
             </div>
             <div className="flex items-center gap-1" role="group" aria-label="Shape">
@@ -185,6 +200,9 @@ export default function QuickGenerate() {
           </div>
         </section>
       </div>
+      <UpgradeDialog open={upgrade} onClose={() => setUpgrade(false)} requiredPlan={QUICK.videoMinPlan}
+        title={`Short clips come with the ${PLAN_LABELS[QUICK.videoMinPlan]} plan`}
+        body="Short clips need a Starter plan or higher. Nothing was charged." />
       {signIn && <SignUpOffer where="quick" returnTo={QUICK_GENERATE_PATH} onClose={() => setSignIn(false)} />}
     </div>
   );

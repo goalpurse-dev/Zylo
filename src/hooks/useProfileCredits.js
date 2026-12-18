@@ -2,8 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "./../lib/supabaseClient";
 import { onCreditSpend, onCreditRefund } from "../lib/creditPopEvents";
 
-export function useProfileCredits() {
+// withKnown: { credits, known } instead of the number. known = the balance was really read (or nobody is signed in),
+// so a page can tell "0 credits" from "not loaded yet" (2026-12-18: the Maestro plan card's Get credits button)
+export function useProfileCredits({ withKnown = false } = {}) {
   const [credits, setCredits] = useState(0);
+  const [known, setKnown] = useState(false);
 
   // Displayed value = last known server balance + pending (unconfirmed
   // optimistic spend/refund deltas). We never just overwrite the display
@@ -75,6 +78,7 @@ export function useProfileCredits() {
         .maybeSingle();
       if (mounted && data?.credit_balance != null) {
         known = true;
+        setKnown(true);
         applyServerBalance(data.credit_balance);
       } else if (mounted && !known && tries < 6) {
         // (2026-12-09) the first read right after a page load can come back empty (the session token is not on the
@@ -91,7 +95,7 @@ export function useProfileCredits() {
 
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user?.id) { if (mounted) setCredits(0); return; }
+      if (!user?.id) { if (mounted) { setCredits(0); setKnown(true); } return; }
       uid = user.id;
 
       // Initial fetch
@@ -136,5 +140,5 @@ export function useProfileCredits() {
     };
   }, []);
 
-  return credits;
+  return withKnown ? { credits, known } : credits;
 }

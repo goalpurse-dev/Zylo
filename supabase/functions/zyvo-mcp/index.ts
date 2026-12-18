@@ -101,6 +101,8 @@ const store = {
     await admin.from("blocky_worlds_prepays").update({ draft_id: draftId }).eq("id", pre.id);
     return pre.id;
   },
+  // (2026-12-18) an In This Town script id (write_script's), as opposed to a Director plan id (get_draft's)
+  async townDraftExists(userId: string, draftId: string) { return Boolean((await admin.from("blocky_worlds_drafts").select("id").eq("id", draftId).eq("user_id", userId).is("deleted_at", null).maybeSingle()).data); },
   async refundDraftPrepay(userId: string, draftId: string, why: string) {
     const open = (await admin.from("blocky_worlds_prepays").select("id").eq("user_id", userId).eq("draft_id", draftId).is("run_id", null).is("refunded_at", null).maybeSingle()).data;
     if (open) { const { error } = await admin.rpc("blocky_worlds_prepay_refund", { p_prepay: open.id, p_keep: 0, p_why: why }); if (error) console.error("[zyvo-mcp] prepay refund FAILED, refund by hand:", open.id, error.message); }

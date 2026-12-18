@@ -10,7 +10,7 @@
 // simulated. In every case: no picture fails, nobody is charged before a
 // picture exists, and the provider is not hammered while it is overloaded.
 import { assert, assertEquals, assertMatch } from "jsr:@std/assert@1";
-import { BATCH_MAX_PER_MODEL, CLOSED, gate, HIGH_DEMAND_COPY, HIGH_DEMAND_ENDED_COPY, onOverload, onSuccess, overBatchCap, overloadedTooLong, OVERLOAD_BACKUP_MODEL, OVERLOAD_JITTER_S, OVERLOAD_SWITCH_AFTER_S, parseOverload, waitWithJitter, type Breaker } from "../../supabase/functions/_shared/modelOverload.ts";
+import { BATCH_MAX_PER_MODEL, CLOSED, gate, HIGH_DEMAND_COPY, HIGH_DEMAND_ENDED_COPY, onOverload, onSuccess, overBatchCap, overloadedTooLong, OVERLOAD_BACKUP_MODEL, OVERLOAD_FORGET_S, OVERLOAD_RECHECK_S, OVERLOAD_JITTER_S, OVERLOAD_SWITCH_AFTER_S, parseOverload, waitWithJitter, type Breaker } from "../../supabase/functions/_shared/modelOverload.ts";
 import { decideStuckJob } from "../../supabase/functions/_shared/stuckJobs.ts";
 import { classifyFailure, climbLadder, ladderOf } from "../../supabase/functions/_shared/stickman/sceneLadder.ts";
 
@@ -52,6 +52,34 @@ Deno.test("the breaker: one overload pauses every new request to that model, the
   b = onSuccess(b);
   assertEquals(b, CLOSED);
   assertEquals(gate(b, T + 80_000, 7), { allow: true });
+});
+
+Deno.test("the switch to the backup re-checks by itself: the 27 Nov row that stuck for three weeks lets the main model try again", () => {
+  // The live row on 18 Dec: paused since 27 Nov 15:10, last pause over at 15:16, ramp 1, nothing since.
+  const stuck: Breaker = { until: "2026-11-27T15:16:28.558Z", since: "2026-11-27T15:10:35.866Z", ramp: 1 };
+  const until = Date.parse(stuck.until!);
+  assertEquals(overloadedTooLong(stuck, until - 1000), true, "while the pause runs: the backup");
+  assertEquals(overloadedTooLong(stuck, until + OVERLOAD_RECHECK_S * 1000), true, "up to 10 quiet minutes after it: still the backup");
+  assertEquals(overloadedTooLong(stuck, until + OVERLOAD_RECHECK_S * 1000 + 1000), false, "then the main model is tried again");
+  assertEquals(overloadedTooLong(stuck, Date.parse("2026-12-18T10:00:00Z")), false, "three weeks later: certainly");
+  // Tried again one at a time, not all at once.
+  const now = Date.parse("2026-12-18T10:00:00Z");
+  assertEquals([gate(stuck, now, 0).allow, gate(stuck, now, 1).allow], [true, false]);
+  // It answers: 2 at a time, then normal.
+  assertEquals(onSuccess(onSuccess(stuck)), CLOSED);
+  // Still overloaded when re-checked (soon after): the same run goes on, straight back to the backup.
+  const T = until + OVERLOAD_RECHECK_S * 1000 + 5000;
+  const again = onOverload(stuck, 60, T, () => 0);
+  assertEquals(again.since, stuck.since);
+  assertEquals(overloadedTooLong(again, T + 1000), true);
+  // An overload long after the last one is a new run: it waits its own 5 minutes before switching.
+  const later = Date.parse("2026-12-18T10:00:00Z");
+  const fresh = onOverload(stuck, 60, later, () => 0);
+  assertEquals(fresh.since, new Date(later).toISOString());
+  assertEquals(overloadedTooLong(fresh, later + 30_000), false);
+  assertEquals(overloadedTooLong(fresh, later + (OVERLOAD_SWITCH_AFTER_S + 1) * 1000), true, "over 5 minutes, last overload 4 minutes ago: the backup");
+  assertEquals(overloadedTooLong(fresh, Date.parse(fresh.until!) + (OVERLOAD_RECHECK_S + 1) * 1000), false, "10 quiet minutes after its pause: tried again");
+  assert(OVERLOAD_FORGET_S > OVERLOAD_RECHECK_S);
 });
 
 // ---------------- the whole batch, simulated ----------------

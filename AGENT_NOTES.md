@@ -88,3 +88,13 @@ run live (defs matched live first). Deployed: runware-image v339, render-long-fo
 main checked first). WASM thumb works in Deno (test image 9e48fc9e). Studio worker NOT redeployed: live is built from
 owner-threejs (Zylo-threejs), main has no Three.js engine; the idle-backoff change must be ported there by that chat.
 laptop-transfer 589e8bc9a: clipping Dockerfile downloads Kokoro on Fly (not deployed).
+
+## Chat F: user errors round (2026-12-18)
+
+Files: _shared/ai.js + blocky/ai.js (OpenAI backup 404 -> gpt-4o-mini), _shared/maestro/brain.js + maestro-api (failed
+message kept + Try again, alert text), MaestroPage.jsx, MaestroCards.jsx (Generate/balance/Get credits on the plan card),
+useProfileCredits.js, _shared/zyvoMcp/tools.js + zyvo-mcp (Director plan ids), _shared/director/townLines.js (new),
+src/lib/townHandover.js, _shared/modelOverload.ts (switch re-checks itself; row overload:runware:400@6 reset 18 Dec),
+QuickGenerate.jsx + useQuickGenerate.js + lib/planGating.js (clips locked "Starter plan"), tests, docs/handover-2026-12-18-user-errors.md.
+Pushed to laptop-transfer + main. NOT deployed: owner runs maestro-api, director-api, zyvo-mcp, job-worker,
+runware-image, render-long-form-scene (live not diffed: CLI blocked).

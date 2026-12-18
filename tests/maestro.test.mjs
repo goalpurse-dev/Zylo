@@ -178,14 +178,31 @@ test("old chats after a deploy: facts changed -> a note; a message that got no a
   f.t.messages[0].raw = [{ role: "user", content: "hi\n[facts old123]" }];
   await f.m.handle(U, { action: "send", chatId: c.chat.id, text: "how much is In This Town?" });
   assert.ok(String(f.t.calls.at(-1).messages.at(-1).content).startsWith(FACTS_CHANGED_NOTE));
-  // a failed turn: its message is deleted (the page puts the words back in the box)
+  // (2026-12-18) a failed turn: its message STAYS, marked failed, and comes back with the error (the page shows it with
+  // Try again); Try again (retryOf) replaces it, and the failed row is never sent to Claude
   const deleted = [];
+  const store = { ...fakesStore(), async deleteMessage(id) { deleted.push(id); const i = kept.findIndex((m) => m.id === id); if (i >= 0) kept.splice(i, 1); },
+    async updateMessage(id, patch) { const m = kept.find((x) => x.id === id); Object.assign(m, patch); return m; } };
+  const kept = await store.listMessages();
+  let down = true; const sent = [];
   const failing = (await import("../supabase/functions/_shared/maestro/brain.js")).makeMaestro({
-    store: { ...fakesStore(), async deleteMessage(id) { deleted.push(id); } },
-    claude: async () => { throw new Error("400 thinking block mismatch"); }, director: {}, user: async () => ({ plan: "pro", paid: true, owner: false }),
+    store, director: {}, user: async () => ({ plan: "pro", paid: true, owner: false }),
+    claude: async (req) => { sent.push(req.messages); if (down) throw new Error("400 Your credit balance is too low"); return { stop_reason: "end_turn", content: [{ type: "text", text: "Hi!" }], usage: {} }; },
   });
-  await assert.rejects(failing.handle(U, { action: "send", text: "hello" }), (e) => e.code === "BUSY");
-  assert.equal(deleted.length, 1, "the unanswered message is taken out");
+  let busy = null;
+  await assert.rejects(failing.handle(U, { action: "send", text: "hello", script: "my own lines" }), (e) => { busy = e; return e.code === "BUSY"; });
+  assert.equal(deleted.length, 0, "the unanswered message is kept");
+  assert.equal(busy.message, "We're having a short outage, try again soon.");
+  assert.equal(busy.extra.kept.text, "hello");
+  assert.ok(busy.extra.kept.cards.some((c) => c.type === "failed"), "marked failed");
+  assert.ok(busy.extra.chat.id, "the new chat comes back too");
+  assert.ok(busy.extra.reason.includes("credit"), "the reason stays server-side for the alert");
+  down = false;
+  const ok = await failing.handle(U, { action: "send", chatId: busy.extra.chat.id, text: "hello", retryOf: busy.extra.kept.id });
+  assert.deepEqual(deleted, [busy.extra.kept.id], "Try again replaces the failed message");
+  assert.equal(kept.filter((m) => m.role === "user").length, 1, "the words show once");
+  assert.ok(ok.messages[0].cards.some((c) => c.type === "attached" && c.script === "my own lines"), "its script is carried over");
+  assert.equal(sent.at(-1).filter((m) => m.role === "user").length, 1, "Claude gets the message once");
 });
 
 test("Maestro down: the ops alert fires when the server doesn't answer or several browsers couldn't reach it", async () => {

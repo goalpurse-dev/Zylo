@@ -13,6 +13,12 @@ export function planTierIndex(planCode) {
   return idx === -1 ? 0 : idx;
 }
 
+/** Does this plan reach minPlan? Same ranking as job-worker's gate: affiliates rank as Starter, guests and unknown codes as free. */
+export function meetsPlan(planCode, minPlan) {
+  const code = String(planCode ?? "").toLowerCase().trim();
+  return (code === "affiliate" ? 1 : planTierIndex(code)) >= planTierIndex(minPlan);
+}
+
 /**
  * Returns the list of model ids allowed for a given plan.
  * @param {string} planCode - the user's plan_code ("starter", "pro", "generative", "affiliate", ...)

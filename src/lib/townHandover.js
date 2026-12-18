@@ -7,28 +7,12 @@
 // The engine is picked on the server, per account: the owner's account renders with the Three.js engine (Fly secret
 // BLOCKY_WORLDS_THREEJS_OWNER_IDS on the Studio worker); every other account would get today's engine. The chat itself
 // is owner-only for now (_shared/studioV2/access.js).
-import { narrationOf } from "../../supabase/functions/_shared/director/storyboard.js";
 import { TOWN_RANGE, townLengthOf, townPrice } from "../../supabase/functions/_shared/director/styles.js";
+import { TOWN_LINE_MAX, townLines } from "../../supabase/functions/_shared/director/townLines.js";
 
-export const TOWN_LINE_MAX = 400;
+// the plan's narration as In This Town lines, word for word: one shared helper (the Claude connection uses it too)
+export { TOWN_LINE_MAX, townLines };
 export const TOWN_LENGTHS = TOWN_RANGE;
-
-/** the plan's narration as In This Town lines, word for word (one line per plan line; a long one split at sentence ends) */
-export function townLines(draft) {
-  const out = [];
-  for (const raw of narrationOf(draft).split("\n")) {
-    const line = raw.trim();
-    if (!line) continue;
-    if (line.length <= TOWN_LINE_MAX) { out.push(line); continue; }
-    let cur = "";
-    for (const s of line.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) ?? [line]) {
-      if (cur && (cur + s).trim().length > TOWN_LINE_MAX) { out.push(cur.trim()); cur = ""; }
-      cur += s;
-    }
-    if (cur.trim()) out.push(cur.trim());
-  }
-  return out;
-}
 
 /** the plan's length as one In This Town length (60-120 s in 10 s steps; the same rounding as the price) */
 export const townLength = townLengthOf;
