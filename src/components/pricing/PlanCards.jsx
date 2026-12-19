@@ -1,14 +1,14 @@
 import { Check } from "lucide-react";
 import { startCheckout, openBillingPortal } from "../../lib/payments";
 import { PLAN_PRICE_IDS } from "../../../supabase/functions/_shared/stripePlanPrices.js";
-import { PLAN_ORDER, PRICING_PLANS, LONG_FORM_HEADLINE_MINUTES, outputsForPlan, longFormOutputs } from "../../lib/pricingOutputs";
+import { PLAN_ORDER, PRICING_PLANS } from "../../lib/pricingOutputs";
 import { formatMoney, planPriceView } from "../../lib/planPrices";
 import KeyButton from "../ui/zyvo/KeyButton";
 import { cx } from "../ui/zyvo/styles";
 import { toast } from "sonner";
 import { LoadError, Num, PLAN_BEFORE_PORTAL_KEY, PLAN_COPY, usePricingData } from "./PricingData";
 import { OfferCredits } from "../offer/OfferBanners.jsx";
-import { planEquivalents } from "../../data/planEquivalents";
+import { CLAUDE_TOWN_SECONDS, PLAN_OUTPUT_UNITS, planOutputs } from "../../data/planEquivalents";
 import { LAUNCH_DEAL, launchDealForViewer, launchDealPrice, useLaunchDeal } from "../../lib/useLaunchDeal";
 import { XMAS_DEAL, xmasDealForViewer, xmasDealPrice, useXmasDeal } from "../../lib/useXmasDeal";
 
@@ -29,10 +29,12 @@ const TINTS = {
   generative: "border-lime-500/20 bg-[linear-gradient(170deg,#18230F_0%,#0F150D_45%,#0A0D0B_100%)]",
 };
 
+// (2026-12-19) the "Soon" social-post lines are gone: Publish is not released (src/data/unreleasedFeatures.js), and the
+// page shows only what a customer can use today.
 const PLAN_FEATURES = {
-  starter: [{ text: "1 social post published / day", soon: true }, { text: "1 connected account per platform", soon: true }],
-  pro: [{ text: "Faster queue on busy days" }, { text: "Priority support" }, { text: "3 social posts published / day", soon: true }, { text: "3 connected accounts per platform", soon: true }],
-  generative: [{ text: "First in the queue on busy days" }, { text: "Priority support" }, { text: "8 social posts published / day", soon: true }, { text: "5 connected accounts per platform", soon: true }],
+  starter: [{ text: "Watermark-free exports" }],
+  pro: [{ text: "Faster queue on busy days" }, { text: "Priority support" }],
+  generative: [{ text: "First in the queue on busy days" }, { text: "Priority support" }],
 };
 
 /**
@@ -71,36 +73,35 @@ export function yearlyTotalLabel(prices, planId, billing) {
   return `${formatMoney(planPriceView(prices.prices, planId, "yearly").billedYearly, prices.prices.currency)} billed yearly`;
 }
 
-/** The credits box: credits first, then what they make at V2, in plain words. */
+/** The plan card's "what else" lines (after the In This Town lead): one line each, the shared calculation's order. */
+const MORE_LINES = ["scary", "wheel", "story", "images"];
+const unitOf = (id) => PLAN_OUTPUT_UNITS.find((u) => u.id === id);
+
+/**
+ * The credits box: credits, then In This Town first (made on Zyvo / with the Claude connection, the landing page's
+ * words), then what else the same credits make. Every count is planOutputs() (_shared/planEquivalents.js): the prices
+ * we charge, rounded down, each on its own.
+ */
 function CreditsBox({ planId }) {
-  const { costs, lf, fruit } = usePricingData();
-  const fruitCount = outputsForPlan(costs.costs, planId, fruit.headline.key, fruit.headline.idx);
-  const longForm = longFormOutputs(lf.tiers, planId, "v2", LONG_FORM_HEADLINE_MINUTES);
-  const extras = [
-    { key: "clayRescue", idx: 0, name: "Clay Rescue" },
-    { key: "faceAsmr", idx: 1, name: "Face ASMR" },
-  ];
+  const credits = PRICING_PLANS[planId].credits;
+  const out = planOutputs(credits);
+  const n = (v) => v.toLocaleString("en-US");
   return (
     <div className="rounded-2xl border border-white/[0.07] bg-black/25 p-4">
       <p className="text-[22px] font-black leading-none tracking-[-0.02em] text-white tabular-nums">
-        <OfferCredits credits={PRICING_PLANS[planId].credits} /> <span className="text-[13px] font-bold tracking-normal text-white/55">credits / month</span>
+        <OfferCredits credits={credits} /> <span className="text-[13px] font-bold tracking-normal text-white/55">credits / month</span>
       </p>
-      <ul className="mt-3 space-y-1.5 text-[13.5px] leading-snug text-white/80" data-testid="plan-equivalents">
-        <li>≈ <b className="text-lime-300">{planEquivalents(PRICING_PLANS[planId].credits).town.toLocaleString("en-US")}</b> In This Town videos</li>
-        <li>≈ <b className="text-lime-300">{planEquivalents(PRICING_PLANS[planId].credits).images.toLocaleString("en-US")}</b> quick images</li>
+      <p className="mt-3 rounded-xl border border-lime-300/20 bg-lime-300/[0.06] px-3 py-2 text-[13.5px] leading-snug text-white/85" data-testid="plan-town-line">
+        About <b className="text-lime-300">{n(out.town)} In This Town videos</b> made on Zyvo, or about <b className="text-lime-300">{n(out.townClaude)}</b> with the Claude connection ({CLAUDE_TOWN_SECONDS} s each)
+      </p>
+      <ul className="mt-2.5 space-y-1 text-[13px] leading-snug text-white/70" data-testid="plan-equivalents">
+        {MORE_LINES.map((id) => {
+          const u = unitOf(id);
+          return <li key={id}>≈ <b className="text-white/90 tabular-nums">{n(out[id])}</b> {u.label}{u.basis === "image" ? "" : ` (${u.basis})`}</li>;
+        })}
       </ul>
-      <details className="group mt-2">
-        <summary className="cursor-pointer list-none text-[11.5px] font-semibold text-white/45 hover:text-white/70 [&::-webkit-details-marker]:hidden">
-          <span className="underline decoration-dotted underline-offset-2">Example monthly output</span>
-        </summary>
-        <ul className="mt-2 space-y-1 text-[12.5px] text-white/60">
-          <li><Num status={lf.status} value={longForm?.count} /> complete {LONG_FORM_HEADLINE_MINUTES}-min Long Form YouTube videos (V2)</li>
-          <li><Num status={costs.status} value={fruitCount} /> complete {fruit.headline.sec}-second AI Fruit Story videos (V2)</li>
-          {extras.map((x) => <li key={x.key}><Num status={costs.status} value={outputsForPlan(costs.costs, planId, x.key, x.idx)} /> complete 30-second {x.name} videos (V2)</li>)}
-        </ul>
-      </details>
       <p className="mt-2.5 text-[10.5px] leading-relaxed text-white/35">
-        Or any mix. Estimates at V2 from today&apos;s live prices, rounded down; lengths and tools use different amounts of credits.
+        Each line on its own, or any mix. From the prices we charge today, rounded down.
       </p>
     </div>
   );

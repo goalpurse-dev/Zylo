@@ -18,9 +18,23 @@ const GUEST = { loading: false, signedIn: false, userId: null, plan: "free", has
  *   lapsed   the last subscription ended or was never paid: plans are bought new
  * refresh: change the number to read the profile again.
  */
+// Local preview only (npm run dev): ?asplan=free shows a signed-in free account, ?asplan=pro (or starter / generative)
+// a paying one with a live subscription. Never in a real build: the import.meta.env.DEV check.
+function previewPlan() {
+  if (!import.meta.env?.DEV || typeof window === "undefined") return null;
+  try {
+    const q = new URLSearchParams(window.location.search).get("asplan");
+    if (!q) return null;
+    const plan = q.toLowerCase();
+    const paid = plan !== "free";
+    return { loading: false, signedIn: true, userId: "preview", plan, hasSub: paid, isPaid: paid, pastDue: false, lapsed: false };
+  } catch { return null; }
+}
+
 export default function usePlanCode(refresh = 0) {
-  const [state, setState] = useState({ ...GUEST, loading: true });
+  const [state, setState] = useState(() => previewPlan() ?? { ...GUEST, loading: true });
   useEffect(() => {
+    if (previewPlan()) return undefined;
     let cancelled = false;
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();

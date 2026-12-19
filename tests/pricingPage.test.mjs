@@ -124,7 +124,7 @@ test("the page says only what data backs: no fake counters, urgency, ratings, te
     assert.doesNotMatch(page, banned, String(banned));
   }
   assert.match(page, /Make more videos/);
-  assert.match(page, /Every number on this page comes from today&apos;s live prices/);
+  assert.match(page, /Every count on this page comes from the prices we charge today, rounded down/);
   assert.match(page, /Recommended: unlocks V3/);
   assert.match(page, /Made with Zyvo/);
   assert.doesNotMatch(page, /VAT/, "not VAT-registered: no VAT claims");

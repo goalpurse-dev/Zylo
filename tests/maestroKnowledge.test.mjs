@@ -48,6 +48,7 @@ test("every template's price and how many each plan makes: credits ÷ price, rou
   for (const s of STYLES) {
     const line = K.split("\n").find((l) => l.startsWith(`- ${s.name}`));
     assert.ok(line, s.id);
+    if (s.id === "cutaway-explainer") continue; // customers make ready-made topics only: tests/planOutputs.test.mjs
     for (const v of videoPrices(s)) {
       const credits = creditsFor(s, v.seconds); // In This Town: its exact price per length (TOWN_PRICES)
       assert.equal(v.credits, credits, s.id);

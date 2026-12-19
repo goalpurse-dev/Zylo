@@ -10,7 +10,8 @@
 import { SCARY_EPISODE_PRICE, STUDIOS, STYLES, creditsFor } from "../director/styles.js";
 import { PLAN_CREDITS, TOPUP_CREDITS } from "../stripePlanPrices.js";
 import { BILLING_FAQ, FAILED_RUNS, FREE_PLAN, PLAN_FIT, PLAN_LINES, WHERE_TO_CANCEL } from "../billingPolicy.js";
-import { QUICK_IMAGE_CREDITS, TOWN_VIDEO_CREDITS, planEquivalents } from "../planEquivalents.js";
+import { CLAUDE_TOWN_SECONDS, CUTAWAY_CREDITS, CUTAWAY_SECONDS, PLAN_OUTPUT_UNITS, QUICK_IMAGE_CREDITS, TOWN_SECONDS, planOutputs } from "../planEquivalents.js";
+import { XMAS_DEAL, xmasDealLive, xmasDealPrice } from "../xmasDeal.js";
 import { TOWN_LENGTHS, townPrice } from "../director/styles.js";
 import { REWARDS } from "../rewards/config.js";
 import { LIVE } from "../liveFeatures.js";
@@ -60,6 +61,11 @@ export function liveOffers(at = Date.now(), prices = null) {
     const m = prices?.plans?.[LAUNCH_DEAL.plan]?.monthly;
     out.push(`${PLAN_NAMES[LAUNCH_DEAL.plan]} monthly: ${LAUNCH_DEAL.percentOff}% off the first month${m != null ? ` (${money(launchDealPrice(m), prices.currency)} instead of ${money(m, prices.currency)})` : ""}, until ${new Date(LAUNCH_DEAL.endsAt).toUTCString()}.`);
   }
+  // (2026-12-19) the Christmas deal (_shared/xmasDeal.js, the file checkout reads): monthly plans, no active paid plan
+  if (xmasDealLive(at)) {
+    const first = XMAS_DEAL.plans.map((id) => { const m = prices?.plans?.[id]?.monthly; return m != null ? `${PLAN_NAMES[id]} ${money(xmasDealPrice(m), prices.currency)} instead of ${money(m, prices.currency)}` : null; }).filter(Boolean);
+    out.push(`Christmas deal: ${XMAS_DEAL.percentOff}% off the first month of ${XMAS_DEAL.plans.map((id) => PLAN_NAMES[id]).join(", ")} (monthly only)${first.length ? ` (${first.join("; ")})` : ""}, for accounts without an active paid plan, applied by itself at checkout, no code. Renewals are full price. Until ${new Date(XMAS_DEAL.endsAt).toUTCString()}.`);
+  }
   if (offerLive(at)) out.push(`+${OFFER.bonusCredits} bonus credits on any plan upgrade, until ${new Date(OFFER.endsAt).toUTCString()}.`);
   return out;
 }
@@ -74,9 +80,11 @@ export function zyvoKnowledge({ prices = null, at = Date.now(), maestroLimits = 
   L.push("");
   L.push(`PLANS (monthly credits are added to the balance every month; prices ${priced ? (prices.vatIncluded ? "include VAT" : "are before VAT") : "are on the pricing page"}):`);
   for (const p of plans) {
-    const eq = planEquivalents(p.credits);
+    // the pricing page's plan-card counts, word for word (the same shared calculation, _shared/planEquivalents.js)
+    const eq = planOutputs(p.credits);
     const price = priced ? `${money(p.monthly, cur)} a month, or ${money(p.yearly, cur)} a year (${money(Math.round((p.yearly / 12) * 100) / 100, cur)} a month)` : "price: see the pricing page";
-    L.push(`- ${p.name}: ${price}. ${fmt(p.credits)} credits a month. ${PLAN_LINES[p.plan].line} Best for: ${PLAN_FIT[p.plan]}. ${fmt(p.credits)} credits ≈ ${eq.town} 60-second In This Town videos or ≈ ${fmt(eq.images)} quick images.`);
+    const more = PLAN_OUTPUT_UNITS.filter((u) => u.id !== "town" && u.id !== "townClaude").map((u) => `≈ ${fmt(eq[u.id])} ${u.label}${u.basis === "image" ? "" : ` (${u.basis})`}`).join(", ");
+    L.push(`- ${p.name}: ${price}. ${fmt(p.credits)} credits a month. ${PLAN_LINES[p.plan].line} Best for: ${PLAN_FIT[p.plan]}. ${fmt(p.credits)} credits ≈ ${eq.town} ${TOWN_SECONDS}-second In This Town videos made on Zyvo, or ≈ ${eq.townClaude} with the Claude connection (${CLAUDE_TOWN_SECONDS} s each). Or instead: ${more}. Each number on its own, rounded down.`);
   }
   L.push("- There is no plan above Generative. Someone running several channels takes Generative and adds credit packs when needed.");
   L.push(`- Free: ${FREE_PLAN}`);
@@ -87,6 +95,8 @@ export function zyvoKnowledge({ prices = null, at = Date.now(), maestroLimits = 
     // (owner 2026-12-03) Scary Stories is made for real (its page, or offer_scary here): one flat price per episode
     if (s.directMake) { L.push(`- ${s.name}: ${SCARY_EPISODE_PRICE} credits per episode (70-80 s, first-person horror, 2-5 episodes per story) → ${plans.map((p) => `${p.name} ${videosFor(p.credits, SCARY_EPISODE_PRICE)}`).join(", ")} episodes. Accounts that never paid get their FIRST episode free.`); continue; }
     if (s.planningOnly) { L.push(`- ${s.name}: story planning and episode previews are available. Video rendering is not available yet.`); continue; }
+    // Cutaway: customers make the ready-made topics (custom topics are not open to them: cutaway-api customOpen)
+    if (s.id === "cutaway-explainer") { L.push(`- ${s.name} (paid plans): ready-made topics, ${CUTAWAY_SECONDS} s: ${fmt(CUTAWAY_CREDITS)} credits → ${plans.map((p) => `${p.name} ${videosFor(p.credits, CUTAWAY_CREDITS)}`).join(", ")}. Your own topic is not open yet.`); continue; }
     const rows = videoPrices(s).map((v) => `${v.label}: ${v.exact ? "" : "about "}${fmt(v.credits)} credits → ${plans.map((p) => `${p.name} ${videosFor(p.credits, v.credits)}`).join(", ")}`);
     L.push(`- ${s.name}${s.tier === "paid" ? " (paid plans)" : ""}: ${rows.join(" | ")}`);
   }

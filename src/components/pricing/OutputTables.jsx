@@ -13,6 +13,8 @@ import { DISPLAY_FONT, isCurrentPlan, subscribe } from "./PlanCards";
 import { LoadError, Num, usePricingData } from "./PricingData";
 import useBlockyPrices from "../viral-tools/blocky-stories/pricing/useBlockyPrices";
 import { videosPerMonth } from "../viral-tools/blocky-stories/pricing/blockyEstimates";
+import { PLAN_OUTPUT_UNITS, planOutputs } from "../../data/planEquivalents";
+import { TOWN_LENGTHS, townPrice } from "../../../supabase/functions/_shared/director/styles.js";
 
 const Dash = () => <span className="text-white/25" aria-label="Not included">—</span>;
 const Yes = () => <Check className="mx-auto h-4 w-4 text-lime-300" aria-label="Included" />;
@@ -50,6 +52,21 @@ function LongFormRows() {
   ));
 }
 
+/** In This Town: one row per length, its exact price (styles.js TOWN_PRICES = blocky-worlds:video-<s>), rounded down. */
+function TownRows() {
+  return TOWN_LENGTHS.map((sec) => (
+    <tr key={sec} className="border-t border-white/[0.05]">
+      <td className="px-3 py-2.5 text-[12px] text-white/65 sm:px-4 sm:text-[12.5px]">
+        {sec} seconds
+        <span className="ml-2 text-[10.5px] text-white/30">({townPrice(sec)} cr)</span>
+      </td>
+      {PLAN_ORDER.map((id) => (
+        <td key={id} className="px-1 py-2.5 text-center text-[14px] font-bold tabular-nums text-white/85 sm:px-2">{Math.floor(PRICING_PLANS[id].credits / townPrice(sec))}</td>
+      ))}
+    </tr>
+  ));
+}
+
 function ToolRows({ toolKey }) {
   const { costs } = usePricingData();
   return V2_OUTPUT_COSTS[toolKey].options.map((opt, i) => {
@@ -72,21 +89,22 @@ function ToolRows({ toolKey }) {
 
 export function WhatCanYouCreate() {
   const { costs, lf, fruitV2 } = usePricingData();
-  const tabs = [toolOrderFor(fruitV2)[0], "longForm", ...toolOrderFor(fruitV2).slice(1)];
+  const tabs = ["town", toolOrderFor(fruitV2)[0], "longForm", ...toolOrderFor(fruitV2).slice(1)];
   const [active, setActive] = useState(tabs[0]);
   const isLongForm = active === "longForm";
-  const tool = isLongForm ? null : V2_OUTPUT_COSTS[active];
-  const failed = isLongForm ? lf.status === "error" : costs.status === "error";
+  const isTown = active === "town";
+  const tool = isLongForm || isTown ? null : V2_OUTPUT_COSTS[active];
+  const failed = isTown ? false : isLongForm ? lf.status === "error" : costs.status === "error";
   return (
     <section id="output-estimates" className="scroll-mt-24" aria-labelledby="estimates-title">
       <SectionHead eyebrow="Output estimates" title={<span id="estimates-title">What can you create?</span>}
-        sub="Complete videos per month from each plan's credits at today's live prices, rounded down. Other tabs are V2; Long Form shows every quality tier, with — where the plan doesn't include it." />
+        sub="Complete videos per month from each plan's credits at today's prices, rounded down. In This Town has one quality; other tabs are V2; Long Form shows every quality tier, with — where the plan doesn't include it." />
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="tablist" aria-label="Tools">
         {tabs.map((key) => (
           <button key={key} type="button" role="tab" aria-selected={active === key} onClick={() => setActive(key)}
             className={cx("shrink-0 rounded-full border px-3.5 py-1.5 text-[12px] font-bold transition", FOCUS,
               active === key ? "border-transparent bg-white text-black" : "border-white/[0.08] bg-white/[0.035] text-white/55 hover:text-white/80")}>
-            {key === "longForm" ? "Long Form" : V2_OUTPUT_COSTS[key].name}
+            {key === "town" ? "In This Town" : key === "longForm" ? "Long Form" : V2_OUTPUT_COSTS[key].name}
           </button>
         ))}
       </div>
@@ -96,8 +114,9 @@ export function WhatCanYouCreate() {
           <thead>
             <tr>
               <th className="px-3 py-3 text-left text-[12px] font-bold text-white/70 sm:px-4">
-                {isLongForm ? "Long Form YouTube video" : tool.name}
-                {!isLongForm && tool.hasAudio !== undefined && (
+                {isTown ? "In This Town video" : isLongForm ? "Long Form YouTube video" : tool.name}
+                {isTown && <span className="mt-1 inline-block rounded-full bg-lime-300/10 px-1.5 py-0.5 text-[9px] font-bold text-lime-300 sm:ml-2 sm:mt-0">Voice and 3D render included</span>}
+                {tool && tool.hasAudio !== undefined && (
                   <span className={cx("mt-1 inline-block rounded-full px-1.5 py-0.5 text-[9px] font-bold sm:ml-2 sm:mt-0", tool.hasAudio ? "bg-lime-300/10 text-lime-300" : "bg-white/[0.06] text-white/35")}>{tool.hasAudio ? "Includes audio" : "No audio (V2)"}</span>
                 )}
                 {isLongForm && <span className="mt-1 inline-block rounded-full bg-lime-300/10 px-1.5 py-0.5 text-[9px] font-bold text-lime-300 sm:ml-2 sm:mt-0">Voiceover included</span>}
@@ -110,7 +129,7 @@ export function WhatCanYouCreate() {
               ))}
             </tr>
           </thead>
-          <tbody>{isLongForm ? <LongFormRows /> : <ToolRows toolKey={active} />}</tbody>
+          <tbody>{isTown ? <TownRows /> : isLongForm ? <LongFormRows /> : <ToolRows toolKey={active} />}</tbody>
         </table>
       </div>
     </section>
@@ -154,11 +173,15 @@ function useCompareGroups() {
     return <Num status={prices.status} value={view?.perMonth} format={(v) => formatMoney(v, prices.prices.currency)} />;
   };
   const sec = fruit.headline.sec;
+  // In This Town and the story templates: the plan cards' shared calculation (_shared/planEquivalents.js)
+  const unit = (uid) => (id) => (id === "free" ? <Dash /> : planOutputs(PRICING_PLANS[id].credits)[uid].toLocaleString("en-US"));
+  const unitLabel = (u) => `${u.label[0].toUpperCase()}${u.label.slice(1)}${u.basis === "image" ? "" : ` (${u.basis})`} / mo`;
   return [
     { title: "Credits", rows: [
       { label: "Credits / month", cell: (id) => (id === "free" ? "0" : PRICING_PLANS[id].credits.toLocaleString("en-US")), strong: true },
       { label: `Price / month (${billing === "yearly" ? "billed yearly" : "billed monthly"})`, cell: perMonth },
     ] },
+    { title: "In This Town and story templates", href: "/in-this-town-story-video-maker", rows: PLAN_OUTPUT_UNITS.map((u) => ({ label: unitLabel(u), cell: unit(u.id) })) },
     { title: "AI Fruit Story", href: "/ai-fruit-story-maker", rows: [
       { label: `V2 · ${sec}-second videos / mo`, cell: count(fruit.headline.key, fruit.headline.idx) },
       { label: `V3 · ${sec}-second videos / mo`, cell: fruitTier("v3") },
@@ -192,8 +215,6 @@ function useCompareGroups() {
       { label: "Watermark-free exports", cell: paid },
       { label: "Faster queue on busy days", cell: (id) => (id === "pro" || id === "generative" ? <Yes /> : <No />) },
       { label: "Priority support", cell: (id) => (id === "pro" || id === "generative" ? <Yes /> : <No />) },
-      { label: "Social posts / day (soon)", cell: (id) => ({ free: <Dash />, starter: "1", pro: "3", generative: "8" })[id] },
-      { label: "Connected accounts per platform (soon)", cell: (id) => ({ free: <Dash />, starter: "1", pro: "3", generative: "5" })[id] },
     ] },
   ];
 }
