@@ -74,7 +74,7 @@ test("rules, Rewards, Affiliate, Use with Claude and the sign-up bonus come from
   for (const t of REWARDS.videoTiers) assert.ok(KL.includes(`${t.views.toLocaleString("en-US")} views → ${t.credits.toLocaleString("en-US")} credits`));
   assert.ok(KL.includes(`you get ${REWARDS.invite.inviterCredits} credits and they get ${REWARDS.invite.friendCredits}`));
   assert.ok(KL.includes(`${AFFILIATE.cashRate * 100}% in cash or ${AFFILIATE.creditRate * 100}% in credits`));
-  assert.ok(KL.includes(`get ${AFFILIATE.signupBonusCredits} credits`));
+  assert.ok(KL.includes(`get ${AFFILIATE.signupBonusCredits} free credit`));
   assert.ok(K.includes(`+${SIGNUP_BONUS.credits} bonus credits on their first plan if they buy within ${SIGNUP_BONUS.days} days`));
   assert.match(K, /Messages a day: Free 15, Starter 100, Pro 300, Generative 600/);
   // the pricing page reads the same words

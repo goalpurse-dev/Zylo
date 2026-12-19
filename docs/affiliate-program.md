@@ -21,7 +21,7 @@ Order matters only one way: a webhook deployed before the migration just skips t
 
 ## Testing on the preview (no real money)
 1. Account A opens /affiliate → "Get my code" → copy code / link.
-2. Account B (new, in a private window) opens the link or types the code in the survey (or on /affiliate, "Did a creator send you?") → 30 credits.
+2. Account B (new, in a private window) opens the link or types the code in the survey (or on /affiliate, "Did a creator send you?") → 1 credit (30 until 2026-12-19).
 3. /admin/affiliates → Test tools → B's email, €38, pro → "Simulate payment" → A's page shows €7.60 pending.
 4. Table → A → Edit → "Test: skip 30 days" → available. Repeat with more referred accounts until ≥ €25 → Payout queue → "Mark as paid".
 5. Refund: another referred account → Simulate payment → Simulate refund → reversed.

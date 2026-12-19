@@ -10,7 +10,7 @@ import { useAuth } from "../../../context/AuthContext";
 import { usePlanPrices } from "../../../lib/planPrices";
 import { affiliateApi } from "../../../lib/affiliate";
 import { AFFILIATE } from "../../../../supabase/functions/_shared/affiliate/config.js";
-import { CODE_PROBLEM_TEXT, cleanCode } from "../../../../supabase/functions/_shared/affiliate/rules.js";
+import { CODE_PROBLEM_TEXT, cleanCode, freeCreditsText } from "../../../../supabase/functions/_shared/affiliate/rules.js";
 import { CARD, LABEL, emptyRow, validHandles } from "./ui.js";
 import { ChannelsCard, HandlesEditor } from "./channels.jsx";
 import { Activity, CodeCard, Confetti, DailyChart, Earnings, EditCode, Funnel, JoinHero, PayoutSettings, RulesFaq, SayThis, StatsRow } from "./parts.jsx";
@@ -67,13 +67,13 @@ function RedeemCard({ bonus, onDone }) {
   const apply = async () => {
     try {
       const r = await affiliateApi("claim", { code, source: "code" });
-      if (r?.result === "claimed") { toast.success(r.bonusCredits ? `+${r.bonusCredits} free credits — thanks to ${r.displayName}!` : "Code applied"); onDone(); }
+      if (r?.result === "claimed") { toast.success(r.bonusCredits ? `+${freeCreditsText(r.bonusCredits)} — thanks to ${r.displayName}!` : "Code applied"); onDone(); }
       else toast.error(r?.result === "self" ? "That's your own code." : "That code can't be added to this account.");
     } catch (e) { toast.error(e.message); }
   };
   return (
     <section className={`${CARD} p-4`} aria-label="Got a creator code?">
-      <p className="flex items-center gap-2 text-[15px] font-bold text-white"><Gift className="h-4 w-4 text-lime-300" aria-hidden="true" />Did a creator send you? Get {bonus} free credits</p>
+      <p className="flex items-center gap-2 text-[15px] font-bold text-white"><Gift className="h-4 w-4 text-lime-300" aria-hidden="true" />Did a creator send you? Get {freeCreditsText(bonus)}</p>
       <div className="mt-2.5 flex gap-2">
         <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Their code" aria-label="Creator code" maxLength={40} autoCapitalize="characters" spellCheck={false}
           className="h-12 min-w-0 flex-1 rounded-xl border border-white/10 bg-white/[0.05] px-4 text-[16px] font-bold uppercase tracking-[0.05em] text-white outline-none placeholder:normal-case placeholder:tracking-normal placeholder:text-white/35 focus:border-lime-300/60" />

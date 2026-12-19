@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import { AFFILIATE } from "../../../supabase/functions/_shared/affiliate/config.js";
-import { cleanCode } from "../../../supabase/functions/_shared/affiliate/rules.js";
+import { cleanCode, freeCreditsText } from "../../../supabase/functions/_shared/affiliate/rules.js";
 import { affiliateApi, clearStoredRef, readStoredRef } from "../../lib/affiliate";
 
 const DONE = new Set(["claimed", "already_attributed", "self", "too_old", "already_paid", "unknown_code", "no_profile"]);
@@ -69,7 +69,7 @@ export default function CreatorFollowUp({ platform, preview, onNext, onAnswered 
     return (
       <div className="mt-4 flex items-center gap-3 rounded-2xl border-2 border-lime-300 bg-lime-300/[0.1] px-4 py-4" data-testid="creator-code-done" role="status">
         <span className="ob-check grid h-9 w-9 shrink-0 place-items-center rounded-full bg-lime-300 text-[#11150D]"><Check className="h-5 w-5" strokeWidth={3.5} aria-hidden="true" /></span>
-        <p className="text-[15.5px] font-bold text-white">{done.bonus > 0 ? `+${done.bonus} starting credits` : "Creator added"} <span className="font-semibold text-white/60">· thanks to {done.name}</span></p>
+        <p className="text-[15.5px] font-bold text-white">{done.bonus > 0 ? `+${freeCreditsText(done.bonus)}` : "Creator added"} <span className="font-semibold text-white/60">· thanks to {done.name}</span></p>
       </div>
     );
   }
@@ -84,7 +84,7 @@ export default function CreatorFollowUp({ platform, preview, onNext, onAnswered 
 
   return (
     <div className="mt-4" data-testid="creator-follow-up">
-      <label htmlFor="survey-creator-code" className="block text-[15px] font-bold text-white">Which creator? Enter their code and get {AFFILIATE.signupBonusCredits} starting credits 🎁</label>
+      <label htmlFor="survey-creator-code" className="block text-[15px] font-bold text-white">Which creator? Enter their code (+{freeCreditsText(AFFILIATE.signupBonusCredits)}) 🎁</label>
       <div className={`mt-2 flex items-center rounded-2xl border-2 bg-white/[0.05] transition ${check.state === "valid" ? "border-lime-300/80 shadow-[0_0_24px_rgba(190,242,100,0.2)]" : "border-white/10 focus-within:border-lime-300/60"}`}>
         <input id="survey-creator-code" value={value} onChange={(e) => setValue(e.target.value)} maxLength={40} autoCapitalize="characters" autoComplete="off" spellCheck={false}
           placeholder="Their code, e.g. MAYA" data-testid="creator-code-input" onKeyDown={(e) => { if (e.key === "Enter") apply(); }}
@@ -95,7 +95,7 @@ export default function CreatorFollowUp({ platform, preview, onNext, onAnswered 
       {note && <p className="mt-1 text-[13.5px] text-amber-200/90" role="status">{note}</p>}
       <button type="button" disabled={busy || check.state === "checking"} data-testid="survey-next" onClick={note ? onNext : apply}
         className="mt-3 min-h-[54px] w-full rounded-2xl bg-lime-300 text-[16px] font-black text-[#11150D] transition hover:bg-lime-200 disabled:opacity-60">
-        {busy ? "Applying…" : note ? "Continue" : check.state === "valid" ? `Apply · +${AFFILIATE.signupBonusCredits} credits` : "Next"}
+        {busy ? "Applying…" : note ? "Continue" : check.state === "valid" ? `Apply · +${freeCreditsText(AFFILIATE.signupBonusCredits)}` : "Next"}
       </button>
       <button type="button" data-testid="creator-code-skip" onClick={() => { onAnswered("skipped"); onNext(); }}
         className="mx-auto mt-3 block px-2 py-1 text-[13.5px] font-semibold text-white/50 underline-offset-2 transition hover:text-white/80 hover:underline">Skip</button>

@@ -1,6 +1,6 @@
 // The affiliate program end to end, offline and free: the REAL affiliate-api logic (_shared/affiliate/api.js)
 // on the REAL migration, in an in-memory Postgres (PGlite), with a small stand-in for supabase-js.
-// Walks: join → code → a new user signs up with the code (30 credits) → first payment → pending → 30 days →
+// Walks: join → code → a new user signs up with the code (1 credit since 2026-12-19, was 30) → first payment → pending → 30 days →
 // available → admin marks paid; plus refund reversal, self-referral, a flagged referral, credit payouts.
 //
 // PGlite is not a project dependency. Once: npm i --prefix <somewhere> @electric-sql/pglite@0.2.17
@@ -24,7 +24,7 @@ await pg.exec(`
     update profiles set credit_balance = credit_balance + p_amount where id = p_user_id;
     return true;
   end $$;`);
-for (const m of ["20261217100000_affiliate_program.sql", "20261217110000_affiliate_onboarding_followup.sql", "20261217120000_affiliate_handles.sql"]) {
+for (const m of ["20261217100000_affiliate_program.sql", "20261217110000_affiliate_onboarding_followup.sql", "20261217120000_affiliate_handles.sql", "20270105100000_affiliate_promo_cap.sql"]) {
   await pg.exec(readFileSync(new URL(`../../supabase/migrations/${m}`, import.meta.url), "utf8"));
 }
 
@@ -147,7 +147,9 @@ check("self-referral blocked", (await call(maya, "claim", { code: "MAYA", source
 const buyer = await newUser("buyer@example.com", "Bob Buyer");
 check("new user may claim", (await call(buyer, "claimStatus")).eligible, true);
 const cl = await call(buyer, "claim", { code: "maya", source: "code" }, "7.7.7.7");
-check("claimed, 30 credits", [cl.result, cl.displayName, cl.bonusCredits, await balance(buyer)], ["claimed", "@maya.makes", 30, 30]);
+const B = AFFILIATE.signupBonusCredits;
+check("sign-up bonus is at most 1 credit", B <= 1, true);
+check("claimed, the bonus", [cl.result, cl.displayName, cl.bonusCredits, await balance(buyer)], ["claimed", "@maya.makes", B, B]);
 check("can't switch creator later", (await call(buyer, "claim", { code: (await call(owner, "me")).affiliate.code })).result, "already_attributed");
 check("claimStatus now names the creator", (await call(buyer, "claimStatus")).creator?.code, "MAYA");
 
@@ -219,9 +221,9 @@ check("new since last visit", (await call(maya, "markSeen")).ok, true);
 console.log("7b. Code on the sign-up form, then the survey");
 const su = await newUser("signup@example.com", "Sid");
 const sc = await call(su, "claim", { code: "maya", source: "code" }, "5.4.3.2");
-check("sign-up code: +30 credits once", [sc.result, sc.bonusCredits, await balance(su)], ["claimed", 30, 30]);
+check("sign-up code: the bonus once", [sc.result, sc.bonusCredits, await balance(su)], ["claimed", B, B]);
 check("the survey sees a creator already (skips 'Which creator?')", (await call(su, "claimStatus")).reason, "already_attributed");
-check("entering it again in the survey: no second credits", [(await call(su, "claim", { code: "MAYA", source: "code", platform: "tiktok" }, "5.4.3.2")).result, await balance(su)], ["already_attributed", 30]);
+check("entering it again in the survey: no second credits", [(await call(su, "claim", { code: "MAYA", source: "code", platform: "tiktok" }, "5.4.3.2")).result, await balance(su)], ["already_attributed", B]);
 const fk = await newUser("fake@example.com", "F");
 check("a fake code gets nothing", [(await call(fk, "claim", { code: "NOSUCHCREATOR", source: "code" }, "5.4.3.3")).result, await balance(fk)], ["unknown_code", 0]);
 check("own code refused (sign-up or survey)", (await call(maya, "claim", { code: "MAYA", source: "code" }, "5.4.3.4")).result, "self");
@@ -230,14 +232,14 @@ console.log("8. Survey follow-up: platform saved, same-IP credit cooldown, rate 
 await call(owner, "adminUpdate", { affiliateId: affId, status: "active" });
 const t1 = await newUser("tt1@example.com", "T1");
 const p1 = await call(t1, "claim", { code: "MAYA", source: "code", platform: "tiktok" }, "3.3.3.3");
-check("TikTok sign-up: claimed, 30 credits", [p1.result, p1.bonusCredits], ["claimed", 30]);
+check("TikTok sign-up: claimed, the bonus", [p1.result, p1.bonusCredits], ["claimed", B]);
 check("platform saved on the referral", (await pg.query("select platform from referrals where referred_user_id = $1", [t1.id])).rows[0].platform, "tiktok");
 const t2 = await newUser("tt2@example.com", "T2");
 const p2 = await call(t2, "claim", { code: "MAYA", source: "code", platform: "youtube" }, "3.3.3.3");
 check("same IP within 7 days: still counts for the creator, no credits", [p2.result, p2.bonusCredits, p2.bonusSkipped, await balance(t2)], ["claimed", 0, "ip_recent", 0]);
 await pg.query("update referrals set created_at = now() - interval '8 days' where referred_user_id = $1", [t1.id]);
 const t3 = await newUser("tt3@example.com", "T3");
-check("after 7 days the same IP may get credits again (another creator: a 3rd sign-up from one IP for MAYA is held for review)", (await call(t3, "claim", { code: (await call(owner, "me")).affiliate.code, source: "code", platform: "instagram" }, "3.3.3.3")).bonusCredits, 30);
+check("after 7 days the same IP may get credits again (another creator: a 3rd sign-up from one IP for MAYA is held for review)", (await call(t3, "claim", { code: (await call(owner, "me")).affiliate.code, source: "code", platform: "instagram" }, "3.3.3.3")).bonusCredits, B);
 check("a made-up platform: still claimed", (await call(await newUser("tt4@example.com", "T4"), "claim", { code: "MAYA", source: "code", platform: "myspace" }, "2.2.2.2")).result, "claimed");
 check("...saved as no platform", (await pg.query("select platform from referrals r join auth.users u on u.id = r.referred_user_id where u.email = 'tt4@example.com'")).rows[0].platform, null);
 ov = await call(owner, "adminOverview");
@@ -250,6 +252,23 @@ check("another IP is not affected", (await call(null, "lookup", { code: "MAYA" }
 const spam = await newUser("spam@example.com", "S");
 for (let k = 0; k < 10; k++) await call(spam, "lookup", { code: "NOPE" + k }, "10.1.0." + k);
 check("...and per account, whatever the IP", (await call(spam, "claim", { code: "MAYA", source: "code" }, "10.2.0.1")).result, "rate_limited");
+
+console.log("9. Owner 2026-12-19: 1-credit cap in the database, promo-only codes, brand look-alikes");
+{
+  const capU = await newUser("cap@example.com", "CAP");
+  const r = (await pg.query(`select affiliate_claim($1, 'MAYA', 'code', '9.9.9.1', 7, 30, true, true, 2, null, 7) as r`, [capU.id])).rows[0].r;
+  check("an old caller passing 30 credits still gives 1", [r.bonus_credits, await balance(capU)], [1, 1]);
+  await pg.query("update affiliates set promo_only = true where code = 'MAYA'");
+  const promoU = await newUser("promo@example.com", "PR");
+  check("promo code still works for sign-ups", (await call(promoU, "claim", { code: "MAYA", source: "code" }, "9.9.9.2")).result, "claimed");
+  check("...but a purchase makes no commission", (await pay(promoU, "in_promo_1", 3800)).data?.result, "promo_only");
+  await pg.query("update affiliates set promo_only = false where code = 'MAYA'");
+  const lk = await newUser("lookalike@example.com", "LK");
+  const joined = await call(lk, "join", { handles: [{ platform: "youtube", handle: "zyloaii" }] }, "9.9.9.3");
+  check("a channel called zyloaii gets a code that isn't a look-alike", /ZYLO/.test(joined.code ?? joined.affiliate?.code ?? ""), false);
+  check("...and can't change to one", (await call(lk, "setCode", { code: "ZYLOAIII" })).problem, "brand");
+  check("...nor a swapped one", (await call(lk, "setCode", { code: "ZYLAOI" })).problem, "brand");
+}
 
 console.log(failed ? `\n${failed} FAILED` : "\nall end-to-end checks passed");
 process.exit(failed ? 1 : 0);

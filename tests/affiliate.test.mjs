@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { AFFILIATE } from "../supabase/functions/_shared/affiliate/config.js";
-import { activityText, ago, availableAt, cleanCode, codeCandidates, codeProblem, commissionFor, dailySeries, eur, hashIp, normalizeHandle, normalizeHandles, pct, profileUrl, publicName } from "../supabase/functions/_shared/affiliate/rules.js";
+import { activityText, ago, availableAt, brandLookalike, cleanCode, codeCandidates, codeProblem, freeCreditsText, newCodeProblem, commissionFor, dailySeries, eur, hashIp, normalizeHandle, normalizeHandles, pct, profileUrl, publicName } from "../supabase/functions/_shared/affiliate/rules.js";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
@@ -15,7 +15,7 @@ test("the brief's business rules are the config's defaults", () => {
   assert.equal(AFFILIATE.creditValueEur, 0.02);
   assert.equal(AFFILIATE.holdDays, 30);
   assert.equal(AFFILIATE.minCashPayoutEur, 25);
-  assert.equal(AFFILIATE.signupBonusCredits, 30);
+  assert.equal(AFFILIATE.signupBonusCredits, 1); // owner 2026-12-19: never more than 1 (was 30)
   assert.equal(AFFILIATE.refStorageDays, 60);
   assert.deepEqual([AFFILIATE.codeMinLength, AFFILIATE.codeMaxLength], [3, 20]);
   for (const w of ["zyvo", "admin", "support", "free"]) assert.ok(AFFILIATE.reservedCodes.includes(w), w);
@@ -89,7 +89,7 @@ test("navigation: sidebar Affiliate + Earn badge and the mobile More menu", () =
 
 test("survey: the creator code is a follow-up for TikTok / YouTube / Instagram only; skippable, prefilled, typed code wins", () => {
   const step = read("src/components/onboarding/CreatorCodeStep.jsx");
-  assert.match(step, /Which creator\? Enter their code and get \{AFFILIATE\.signupBonusCredits\} starting credits/);
+  assert.match(step, /Which creator\? Enter their code \(\+\{freeCreditsText\(AFFILIATE\.signupBonusCredits\)\}\)/);
   assert.match(step, /We couldn't find that creator/);
   assert.match(step, /useState\(stored\.current \?\? ""\)/, "prefilled from the ?ref link");
   assert.match(step, /data-testid="creator-code-skip"/);
@@ -122,10 +122,12 @@ test("no page links to the old Creations slot by position; /affiliate reaches th
   assert.match(read("src/App.jsx"), /<Route path="\/admin\/affiliates"/);
 });
 
-test("30 credits everywhere: the video line, the sign-up field and the survey read the config", () => {
-  assert.match(read("src/pages/workspace/affiliate/parts.jsx"), /Use code \$\{code\} on tryzyvo\.com for \$\{bonus\} free credits/);
-  assert.match(read("src/components/affiliate/CreatorCodeField.jsx"), /\{AFFILIATE\.signupBonusCredits\} free credits/);
-  assert.match(read("src/components/onboarding/CreatorCodeStep.jsx"), /get \{AFFILIATE\.signupBonusCredits\} starting credits/);
+test("the bonus everywhere: the video line, the sign-up field and the survey read the config (1 credit, singular)", () => {
+  assert.equal(freeCreditsText(1), "1 free credit");
+  assert.equal(freeCreditsText(5), "5 free credits");
+  assert.match(read("src/pages/workspace/affiliate/parts.jsx"), /Use code \$\{code\} on tryzyvo\.com for \$\{freeCreditsText\(bonus\)\}/);
+  assert.match(read("src/components/affiliate/CreatorCodeField.jsx"), /\{freeCreditsText\(AFFILIATE\.signupBonusCredits\)\}/);
+  assert.match(read("src/components/onboarding/CreatorCodeStep.jsx"), /\(\+\{freeCreditsText\(AFFILIATE\.signupBonusCredits\)\}\)/);
   for (const f of ["src/pages/workspace/affiliate/parts.jsx", "src/components/affiliate/CreatorCodeField.jsx", "src/components/onboarding/CreatorCodeStep.jsx", "src/pages/workspace/affiliate/AffiliatePage.jsx"]) {
     assert.doesNotMatch(read(f), /\b5 (free|starting) credits/, f);
   }
@@ -174,4 +176,14 @@ test("joining asks 'Where do you post?' first; admin shows the channels as links
   assert.match(page, /<ChannelsCard handles=\{affiliate\.handles\}/);
   assert.match(read("src/pages/admin/Affiliates.jsx"), /<ChannelLinks handles=\{a\.handles\} small \/>/);
   assert.match(read("supabase/migrations/20261217120000_affiliate_handles.sql"), /'no_handles'/);
+});
+
+test("brand look-alikes can't be registered (owner 2026-12-19), but claims of existing codes still pass", () => {
+  for (const c of ["ZYVO", "ZYLO", "ZYVOAI", "ZYLOAI", "TRYZYVO", "ZYLOAII", "ZZYLOAI", "ZYLAOI", "XZYLOAI", "ZYLOAIX", "ZYL0AI", "ZIVO", "ZYVOFAN", "THEZYLOAI", "ZLYOFAN", "TRYZIVO"]) {
+    assert.equal(brandLookalike(c), true, c);
+    assert.equal(newCodeProblem(c), c.includes("ZYVO") ? "reserved" : "brand", c);
+  }
+  for (const c of ["LAZYBOY", "JAYDEN", "BEAVERLOVER111", "TADEO", "YOLO", "ZYGOTE", "OZZY"]) assert.equal(brandLookalike(c), false, c);
+  assert.equal(codeProblem("ZYLOAI"), null); // the owner's promo code keeps working for sign-ups
+  assert.ok(codeCandidates({ fullName: "", email: "x@y.z", userId: "abc123", handles: [{ platform: "youtube", handle: "zyloaii" }] }).every((c) => !brandLookalike(c)));
 });

@@ -8,7 +8,9 @@
 //   creditValueEur          what one credit is worth when a commission is paid in credits (user price).
 //   holdDays                a commission waits this long ("pending") before it becomes "available".
 //   minCashPayoutEur        cash is paid out (by hand, PayPal or Wise) once available cash reaches this.
-//   signupBonusCredits      a new user who uses a valid creator code gets these, once per account.
+//   signupBonusCredits      a new user who uses a valid creator code gets these, once per account. Owner, 2026-12-19:
+//                           at most 1 (was 30; the database caps it at 1 too, migration 20270105100000). The affiliate
+//                           gets nothing for a sign-up, only the commission on a real first purchase.
 //   linkSignupBonus         true: someone who arrived through a ?ref link (and didn't type a code) gets
 //                           the same bonus. The link stands for "use my code", so they expect it.
 //   claimWindowDays         a code can be attached only to an account younger than this, and only before
@@ -27,7 +29,7 @@ export const AFFILIATE = Object.freeze({
   creditValueEur: 0.02,
   holdDays: 30,
   minCashPayoutEur: 25,
-  signupBonusCredits: 30,
+  signupBonusCredits: 1,
   linkSignupBonus: true,
   claimWindowDays: 7,
   refStorageDays: 60,

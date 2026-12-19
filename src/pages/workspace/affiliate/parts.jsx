@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { CARD, LABEL, fmtCredits, fmtDate, reduceMotion, useCountUp } from "./ui.js";
 import { ArrowRight, Check, ChevronDown, Copy, Gift, Link2, Lock, MousePointerClick, Share2, ShoppingBag, Sparkles, UserPlus, Wallet } from "lucide-react";
-import { ago, activityText, eur, pct } from "../../../../supabase/functions/_shared/affiliate/rules.js";
+import { ago, activityText, eur, freeCreditsText, pct } from "../../../../supabase/functions/_shared/affiliate/rules.js";
 
 /* ---------- confetti: a small burst, nothing with reduced motion ---------- */
 const CONFETTI_COLORS = ["#bef264", "#d9f99d", "#ffffff", "#a3e635", "#facc15"];
@@ -32,7 +32,7 @@ export function JoinHero({ config, proPrice, onJoin, busy, signedIn, form = null
   const credits = buyers * proPrice * config.creditRate;
   const steps = [
     { icon: Sparkles, title: "Get your code", text: "One tap. It's yours instantly — no approval." },
-    { icon: Share2, title: "Post videos made with Zyvo", text: `Say your code in the video or caption. New users get ${config.signupBonusCredits} free credits.` },
+    { icon: Share2, title: "Post videos made with Zyvo", text: `Say your code in the video or caption. New users get ${freeCreditsText(config.signupBonusCredits)}.` },
     { icon: Wallet, title: "Get paid when people buy", text: `${Math.round(config.cashRate * 100)}% cash or ${Math.round(config.creditRate * 100)}% in credits on their first purchase.` },
   ];
   return (
@@ -147,7 +147,7 @@ export function EditCode({ current, config, onSave, onCancel }) {
 }
 
 export function SayThis({ code, bonus, onCopy }) {
-  const line = `Use code ${code} on tryzyvo.com for ${bonus} free credits`;
+  const line = `Use code ${code} on tryzyvo.com for ${freeCreditsText(bonus)}`;
   return (
     <section className={`${CARD} p-4 sm:p-5`} aria-label="What to say in your video">
       <p className={LABEL}>What to say in your video</p>
@@ -432,7 +432,7 @@ export function RulesFaq({ config }) {
     ["When do I get paid?", `Every commission waits ${config.holdDays} days ("pending"), then becomes available. Credits are added automatically. Cash is sent by hand via PayPal or Wise once you have at least ${eur(config.minCashPayoutEur * 100)} available.`],
     ["What if someone gets a refund?", "If the payment is refunded or charged back before your commission is paid out, the commission is cancelled."],
     ["Who counts as my referral?", `A new account that enters your code (or signs up through your link) within ${config.claimWindowDays} days of signing up, before buying anything. Each person can have only one creator, and it can't be changed later.`],
-    ["What do my followers get?", `${config.signupBonusCredits} free credits when they sign up with your code — once per account.`],
+    ["What do my followers get?", `${freeCreditsText(config.signupBonusCredits)} when they sign up with your code — once per account.`],
     ["What's not allowed?", "Using your own code, fake or duplicate accounts, spam, misleading claims, or paid ads on the Zyvo brand name. Suspicious sign-ups are held for review."],
     ["Can I be removed?", "Yes. Zyvo can pause or remove affiliates who break these rules, and unpaid commissions from rule-breaking are cancelled."],
   ];

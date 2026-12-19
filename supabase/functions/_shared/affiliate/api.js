@@ -5,7 +5,7 @@
 // Admin = a verified email in ADMIN_EMAILS (as the Content Machine); anyone else gets NOT_FOUND for those.
 // Referred users are never named to the affiliate: the page gets times, plans and amounts only.
 import { AFFILIATE } from "./config.js";
-import { cleanCode, codeCandidates, codeProblem, clientIp, dailySeries, hashIp, normalizeHandles, publicName } from "./rules.js";
+import { cleanCode, codeCandidates, codeProblem, clientIp, dailySeries, hashIp, newCodeProblem, normalizeHandles, publicName } from "./rules.js";
 
 // The name a follower sees when they type the code: the creator's @handle (what their viewers know), else a first name.
 function displayNameFor(handles, fullName, code) {
@@ -314,7 +314,8 @@ export function createAffiliateHandler({ sb, getUser, adminEmails = [], salt = "
         const a = await affiliateByUser(user.id);
         if (!a) fail(400, "NOT_JOINED", "Join first.");
         const c = cleanCode(body.code, cfg);
-        const problem = codeProblem(c, cfg);
+        // a new code may not look like the brand (keeping the code you already have is fine)
+        const problem = c.toLowerCase() === String(a.code ?? "").toLowerCase() ? codeProblem(c, cfg) : newCodeProblem(c, cfg);
         if (problem) return { ok: false, problem };
         const r = must(await sb.rpc("affiliate_set_code", { p_affiliate_id: a.id, p_code: c, p_by_admin: false, p_max_edits: cfg.codeEditsAllowed }), "set code");
         if (r?.result === "changed" || r?.result === "unchanged") return { ok: true, code: r.code };
@@ -355,7 +356,8 @@ export function createAffiliateHandler({ sb, getUser, adminEmails = [], salt = "
         must(await sb.from("affiliates").update(patch).eq("id", id), "admin update");
         if (body.code != null) {
           const c = cleanCode(body.code, cfg);
-          const problem = codeProblem(c, cfg);
+          const cur = must(await sb.from("affiliates").select("code").eq("id", id).maybeSingle(), "admin code lookup");
+          const problem = c.toLowerCase() === String(cur?.code ?? "").toLowerCase() ? codeProblem(c, cfg) : newCodeProblem(c, cfg);
           if (problem) return { ok: false, problem };
           const r = must(await sb.rpc("affiliate_set_code", { p_affiliate_id: id, p_code: c, p_by_admin: true, p_max_edits: cfg.codeEditsAllowed }), "admin code");
           if (!["changed", "unchanged"].includes(r?.result)) return { ok: false, problem: r?.result };

@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Gift, Loader2, X } from "lucide-react";
 import { AFFILIATE } from "../../../supabase/functions/_shared/affiliate/config.js";
-import { cleanCode } from "../../../supabase/functions/_shared/affiliate/rules.js";
+import { cleanCode, freeCreditsText } from "../../../supabase/functions/_shared/affiliate/rules.js";
 import { affiliateApi, readStoredRef } from "../../lib/affiliate";
 
 export default function CreatorCodeField({ onChange }) {
@@ -48,7 +48,7 @@ export default function CreatorCodeField({ onChange }) {
     <div data-testid="signup-creator-field">
       <div className="flex items-center justify-between">
         <label htmlFor="signup-creator-code" className="flex items-center gap-1.5 text-[13px] font-semibold text-white/70">
-          <Gift className="h-4 w-4 text-lime-300" aria-hidden="true" />Creator code · {AFFILIATE.signupBonusCredits} free credits
+          <Gift className="h-4 w-4 text-lime-300" aria-hidden="true" />Creator code · {freeCreditsText(AFFILIATE.signupBonusCredits)}
         </label>
         <button type="button" aria-label="Remove creator code" onClick={() => { setValue(""); setOpen(false); }} className="grid h-7 w-7 place-items-center rounded-full text-white/40 hover:bg-white/10 hover:text-white/80">
           <X className="h-3.5 w-3.5" />

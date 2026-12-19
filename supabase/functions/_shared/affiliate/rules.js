@@ -25,7 +25,58 @@ export function codeProblem(code, cfg = AFFILIATE) {
   return null;
 }
 
+/* ---------- brand look-alikes (owner, 2026-12-19, after ZYLOAII took 130 sign-ups meant for ZYLOAI) ----------
+ * Nobody may REGISTER a code that contains or closely resembles the brand: ZYVO, ZYLO, ZYVOAI, ZYLOAI, TRYZYVO,
+ * or one of them with a letter added, doubled, swapped or changed. Only for new codes (join, the suggestion, a code
+ * change, the admin's edit): claims and lookups keep codeProblem, so the owner's own ZYLOAI keeps working. */
+const BRAND_TERMS = ["ZYVO", "ZYLO", "ZYVOAI", "ZYLOAI", "TRYZYVO"];
+const LOOKALIKE_DIGITS = { 0: "O", 1: "I", 3: "E", 4: "A", 5: "S", 7: "T", 8: "B" };
+
+/** Edit distance with adjacent swaps (optimal string alignment): 1 = one letter added, removed, changed or swapped. */
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+/** true when the code is the brand or a look-alike of it (ZYLOAII, ZYLAOI, ZYV0, XZYLOAI, ZIVO, TRYZYVO2…). */
+export function brandLookalike(code) {
+  const raw = String(code ?? "").toUpperCase().replace(/[0-9]/g, (d) => LOOKALIKE_DIGITS[d] ?? d).replace(/[^A-Z0-9]/g, "");
+  for (const s of new Set([raw, raw.replace(/(.)\1+/g, "$1")])) { // as typed, and with doubled letters made single
+    if (!s) continue;
+    for (const term of BRAND_TERMS) {
+      if (s.includes(term)) return true;
+      if (editDistance(s, term) <= 1) return true; // the whole code is one edit away
+      // a part of the code one edit away: ZYVOAI / ZYLOAI / TRYZYVO anywhere; ZYVO / ZYLO with a swap or an added letter
+      // (not a changed letter inside a longer code: LAZYBOY must stay allowed)
+      for (let len = term.length - 1; len <= term.length + 1; len++) {
+        for (let i = 0; i + len <= s.length; i++) {
+          const part = s.slice(i, i + len);
+          if (term.length >= 6 ? editDistance(part, term) <= 1 : len !== term.length - 1 && editDistance(part, term) <= 1 && (len > term.length || [...part].sort().join("") === [...term].sort().join(""))) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+/** codeProblem, plus "brand" for a look-alike of the brand: for a NEW code only (see brandLookalike). */
+export function newCodeProblem(code, cfg = AFFILIATE) {
+  return codeProblem(code, cfg) ?? (brandLookalike(code) ? "brand" : null);
+}
+
+/** "1 free credit" / "5 free credits": the creator-code bonus in words. */
+export const freeCreditsText = (n) => `${n} free credit${Number(n) === 1 ? "" : "s"}`;
+
 export const CODE_PROBLEM_TEXT = {
+  brand: "Codes can't contain or look like the Zyvo name. Try another.",
   too_short: `At least ${AFFILIATE.codeMinLength} letters or numbers.`,
   too_long: `At most ${AFFILIATE.codeMaxLength} letters or numbers.`,
   invalid: "Only letters A–Z and numbers 0–9.",
@@ -100,7 +151,8 @@ function handleBase(h, cfg) {
  */
 export function codeCandidates({ fullName, email, userId, handles }, cfg = AFFILIATE) {
   const out = [];
-  const add = (c) => { if (c && !codeProblem(c, cfg) && !out.includes(c)) out.push(c); };
+  // never a brand look-alike (a channel called "zyloaii" gets one of the numbered or CREATOR codes below instead)
+  const add = (c) => { if (c && !newCodeProblem(c, cfg) && !out.includes(c)) out.push(c); };
   const fromHandle = handleBase(normalizeHandles(handles)[0], cfg);
   const fromName = cleanCode(fullName, cfg);
   const fromEmail = cleanCode(String(email ?? "").split("@")[0], cfg);

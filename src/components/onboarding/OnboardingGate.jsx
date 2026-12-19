@@ -7,6 +7,7 @@ import { FIRST_VIDEO_PATH, beginAdminPreview, fetchOnboardingStatus, localOnboar
 import { hasCheckoutIntent } from "../../lib/payments";
 import { toast } from "sonner";
 import { claimFromStoredRef, claimSignupCode } from "../../lib/affiliate";
+import { freeCreditsText } from "../../../supabase/functions/_shared/affiliate/rules.js";
 import { claimStoredInvite } from "../../lib/rewards";
 import { CLAUDE_FIRST_VIDEO_PATH } from "../../data/studioKit";
 
@@ -14,7 +15,7 @@ import { CLAUDE_FIRST_VIDEO_PATH } from "../../data/studioKit";
 // the link's creator, and the sign-up credits. The server refuses old or paying accounts, so this is safe anywhere.
 async function claimLink() {
   const r = await claimFromStoredRef();
-  if (r?.result === "claimed" && r.bonusCredits > 0) toast.success(`+${r.bonusCredits} free credits from ${r.displayName ?? "your creator"}'s code`);
+  if (r?.result === "claimed" && r.bonusCredits > 0) toast.success(`+${freeCreditsText(r.bonusCredits)} from ${r.displayName ?? "your creator"}'s code`);
   // then a friend's invite link (Rewards): refused on the server when an affiliate referred them (the affiliate wins)
   await claimStoredInvite();
 }
@@ -22,7 +23,7 @@ async function claimLink() {
 // The code typed on the sign-up form: claimed once, before the survey (which then skips "Which creator?").
 async function claimFromSignup(user) {
   const r = await claimSignupCode(user);
-  if (r?.result === "claimed" && r.bonusCredits > 0) toast.success(`+${r.bonusCredits} free credits from ${r.displayName ?? "your creator"}'s code`);
+  if (r?.result === "claimed" && r.bonusCredits > 0) toast.success(`+${freeCreditsText(r.bonusCredits)} from ${r.displayName ?? "your creator"}'s code`);
 }
 
 const OnboardingSurvey = lazy(() => import("./OnboardingSurvey.jsx"));
