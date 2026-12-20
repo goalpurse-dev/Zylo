@@ -9,6 +9,7 @@
 // of messages (MAESTRO.limits), the model by plan (Haiku on Free, Sonnet on paid plans).
 import { OFFERED_SCENARIOS } from "../director/scaryScenarios.js";
 import { SCARY_EPISODE_PRICE } from "../director/styles.js";
+import { PREMADE, classifyTopic } from "../cutaway/topics.js";
 import { STYLES, TOWN_LENGTHS, creditsFor, styleById, townPrice, variantOf, NIGHTMARE_WHEEL, NIGHTMARE_WHEEL_BRIEF } from "../director/styles.js";
 import { clippingBrief, clippingTemplate } from "../clipping/config.js";
 import { totalSeconds, narrationOf } from "../director/storyboard.js";
@@ -89,6 +90,27 @@ export class MaestroError extends Error {
 
 /** how a template gets made from the chat: started right here ("town", "cutaway") or on its own page */
 export const howMade = (style) => style?.engine?.direct ?? "page";
+
+// (owner 2026-12-20) Cutaway's own (custom) topics are switched off for customers (cutaway-api: cutaway_settings
+// .custom_enabled; its start refuses them with SOON). While off, Maestro plans and offers only the ready-made topics.
+// cutaway(): maestro-api reads { customOpen, topics: [topic names with an approved layout] }. Unknown = off (fails closed)
+// with the topics that have a layout in code.
+export const CUTAWAY_ID = "cutaway-explainer";
+export function cutawayState(raw) {
+  const fallback = PREMADE.filter((p) => p.layout).map((p) => p.topic);
+  if (!raw || typeof raw !== "object") return { customOpen: false, topics: fallback };
+  const topics = Array.isArray(raw.topics) && raw.topics.length ? raw.topics.map(String) : fallback;
+  return { customOpen: raw.customOpen === true, topics };
+}
+/** null = this Cutaway idea may be planned / offered now; else the note for Maestro (custom topics off, not a ready-made one) */
+export function cutawayRefusal(idea, state, owner = false) {
+  if (owner || state?.customOpen) return null;
+  const named = classifyTopic(String(idea ?? ""));
+  const key = named.kind === "premade" ? named.premade : null;
+  const topic = key ? PREMADE.find((p) => p.key === key)?.topic : null;
+  if (topic && (state?.topics ?? []).includes(topic)) return null;
+  return `Cutaway Explainer makes only its ready-made topics right now: ${(state?.topics ?? []).join(", ")}. Your own topics are coming soon. Say that in one short line and offer one of these topics (the idea must be just the topic's name, e.g. "${(state?.topics ?? ["Landfill"])[0]}"); never plan or offer another topic.`;
+}
 /** the credits the Generate card shows (In This Town: the exact price for that length, the one the server charges; others: our estimate, the page shows exact) */
 export function generatePrice(style, seconds) {
   if (howMade(style) === "town") return { credits: townPrice(seconds), exact: true };
@@ -102,6 +124,7 @@ function templateLine(s) {
   const shape = s.formats.length > 1 ? "tall 9:16 or wide 16:9" : s.formats[0] === "16:9" ? "wide 16:9" : "tall 9:16";
   if (s.planningOnly) return `- ${s.id} · ${s.name}: ${s.direction} ${s.directMake ? "Up to 5 episodes (2-5), each ending on a cliffhanger. Made right here with offer_scary (or on its own page), one episode at a time; never make_plan for it." : `Single story or series, ${s.episodeOptions.join(", ")} episodes. Storyboard planning and example videos. Video rendering is not available yet.`} ${lengths} each, ${shape}. ${questionsLine(s.id)}`;
   const lo = creditsFor(s, Math.min(...s.lengths)), hi = creditsFor(s, Math.max(...s.lengths));
+  if (s.id === CUTAWAY_ID) return `- ${s.id} · ${s.name} [${s.category}, paid plans]: ${s.direction} Hook formula: "${s.hook}". Made right here in the chat. Topics, lengths and price: see Cutaway Explainer in ZYVO FACTS (ready-made topics are 30 s). ${questionsLine(s.id)}`.trim();
   const price = howMade(s) === "town" ? `exactly ${TOWN_LENGTHS.map((l) => `${l} s ${townPrice(l)} credits`).join(", ")}` : lo === hi ? `about ${lo} credits` : `about ${lo}-${hi} credits`;
   const where = howMade(s) === "page" ? "Opens its own page to make it." : "Can be made right here in the chat.";
   return `- ${s.id} · ${s.name} [${s.category}${s.tier === "paid" ? ", paid plans" : ", free plan too"}]: ${s.direction} Hook formula: "${s.hook}".${versions} Lengths: ${lengths}. Shape: ${shape}. Voice: ${s.included?.voice ? "yes" : "no"}. ${price}. ${where} ${questionsLine(s.id)}`.trim();
@@ -276,16 +299,17 @@ function costOf(model, usage) {
   return +((input + Number(usage.output_tokens ?? 0) * p.output) / 1e6).toFixed(6);
 }
 
-export function makeMaestro({ store, claude, director, user, prices = async () => null, references = null, spend = null, now = () => Date.now(), live = LIVE }) {
+export function makeMaestro({ store, claude, director, user, prices = async () => null, cutaway = async () => null, references = null, spend = null, now = () => Date.now(), live = LIVE }) {
   const dayAgo = () => new Date(now() - 86_400_000).toISOString();
   const base = systemPrompt(MAESTRO_STYLES, live);
   const tools = toolDefs();
   // the cached part: how Maestro works + ZYVO FACTS (live prices change rarely, so the cache holds); then the account
   // line for this turn, not cached
   const systemFor = async (u) => {
-    const p = await Promise.resolve().then(prices).catch(() => null);
-    return { p, blocks: [
-      { type: "text", text: `${base}\n\n${zyvoKnowledge({ prices: p, at: now(), maestroLimits: MAESTRO.limits, styles: MAESTRO_STYLES, live })}`, cache_control: { type: "ephemeral" } },
+    const [p, cw] = await Promise.all([Promise.resolve().then(prices).catch(() => null), Promise.resolve().then(cutaway).catch(() => null)]);
+    const cutawayNow = cutawayState(cw);
+    return { p, cutaway: cutawayNow, blocks: [
+      { type: "text", text: `${base}\n\n${zyvoKnowledge({ prices: p, at: now(), maestroLimits: MAESTRO.limits, styles: MAESTRO_STYLES, live, cutaway: cutawayNow })}`, cache_control: { type: "ephemeral" } },
       { type: "text", text: accountLine(u) },
       // (owner 2026-12-04) the owner-only Nightmare Wheel: only an account maestro-api allows ever gets the brief
       ...(u?.nightmareWheel === true ? [{ type: "text", text: NIGHTMARE_WHEEL_BRIEF }] : []),
@@ -389,6 +413,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
       if (block.name === "make_plan") {
         const style = styleById(String(a.style_id ?? ""));
         if (!style) throw new MaestroError("BAD_INPUT", "Unknown template id.");
+        if (style.id === CUTAWAY_ID) { const no = cutawayRefusal(a.idea, ctx.cutaway ?? cutawayState(null), ctx.user?.owner === true); if (no) return { ok: false, note: no }; }
         const variant = variantOf(style, String(a.variant_id ?? ""));
         // the reference this chat attached (its copy choices), or one the model names from an earlier turn (default choices)
         const ref = !live.referenceScan ? null : ctx.reference && (!a.reference_id || a.reference_id === ctx.reference.id) ? ctx.reference : UUID.test(String(a.reference_id ?? "")) ? { id: a.reference_id, copy: defaultCopy() } : null;
@@ -397,7 +422,9 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
           return { ok: false, note: "Ask which story from the list (inputs.scenario), its twist (inputs.twist, default surprise) and how many episodes (inputs.episodes, 2–5, default 3) in ONE short message, then call make_plan again." };
         }
         const extras = { where: "zyvo", ...(Object.keys(answers).length ? { inputs: answers } : {}), ...(ref ? { reference: ref } : {}), ...(ctx.referenceImages?.length ? { reference_images: ctx.referenceImages } : {}), ...(ctx.ownScript ? { own_script: ctx.ownScript } : {}) };
-        const r = await director.handle(userId, { action: "plan", styleId: style.id, variantId: variant?.id ?? null, idea: clean(a.idea, 600), lengthSec: Number(a.length_sec), format: a.format, extras,
+        // ready-made Cutaway topics are 30 s (cutaway/pricing.js lengthsFor("premade")) while own topics are off
+        const cutawayPremadeOnly = style.id === CUTAWAY_ID && !(ctx.cutaway?.customOpen) && ctx.user?.owner !== true;
+        const r = await director.handle(userId, { action: "plan", styleId: style.id, variantId: variant?.id ?? null, idea: clean(a.idea, 600), lengthSec: cutawayPremadeOnly ? 30 : Number(a.length_sec), format: a.format, extras,
           ...(style.episodeOptions && a.previous_draft_id ? { previousDraftId: String(a.previous_draft_id) } : {}) });
         cards.push(planCard(r.draft));
         return { ok: true, plan: planForClaude(r.draft) };
@@ -412,8 +439,10 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
         if (!UUID.test(String(a.draft_id ?? ""))) throw new MaestroError("BAD_INPUT", "draft_id: the id make_plan gave.");
         const { draft } = await director.handle(userId, { action: "get", draftId: a.draft_id });
         const style = styleById(draft.style_id);
+        // the same topic maestro's card sends to cutaway-api start (MaestroCards: draft.idea || draft.title)
+        if (style?.id === CUTAWAY_ID) { const no = cutawayRefusal(draft.idea || draft.title, ctx.cutaway ?? cutawayState(null), ctx.user?.owner === true); if (no) return { ok: false, note: no }; }
         if (style?.planningOnly) return { ok: false, note: style.directMake ? "Scary Stories is made on its own page (/create/short-form?template=the-witness) for accounts with access: say so and link it; never start it from the chat." : "This template is available for story planning only." };
-        const seconds = totalSeconds(draft) || draft.length_sec;
+        const seconds = style?.id === CUTAWAY_ID && !(ctx.cutaway?.customOpen) && ctx.user?.owner !== true ? 30 : totalSeconds(draft) || draft.length_sec;
         // (owner 2026-11-29) every required question of the template answered first (the same ones as its own page)
         const answers = { ...(draft.extras?.inputs ?? {}), ...cleanInputs(style.id, a.inputs ?? {}) };
         const missing = missingInputs(style.id, answers);
@@ -551,7 +580,7 @@ export function makeMaestro({ store, claude, director, user, prices = async () =
           if (round === MAESTRO.toolRounds) { finalText ||= "Here's where I got to."; break; }
           const results = [];
           for (const call of calls) {
-            const out = await runTool(userId, call, cards, { prices: sys.p, user: u, reference, referenceImages, ownScript });
+            const out = await runTool(userId, call, cards, { prices: sys.p, cutaway: sys.cutaway, user: u, reference, referenceImages, ownScript });
             results.push({ type: "tool_result", tool_use_id: call.id, content: JSON.stringify(out), ...(out.ok ? {} : { is_error: true }) });
           }
           added.push({ role: "user", content: results });

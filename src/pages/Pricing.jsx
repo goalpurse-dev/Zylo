@@ -8,7 +8,6 @@ import { FOCUS, cx } from "../components/ui/zyvo/styles";
 import { PricingDataProvider, usePricingData } from "../components/pricing/PricingData";
 import PlanCards, { DISPLAY_FONT, formatPlanDate } from "../components/pricing/PlanCards";
 import PlanFinder from "../components/pricing/PlanFinder";
-import TownLead from "../components/pricing/TownLead";
 import { CompareTable, WhatCanYouCreate } from "../components/pricing/OutputTables";
 import { EveryPlanIncludes, Faq, FreePlan, MadeWithZyvo, Topups } from "../components/pricing/PricingExtras";
 import { OfferBanner } from "../components/offer/OfferBanners.jsx";
@@ -122,17 +121,14 @@ function PricingBody({ billing, setBilling }) {
           <h1 style={DISPLAY_FONT} className="mt-2 text-balance text-[44px] font-extrabold uppercase leading-[0.95] text-white sm:text-[64px]">
             Make more videos <span className="text-lime-300">every month.</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-[52ch] text-[14px] text-white/50">Every count on this page comes from the prices we charge today, rounded down.</p>
+          <p className="mx-auto mt-3 max-w-[52ch] text-[14px] text-white/50">Every number on this page comes from today&apos;s live prices.</p>
           {/* the same real count as the landing page (public_creator_count, rounded down to the thousand) */}
           <p className="mt-2 text-[12px] font-semibold text-white/35">{creators.toLocaleString("en-US")}+ creators signed up</p>
         </div>
+        <BillingToggle billing={billing} setBilling={setBilling} />
       </header>
 
-      {/* In This Town leads (owner 2026-12-19): a real example + "Make one like this", then the plans */}
-      <TownLead />
-
       <div className="flex flex-col gap-5">
-        <div className="flex justify-center"><BillingToggle billing={billing} setBilling={setBilling} /></div>
         <ScheduledChangeNotice />
         <PlanCards onAskDowngrade={setAskPlan} />
         <div className="flex flex-col items-center gap-2 text-center">

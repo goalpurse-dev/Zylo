@@ -10,7 +10,7 @@ import {
 import { PLAN_CREDITS } from "../supabase/functions/_shared/stripePlanPrices.js";
 import { SCARY_EPISODE_PRICE, TOWN_PRICES } from "../supabase/functions/_shared/director/styles.js";
 import { zyvoKnowledge, liveOffers } from "../supabase/functions/_shared/maestro/knowledge.js";
-import { MAESTRO_STYLES } from "../supabase/functions/_shared/maestro/brain.js";
+import { MAESTRO_STYLES, cutawayRefusal, cutawayState } from "../supabase/functions/_shared/maestro/brain.js";
 import { XMAS_DEAL } from "../supabase/functions/_shared/xmasDeal.js";
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
@@ -45,9 +45,14 @@ test("the plan cards, the compare table and the lead read the shared calculation
   assert.doesNotMatch(cards, /social post|connected account/i, "Publish is not released");
   assert.match(read("src/components/pricing/OutputTables.jsx"), /PLAN_OUTPUT_UNITS\.map/);
   assert.doesNotMatch(read("src/components/pricing/OutputTables.jsx"), /Social posts|Connected accounts/);
-  const lead = read("src/components/pricing/TownLead.jsx");
-  assert.match(lead, /Make one like this/);
-  assert.match(lead, /Most popular template/);
+  // (owner 2026-12-20) the old layout: plan cards first, no In This Town block on top; In This Town first among the examples
+  const page = read("src/pages/Pricing.jsx");
+  assert.doesNotMatch(page, /TownLead|Every count on this page/);
+  assert.ok(page.indexOf("<PlanCards") < page.indexOf("<MadeWithZyvo"));
+  const extras = read("src/components/pricing/PricingExtras.jsx");
+  assert.match(extras, /tag: "Most popular"/);
+  assert.match(extras, /<TallExample e=\{town\}[^>]*\/>\s*<TallExample e=\{fruit\} \/>/);
+  assert.match(extras, /Make an In This Town video like this one/);
   assert.match(read("src/components/landing-home/LandingExtras.jsx"), /In This Town videos made on Zyvo, or about \{claudeTownVideos/);
 });
 
@@ -71,4 +76,23 @@ test("Maestro tells the Christmas deal while it runs, and not the day after", ()
   assert.match(during, /Starter €14\.40 instead of €18; Pro €30\.40 instead of €38; Generative €62\.40 instead of €78/);
   assert.equal(liveOffers(Date.parse(XMAS_DEAL.endsAt) + 1, prices).some((o) => /Christmas/.test(o)), false);
   assert.equal(liveOffers(Date.parse("2026-12-25T12:00:00Z"), prices).some((o) => /Christmas/.test(o)), false);
+});
+
+test("Maestro's Cutaway: only the ready-made topics while own topics are off; the owner and an open switch are not limited", () => {
+  const off = cutawayState({ customOpen: false, topics: ["Landfill", "French drain"] });
+  assert.equal(cutawayRefusal("Landfill", off), null);
+  assert.equal(cutawayRefusal("How a landfill works", off), null);
+  assert.match(cutawayRefusal("How a volcano works", off), /only its ready-made topics right now: Landfill, French drain/);
+  assert.ok(cutawayRefusal("Vending machine", off), "a topic without an approved layout is refused too");
+  assert.equal(cutawayRefusal("How a volcano works", off, true), null);
+  assert.equal(cutawayRefusal("How a volcano works", cutawayState({ customOpen: true, topics: [] })), null);
+  // unknown (the settings row could not be read) = off, the coded topics with a layout
+  assert.equal(cutawayState(null).customOpen, false);
+  assert.ok(cutawayState(null).topics.includes("Landfill"));
+  const text = zyvoKnowledge({ styles: MAESTRO_STYLES, cutaway: off });
+  assert.match(text, /Only these ready-made topics right now: Landfill, French drain\. Your own topic is not open yet: never plan or offer one\./);
+  assert.doesNotMatch(zyvoKnowledge({ styles: MAESTRO_STYLES, cutaway: { customOpen: true, topics: [] } }), /Only these ready-made topics/);
+  const brain = read("supabase/functions/_shared/maestro/brain.js");
+  assert.equal((brain.match(/cutawayRefusal\(/g) ?? []).length, 3, "the helper + make_plan + offer_generate");
+  assert.match(read("supabase/functions/maestro-api/index.ts"), /cutaway_settings"\)\.select\("custom_enabled"\)/);
 });

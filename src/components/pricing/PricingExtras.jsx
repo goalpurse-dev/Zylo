@@ -8,6 +8,8 @@ import { FOCUS, cx } from "../ui/zyvo/styles";
 import { DISPLAY_FONT } from "./PlanCards";
 import { LoadError, Num, usePricingData } from "./PricingData";
 import { BILLING_FAQ, FREE_PLAN } from "../../../supabase/functions/_shared/billingPolicy.js";
+import { TOWN_STORIES } from "../../data/inThisTownLanding";
+import { studioPath } from "../../data/styles";
 
 function Heading({ eyebrow, children, sub }) {
   return (
@@ -24,7 +26,13 @@ function Heading({ eyebrow, children, sub }) {
  * first 60 s of real finished videos, copied to public-assets/pricing).
  */
 const PUB = "https://ilpiwoxubnevmxxikyvx.supabase.co/storage/v1/object/public/";
+const MILO = TOWN_STORIES[0];
 export const EXAMPLES = {
+  // (owner 2026-12-20) In This Town first among the examples, same card as Fruit, with a small "Most popular" tag
+  town: {
+    title: MILO.title, tool: "In This Town", tier: "3D", note: `9:16, 30 s cut of ${MILO.seconds} s`, tag: "Most popular",
+    src: MILO.video, poster: MILO.poster,
+  },
   fruit: {
     title: "The Surprise Wedding Switch", tool: "AI Fruit Story", tier: "V2", note: "9:16, 29 s",
     src: `${PUB}generated/fruit/examples/the-surprise-wedding-switch.mp4`, // the compressed copy (2.5 MB), also the tool example
@@ -49,30 +57,37 @@ function ExampleCaption({ e }) {
         <span className="block truncate text-[13px] font-bold text-white">{e.title}</span>
         <span className="block truncate text-[11px] text-white/40">{e.tool} · {e.tier} · {e.note}</span>
       </span>
-      <span className="shrink-0 rounded-full border border-lime-300/20 bg-lime-300/[0.08] px-2 py-1 text-[9px] font-black uppercase tracking-wide text-lime-300">Made with Zyvo</span>
+      <span className={cx("shrink-0 rounded-full px-2 py-1 text-[9px] font-black uppercase tracking-wide", e.tag ? "bg-lime-300 text-[#11150D]" : "border border-lime-300/20 bg-lime-300/[0.08] text-lime-300")}>{e.tag ?? "Made with Zyvo"}</span>
     </figcaption>
   );
 }
 
-// Desktop: right column width --r; each Long Form card = r·9/16 video + --c
-// caption; the stack = 2 cards + --g gap. The Fruit video is exactly that tall
-// minus its own caption, and 9:16 wide, so both sides end on the same line.
-// Borders: each card has a 1px border, so a Long Form video is (r − 2px) wide
-// and each card is 2px taller than video + caption; the Fruit card gets the
-// same 2px back so the two sides end on the same pixel.
-const FRUIT_H = "md:h-[calc(2*((var(--r)_-_2px)*9/16_+_var(--c))_+_var(--g)_-_var(--c)_+_2px)]";
-const FRUIT_W = "md:w-[calc((2*((var(--r)_-_2px)*9/16_+_var(--c))_+_var(--g)_-_var(--c)_+_2px)*9/16)]";
+// Desktop: two tall 9:16 cards (In This Town, then Fruit) and a right column of width --r with the two Long Form
+// cards; each Long Form card = r·9/16 video + --c caption; the stack = 2 cards + --g gap. Each tall video is exactly
+// that tall minus its own caption, and 9:16 wide, so every column ends on the same line.
+// Borders: each card has a 1px border, so a Long Form video is (r − 2px) wide and each card is 2px taller than video +
+// caption; the tall cards get the same 2px back so the sides end on the same pixel.
+const TALL_H = "md:h-[calc(2*((var(--r)_-_2px)*9/16_+_var(--c))_+_var(--g)_-_var(--c)_+_2px)]";
+const TALL_W = "md:w-[calc((2*((var(--r)_-_2px)*9/16_+_var(--c))_+_var(--g)_-_var(--c)_+_2px)*9/16)]";
+const MAKE_TOWN = `${studioPath("short-form")}?template=in-this-town`;
+
+function TallExample({ e, preload = "metadata" }) {
+  return (
+    <figure className="m-0 mx-auto w-full max-w-[340px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0F1112] md:mx-0 md:w-auto md:max-w-none md:shrink-0">
+      <video src={e.src} poster={e.poster} controls playsInline preload={preload} className={cx("block aspect-[9/16] w-full bg-black object-cover md:aspect-auto", TALL_H, TALL_W)} />
+      <ExampleCaption e={e} />
+    </figure>
+  );
+}
 
 export function MadeWithZyvo() {
-  const { fruit, longForm } = EXAMPLES;
+  const { town, fruit, longForm } = EXAMPLES;
   return (
     <section aria-labelledby="examples-title">
       <Heading eyebrow="Made with Zyvo"><span id="examples-title">Real videos from Zyvo tools</span></Heading>
-      <div className="flex flex-col gap-4 [--c:56px] [--g:16px] md:flex-row md:justify-center md:gap-[var(--g)] md:[--r:400px] lg:[--r:520px]">
-        <figure className="m-0 mx-auto w-full max-w-[340px] overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0F1112] md:mx-0 md:w-auto md:max-w-none md:shrink-0">
-          <video src={fruit.src} controls playsInline preload="metadata" className={cx("block aspect-[9/16] w-full bg-black object-cover md:aspect-auto", FRUIT_H, FRUIT_W)} />
-          <ExampleCaption e={fruit} />
-        </figure>
+      <div className="flex flex-col gap-4 [--c:56px] [--g:16px] md:flex-row md:justify-center md:gap-[var(--g)] md:[--r:240px] lg:[--r:260px] xl:[--r:380px] 2xl:[--r:440px]">
+        <TallExample e={town} preload="none" />
+        <TallExample e={fruit} />
         <div className="flex flex-col gap-4 md:w-[var(--r)] md:shrink-0 md:gap-[var(--g)]">
           {longForm.map((e) => (
             <figure key={e.src} className="m-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0F1112]">
@@ -83,7 +98,8 @@ export function MadeWithZyvo() {
         </div>
       </div>
       <p className="mt-5 text-center text-[13px] text-white/50">
-        Long Form makes a full YouTube video from one idea.{" "}
+        <Link to={MAKE_TOWN} className={cx("rounded font-semibold text-lime-300 underline-offset-4 hover:underline", FOCUS)}>Make an In This Town video like this one</Link>
+        {" · "}Long Form makes a full YouTube video from one idea.{" "}
         <Link to="/ai-stickman-video-generator" className={cx("rounded font-semibold text-lime-300 underline-offset-4 hover:underline", FOCUS)}>See the AI stickman video generator</Link>
       </p>
     </section>

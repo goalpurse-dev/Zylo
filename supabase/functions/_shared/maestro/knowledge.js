@@ -20,6 +20,7 @@ import { SIGNUP_BONUS } from "../signupBonus.js";
 import { OFFER, offerLive } from "../offer.js";
 import { LAUNCH_DEAL, launchDealLive, launchDealPrice } from "../launchDeal.js";
 import { FINISH_CREDITS, VIDEO_CREDITS, WRITE_SCRIPT_CREDITS } from "../zyvoMcp/config.js";
+import { PREMADE } from "../cutaway/topics.js";
 
 export const PLAN_ORDER = Object.freeze(["starter", "pro", "generative"]);
 export const PLAN_NAMES = Object.freeze({ starter: "Starter", pro: "Pro", generative: "Generative" });
@@ -71,8 +72,10 @@ export function liveOffers(at = Date.now(), prices = null) {
 }
 
 /** the knowledge block of Maestro's prompt */
-export function zyvoKnowledge({ prices = null, at = Date.now(), maestroLimits = null, styles = STYLES, live = LIVE } = {}) {
+export function zyvoKnowledge({ prices = null, at = Date.now(), maestroLimits = null, styles = STYLES, live = LIVE, cutaway = null } = {}) {
   const plans = planFacts(prices);
+  // Cutaway's switch (maestro-api reads it; brain.js cutawayState): unknown = custom topics off, the coded ready-made ones
+  const cw = cutaway ?? { customOpen: false, topics: PREMADE.filter((t) => t.layout).map((t) => t.topic) };
   const cur = prices?.currency ?? "eur";
   const priced = Boolean(prices?.plans);
   const L = [];
@@ -96,7 +99,7 @@ export function zyvoKnowledge({ prices = null, at = Date.now(), maestroLimits = 
     if (s.directMake) { L.push(`- ${s.name}: ${SCARY_EPISODE_PRICE} credits per episode (70-80 s, first-person horror, 2-5 episodes per story) → ${plans.map((p) => `${p.name} ${videosFor(p.credits, SCARY_EPISODE_PRICE)}`).join(", ")} episodes. Accounts that never paid get their FIRST episode free.`); continue; }
     if (s.planningOnly) { L.push(`- ${s.name}: story planning and episode previews are available. Video rendering is not available yet.`); continue; }
     // Cutaway: customers make the ready-made topics (custom topics are not open to them: cutaway-api customOpen)
-    if (s.id === "cutaway-explainer") { L.push(`- ${s.name} (paid plans): ready-made topics, ${CUTAWAY_SECONDS} s: ${fmt(CUTAWAY_CREDITS)} credits → ${plans.map((p) => `${p.name} ${videosFor(p.credits, CUTAWAY_CREDITS)}`).join(", ")}. Your own topic is not open yet.`); continue; }
+    if (s.id === "cutaway-explainer") { L.push(`- ${s.name} (paid plans): ready-made topics, ${CUTAWAY_SECONDS} s: ${fmt(CUTAWAY_CREDITS)} credits → ${plans.map((p) => `${p.name} ${videosFor(p.credits, CUTAWAY_CREDITS)}`).join(", ")}.${cw.customOpen ? "" : ` Only these ready-made topics right now: ${cw.topics.join(", ")}. Your own topic is not open yet: never plan or offer one.`}`); continue; }
     const rows = videoPrices(s).map((v) => `${v.label}: ${v.exact ? "" : "about "}${fmt(v.credits)} credits → ${plans.map((p) => `${p.name} ${videosFor(p.credits, v.credits)}`).join(", ")}`);
     L.push(`- ${s.name}${s.tier === "paid" ? " (paid plans)" : ""}: ${rows.join(" | ")}`);
   }

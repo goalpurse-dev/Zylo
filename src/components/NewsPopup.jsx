@@ -26,6 +26,9 @@ export const NEWS_POPUP_HIDDEN = /^\/(billing|checkout|signup|login|auth|welcome
 // (owner 2026-12-17) and the making pages (templates, Short Form, Maestro, generate, the workspaces, Long Form): there the
 // card sat on the Generate button at computer size. It never covers a button anyone needs to make a video.
 export const NEWS_POPUP_MAKING = /^\/(create|maestro|generate|ai-studio|studio|workspace|long-form)(\/|$)/;
+// (owner 2026-12-20) and the pricing page: no promo card over the plans (on phones it covered the plan cards). Checkout
+// and billing are in NEWS_POPUP_HIDDEN above.
+export const NEWS_POPUP_PRICING = /^\/pricing(\/|$)/;
 const OTHER_POPUP = "[data-zyvo-modal], [role='dialog']:not([data-news-popup]), [aria-modal='true']:not([data-news-popup])";
 
 function XmasSlide({ countdown, percentOff, onGo }) {
@@ -121,7 +124,7 @@ export default function NewsPopup() {
   // closed on this page: it opens again on the next page (every page opens it)
   const [closedOn, setClosedOn] = useState(null);
   const [dontShow, setDontShow] = useState(false);
-  const hiddenHere = NEWS_POPUP_HIDDEN.test(location.pathname) || NEWS_POPUP_MAKING.test(location.pathname);
+  const hiddenHere = NEWS_POPUP_HIDDEN.test(location.pathname) || NEWS_POPUP_MAKING.test(location.pathname) || NEWS_POPUP_PRICING.test(location.pathname);
   const wanted = decided && !off && slides.length > 0 && cookieAnswered && !hiddenHere && closedOn !== location.key;
 
   // another popup open (sign-up, survey, upgrade …): step aside until it is gone

@@ -82,6 +82,11 @@ test("site: the popup never shows during checkout, sign-up or onboarding; the ol
   for (const p of ["/create/short-form", "/create", "/maestro", "/maestro/first-video", "/generate", "/workspace/in-this-town", "/long-form"]) assert.ok(making.test(p), p);
   for (const p of ["/", "/pricing", "/blog/what-is-zyvo", "/in-this-town", "/creators"]) assert.ok(!making.test(p), p);
   assert.ok(popup.includes("NEWS_POPUP_HIDDEN.test(location.pathname) || NEWS_POPUP_MAKING.test(location.pathname)"));
+  // (owner 2026-12-20) no promo card on the pricing page either
+  const pricing = new RegExp(popup.match(/NEWS_POPUP_PRICING = \/(.+)\/;/)[1]);
+  for (const p of ["/pricing", "/pricing/"]) assert.ok(pricing.test(p), p);
+  for (const p of ["/", "/pricing-guide", "/blog/ai-fruit-story-pricing"]) assert.ok(!pricing.test(p), p);
+  assert.ok(popup.includes("|| NEWS_POPUP_PRICING.test(location.pathname)"));
   assert.match(popup, /const SLIDE_MS = 7000;/);
   assert.match(popup, /mark_announcement_seen", \{ p_key: NEWS_POPUP_KEY \}/);
   const layout = readFileSync(new URL("../src/pages/workspace/layout.jsx", import.meta.url), "utf8");

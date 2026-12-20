@@ -12,6 +12,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import Anthropic from "npm:@anthropic-ai/sdk@1.14.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { PREMADE } from "../_shared/cutaway/topics.js";
 import { cors, ok, err } from "../shared/cors.ts";
 import { alertAdmin } from "../_shared/adminAlert.ts";
 import { requireUser } from "../shared/auth.ts";
@@ -122,7 +123,21 @@ const references = {
     return data?.breakdown ?? null;
   },
 };
-const maestro = makeMaestro({ store, claude, director: makeDirectorFor(admin), user, prices, references, spend: spendGate(admin) });
+// (owner 2026-12-20) Cutaway's own topics: off for customers until the owner switches them on (cutaway-api reads the same
+// row and refuses them at start). Maestro offers only the ready-made topics with an approved layout. Kept 60 s.
+let cutawayMemo: { at: number; v: any } | null = null;
+async function cutaway() {
+  if (cutawayMemo && Date.now() - cutawayMemo.at < 60_000) return cutawayMemo.v;
+  const [{ data: set, error: e1 }, { data: rows, error: e2 }] = await Promise.all([
+    admin.from("cutaway_settings").select("custom_enabled").eq("id", 1).maybeSingle(),
+    admin.from("cutaway_layouts").select("key").eq("approved", true).is("retired_at", null),
+  ]);
+  const keys = new Set((rows ?? []).map((r: any) => r.key));
+  const v = e1 || e2 ? null : { customOpen: set?.custom_enabled === true, topics: PREMADE.filter((p) => keys.has(p.key)).map((p) => p.topic) };
+  cutawayMemo = { at: Date.now(), v };
+  return v;
+}
+const maestro = makeMaestro({ store, claude, director: makeDirectorFor(admin), user, prices, cutaway, references, spend: spendGate(admin) });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
