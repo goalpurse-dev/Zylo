@@ -15,6 +15,9 @@ export const IN_THIS_TOWN_PATH = "/in-this-town-story-video-maker";
 export const IN_THIS_TOWN_TOOL_PATH = BLOCKY_WORLDS_PATH;
 export const IN_THIS_TOWN_ASSETS = "/in-this-town";
 export const IN_THIS_TOWN_PRICE = BLENDER_FLAT; // { credits, keepCredits, expireDays, ... }: the one price the maker charges
+// (owner 2026-12-20) the length that price buys, shown next to it: the script is written for 80 s (BLENDER_FLAT.writeSec),
+// about 90 s of video (priceRowSec), so it costs more than the 60 s price on the plan cards
+export const IN_THIS_TOWN_LENGTH = "about 80 to 90 seconds";
 
 export const IN_THIS_TOWN_SEO = {
   title: g("Roblox-style Story Video Maker: In This Town Shorts | Zyvo", "In This Town Story Video Maker | Zyvo"),
@@ -142,7 +145,7 @@ export const TOWN_FEATURES = [
 /** The time, as the maker says it too (BlenderMaker.jsx): about 30–45 minutes (owner, 2026-11-17: the measured range). */
 export const TOWN_FAQ = [
   { q: "How long does it take to make a video?", a: "Writing the script takes about a minute. After you approve it, the video is usually ready in about 30–45 minutes: every shot is directed, rendered in 3D and checked. It can take longer when many videos are in the queue. You can close the page: the video waits for you under Recent creations." },
-  { q: "How much does it cost?", a: `One price per video: ${BLENDER_FLAT.credits} credits, charged when you press "Write my script". That covers script rewrites, the voice and the full render. If the video fails, every credit comes back. If you never press "Make my video", all but ${BLENDER_FLAT.keepCredits} credits come back after ${BLENDER_FLAT.expireDays} days.` },
+  { q: "How much does it cost?", a: `One price per video of ${IN_THIS_TOWN_LENGTH}: ${BLENDER_FLAT.credits} credits, charged when you press "Write my script". That covers script rewrites, the voice and the full render. If the video fails, every credit comes back. If you never press "Make my video", all but ${BLENDER_FLAT.keepCredits} credits come back after ${BLENDER_FLAT.expireDays} days.` },
   { q: "How long are the videos?", a: "About 60 to 100 seconds, vertical 9:16, made for TikTok, YouTube Shorts and Instagram Reels." },
   { q: "Can I use my own avatar or character?", a: g("Yes. Upload a picture of a Roblox avatar or a cartoon character and the director builds a blocky hero in its colours and style. Avatars and cartoons only: no photos of real people and no logos. The picture is only used to read the look.", "Yes. Upload a picture of a game avatar or a cartoon character and the director builds a blocky hero in its colours and style. Avatars and cartoons only: no photos of real people and no logos. The picture is only used to read the look.") },
   { q: "Can I post the videos on TikTok and YouTube?", a: "Yes. Download the finished MP4 and post it on TikTok, YouTube Shorts, Instagram Reels or anywhere else. The music is our own track, so there is no third-party song to clear." },

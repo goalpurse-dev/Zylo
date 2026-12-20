@@ -8,7 +8,7 @@ import MarkdownArticle from "./MarkdownArticle.jsx";
 import { extractFaqs, extractRelatedLinks } from "./markdownBlogUtils.js";
 import { getTownGuide, splitAtTutorial } from "../../data/inThisTownBlog.js";
 import { TutorialBlock } from "../../pages/landing/TownTutorials.jsx";
-import { IN_THIS_TOWN_PATH, IN_THIS_TOWN_PRICE, TOWN_NOTICE } from "../../data/inThisTownLanding.js";
+import { IN_THIS_TOWN_LENGTH, IN_THIS_TOWN_PATH, IN_THIS_TOWN_PRICE, TOWN_NOTICE } from "../../data/inThisTownLanding.js";
 
 // The four In This Town guides. Content: src/data/inThisTownBlog.js. Title, description, canonical, OG and JSON-LD
 // (BlogPosting + breadcrumb + FAQPage) come from PublicContentLayout (publicSeoMetadata.js + structuredData.js), the
@@ -67,7 +67,7 @@ export default function InThisTownBlogGuide({ slug }) {
             className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-lime-300 px-6 text-[16px] font-black text-[#11150D] transition hover:bg-lime-200">
             Make my video <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-[14px] text-white/60"><CreditIcon className="h-4 w-4 text-lime-300" />{IN_THIS_TOWN_PRICE.credits} credits per video · refund if it fails</p>
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-[14px] text-white/60"><CreditIcon className="h-4 w-4 text-lime-300" />{IN_THIS_TOWN_PRICE.credits} credits per video ({IN_THIS_TOWN_LENGTH}) · refund if it fails</p>
         </section>
 
         <nav className="mt-12 grid gap-3 sm:grid-cols-2" aria-label="More guides">

@@ -10,7 +10,7 @@ import { STICKMAN_FONT_HREF } from "../../data/stickmanLandingPages.js";
 import { TutorialGrid } from "./TownTutorials.jsx";
 import StudioKitSection from "../../components/studio-kit/StudioKitSection.jsx";
 import {
-  GENRE, IN_THIS_TOWN_PRICE, IN_THIS_TOWN_SEO, IN_THIS_TOWN_TOOL_PATH, TOWN_BLOG, TOWN_FAQ, TOWN_FEATURES, TOWN_IDEAS, TOWN_NOTICE,
+  GENRE, IN_THIS_TOWN_LENGTH, IN_THIS_TOWN_PRICE, IN_THIS_TOWN_SEO, IN_THIS_TOWN_TOOL_PATH, TOWN_BLOG, TOWN_FAQ, TOWN_FEATURES, TOWN_IDEAS, TOWN_NOTICE,
   TOWN_STEPS, TOWN_STORIES, TOWN_WALL, townPreview,
 } from "../../data/inThisTownLanding.js";
 import "./inThisTownLanding.css";
@@ -81,7 +81,7 @@ function StartLink({ placement, topic, children = IN_THIS_TOWN_SEO.cta, classNam
 function Price({ className = "" }) {
   return (
     <span className={`inline-flex items-center gap-1.5 font-black text-white ${className}`}>
-      <CreditIcon className="h-[1em] w-[1em] text-lime-300" />{IN_THIS_TOWN_PRICE.credits}<span className="font-semibold text-white/60"> credits per video</span>
+      <CreditIcon className="h-[1em] w-[1em] text-lime-300" />{IN_THIS_TOWN_PRICE.credits}<span className="font-semibold text-white/60"> credits per video ({IN_THIS_TOWN_LENGTH})</span>
     </span>
   );
 }
@@ -350,6 +350,7 @@ export default function InThisTownLanding() {
               <CreditIcon className="h-[62px] w-[62px] text-lime-300" />{IN_THIS_TOWN_PRICE.credits}
             </p>
             <p className="mt-1 text-[15px] font-bold text-white/65">credits per video</p>
+            <p className="mt-1 text-[14px] text-white/55" data-testid="itt-price-length">One video of {IN_THIS_TOWN_LENGTH}</p>
             <div className="mt-5"><StartLink placement="price" /></div>
           </div>
         </div>

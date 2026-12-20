@@ -9,6 +9,7 @@ import { creepPct, elapsedText, STALE_SEC, STUDIO_STAGES } from "../../../../sup
 import "./blenderMaker.css";
 import { failWords, titleFilename } from "../../../lib/townLive";
 import { saveMediaToDevice } from "../../../lib/downloadMedia";
+import { IN_THIS_TOWN_LENGTH } from "../../../data/inThisTownLanding.js";
 
 // owner 2026-11-28: the owner's Download saves the file under the video's title (a cross-site <a download> keeps the
 // storage name); everyone else keeps the plain link
@@ -458,7 +459,7 @@ const paidFor = (d) => d?.flat?.charge === "script" && Boolean(d.flat.paidAt);
 function PriceRule({ flat, short = false, className = "" }) {
   return (
     <p className={cx(short ? "text-[13.5px]" : "text-[15px]", "font-bold leading-snug text-white/85", className)} data-testid="bwm-price-rule">
-      One price per video: <span className="text-[#bef264]"><Cr n={flat.credits} className="h-4 w-4" /></span>, {flat.charge === "script" ? <>paid now, when you press <b>Write my script</b></> : <>paid when you press <b>Make my video</b></>}. Script rewrites, the voice and the render are included. If the video fails, all of it comes back{flat.charge === "script" ? <>; no video within {flat.expireDays} days: all but <Cr n={flat.keepCredits} className="h-4 w-4" /> comes back</> : ""}.
+      One price per video of {IN_THIS_TOWN_LENGTH}: <span className="text-[#bef264]"><Cr n={flat.credits} className="h-4 w-4" /></span>, {flat.charge === "script" ? <>paid now, when you press <b>Write my script</b></> : <>paid when you press <b>Make my video</b></>}. Script rewrites, the voice and the render are included. If the video fails, all of it comes back{flat.charge === "script" ? <>; no video within {flat.expireDays} days: all but <Cr n={flat.keepCredits} className="h-4 w-4" /> comes back</> : ""}.
     </p>
   );
 }

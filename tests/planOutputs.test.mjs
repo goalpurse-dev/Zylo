@@ -51,7 +51,7 @@ test("the plan cards, the compare table and the lead read the shared calculation
   assert.ok(page.indexOf("<PlanCards") < page.indexOf("<MadeWithZyvo"));
   const extras = read("src/components/pricing/PricingExtras.jsx");
   assert.match(extras, /tag: "Most popular"/);
-  assert.match(extras, /<TallExample e=\{town\}[^>]*\/>\s*<TallExample e=\{fruit\} \/>/);
+  assert.match(extras, /<TallExample e=\{town\}[^>]*\/>\s*<TallExample e=\{wheel\} \/>/);
   assert.match(extras, /Make an In This Town video like this one/);
   assert.match(read("src/components/landing-home/LandingExtras.jsx"), /In This Town videos made on Zyvo, or about \{claudeTownVideos/);
 });
@@ -95,4 +95,14 @@ test("Maestro's Cutaway: only the ready-made topics while own topics are off; th
   const brain = read("supabase/functions/_shared/maestro/brain.js");
   assert.equal((brain.match(/cutawayRefusal\(/g) ?? []).length, 3, "the helper + make_plan + offer_generate");
   assert.match(read("supabase/functions/maestro-api/index.ts"), /cutaway_settings"\)\.select\("custom_enabled"\)/);
+});
+
+test("In This Town page: the flat price says the length it buys (owner 2026-12-20), price unchanged", () => {
+  const data = readFileSync("src/data/inThisTownLanding.js", "utf8");
+  assert.match(data, /export const IN_THIS_TOWN_LENGTH = "about 80 to 90 seconds";/);
+  assert.match(data, /One price per video of \$\{IN_THIS_TOWN_LENGTH\}: \$\{BLENDER_FLAT\.credits\} credits/);
+  const landing = readFileSync("src/pages/landing/InThisTownLanding.jsx", "utf8");
+  assert.match(landing, /credits per video \(\{IN_THIS_TOWN_LENGTH\}\)/);
+  assert.match(landing, /One video of \{IN_THIS_TOWN_LENGTH\}/);
+  assert.match(readFileSync("src/components/viral-tools/blocky-worlds/BlenderMaker.jsx", "utf8"), /One price per video of \{IN_THIS_TOWN_LENGTH\}/);
 });
