@@ -28,14 +28,14 @@ function Heading({ eyebrow, children, sub }) {
 const PUB = "https://ilpiwoxubnevmxxikyvx.supabase.co/storage/v1/object/public/";
 const MILO = TOWN_STORIES[0];
 export const EXAMPLES = {
-  // (owner 2026-12-20) In This Town first among the examples, same card as Fruit, with a small "Most popular" tag
   town: {
     title: MILO.title, tool: "In This Town", tier: "3D", note: `9:16, 30 s cut of ${MILO.seconds} s`, tag: "Most popular",
     src: MILO.video, poster: MILO.poster,
   },
-  fruit: {
-    title: "The Surprise Wedding Switch", tool: "AI Fruit Story", tier: "V2", note: "9:16, 29 s",
-    src: `${PUB}generated/fruit/examples/the-surprise-wedding-switch.mp4`, // the compressed copy (2.5 MB), also the tool example
+  wheel: {
+    title: "Bloody Mary vs Medusa", tool: "Nightmare Wheel", tier: "9:16", note: "64 s",
+    src: "/styles/nightmare-wheel/examples/bloody-mary-vs-medusa.mp4",
+    poster: "/styles/nightmare-wheel/examples/bloody-mary-vs-medusa.webp",
   },
   longForm: [
     {
@@ -62,7 +62,7 @@ function ExampleCaption({ e }) {
   );
 }
 
-// Desktop: two tall 9:16 cards (In This Town, then Fruit) and a right column of width --r with the two Long Form
+// Desktop: two tall 9:16 cards (In This Town, then Nightmare Wheel) and a right column of width --r with the two Long Form
 // cards; each Long Form card = r·9/16 video + --c caption; the stack = 2 cards + --g gap. Each tall video is exactly
 // that tall minus its own caption, and 9:16 wide, so every column ends on the same line.
 // Borders: each card has a 1px border, so a Long Form video is (r − 2px) wide and each card is 2px taller than video +
@@ -81,13 +81,13 @@ function TallExample({ e, preload = "metadata" }) {
 }
 
 export function MadeWithZyvo() {
-  const { town, fruit, longForm } = EXAMPLES;
+  const { town, wheel, longForm } = EXAMPLES;
   return (
     <section aria-labelledby="examples-title">
       <Heading eyebrow="Made with Zyvo"><span id="examples-title">Real videos from Zyvo tools</span></Heading>
       <div className="flex flex-col gap-4 [--c:56px] [--g:16px] md:flex-row md:justify-center md:gap-[var(--g)] md:[--r:240px] lg:[--r:260px] xl:[--r:380px] 2xl:[--r:440px]">
         <TallExample e={town} preload="none" />
-        <TallExample e={fruit} />
+        <TallExample e={wheel} />
         <div className="flex flex-col gap-4 md:w-[var(--r)] md:shrink-0 md:gap-[var(--g)]">
           {longForm.map((e) => (
             <figure key={e.src} className="m-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0F1112]">
