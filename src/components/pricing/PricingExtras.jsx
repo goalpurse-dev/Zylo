@@ -52,7 +52,7 @@ export const EXAMPLES = {
 /** Caption row: fixed height (--c) so the desktop stack math stays exact. */
 function ExampleCaption({ e }) {
   return (
-    <figcaption className="flex h-14 items-center justify-between gap-3 px-3">
+    <figcaption className="flex h-14 w-0 min-w-full items-center justify-between gap-3 px-3">
       <span className="min-w-0">
         <span className="block truncate text-[13px] font-bold text-white">{e.title}</span>
         <span className="block truncate text-[11px] text-white/40">{e.tool} · {e.tier} · {e.note}</span>
