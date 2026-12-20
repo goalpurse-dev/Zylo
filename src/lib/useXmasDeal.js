@@ -25,6 +25,9 @@ function previewOverride() {
  */
 export function useXmasDeal() {
   const [msLeft, setMsLeft] = useState(0);
+  // (2026-12-20) false until the first tick: "not live yet" and "over" look the same before it, and the top bar closed up
+  // for one frame on every load (then opened again: a 37 px jump)
+  const [decided, setDecided] = useState(false);
   useEffect(() => {
     const tick = () => {
       const p = previewOverride();
@@ -33,10 +36,11 @@ export function useXmasDeal() {
       setMsLeft(xmasDealMsLeft(Date.now()));
     };
     tick();
+    setDecided(true);
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, []);
-  return { live: msLeft > 0, msLeft, countdown: formatCountdown(msLeft), percentOff: XMAS_DEAL.percentOff };
+  return { live: msLeft > 0, decided, msLeft, countdown: formatCountdown(msLeft), percentOff: XMAS_DEAL.percentOff };
 }
 
 /** The deal plus whether THIS viewer gets it: live and no active paid plan (guests do). `ready` = the plan is known. */
@@ -44,5 +48,5 @@ export function useXmasDealForMe() {
   const deal = useXmasDeal();
   const { user } = useAuth();
   const account = usePlanCode(user?.id ?? "guest"); // read again when someone signs in or out
-  return { ...deal, ready: !account.loading, forMe: xmasDealForViewer(deal.live, account), account };
+  return { ...deal, ready: !account.loading && deal.decided, forMe: xmasDealForViewer(deal.live, account), account };
 }

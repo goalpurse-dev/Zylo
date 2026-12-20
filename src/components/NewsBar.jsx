@@ -7,7 +7,10 @@ import { ArrowRight } from "lucide-react";
 import { useXmasDeal } from "../lib/useXmasDeal";
 
 export default function NewsBar({ onDismiss }) {
-  const { live, countdown, percentOff } = useXmasDeal();
+  const { live, decided, countdown, percentOff } = useXmasDeal();
+  // (2026-12-20) its own copy of the deal starts undecided: keep the bar's height for that first frame (AnnouncementBar
+  // already chose this bar because the deal is live), so the page under it doesn't jump up and back down
+  if (!decided) return <div aria-hidden="true" className="w-full border-b border-white/[0.08] bg-[#0B1410]" data-testid="launch-bar-space"><div className="min-h-9 py-1.5"><div className="h-6" /></div></div>;
   if (!live) return null;
   return (
     <div className="relative w-full overflow-hidden border-b border-white/[0.08] bg-[#0B1410]" data-testid="launch-bar" data-bar="xmas">

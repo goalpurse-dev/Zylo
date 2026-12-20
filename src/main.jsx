@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import { preloadHydrationChunks } from "./lib/splitChunks.js";
+import { drawBehind } from "./lib/drawBehind.js";
 import "./index.css";
 import { installViewportZoom } from "./lib/viewportZoom.js";
 import { installThumbFallback } from "./lib/thumbs.js";
@@ -16,8 +17,9 @@ const app = (
   </React.StrictMode>
 );
 
-// Prerendered pages normally get a fresh client render (the server HTML is
-// replaced once the app loads). A page that opts in (publicSeoMetadata.js
+// (2026-12-20) A signed-out visitor sees the pre-rendered page at once (scripts/generateSeoHtml.js V2_GUARD hides it
+// only for a saved session or a visitor told "no"). Prerendered pages normally get a fresh client render, drawn
+// behind the server HTML and swapped in once drawn (lib/drawBehind.js). A page that opts in (publicSeoMetadata.js
 // `inlineContent`, stamped as <html data-hydrate="true"> by
 // scripts/generateSeoHtml.js) is hydrated instead: its server HTML stays on
 // screen and React attaches to it. If the two ever differ, React falls back
@@ -39,6 +41,9 @@ if (document.documentElement.dataset.hydrate === "true" && container.firstElemen
     setTimeout(() => { window.__ZYVO_HYDRATING__ = false; }, 4000);
   };
   preloadHydrationChunks(window.location.pathname).then(hydrate, hydrate);
+} else if (container.firstElementChild) {
+  // a pre-rendered page that isn't hydrated: its server HTML stays on screen until the app has drawn it (lib/drawBehind.js)
+  drawBehind(container, (next) => ReactDOM.createRoot(next).render(app));
 } else {
   ReactDOM.createRoot(container).render(app);
 }

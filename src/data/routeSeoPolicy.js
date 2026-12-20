@@ -64,6 +64,9 @@ export const WORKSPACE_ROUTE_SEO_POLICIES = [
     routeType: "public-marketing",
     title: "Zyvo AI Pricing – Plans and Credits for AI Video Creation",
     description: "Compare Zyvo plans: Starter, Pro and Generative. Monthly credits for Long Form YouTube videos and viral short videos. Pay monthly or yearly, cancel anytime.",
+    // (2026-12-20) the heading font Pricing.jsx adds, in the pre-rendered head too: the page is on screen before the
+    // app loads, and the font arriving later re-wrapped the heading (3 lines -> 2 on a phone, the page jumped)
+    fontHref: "https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&display=swap",
   },
 ];
 

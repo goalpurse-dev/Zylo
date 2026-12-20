@@ -20,6 +20,7 @@ export function renderApp(pathname, { inline = false } = {}) {
   return new Promise((resolve, reject) => {
     let html = "";
     let settled = false;
+    let piped = false;
 
     const writable = new Writable({
       write(chunk, _enc, callback) {
@@ -37,6 +38,10 @@ export function renderApp(pathname, { inline = false } = {}) {
     const { pipe, abort } = renderToPipeableStream(<App ssrPath={pathname} />, {
       ...(inline ? { progressiveChunkSize: Number.MAX_SAFE_INTEGER } : {}),
       onAllReady() {
+        // React can report "all ready" twice when a page swaps its whole tree on the first render (the new layout
+        // for signed-out visitors on a few workspace pages); a second pipe() throws, so the page is written once
+        if (piped) return;
+        piped = true;
         pipe(writable);
       },
       onShellError(err) {

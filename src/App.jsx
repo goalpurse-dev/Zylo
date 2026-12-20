@@ -544,7 +544,7 @@ return (
 
     <main className={mainClass}>
    <Suspense fallback={
-  <div className="min-h-screen flex items-center justify-center bg-[#0B1117]">
+  <div data-app-fallback="true" className="min-h-screen flex items-center justify-center bg-[#0B1117]">
     <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
   </div>
 }>

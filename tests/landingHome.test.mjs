@@ -105,7 +105,7 @@ test("cold load: Supabase, the SEO data and every route but Home stay out of the
   const main = read("src/main.jsx");
   assert.match(main, /preloadHydrationChunks\(window\.location\.pathname\)\.then\(hydrate, hydrate\)/);
   const split = read("src/lib/splitChunks.js");
-  assert.match(split, /\? \[WorkspaceLayout\.preload\(\), HomeV2\.preload\(\)\]/, "Home preloads only its own code");
+  assert.match(split, /\? \[WorkspaceLayout\.preload\(\), LayoutStudio\.preload\(\), HomeV2\.preload\(\)\]/, "Home preloads only its own code (its layout included: 2026-12-20)");
 });
 
 test("Home hydrates in place: nothing renders differently in the browser's first pass, nothing jumps", () => {

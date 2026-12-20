@@ -8,6 +8,8 @@ import LandingHero from "./LandingHero";
 import Reveal from "../create/Reveal";
 import StudioCards from "../create/StudioCards.jsx";
 import { HOME_MAX_W, TutorialsRow } from "../home-v2/HomeV2Sections.jsx";
+import { Link } from "react-router-dom";
+import { HOME_MAKER_LINKS } from "../../data/homeMakerLinks.js";
 
 const BuildScroll = lazy(() => import("./BuildScroll"));
 const OldWayNewWay = lazy(() => import("./OldWayNewWay"));
@@ -63,6 +65,15 @@ export default function LandingHome() {
         <Part h={120}><RewardsStrip /></Part>
         <Part h={320} reveal={false} className=""><TutorialsRow /></Part>
         <Part h={320}><FinalCta /></Part>
+        {/* Every video maker, as plain links (data/homeMakerLinks.js): not in a Part, so the pre-rendered Home has them */}
+        <nav className="mt-14 px-4 md:px-[50px]" aria-labelledby="landing-makers" data-testid="home-maker-links">
+          <h2 id="landing-makers" className="text-[15px] font-black uppercase tracking-[0.12em] text-white/70">Video makers</h2>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2.5 text-[14px]">
+            {HOME_MAKER_LINKS.map((l) => (
+              <li key={l.to}><Link to={l.to} className="text-white/75 underline-offset-4 hover:text-white hover:underline">{l.label}</Link></li>
+            ))}
+          </ul>
+        </nav>
         {/* The brand as people search for it ("zyvoai"), once, in the page's own text. */}
         <p className="mt-12 px-4 text-center text-[12px] text-white/50 md:px-[50px]" data-testid="home-brand-line">Zyvo (ZyvoAI) · AI video generator for YouTube, TikTok and Reels</p>
       </div>

@@ -1,4 +1,5 @@
-import { lazy as studioLazy, Suspense as StudioSuspense } from "react";
+import { Suspense as StudioSuspense } from "react";
+import { LayoutStudio } from "../../lib/splitChunks.js";
 import { useStudioV2 } from "../../lib/studioV2.js";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { rememberAfterLogin } from "../../lib/afterLogin";
@@ -232,7 +233,8 @@ useEffect(() => {
 
 // Studio v2, OWNER-ONLY (owner 2026-11-27): the owner's account (asked on the server, src/lib/studioV2.js) gets the
 // new version; everyone else, signed out or in, gets the function above exactly as before.
-const LayoutStudio = studioLazy(() => import("./layoutStudio.jsx"));
+// (2026-12-20) LayoutStudio is lib/splitChunks.js's preloadable copy: the pre-rendered Home is drawn in it for signed-out
+// visitors (studioV2.js PRERENDER_GUEST_V2), so main.jsx fetches it before hydrating Home, as it does Home's other pieces
 // (LAUNCH 2026-12-10) the email link ?spin=1 for a signed-out visitor: the login page, then back to the same link
 // (the UTM tags kept), where the top bar opens their spin (WheelTopBar)
 function SpinLinkSignIn() {

@@ -32,7 +32,12 @@ export const DEFAULT_ON = true;
 const lastAnswer = (userId) => { try { const c = JSON.parse(localStorage.getItem(KEY) || "null"); return c && (!userId || c.userId === userId) ? c.allowed === true : null; } catch { return null; } };
 const GUEST_KEY = "zyvo_studio_v2_guest";
 // (the pre-render on the server has no browser: it keeps today's site, exactly as before, and the page switches on load)
-const guestGuess = () => { if (SSR) return false; try { const c = JSON.parse(localStorage.getItem(GUEST_KEY) || "null"); return c ? c.allowed === true : true; } catch { return true; } };
+// (owner 2026-12-20: "signed-out visitors and Google should see the pre-built page content straight away") the pre-render
+// draws what a signed-out visitor gets: the new interface, while STUDIO_V2_ACCESS is "all" (guests are told yes). The
+// page is no longer hidden for them (scripts/generateSeoHtml.js V2_GUARD hides it only for a signed-in browser or a
+// visitor told "no"). A ROLLBACK to owner/off: set this to false too, so the pre-render is today's site again.
+export const PRERENDER_GUEST_V2 = true;
+const guestGuess = () => { if (SSR) return PRERENDER_GUEST_V2; try { const c = JSON.parse(localStorage.getItem(GUEST_KEY) || "null"); return c ? c.allowed === true : true; } catch { return true; } };
 export const STUDIO_V2_TTL_MS = 10 * 60 * 1000;
 export const STUDIO_V2_MOCK = Boolean(import.meta.env?.DEV) && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mock") === "1";
 const asking = new Map(); // userId -> Promise<boolean>
@@ -96,7 +101,7 @@ export function useStudioV2() {
   const userId = user?.id ?? null;
   const start = () => {
     if (STUDIO_V2_MOCK) return { on: true, ready: true };
-    if (!userId && SSR) return { on: false, ready: !loading };   // the pre-render keeps today's markup (the new UI breaks a repeated server render); the browser never paints it (scripts/generateSeoHtml.js V2_GUARD)
+    if (!userId && SSR) return { on: PRERENDER_GUEST_V2, ready: !loading };   // the pre-render draws the signed-out visitor's page (src/entry-server.jsx writes each page once)
     if (!userId) {
       // the session is still being read: the last answer this browser had (an account's or a visitor's)
       if (loading) return { on: lastAnswer(null) ?? guestGuess(), ready: false };

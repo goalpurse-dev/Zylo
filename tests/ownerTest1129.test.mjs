@@ -216,11 +216,12 @@ test("refresh never shows the old UI: the pre-rendered markup isn't painted, the
   const gen = src("scripts/generateSeoHtml.js");
   assert.match(gen, /tags\.push\(`<script>\$\{V2_GUARD\}<\/script>`\);/, "every pre-rendered page carries the guard");
   assert.match(gen, /s\.textContent=\\"#root\{visibility:hidden\}\\"/);
-  assert.match(gen, /if\(\(a&&a\.allowed===false\)\|\|\(!a&&g&&g\.allowed===false\)\)return;/, "only a browser told no paints the pre-render");
+  // (owner 2026-12-20) the pre-render is the signed-out page now: hidden only with a saved session or a visitor told "no"
+  assert.match(gen, /if\(!s&&!\(g&&g\.allowed===false\)\)return;/, "a signed-out visitor (not told no) paints the pre-render");
   const v2 = src("src/lib/studioV2.js");
   assert.match(v2, /return r == null \? \{ on: lastAnswer\(userId\) \?\? DEFAULT_ON, ready: false \}/);
   assert.match(v2, /if \(loading\) return \{ on: lastAnswer\(null\) \?\? guestGuess\(\), ready: false \};/);
-  assert.match(v2, /if \(!userId && SSR\) return \{ on: false, ready: !loading \};/, "the pre-render itself stays as before");
+  assert.match(v2, /if \(!userId && SSR\) return \{ on: PRERENDER_GUEST_V2, ready: !loading \};/, "the pre-render draws the signed-out page");
   assert.match(src("src/main.jsx"), /if \(document\.documentElement\.dataset\.shell === "true"\) \{\s*container\.replaceChildren\(\);\s*document\.getElementById\("shell-hide"\)\?\.remove\(\);/);
 });
 

@@ -18,7 +18,7 @@
 //   4. Validates the result (one H1, self-referencing canonical, correct
 //      robots, non-generic title) before writing — any failure fails the
 //      whole build loudly, exactly as the browser-based version did.
-import { existsSync, readFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, mkdirSync, readdirSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -110,7 +110,7 @@ function buildHead({ pathname, seoVisibility, innerHtml }) {
   const article = metadata ? null : blogArticles.find((post) => post.slug === pathname);
   const structuredData = structuredDataFor(pathname, article ? { title: `${article.title} | Zyvo`, description: article.description, type: "article" } : metadata, canonical);
 
-  return { title, description, canonical, robots, ogImage, ogType, structuredData, imageSize: metadata?.imageSize, preloadImage: metadata?.preloadImage, fontHref: metadata?.fontHref, hydrate: Boolean(metadata?.inlineContent), viewport: metadata?.viewport, shellGuard: Boolean(metadata?.shellGuard) };
+  return { title, description, canonical, robots, ogImage, ogType, structuredData, imageSize: metadata?.imageSize, preloadImage: metadata?.preloadImage, fontHref: metadata?.fontHref || workspacePolicy?.fontHref, hydrate: Boolean(metadata?.inlineContent), viewport: metadata?.viewport, shellGuard: Boolean(metadata?.shellGuard) };
 }
 
 // The Home snapshot is dist/index.html, which vercel.json's catch-all rewrite
@@ -125,7 +125,25 @@ const SHELL_GUARD = `(function(){if(location.pathname.replace(/\\/+$/,"")==="")r
 // markup is today's site; a browser that may see the new interface (its last answer wasn't "no", src/lib/studioV2.js keys)
 // never paints it: the page waits hidden and the app draws the new interface fresh (src/main.jsx clears it on data-shell).
 // Crawlers still get the full HTML. A browser told "no" (a rollback) shows the pre-rendered page as before.
-export const V2_GUARD = "(function(){try{var d=document,L=localStorage,a=JSON.parse(L.getItem(\"zyvo_studio_v2_v1\")||\"null\"),g=JSON.parse(L.getItem(\"zyvo_studio_v2_guest\")||\"null\");if((a&&a.allowed===false)||(!a&&g&&g.allowed===false))return;d.documentElement.setAttribute(\"data-shell\",\"true\");if(!d.getElementById(\"shell-hide\")){var s=d.createElement(\"style\");s.id=\"shell-hide\";s.textContent=\"#root{visibility:hidden}\";d.head.appendChild(s)}}catch(e){}})()";
+// (owner 2026-12-20: "signed-out visitors and Google should see the pre-built page content straight away, with no blank
+// wait and no flash of the old design") the pre-render now draws the signed-out visitor's page (src/lib/studioV2.js
+// PRERENDER_GUEST_V2), so a signed-out browser paints it at once. Hidden only where the app would draw something else:
+// a browser with a saved session (the account's own top bar, credits, Maestro), or a visitor the server told "no".
+export const V2_GUARD = "(function(){try{var d=document,L=localStorage,s=false,i,g=JSON.parse(L.getItem(\"zyvo_studio_v2_guest\")||\"null\");for(i=0;i<L.length;i++)if(/^sb-.+-auth-token$/.test(L.key(i))){s=true;break}if(!s&&!(g&&g.allowed===false))return;d.documentElement.setAttribute(\"data-shell\",\"true\");if(!d.getElementById(\"shell-hide\")){var s=d.createElement(\"style\");s.id=\"shell-hide\";s.textContent=\"#root{visibility:hidden}\";d.head.appendChild(s)}}catch(e){}})()";
+
+// (2026-12-20) the pre-rendered page is now on screen before the app loads (V2_GUARD, src/main.jsx), so it must
+// carry the styles of the parts drawn in it: Vite puts a lazy chunk's CSS (Home's landingHome.css, a layout's, a
+// landing page's) in its own file that only the chunk's script used to load, and the page jumped when it came. Every
+// chunk stylesheet is linked after the main one (small: ~57 KB raw for all nine on 2026-12-20; each selector in them is
+// a class or an id, so they change nothing on other pages; Vite skips a stylesheet that is already linked).
+export function withChunkStyles(template, assetsDir = path.join(distDir, "assets")) {
+  const main = template.match(/<link rel="stylesheet"[^>]*href="\/assets\/[^"]+\.css"[^>]*>/);
+  if (!main) throw new Error("withChunkStyles: the main stylesheet link was not found in the template");
+  const css = readdirSync(assetsDir).filter((f) => f.endsWith(".css") && !template.includes(`/assets/${f}`)).sort();
+  if (!css.length) return template;
+  const links = css.map((f) => `<link rel="stylesheet" crossorigin href="/assets/${f}">`).join("\n    ");
+  return template.replace(main[0], `${main[0]}\n    ${links}`);
+}
 
 function injectHead(template, head) {
   let html = template;
@@ -191,8 +209,9 @@ function injectHead(template, head) {
 // loader that adds the same script once the page is on screen: when the
 // browser reports the largest picture painted (or the first paint where that
 // isn't supported, or two animation frames as a last resort), and after 3 s
-// at the latest (a tab opened in the background never paints).
-const APP_SCRIPT_LOADER = (src) => `(function(){var done=0;function go(){if(done)return;done=1;var s=document.createElement("script");s.type="module";s.crossOrigin="anonymous";s.src=${JSON.stringify(src)};document.head.appendChild(s)}var types=window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes||[];var type=types.indexOf("largest-contentful-paint")>=0?"largest-contentful-paint":types.indexOf("paint")>=0?"paint":"";if(type){try{new PerformanceObserver(function(list,observer){observer.disconnect();go()}).observe({type:type,buffered:true})}catch(e){type=""}}if(!type)requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(go,0)})});setTimeout(go,3000)})()`;
+// at the latest (a tab opened in the background never paints). A page V2_GUARD hid (signed in) paints nothing until the
+// app draws, so there the script is fetched as soon as the document is read.
+const APP_SCRIPT_LOADER = (src) => `(function(){var done=0;function go(){if(done)return;done=1;var s=document.createElement("script");s.type="module";s.crossOrigin="anonymous";s.src=${JSON.stringify(src)};document.head.appendChild(s)}document.addEventListener("DOMContentLoaded",function(){if(document.documentElement.getAttribute("data-shell")==="true")go()});var types=window.PerformanceObserver&&PerformanceObserver.supportedEntryTypes||[];var type=types.indexOf("largest-contentful-paint")>=0?"largest-contentful-paint":types.indexOf("paint")>=0?"paint":"";if(type){try{new PerformanceObserver(function(list,observer){observer.disconnect();go()}).observe({type:type,buffered:true})}catch(e){type=""}}if(!type)requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(go,0)})});setTimeout(go,3000)})()`;
 
 function deferAppScript(html) {
   const pattern = /<script type="module" crossorigin src="([^"]+)"><\/script>/;
@@ -276,7 +295,7 @@ async function main() {
   if (!existsSync(ssrEntryPath)) throw new Error("dist-ssr/entry-server.js is missing; run this script after the SSR build (see package.json build:ssr)");
 
   const { renderApp } = await import(`file://${ssrEntryPath}`);
-  const template = readFileSync(indexTemplatePath, "utf8");
+  const template = withChunkStyles(readFileSync(indexTemplatePath, "utf8"));
 
   const jobsByPath = new Map(sitemapPaths().map((pathname) => [pathname, { pathname, seoVisibility: "public" }]));
   getNoindexWorkspaceRoutes().forEach(({ path: pathname }) => jobsByPath.set(pathname, { pathname, seoVisibility: "noindex" }));
