@@ -151,9 +151,6 @@ verify_jwt = true
 [functions.cleanup-generation-references]
 verify_jwt = false
 
-[functions.abandoned-checkout-processor]
-verify_jwt = false
-
 [functions.resend-webhook]
 verify_jwt = false
 

@@ -79,17 +79,6 @@ test("the gate's rules are in the database: suppressed, consent, once; marketing
   for (const t of ["email_suppressions", "email_sends"]) assert.match(sql, new RegExp(`alter table public\\.${t} enable row level security`));
 });
 
-test("checkout reminders: only email_updates = true, claimed as marketing, once per stage", () => {
-  const src = read("supabase/functions/abandoned-checkout-processor/index.ts");
-  assert.match(src, /if \(prof\?\.email_updates !== true\) \{\s*await finishWithoutEmail\("email_updates_not_on"\);\s*continue;/, "never answered (null) is not a yes");
-  assert.doesNotMatch(src, /consent === false/);
-  assert.match(src, /claimEmail\(sb, row\.email, reminderKind\(row\.id, nextStage\), "marketing"\)/);
-  assert.ok(src.indexOf("claimEmail(sb, row.email") < src.indexOf("await resolveCtaUrl("), "the gate is asked before a Stripe session is minted");
-  assert.match(src, /from: SENDERS\.founder,/);
-  assert.doesNotMatch(src, /api\.resend\.com|RESEND_API_KEY/, "the function does not talk to Resend itself");
-  assert.match(src, /render: \(footer\) => \(\{ html: wrap\(inner, footer\.html\) \}\)/, "every reminder carries the footer");
-});
-
 test("bounces and spam complaints switch the address OFF", () => {
   const src = read("supabase/functions/resend-webhook/index.ts");
   assert.match(src, /if \(!valid\) \{\s*return new Response\(JSON\.stringify\(\{ error: "Invalid signature" \}\), \{ status: 401 \}\);/, "unsigned requests change nothing");
@@ -178,4 +167,10 @@ test("Confirm email: the template links to /auth/confirm, the screens say 'check
   assert.ok(notice.includes("Check your spam folder too."));
   for (const f of ["src/pages/Signup.jsx", "src/pages/Login.jsx", "src/components/AuthModal.jsx"]) assert.ok(read(f).includes("<ConfirmEmailNotice email={confirmFor}"), `${f} shows the notice`);
   for (const f of ["src/pages/Login.jsx", "src/components/AuthModal.jsx"]) assert.ok(read(f).includes("isEmailNotConfirmed("), `${f}: a sign-in before confirming offers the link again`);
+});
+
+test("old abandoned-checkout system: processor gone, resend-webhook no longer touches its tables", () => {
+  assert.equal(existsSync(join(root, "supabase/functions/abandoned-checkout-processor/index.ts")), false);
+  assert.doesNotMatch(read("supabase/config.toml"), /abandoned-checkout-processor/);
+  assert.doesNotMatch(read("supabase/functions/resend-webhook/index.ts"), /from\("abandoned_checkout/);
 });

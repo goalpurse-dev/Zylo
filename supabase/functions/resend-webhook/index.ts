@@ -9,14 +9,9 @@ import { stopReason } from "../_shared/emailRules.js";
 // email.suppressed; signed with RESEND_WEBHOOK_SECRET):
 //   1. bounces and spam complaints switch that address OFF (below, stopReason)
 //   2. events of scheduled campaigns are kept in email_events (stop rules, report)
-//   3. clicks/opens of checkout reminders are recorded (Phase 8)
-
-/* =================== Phase 8: click/open attribution =================== */
-// Optional and strictly additive — this function never gates or blocks the
-// core recovery system (checkout_started/email_sent/converted events are
-// already written directly by create-checkout-session, stripe-webhook, and
-// the processor). If the signing secret isn't configured, every request is
-// refused (401) and nothing else breaks.
+// (Until 2026-12-21 it also logged opens/clicks of the old August recovery emails
+// into abandoned_checkout_events; that system is removed. The new checkout
+// reminders count clicks themselves through checkout_reminder_click.)
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -120,34 +115,6 @@ async function handleRequest(req: Request): Promise<Response> {
         console.error("[resend-webhook] email_events failed:", error.message);
         return new Response(JSON.stringify({ error: "could not record the event" }), { status: 500 });
       }
-    }
-  }
-
-  const checkoutId = tagValue(tags, "checkout_id");
-  const stage = tagValue(tags, "stage");
-
-  // Only care about our own tagged recovery emails, and only click/open.
-  if (checkoutId && (type === "email.clicked" || type === "email.opened")) {
-    try {
-      const { data: acRow } = await sb
-        .from("abandoned_checkouts")
-        .select("id")
-        .eq("id", checkoutId)
-        .maybeSingle();
-
-      if (acRow) {
-        const eventType = type === "email.clicked"
-          ? `email_${stage ?? "?"}_clicked`
-          : `email_${stage ?? "?"}_opened`;
-        await sb.from("abandoned_checkout_events").insert({
-          checkout_id: acRow.id,
-          event_type: eventType,
-          stage: stage ? Number(stage) : null,
-          metadata: { resend_event_id: event?.data?.email_id ?? null },
-        });
-      }
-    } catch (e) {
-      console.error("[resend-webhook] failed to record event (non-fatal):", e);
     }
   }
 
