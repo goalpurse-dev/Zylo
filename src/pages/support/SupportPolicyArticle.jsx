@@ -25,7 +25,7 @@ const POLICIES = {
     body: [
       "We respect your privacy and only collect the data necessary to operate the service.",
       "Information collected may include account email, usage data, and payment details processed via Stripe.",
-      "When you sign up, we may ask a few optional questions: what you want to create, whether you have made videos before, how you heard about Zyvo, and what you hope Zyvo will help you create. Your answers are used to set up your first video and to improve Zyvo. You can skip any of them.",
+      "When you sign up, we may ask a few optional questions: what you want to create, whether you have made videos before, how you heard about Zyvo, what you hope Zyvo will help you create, and which video you want to make first. Your answers are used to set up your first video and to improve Zyvo. You can skip any of them.",
       "We do not sell personal data to third parties.",
       "Analytics may be used to improve Zyvo's features and performance.",
       "Users can request deletion of their account data by contacting support."

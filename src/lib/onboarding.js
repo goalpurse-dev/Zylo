@@ -52,6 +52,12 @@ export function trackFunnel(event, props = {}) {
   try { supabase.rpc("track_funnel_event", { p_event: event, p_props: props }).then(() => {}, () => {}); } catch { /* tracking must never break the page */ }
 }
 
+/** "What video would you like to make first?": the pick is kept on the account (the first one). Never waits, never throws. */
+export function saveFirstVideoChoice(choice) {
+  if (adminPreviewMode()) return;
+  try { supabase.rpc("save_first_video_choice", { p_choice: choice }).then(() => {}, () => {}); } catch { /* must never break the page */ }
+}
+
 /** The welcome email: when "Building your plan" finishes or the survey is skipped. The server decides whether it goes. Never waits, never throws. */
 export function requestWelcomeEmail() {
   if (adminPreviewMode()) return;

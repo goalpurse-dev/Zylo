@@ -64,6 +64,7 @@ export default function OnboardingSurvey({ onDone, preview = false, withPlan = t
   const [heardFrom, setHeardFrom] = useState(null);
   const [creator, setCreator] = useState(""); // the creator code applied in the follow-up, also saved as the survey's heard_creator
   const [hope, setHope] = useState("");
+  const [hopeStatus, setHopeStatus] = useState(null); // written / empty / skipped, saved on the account
   const [consent, setConsent] = useState(false);
   const [saving, setSaving] = useState(false);
   // a creator already on the account (the sign-up form's code): no "Which creator?" follow-up
@@ -89,7 +90,7 @@ export default function OnboardingSurvey({ onDone, preview = false, withPlan = t
     trackFunnel(skipped ? "survey_skipped" : "survey_completed", skipped ? { atStep: step } : {});
     const { error } = await supabase.rpc("save_onboarding_survey", {
       p_goals: goals, p_experience: experience, p_heard_from: heardFrom, p_heard_creator: creator.trim() || null,
-      p_email_consent: consent, p_consent_text: consent ? EMAIL_CONSENT_TEXT : null, p_skipped: skipped, p_hope: skipped ? null : hope.trim() || null,
+      p_email_consent: consent, p_consent_text: consent ? EMAIL_CONSENT_TEXT : null, p_skipped: skipped, p_hope: hope.trim() || null, p_hope_status: hopeStatus, // a skip keeps the answers given before it (server side)
     });
     if (error) console.error("survey not saved:", error.message); // the flow goes on: a lost answer must not stop anyone
     next();
@@ -136,9 +137,9 @@ export default function OnboardingSurvey({ onDone, preview = false, withPlan = t
         <p className="mt-1.5 text-[14px] text-white/55">Optional. A few words is plenty.</p>
         <textarea id="survey-hope" value={hope} maxLength={300} rows={3} onChange={(e) => setHope(e.target.value)} placeholder={`e.g. ${HOPE_PLACEHOLDER}`} aria-label="What do you hope Zyvo will help you create? (optional)" data-testid="survey-hope"
           className="mt-5 w-full resize-none rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-3 text-[15.5px] leading-snug text-white outline-none placeholder:text-white/35 focus:border-lime-300/60" />
-        <button type="button" data-testid="survey-next" onClick={() => { answered("hope", hope.trim() ? "written" : "empty"); setStep(5); }}
+        <button type="button" data-testid="survey-next" onClick={() => { const st = hope.trim() ? "written" : "empty"; answered("hope", st); setHopeStatus(st); setStep(5); }}
           className="mt-4 min-h-[54px] w-full rounded-2xl bg-lime-300 text-[16px] font-black text-[#11150D] transition hover:bg-lime-200">Next</button>
-        <button type="button" data-testid="survey-hope-skip" onClick={() => { setHope(""); answered("hope", "skipped"); setStep(5); }}
+        <button type="button" data-testid="survey-hope-skip" onClick={() => { setHope(""); answered("hope", "skipped"); setHopeStatus("skipped"); setStep(5); }}
           className="mx-auto mt-3 block px-2 py-1 text-[13.5px] font-semibold text-white/50 underline-offset-2 transition hover:text-white/80 hover:underline">Skip</button>
       </>
     ),

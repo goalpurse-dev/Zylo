@@ -4,6 +4,7 @@
 // Shown only while Scary Stories is open for the account (scary-api access); otherwise the page goes straight to the kit.
 import OnboardingSpin from "../rewards/OnboardingSpin";
 import { useOnboardingSpin } from "../../lib/onboardingSpin";
+import { saveFirstVideoChoice } from "../../lib/onboarding";
 
 const OPTIONS = [
   {
@@ -31,7 +32,7 @@ function FirstVideoPick({ freeScary = false, onPick }) {
       <p className="mt-2 text-[15px] text-white/70">Pick one. You can make the other any time.</p>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {OPTIONS.map((o) => (
-          <button key={o.id} type="button" onClick={() => onPick(o.id)} data-testid={`first-video-${o.id}`}
+          <button key={o.id} type="button" onClick={() => { saveFirstVideoChoice(o.id); onPick(o.id); }} data-testid={`first-video-${o.id}`}
             className={`group overflow-hidden rounded-2xl border bg-white/[0.03] text-left transition ${o.accent}`}>
             <video src={o.video} poster={o.poster} autoPlay muted loop playsInline preload="metadata" className="aspect-[9/12] w-full bg-black object-cover" />
             <div className="p-4">

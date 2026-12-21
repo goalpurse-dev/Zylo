@@ -155,7 +155,7 @@ test("the survey's last question: optional, saved, every answer on the dashboard
   assert.match(survey, /What do you hope Zyvo will help you create\?/);
   assert.match(survey, /HOPE_PLACEHOLDER = "Faceless videos for my TikTok about history"/);
   assert.match(survey, /data-testid="survey-hope-skip"/);
-  assert.match(survey, /p_hope: skipped \? null : hope\.trim\(\) \|\| null/);
+  assert.match(survey, /p_hope: hope\.trim\(\) \|\| null, p_hope_status: hopeStatus/, "a skip sends the answers given so far; the server keeps them");
   assert.ok(survey.indexOf("What do you hope Zyvo") < survey.indexOf("Get tips, templates and offers by email?"), "right before the email step");
   const sql = read("supabase/migrations/20261130130000_survey_hope_and_spam_note.sql");
   assert.match(sql, /DROP FUNCTION IF EXISTS public\.save_onboarding_survey\(text\[\], text, text, text, boolean, text, boolean\);/, "no overload: the live page's call stays unambiguous");
@@ -491,4 +491,19 @@ test("the welcome email's open rate per day: by delivery day in Finnish time, op
   assert.match(fn, /welcomeDaily: welcomeDaily\(daily\)/);
   assert.match(fn, /eq\("campaign", "welcome"\)\.in\("type", \["email\.delivered", "email\.opened"\]\)/);
   assert.match(read("src/pages/admin/Funnel.jsx"), /<WelcomeDaily rows=\{d\.welcomeDaily\} \/>/);
+});
+
+test("asked and now kept on the account: answers before Skip, hope written/empty/skipped, the first-video pick", () => {
+  const survey = read("src/components/onboarding/OnboardingSurvey.jsx");
+  assert.match(survey, /setHopeStatus\(st\)/);
+  assert.match(survey, /setHopeStatus\("skipped"\)/);
+  const sql = read("supabase/migrations/20270106120000_onboarding_record_partial_answers.sql");
+  assert.match(sql, /DROP FUNCTION IF EXISTS public\.save_onboarding_survey\(text\[\], text, text, text, boolean, text, boolean, text\);/, "no overload: the live page's call stays unambiguous");
+  assert.match(sql, /p_hope_status text DEFAULT NULL\)/);
+  assert.match(sql, /goals = CASE WHEN p_skipped THEN COALESCE\(NULLIF\(p_goals\[1:8\], '\{\}'::text\[\]\), goals\)/, "a skip never blanks a saved answer");
+  assert.match(sql, /IF NOT p_skipped THEN PERFORM public\.set_email_consent/, "a skip never sets email consent");
+  assert.match(sql, /WHERE user_id = v_user AND first_video_choice IS NULL;/, "the first pick is kept");
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.save_first_video_choice\(text\) FROM PUBLIC, anon;/);
+  assert.match(read("src/components/onboarding/FirstVideoChoice.jsx"), /onClick=\{\(\) => \{ saveFirstVideoChoice\(o\.id\); onPick\(o\.id\); \}\}/);
+  assert.match(read("src/lib/onboarding.js"), /if \(adminPreviewMode\(\)\) return;\s+try \{ supabase\.rpc\("save_first_video_choice"/, "the owner's look saves nothing");
 });
