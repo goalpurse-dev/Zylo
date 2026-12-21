@@ -121,7 +121,10 @@ test("structured data: SoftwareApplication with the plans' prices, the videos, t
 
 test("the page is registered everywhere a public page must be, and the tool's links lead to it", () => {
   const app = read("src/App.jsx");
-  assert.match(app, /const BlockyStoriesLanding = lazy\(\(\) => import\("\.\/pages\/landing\/BlockyStoriesLanding\.jsx"\)\);/);
+  // lazy in lib/splitChunks.js, fetched before the pre-rendered page is hydrated
+  assert.match(read("src/lib/splitChunks.js"), /export const BlockyStoriesLanding = preloadableLazy\(\(\) => import\("\.\.\/pages\/landing\/BlockyStoriesLanding\.jsx"\)\);/);
+  assert.match(read("src/lib/splitChunks.js"), /\["\/blocky-story-video-maker", BlockyStoriesLanding\]/);
+  assert.match(app, /import \{[^}]*\bBlockyStoriesLanding\b[^}]*\} from "\.\/lib\/splitChunks\.js";/);
   assert.match(app, /<Route path="\/blocky-story-video-maker" element=\{<BlockyStoriesLanding \/>\} \/>/);
   assert.ok(read("scripts/generateSitemap.js").includes('"/blocky-story-video-maker",'));
   assert.ok(read("public/sitemap.xml").includes(`<loc>${SITE}/blocky-story-video-maker</loc>`));

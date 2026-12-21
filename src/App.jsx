@@ -230,7 +230,7 @@ import CookieConsent from "./components/CookieConsent";
 import OnboardingGate from "./components/onboarding/OnboardingGate.jsx";
 import NotFoundRedirect from "./components/NotFoundRedirect";
 // the public layout and the stickman landing are their own chunks (lib/splitChunks.js; preloaded before hydrating)
-import { HomeV2, ImageGeneratorLanding, PublicContentLayout, StickmanVideoLanding, WorkspaceLayout } from "./lib/splitChunks.js";
+import { AIFruitStoryLanding, BlockyStoriesLanding, HomeV2, ImageGeneratorLanding, InThisTownBlogGuide, InThisTownLanding, PublicContentLayout, StickmanVideoLanding, WorkspaceLayout } from "./lib/splitChunks.js";
 import { STICKMAN_LANDING_PAGES } from "./data/stickmanLandingPages.js";
 // Not lazy: this page is hydrated (src/main.jsx). A lazy route would leave its
 // Suspense boundary waiting for the chunk, and any state update in that gap
@@ -238,10 +238,7 @@ import { STICKMAN_LANDING_PAGES } from "./data/stickmanLandingPages.js";
 import WorkspaceRouteSeo from "./components/seo/LazyWorkspaceRouteSeo.jsx";
 import { clearRouteReloadAttempt, lazyRoute } from "./lib/lazyRouteRecovery.js";
 const PublicGallery = lazy(() => import("./components/public-gallery/gallery"));
-const AIFruitStoryLanding = lazy(() => import("./pages/landing/AIFruitStoryLanding.jsx"));
-const BlockyStoriesLanding = lazy(() => import("./pages/landing/BlockyStoriesLanding.jsx"));
-const InThisTownLanding = lazy(() => import("./pages/landing/InThisTownLanding.jsx"));
-const InThisTownBlogGuide = lazy(() => import("./app/blog/InThisTownBlogGuide.jsx"));
+// AIFruitStoryLanding, BlockyStoriesLanding, InThisTownLanding, InThisTownBlogGuide: lib/splitChunks.js (fetched before hydrating)
 const CartoonDriveByLanding = lazy(() => import("./pages/landing/CartoonDriveByLanding.jsx"));
 const FootballerNationalitySwapLanding = lazy(() => import("./pages/landing/FootballerNationalitySwapLanding.jsx"));
 const BehindTheScenesLanding = lazy(() => import("./pages/landing/BehindTheScenesLanding.jsx"));
