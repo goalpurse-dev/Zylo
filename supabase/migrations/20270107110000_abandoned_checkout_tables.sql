@@ -1,4 +1,4 @@
--- Only after the owner has confirmed in Stripe (Developers > Webhooks) that no endpoint points at the old
+-- Owner 2026-12-21: Stripe endpoint "Vercel" deleted; route files removed. Was: only after the owner confirmed no endpoint at the old
 -- Vercel route https://www.tryzyvo.com/api/stripe-webhook (owner 2026-12-21). Step B of removing the old
 -- abandoned-checkout emails; step A (20270106100000) removed the processor and its SQL helpers.
 -- The rows were exported on 2026-12-21 to C:\Users\Public\Zylo-backups\abandoned_checkouts_export_2026-12-21.json

@@ -80,9 +80,9 @@ for (const [pathname, type] of [["/robots.txt", "text/plain"], ["/sitemap.xml", 
   if (pathname === "/robots.txt") console.log(`  robots.txt has the prompt rule: ${body.includes("Disallow: /*?prompt=")}`);
   if (pathname === "/sitemap.xml") console.log(`  sitemap.xml: ${(body.match(/<loc>/g) || []).length} URLs`);
 }
-const api = await fetch(ORIGIN + "/api/stripe-webhook", { method: "GET", redirect: "manual", headers: HEADERS });
-console.log(`  /api/stripe-webhook (GET) -> ${api.status} (anything but 404 means the function is still routed)`);
-if (api.status === 404) fail("/api/stripe-webhook is 404");
+const api = await fetch(ORIGIN + "/api/email-unsubscribe", { method: "GET", redirect: "manual", headers: HEADERS });
+console.log(`  /api/email-unsubscribe (GET, no token: changes nothing) -> ${api.status} (anything but 404 means the functions are still routed)`);
+if (api.status === 404) fail("/api/email-unsubscribe is 404");
 
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nAll checks passed");
 process.exit(failed ? 1 : 0);
