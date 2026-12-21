@@ -5,7 +5,13 @@ are kept out of `supabase/migrations/` on purpose, so `supabase db push` can
 never apply one by accident. When the owner approves a file, it is applied,
 checked, and only then moved to `supabase/migrations/` (same name).
 
-Nothing is waiting right now.
+Waiting:
+- `20270107100000_xmas1_cleanup.sql` (owner 2026-12-21): not before 26 December. Removes any xmas1-* timer, the five
+  campaign pick tables and their fill/group-5 functions, and the xmas1 exceptions in claim_email_send and
+  claim_campaign_email. Check first that no campaign is approved or sending.
+- `20270107110000_abandoned_checkout_tables.sql` (owner 2026-12-21): only after the owner confirms in Stripe that
+  no webhook endpoint points at the old Vercel route /api/stripe-webhook. Drops the three old tables
+  (rows exported to C:\Users\Public\Zylo-backups first).
 
 Applied and moved out:
 - `20261028100000_blocky_script_share.sql` (Blocky Stories: the script share of the picture step, 15 credits;
