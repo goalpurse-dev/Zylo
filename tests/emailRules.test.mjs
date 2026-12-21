@@ -5,7 +5,6 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { APP_URL, COMPANY_ADDRESS, COMPANY_CONTACT, COMPANY_FOOTER, COMPANY_NAME, REPLY_TO, SENDERS, checkEmailAddress, domainSuggestion, emailFooter, emailProblemMessage, stopReason } from "../supabase/functions/_shared/emailRules.js";
 import { welcomeEmail } from "../supabase/functions/_shared/welcomeEmail.js";
-import { LongFormLaunchEmail } from "../emails/LongFormLaunchEmail.js";
 import { campaignBlockers, campaignMessage, DEFAULT_PER_RUN, MAX_PER_RUN } from "../emails/marketing.js";
 
 // The email rules (2026-10-09), after one address got 23,263 emails from a
@@ -91,13 +90,16 @@ test("bounces and spam complaints switch the address OFF", () => {
   for (const t of ["email.delivered", "email.clicked", "email.opened", "email.sent"]) assert.equal(stopReason(t, {}), null);
 });
 
+// A stand-in campaign body (the Long Form launch email that used to be here was removed 2026-12-21).
+const SAMPLE_RENDER = ({ name, footer }) => ({ subject: "Sample", html: `<p>Hi ${name}, <a href="https://www.tryzyvo.com/create">make a video</a></p>${footer.html}`, text: `Hi ${name}\n${footer.text}` });
+
 test("senders: marketing on mail.tryzyvo.com only", () => {
   for (const from of Object.values(SENDERS)) assert.match(from, /<[a-z]+@mail\.tryzyvo\.com>$/);
   for (const to of Object.values(REPLY_TO)) assert.match(to, /^[a-z]+@tryzyvo\.com$/);
   // No file outside the alerts writes a tryzyvo.com (root domain) From line.
   const rootFrom = code.filter((f) => /from: ?["'`][^"'`]*<[a-z]+@tryzyvo\.com>/i.test(read(f)) || /FROM = ["'`][^"'`]*<[a-z]+@tryzyvo\.com>/.test(read(f))).sort();
   assert.deepEqual(rootFrom, ["supabase/functions/_shared/adminAlert.ts", "supabase/functions/_shared/blocky/alerts.js", "supabase/functions/_shared/blocky/spendWatch.js", "supabase/functions/_shared/fruit/alerts.js"]);
-  const sample = campaignMessage({ profile: { id: "00000000-0000-0000-0000-000000000000", email: "a@example.net", full_name: "Alex Example" }, campaign: "long_form_launch", render: LongFormLaunchEmail, env: { EMAIL_UNSUBSCRIBE_SECRET: "test-secret", SUPABASE_URL: "https://project.supabase.co" } });
+  const sample = campaignMessage({ profile: { id: "00000000-0000-0000-0000-000000000000", email: "a@example.net", full_name: "Alex Example" }, campaign: "sample", render: SAMPLE_RENDER, env: { EMAIL_UNSUBSCRIBE_SECRET: "test-secret", SUPABASE_URL: "https://project.supabase.co" } });
   assert.equal(sample.from, "Zyvo <updates@mail.tryzyvo.com>");
   assert.match(sample.headers["List-Unsubscribe"], /^<https:\/\/www\.tryzyvo\.com\/api\/email-unsubscribe\?u=[^>]+&t=[^>]+>$/);
   assert.equal(sample.headers["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
