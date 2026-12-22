@@ -36,7 +36,8 @@ test("days 4–7: the owner's text, one link, no images, same sender and reply-t
   // The sender's link choice gives tryzyvo.com to every campaign without linkTo "cutaway".
   const src = read("supabase/functions/campaign-sender/index.ts");
   assert.match(src, /def\.linkTo === "cutaway" && \(Deno\.env\.get\("CUTAWAY_ENABLED"\) \?\? ""\)\.trim\(\)\.toLowerCase\(\) === "true" \? CUTAWAY_URL : APP_URL/);
-  assert.equal(src.split("render: (footer: any) => def.render(footer, { link: linkFor(def)").length - 1, 2, "both the real send and the proof copy");
+  assert.match(src, /const link = trackedLink\(linkFor\(def\), c\.id\);/, "the real send: the same page, with the campaign named in the link");
+  assert.equal(src.split("render: (footer: any) => def.render(footer, { link: linkFor(def)").length - 1, 1, "the proof copy: the plain link, so an owner test never counts as a click");
   assert.ok(CUTAWAY_URL.endsWith("/workspace/cutaway-explainer"));
 });
 

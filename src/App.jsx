@@ -70,6 +70,7 @@ const FeedbackAnalytics = lazy(() => import("./pages/admin/FeedbackAnalytics"));
 const OpsPage = lazy(() => import("./pages/admin/Ops"));
 const FunnelPage = lazy(() => import("./pages/admin/Funnel"));
 const ContentMachinePage = lazy(() => import("./pages/admin/ContentMachine"));
+const CampaignsAdminPage = lazy(() => import("./pages/admin/Campaigns"));
 const CheckoutRemindersAdminPage = lazy(() => import("./pages/admin/CheckoutReminders"));
 const TextToVoice = lazy(() => import("./pages/tools/TextToVoice"));
 
@@ -1011,6 +1012,7 @@ return (
           <Route path="/admin/content-machine" element={<ContentMachinePage />} />
           <Route path="/admin/affiliates" element={<AffiliatesAdminPage />} />
           <Route path="/admin/rewards" element={<RewardsAdminPage />} />
+          <Route path="/admin/campaigns" element={<CampaignsAdminPage />} />
           <Route path="/admin/checkout-reminders" element={<CheckoutRemindersAdminPage />} />
 
         

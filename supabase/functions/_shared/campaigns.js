@@ -10,6 +10,14 @@ import { LAUNCH_DEAL_EMAIL_LINE, launchDealLive } from "./launchDeal.js";
 
 export const CAMPAIGN_WHY = "You're getting this because product updates are turned on for your Zyvo account.";
 // The Cutaway Explainer page (src/data/cutawayExplainer.js: CUTAWAY_PATH).
+// A one-time campaign's link with its own name on it (owner, 2026-12-22): the site records the click (OnboardingGate, once
+// the person is signed in) and /admin/campaigns shows clicked, paid and came back. Resend's click tracking stays off.
+export function trackedLink(url, campaign) {
+  const u = new URL(url);
+  u.searchParams.set("from", "email");
+  u.searchParams.set("r", campaign);
+  return u.toString();
+}
 export const CUTAWAY_URL = `${APP_URL}/workspace/cutaway-explainer`;
 // The Blocky Stories template page (src/data/blockyStories.js: BLOCKY_STORIES_PATH).
 export const BLOCKY_URL = `${APP_URL}/workspace/blocky-stories`;
@@ -60,7 +68,7 @@ function plainEmailInlineLink(allParagraphs, signature, { offerBefore, fullLinkT
     const paragraphs = offerBefore && opts.offer !== false && offerLive(opts.at ?? Date.now())
       ? allParagraphs.flatMap((p) => (p === offerBefore ? [OFFER_EMAIL_LINE, p] : [p]))
       : allParagraphs;
-    const shown = linkText ?? (fullLinkText ? href.replace(/^https:\/\/www\./, "") : "tryzyvo.com");
+    const shown = linkText ?? (fullLinkText ? href.replace(/^https:\/\/www\./, "").replace(/[?]from=email&r=.*$/, "") : "tryzyvo.com");
     const para = (p) => {
       const at = p.indexOf("tryzyvo.com");
       const body = at < 0 ? esc(p) : `${esc(p.slice(0, at))}<a href="${esc(href)}" style="color:#1a56db;">${esc(shown)}</a>${esc(p.slice(at + "tryzyvo.com".length))}`;

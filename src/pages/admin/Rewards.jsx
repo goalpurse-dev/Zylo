@@ -100,9 +100,10 @@ export default function RewardsAdmin() {
             <h1 className="text-[24px] font-black tracking-tight">Rewards</h1>
             <p className="text-[13px] text-white/50">Tiers: {data.config.tiers.map((t) => `${viewsLabel(t.views)} → ${fmt(t.credits)}`).join(" · ")} · invites +{fmt(data.config.invite.inviterCredits)} / +{fmt(data.config.invite.friendCredits)}</p>
           </div>
-          <nav className="flex gap-2 text-[13px]">
+          <nav className="flex flex-wrap gap-2 text-[13px]">
             <Link to="/admin/affiliates" className={ghost}>Affiliates</Link>
             <Link to="/admin/content-machine" className={ghost}>Content Machine</Link>
+            <Link to="/admin/campaigns" className={ghost}>Campaigns</Link>
             <button type="button" onClick={load} className={ghost}>Refresh</button>
           </nav>
         </header>

@@ -437,6 +437,7 @@ export default function ContentMachine() {
         <h1 className="text-2xl font-semibold">Content Machine</h1>
         <p className="flex items-center gap-3 text-[12px] text-white/45">
           <a href="/admin/affiliates" className="rounded-lg border border-white/15 px-3 py-1.5 text-[12.5px] font-bold text-white/80 hover:bg-white/10">Affiliates</a>
+          <a href="/admin/campaigns" className="rounded-lg border border-white/15 px-3 py-1.5 text-[12.5px] font-bold text-white/80 hover:bg-white/10">Campaigns</a>
           refreshes every 30 s
         </p>
       </div>

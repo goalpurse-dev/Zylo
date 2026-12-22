@@ -23,7 +23,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { alertAdmin } from "../_shared/adminAlert.ts";
-import { BLOCKY_URL, CAMPAIGNS, CUTAWAY_URL, NW_URL, SPIN_URL, SCARY_URL, XMAS_URL, TOWN_FREE_URL, TOWN_URL, campaignNumbers, campaignReportText, campaignStopReason, openRateProblem, ownerEmailsFrom, previousCampaignProblem, providerProblem, realOpenCount, realOpensProblem } from "../_shared/campaigns.js";
+import { BLOCKY_URL, CAMPAIGNS, CUTAWAY_URL, NW_URL, SPIN_URL, SCARY_URL, XMAS_URL, TOWN_FREE_URL, TOWN_URL, campaignNumbers, campaignReportText, trackedLink, campaignStopReason, openRateProblem, ownerEmailsFrom, previousCampaignProblem, providerProblem, realOpenCount, realOpensProblem } from "../_shared/campaigns.js";
 import { APP_URL } from "../_shared/emailRules.js";
 import { claimEmail, releaseEmail, sendClaimedEmailWithId } from "../_shared/userEmail.ts";
 import { checkoutEmail } from "../_shared/checkoutReminders.js";
@@ -163,17 +163,24 @@ async function sendOne(c: any, def: any): Promise<string> {
     if (!offer) { await releaseEmail(sb, claim.id); await settle("skipped", { reason: "had_offer" }); return "skipped"; }
     mail = checkoutEmail("winback", { id: w.id, plan: w.plan_id, billing: w.billing, amount: w.amount, currency: w.currency, shownCurrency: w.shown_currency, expiresAt: offer.expires_at });
   }
+  const link = trackedLink(linkFor(def), c.id);
+  let linked = false; // does this email really contain its tracked link? (some have no link)
   const resendId = await sendClaimedEmailWithId(sb, mail ? {
     claimId: claim.id, to: row.email, userId: p.id,
     from: mail.from, replyTo: def.replyTo, subject: mail.subject, why: mail.why, render: mail.render,
     tags: [{ name: "campaign", value: c.id }],
   } : {
     claimId: claim.id, to: row.email, userId: p.id,
-    from: def.from, replyTo: def.replyTo, subject: def.subject, why: def.why, plain: def.plain === true, render: (footer: any) => def.render(footer, { link: linkFor(def), townPrize: townPrizeOn() }),
+    from: def.from, replyTo: def.replyTo, subject: def.subject, why: def.why, plain: def.plain === true, render: (footer: any) => { const m = def.render(footer, { link, townPrize: townPrizeOn() }); linked = String(m.html).includes(`r=${c.id}`); return m; },
     tags: [{ name: "campaign", value: c.id }],
   });
   if (resendId === null) { if (offer) await dropOffer(sb, offer.id); await settle("failed", { reason: "send_failed" }); return "failed"; } // the claim was released by the sender
   await settle("sent", { resend_id: resendId, sent_at: new Date().toISOString() });
+  // Once per campaign, for /admin/campaigns: its subject, and that its clicks are recorded. Never in the way of a send.
+  if (!mail && "subject" in c && c.subject == null) {
+    c.subject = def.subject;
+    await sb.from("email_campaigns").update({ subject: def.subject, click_tracked: linked }).eq("id", c.id);
+  }
   return "sent";
 }
 
