@@ -248,7 +248,7 @@ test("plans and the button's address", () => {
   assert.equal(u.pathname, "/billing/continue");
   assert.deepEqual(Object.fromEntries(u.searchParams), { plan: "pro", billing: "yearly", t: row.id, s: "2", from: "email", r: "checkout_2" });
   const page = read("src/pages/billing/Continue.jsx");
-  assert.match(page, /if \(!user\) \{ saveCheckoutIntent\(intent\); window\.location\.replace\("\/login"\)/, "signed out: sign in, then on to checkout");
+  assert.match(page, /if \(!user\) \{\s+saveCheckoutIntent\(intent\);[\s\S]{0,200}Promise\.race\(\[counted\.current,[\s\S]{0,120}window\.location\.replace\("\/login"\)/, "signed out: the click is counted first, then sign in, then on to checkout");
   assert.match(page, /checkout_winback_click/);
 });
 

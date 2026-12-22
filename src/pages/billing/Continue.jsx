@@ -17,18 +17,19 @@ export default function Continue() {
   const { user, loading } = useAuth();
   const [error, setError] = useState(null);
   const started = useRef(false);
+  const counted = useRef(Promise.resolve());
   const plan = PLANS.includes(params.get("plan")) ? params.get("plan") : null;
   const billing = params.get("billing") === "yearly" ? "yearly" : "monthly";
 
   useEffect(() => { document.title = "Back to checkout | Zyvo"; }, []);
 
-  // the click, once per page load, before anything else (never waits, never fails the page)
+  // the click, once per page load, before anything else (never fails the page)
   useEffect(() => {
     const token = params.get("t"), step = Number(params.get("s"));
     if (!UUID.test(token ?? "")) return;
-    if (params.get("s") === "w") { supabase.rpc("checkout_winback_click", { p_token: token }).then(() => {}, () => {}); return; } // the win-back email
+    if (params.get("s") === "w") { counted.current = supabase.rpc("checkout_winback_click", { p_token: token }).then(() => {}, () => {}); return; } // the win-back email
     if (![1, 2, 3].includes(step)) return;
-    supabase.rpc("checkout_reminder_click", { p_token: token, p_step: step }).then(() => {}, () => {});
+    counted.current = supabase.rpc("checkout_reminder_click", { p_token: token, p_step: step }).then(() => {}, () => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -36,7 +37,12 @@ export default function Continue() {
     if (loading || started.current || !plan) return;
     started.current = true;
     const intent = { type: "subscription", planId: plan, billing };
-    if (!user) { saveCheckoutIntent(intent); window.location.replace("/login"); return; }
+    if (!user) {
+      saveCheckoutIntent(intent);
+      // leaving the page cancels a click still on its way: give it up to 2 seconds
+      Promise.race([counted.current, new Promise((done) => setTimeout(done, 2000))]).then(() => window.location.replace("/login"));
+      return;
+    }
     startCheckout(intent).catch((e) => setError(paymentErrorMessage(e)));
   }, [loading, user, plan, billing]);
 
