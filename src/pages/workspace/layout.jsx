@@ -16,6 +16,7 @@ import { useOffer } from "../../lib/useOffer";
 import PastDueNotice from "../../components/billing/PastDueNotice.jsx";
 import { BLOCKY_STORIES_NAME, BLOCKY_STORIES_PATH } from "../../data/blockyStories";
 import { useAuth } from "../../context/AuthContext";
+import { useFramePinned } from "../../lib/scrollLock";
 
 
 // ── Promo banner ──────────────────────────────────────────────
@@ -38,6 +39,8 @@ function WorkspaceLayout() {
   }, []);
 
   const lastScrollY = useRef(0);
+  // the frame is one screen tall: html/body/#root never stay scrolled (iPhone: top bar gone + dark strip, 2026-12-22)
+  useFramePinned();
   const [showTopRow, setShowTopRow] = useState(true);
   const [isSelectorOpen, setIsSelectorOpen] = useState(false);
 

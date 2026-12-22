@@ -8,6 +8,7 @@ import { useLongFormTiers } from "../../lib/longFormTiers";
 import { PRICES } from "../viral-tools/cutaway-explainer/api/cutawayApi";
 import { RECOMMENDED_PLAN } from "./planChoice";
 import { planEquivalents } from "../../data/planEquivalents";
+import { useScrollLock } from "../../lib/scrollLock";
 
 const LONG_FORM_TIER = "v2";
 
@@ -17,14 +18,13 @@ const LONG_FORM_TIER = "v2";
 export default function ComparePlansSheet({ prices, choose, busy, adminNote, onClose, note = "Your video finishes free with any plan. Monthly prices, cancel anytime.", creditsEach = PRICES.video.credits.premade[30], eachLabel = null, firstMonth = () => null }) {
   const lf = useLongFormTiers();
   const closeRef = useRef(null);
+  useScrollLock();
 
   useEffect(() => {
     closeRef.current?.focus();
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
-    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = overflow; };
+    return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
   const rowsFor = (id) => {

@@ -219,7 +219,7 @@ export function PlanCard({ planId, onAskDowngrade }) {
   return (
     <article
       aria-labelledby={`plan-${planId}`}
-      className={cx("relative flex flex-col gap-4 rounded-[24px] border p-5 sm:p-6", TINTS[planId], recommended && "order-first md:order-none", xmas.forMe && "overflow-hidden")}
+      className={cx("relative flex flex-col gap-4 rounded-[24px] border p-5 sm:p-6", TINTS[planId], xmas.forMe && "overflow-hidden")}
       data-xmas={xmas.forMe ? "1" : undefined}
     >
       {xmas.forMe && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 rounded-t-[24px] border-t border-[#d6ecff]/40" style={{ backgroundImage: FROST }} />}
@@ -271,6 +271,7 @@ export function PlanCard({ planId, onAskDowngrade }) {
 
 export default function PlanCards({ onAskDowngrade }) {
   return (
+    // same order on phones and desktop: Starter, Pro, Generative (owner 2026-12-22; Pro no longer jumps to the top on phones)
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-start lg:gap-5">
       {PLAN_ORDER.map((id) => <PlanCard key={id} planId={id} onAskDowngrade={onAskDowngrade} />)}
     </div>

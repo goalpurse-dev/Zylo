@@ -6,21 +6,21 @@ import SpinWheel, { Confetti } from "./SpinWheel";
 import { prizeById } from "../../../supabase/functions/_shared/wheel/config.js";
 import PrizeCard from "./PrizeCard";
 import { refreshWheel, wheelCall, wheelChanged } from "../../lib/wheel";
+import { useScrollLock } from "../../lib/scrollLock";
 
 export default function WheelModal({ spin, title = "You've earned a spin!", sub = "Spin the wheel and win a free video.", onClose }) {
   const [won, setWon] = useState(null);
+  useScrollLock(); // the page behind stays put (iPhone Safari ignores overflow:hidden for touch scrolling)
   useEffect(() => {
     const k = (e) => { if (e.key === "Escape" && won) onClose?.(); };
     window.addEventListener("keydown", k);
-    const html = document.documentElement, was = html.style.overflow;
-    html.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", k); html.style.overflow = was; };
+    return () => window.removeEventListener("keydown", k);
   }, [won, onClose]);
   const doSpin = async () => (await wheelCall("spin", { spinId: spin.id })).prize;
   const close = () => { refreshWheel(); wheelChanged(); onClose?.(); };
   return createPortal(
     <div className="fixed inset-0 z-[600] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={title} data-testid="wheel-modal">
-      <div className="relative flex max-h-[100dvh] w-full max-w-[560px] flex-col items-center overflow-y-auto py-6 text-center">
+      <div className="relative flex max-h-full w-full max-w-[560px] flex-col items-center overflow-y-auto overscroll-contain py-6 text-center">
         {(won || !spin) && <button type="button" onClick={close} aria-label="Close" className="fixed right-4 top-4 z-[1] grid h-10 w-10 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20"><X className="h-5 w-5" /></button>}
         {!won ? (
           <>

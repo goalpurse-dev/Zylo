@@ -11,6 +11,7 @@ import BuildingPlan from "./BuildingPlan.jsx";
 import CreatorFollowUp from "./CreatorCodeStep.jsx";
 import { AFFILIATE } from "../../../supabase/functions/_shared/affiliate/config.js";
 import "./onboarding.css";
+import { useScrollLock } from "../../lib/scrollLock";
 
 const GOALS = [
   { id: "faceless", icon: Smartphone, label: "Faceless TikTok, Reels or Shorts" },
@@ -72,6 +73,7 @@ export default function OnboardingSurvey({ onDone, preview = false, withPlan = t
   const askCreator = (id) => AFFILIATE.creatorPlatforms.includes(id) && !hasCreator;
 
   useEffect(() => { trackFunnel("survey_started"); }, []);
+  useScrollLock(); // full screen: the page behind must not move (it had no lock at all)
   useEffect(() => {
     if (preview || step !== 3) return undefined;
     let live = true;

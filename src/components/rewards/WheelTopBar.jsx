@@ -12,6 +12,7 @@ import { expiresText } from "../../../supabase/functions/_shared/wheel/config.js
 import PrizeCard from "./PrizeCard";
 import WheelModal from "./WheelModal";
 import { Confetti } from "./SpinWheel";
+import { useScrollLock } from "../../lib/scrollLock";
 
 // a spin's name: the welcome spin, a level spin, or (any other source, e.g. a test or gift spin) a bonus spin
 const spinName = (source = "") => (source === "onboarding" ? "Welcome spin" : source.startsWith("email-") ? "Gift spin" : /^level:\d+$/.test(source) ? `Level ${source.split(":")[1]} spin` : "Bonus spin");
@@ -98,6 +99,7 @@ export default function WheelTopBar() {
 }
 
 function LevelUp({ level, spin, onSpin, onLater }) {
+  useScrollLock();
   return createPortal(
     <div className="fixed inset-0 z-[590] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Level ${level}`} data-testid="wheel-levelup">
       <style>{"@keyframes wheelBurst { 0% { transform: scale(.4) rotate(-12deg); opacity: 0; } 60% { transform: scale(1.12) rotate(3deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }"}</style>

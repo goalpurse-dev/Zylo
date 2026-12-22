@@ -10,6 +10,7 @@ import { adminPreviewMode, fetchOnboardingStatus } from "../../lib/onboarding";
 import { demoPreviewRun } from "../../lib/onboardingDemo";
 import { cutawayServer } from "../viral-tools/cutaway-explainer/api/cutawayApi";
 import ComparePlansSheet from "./ComparePlansSheet.jsx";
+import { useScrollLock } from "../../lib/scrollLock";
 import { RECOMMENDED_PLAN, lockLineFor, usePlanCheckout } from "./UpgradeScreen.jsx";
 import "./onboarding.css";
 
@@ -21,6 +22,7 @@ export default function ImageLimitScreen({ resetAt, onClose }) {
   const [run, setRun] = useState(() => (demo ? demoPreviewRun("landfill") : null));
   const [comparing, setComparing] = useState(false);
   const closeCompare = useCallback(() => setComparing(false), []);
+  useScrollLock(); // full screen: the page behind must not move
   const prices = usePlanPrices();
   const bonus = useSignupBonus();
   const { choose, busy, adminNote } = usePlanCheckout(demo, { plain: !run });
