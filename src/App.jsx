@@ -21,6 +21,7 @@ import Navbar from "./components/Navbar";
 import { Toaster } from "sonner";
 import NewsPopup from "./components/NewsPopup.jsx";
 import ResumeCheckout from "./components/billing/ResumeCheckout.jsx";
+import SiteTracking from "./components/billing/SiteTracking.jsx";
 import PasswordRecoveryRedirect from "./components/auth/PasswordRecoveryRedirect.jsx";
 // a background helper for Long Form projects: its own chunk (it is not needed to draw any page)
 const LongFormScriptReadyNotifier = lazy(() => import("./components/LongFormScriptReadyNotifier"));
@@ -533,6 +534,8 @@ return (
   <NewsPopup />
   {/* A plan picked while logged out continues to checkout right after sign-up. */}
   <ResumeCheckout />
+  {/* Route memory for the pricing page tracking, and "What stopped you?" after an unpaid checkout (owner 2026-12-22). */}
+  <SiteTracking />
   {/* Right after any sign-up: the funnel, the welcome email and (in the rollout) the survey. */}
   <OnboardingGate />
   {/* A reset-password link that lands anywhere in the app goes on to "set a new password". */}

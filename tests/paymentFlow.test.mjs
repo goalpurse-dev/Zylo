@@ -141,7 +141,7 @@ test("Stripe may only return to our own site", () => {
 
 test("create-checkout-session: identity from the session only, dead customer replaced, one subscription, own-site URLs", () => {
   const src = read("supabase/functions/create-checkout-session/index.ts");
-  assert.match(src, /const \{ type, priceId, pack, successUrl, cancelUrl \} = await req\.json\(\)/, "no customer / userId / email read from the browser");
+  assert.match(src, /const \{ type, priceId, pack, successUrl, cancelUrl, country, source \} = await req\.json\(\)/, "no customer / userId / email read from the browser (country and source are tracking only)");
   assert.doesNotMatch(src, /bodyUserId|bodyEmail|customer_email/);
   assert.match(src, /PLAN_PRICES_ON_SALE\.has\(priceId\)/, "only today's plan prices are sold");
   assert.match(src, /isMissingCustomer\(session\.data\) && !customerIsNew/, "No such customer → new customer, one retry");

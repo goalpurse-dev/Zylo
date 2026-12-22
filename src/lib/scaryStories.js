@@ -2,6 +2,7 @@
 // (SCARY_STORIES_ACCESS) and checks credits before anything runs; the page only asks.
 import { useEffect, useState } from "react";
 import { supabase } from "./supabaseClient";
+import { noteCreditsShort } from "./siteEvents";
 import { useAuth } from "../context/AuthContext";
 
 const BASE = `${String(import.meta.env.VITE_SUPABASE_URL ?? "").replace(/\/$/, "")}/functions/v1/scary-api`;
@@ -21,6 +22,7 @@ async function call(action, body = {}) {
     throw new ScaryError("NETWORK", "We're having a short outage, try again soon.");
   }
   const out = await res.json().catch(() => ({}));
+  if (!res.ok && out?.code === "INSUFFICIENT_CREDITS") noteCreditsShort("scary_stories", out.price); // credits ran out (tracking)
   if (!res.ok) throw new ScaryError(out?.code ?? "SERVER", out?.error ?? "We're having a short outage, try again soon.", out ?? {});
   return out;
 }

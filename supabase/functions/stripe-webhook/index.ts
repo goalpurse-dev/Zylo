@@ -6,6 +6,7 @@ import { OFFER, offerBonusFor } from "../_shared/offer.js";
 import { SIGNUP_BONUS, signupBonusFor } from "../_shared/signupBonus.js";
 import { AFFILIATE } from "../_shared/affiliate/config.js";
 import { REWARDS } from "../_shared/rewards/config.js";
+import { recordFunnelRow, webhookFunnelRow } from "../_shared/checkoutEvents.js";
 
 /* =================== CONFIG =================== */
 /** Recurring plan prices → plan + monthly credits (current and legacy), with the
@@ -694,6 +695,26 @@ async function handleEvent(type: string, eventId: string, obj: any): Promise<Rec
   return { ignored: true, type };
 }
 
+/* ---------- tracking (owner 2026-12-22) ---------- */
+// After an event was handled: checkout paid / expired and plan cancelled go to the funnel event log (funnel_events,
+// one row per Stripe session or subscription). Never throws: tracking can't fail or repeat a payment event.
+const TRACKED = new Set(["checkout.session.completed", "checkout.session.expired", "customer.subscription.updated", "customer.subscription.deleted"]);
+async function trackEvent(type: string, obj: any, previous: any) {
+  if (!TRACKED.has(type)) return;
+  try {
+    const hint = obj?.metadata?.user_id || obj?.client_reference_id || null;
+    let userId: string | null = typeof hint === "string" && /^[0-9a-f-]{36}$/i.test(hint) ? hint : null;
+    if (!userId && obj?.customer) {
+      const { data } = await sb.from("profiles").select("id").eq("stripe_customer_id", String(obj.customer)).limit(1).maybeSingle();
+      userId = data?.id ?? null;
+    }
+    const row = webhookFunnelRow({ type, obj, previous: previous ?? {}, userId, planOf: (id: string) => PRICE_MAP[id]?.plan ?? null });
+    await recordFunnelRow(sb, row, "stripe-webhook");
+  } catch (e) {
+    console.error("[stripe-webhook] tracking failed (ignored):", e instanceof Error ? e.message : String(e));
+  }
+}
+
 /* ---------- main ---------- */
 export default {
   async fetch(req: Request) {
@@ -752,6 +773,7 @@ export default {
     //    the handler again.
     try {
       const body = await handleEvent(type, eventId, obj);
+      await trackEvent(type, obj, event?.data?.previous_attributes);
       await markProcessed(eventId);
       return respond(req, body);
     } catch (e) {

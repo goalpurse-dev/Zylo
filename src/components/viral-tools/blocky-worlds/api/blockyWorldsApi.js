@@ -92,6 +92,13 @@ async function localTestCall(action, body) {
   return reply;
 }
 
+// "credits ran out" (owner 2026-12-22): the first time per account, in the funnel event log. Loaded lazily, like the
+// supabase client, so this file still loads in Node.
+const noted = (e) => {
+  if (e?.code === "CREDITS") import("../../../../lib/siteEvents").then((m) => m.noteCreditsShort("in_this_town", e.credits), () => {});
+  return e;
+};
+
 /** One blocky-worlds-api action. Throws BlockyWorldsError. */
 export async function worldsCall(action, body = {}) {
   if (LOCAL_TEST) return localTestCall(action, body);
@@ -109,10 +116,10 @@ export async function worldsCall(action, body = {}) {
   }
   if (error) {
     const res = error.context;
-    if (res && typeof res.clone === "function") throw errorFromReply((await res.clone().json().catch(() => null)) ?? {}, res.status ?? 0);
+    if (res && typeof res.clone === "function") throw noted(errorFromReply((await res.clone().json().catch(() => null)) ?? {}, res.status ?? 0));
     throw new BlockyWorldsError("SERVER", "We couldn't reach the server. Check your connection and try again.");
   }
-  if (data?.error && data?.code) throw errorFromReply(data, ERRORS[data.code]?.status ?? 0);
+  if (data?.error && data?.code) throw noted(errorFromReply(data, ERRORS[data.code]?.status ?? 0));
   return data;
 }
 

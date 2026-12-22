@@ -59,6 +59,13 @@ export function errorFromReply(body, status = 0) {
   return new CutawayApiError(code, message || ERRORS[code].message, { status, credits, missing: body?.missing ?? body?.quote?.missing, closest: body?.closest ?? body?.quote?.closest, retryAfterSec: Number(body?.retryAfterSec), debug: body?.debug });
 }
 
+// "credits ran out" (owner 2026-12-22): the first time per account, in the funnel event log. Loaded lazily, like the
+// supabase client, so this file still loads in Node.
+const noted = (e) => {
+  if (e?.code === "CREDITS") import("../../../../lib/siteEvents").then((m) => m.noteCreditsShort("cutaway", e.credits), () => {});
+  return e;
+};
+
 /**
  * One cutaway-api action through the app's supabase client (it sends the session). Throws CutawayApiError.
  * The client is imported lazily, so this file still loads in Node (tests import the examples from it).
@@ -75,13 +82,13 @@ export async function cutawayCall(action, body = {}) {
     const res = error.context;
     if (res && typeof res.clone === "function") {
       const parsed = await res.clone().json().catch(() => null);
-      throw errorFromReply(parsed ?? {}, res.status ?? 0);
+      throw noted(errorFromReply(parsed ?? {}, res.status ?? 0));
     }
     throw new CutawayApiError("NETWORK", "We couldn't reach the server. Check your connection and try again.");
   }
   // an older reply shape: "can't build" as a 200 with cantBuild (nothing charged)
   if (data?.cantBuild) throw errorFromReply({ code: "CANT_BUILD", error: data.message, quote: data.quote }, 422);
-  if (data?.error && data?.code) throw errorFromReply(data, ERRORS[data.code]?.status ?? 0);
+  if (data?.error && data?.code) throw noted(errorFromReply(data, ERRORS[data.code]?.status ?? 0));
   return data;
 }
 

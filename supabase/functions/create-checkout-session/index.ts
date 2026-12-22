@@ -5,6 +5,7 @@ import { PLAN_PRICE_IDS, TOPUP_PRICE_IDS } from "../_shared/stripePlanPrices.js"
 import { allowedAppUrl, appOriginFor, originOf, withCheckoutSessionId } from "../_shared/appOrigins.js";
 import { LAUNCH_DEAL, launchDealCheckoutExpiry, launchDealFor } from "../_shared/launchDeal.js";
 import { XMAS_DEAL, xmasDealCheckoutExpiry, xmasDealFor } from "../_shared/xmasDeal.js";
+import { checkoutOpenedRow, cleanCountry, recordFunnelRow } from "../_shared/checkoutEvents.js";
 
 /* ---------- CORS helpers ---------- */
 function cors(req: Request) {
@@ -107,7 +108,9 @@ export default {
 
       // Only these fields are read. A customer id, user id or email sent by the
       // browser is ignored: identity comes from the signed-in user alone.
-      const { type, priceId, pack, successUrl, cancelUrl } = await req.json().catch(() => ({}));
+      // (country and source are tracking only, owner 2026-12-22: the visitor's country as the site saw it, and the page
+      // the checkout was started from; they decide nothing here.)
+      const { type, priceId, pack, successUrl, cancelUrl, country, source } = await req.json().catch(() => ({}));
 
       const isSubscription = type === "subscription";
       const isTopup = type === "topup"; // one-time payment
@@ -235,6 +238,13 @@ export default {
       // The In This Town launch deal (_shared/launchDeal.js): Starter monthly, never paid before, until Sunday 23:59
       // Finnish. Added by the server, never by the browser; Stripe allows a coupon or a code box, not both.
       const sold = isSubscription ? planOfPrice(finalPriceId) : null;
+      // Tracking (owner 2026-12-22): what was opened, also on the session so the webhook's paid / expired rows carry it.
+      const tracked = { kind: isTopup ? "topup" : "subscription", plan: sold?.plan, interval: sold?.billing, pack: isTopup ? String(pack) : undefined };
+      const visitorCountry = cleanCountry(country);
+      if (tracked.plan) body.set("metadata[plan]", tracked.plan);
+      if (tracked.interval) body.set("metadata[interval]", tracked.interval);
+      if (tracked.pack) body.set("metadata[pack]", tracked.pack);
+      if (visitorCountry) body.set("metadata[country]", visitorCountry);
       let deal = false;
       if (sold && launchDealFor({ plan: sold.plan, billing: sold.billing, paidBefore: false }).apply) {
         const before = await paidBefore(sbAdmin, user.id, email, customerIsNew ? "" : stripeCustomerId);
@@ -301,6 +311,8 @@ export default {
         return json(req, { error: session.data?.error?.message || "Stripe error", code: "STRIPE_ERROR" }, session.status);
       }
 
+      // checkout opened (funnel_events, ref = the session id); never holds up or fails the checkout
+      await recordFunnelRow(sbAdmin, checkoutOpenedRow({ userId: user.id, session: session.data, sold: tracked, country: visitorCountry, source, deal: deal || xmas }), "create-checkout-session");
       return json(req, { url: session.data.url, deal: deal || xmas });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);

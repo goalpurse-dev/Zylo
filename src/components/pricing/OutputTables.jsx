@@ -10,6 +10,7 @@ import { formatMoney, planPriceView } from "../../lib/planPrices";
 import KeyButton from "../ui/zyvo/KeyButton";
 import { FOCUS, cx } from "../ui/zyvo/styles";
 import { DISPLAY_FONT, isCurrentPlan, subscribe } from "./PlanCards";
+import { trackPricing } from "./usePricingTracking";
 import { LoadError, Num, usePricingData } from "./PricingData";
 import useBlockyPrices from "../viral-tools/blocky-stories/pricing/useBlockyPrices";
 import { videosPerMonth } from "../viral-tools/blocky-stories/pricing/blockyEstimates";
@@ -227,7 +228,7 @@ export function CompareTable({ onAskDowngrade }) {
   const shown = open ? groups : groups.filter((g) => !g.more);
   const planButton = (id, size = "md") => (
     id === "free"
-      ? (account.signedIn ? null : <KeyButton size={size} variant="outline" onClick={() => { window.location.href = "/signup"; }}>Sign up</KeyButton>)
+      ? (account.signedIn ? null : <KeyButton size={size} variant="outline" onClick={() => { trackPricing("pricing_plan_click", { button: "compare:signup" }); window.location.href = "/signup"; }}>Sign up</KeyButton>)
       : isCurrentPlan(account, id)
         ? <KeyButton size={size} variant="outline" disabled>Current</KeyButton>
         : <KeyButton size={size} variant={id === "pro" ? "lime" : "white"} busy={pay.busy === `compare:${id}`} disabled={pay.busy != null} onClick={() => pay.run(`compare:${id}`, () => subscribe({ planId: id, billing, account, onAskDowngrade }))}>Choose</KeyButton>
@@ -299,7 +300,7 @@ export function CompareTable({ onAskDowngrade }) {
         </table>
       </div>
       <div className="mt-3 flex justify-center">
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        <button type="button" aria-expanded={open} onClick={() => { if (!open) trackPricing("pricing_compare_open"); setOpen((o) => !o); }}
           className={cx("inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[12px] font-bold text-white/65 hover:text-white", FOCUS)}>
           {open ? "View less" : "View more"}
           <ChevronDown className={cx("h-3.5 w-3.5 transition-transform motion-reduce:transition-none", open && "rotate-180")} aria-hidden="true" />

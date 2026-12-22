@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || from >= to) return err(req, "BAD_INPUT", 400);
   try {
     const fromIso = from.toISOString(), toIso = to.toISOString();
-    const events = await allRows((a, b) => admin.from("funnel_events").select("user_id, event, props, created_at").gte("created_at", fromIso).order("created_at", { ascending: true }).range(a, b));
+    const events = await allRows((a, b) => admin.from("funnel_events").select("user_id, event, props, created_at").gte("created_at", fromIso).not("event", "like", "pricing_%").not("user_id", "is", null).order("created_at", { ascending: true }).range(a, b));
     const ids = [...new Set(events.filter((e) => e.event === "signed_up").map((e) => e.user_id))];
     // the per-day open rate always covers the last 14 days, whatever period is picked (opens of those days' emails come later)
     const dailySince = new Date(Date.now() - 15 * 86400000).toISOString();

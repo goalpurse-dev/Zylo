@@ -6,6 +6,7 @@ import { formatMoney } from "../../lib/planPrices";
 import KeyButton from "../ui/zyvo/KeyButton";
 import { FOCUS, cx } from "../ui/zyvo/styles";
 import { DISPLAY_FONT } from "./PlanCards";
+import { trackPricing } from "./usePricingTracking";
 import { LoadError, Num, usePricingData } from "./PricingData";
 import { BILLING_FAQ, FREE_PLAN } from "../../../supabase/functions/_shared/billingPolicy.js";
 import { TOWN_STORIES } from "../../data/inThisTownLanding";
@@ -185,7 +186,7 @@ export function Faq() {
       <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
         {FAQS.map((f, i) => (
           <div key={f.q} className="overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0F1112]">
-            <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}
+            <button type="button" aria-expanded={open === i} onClick={() => { if (open !== i) trackPricing("pricing_faq_open", { question: i, text: f.q.slice(0, 80) }); setOpen(open === i ? null : i); }}
               className={cx("flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-[13.5px] font-semibold text-white/80 hover:bg-white/[0.02]", FOCUS)}>
               {f.q}
               <ChevronDown className={cx("h-4 w-4 shrink-0 text-white/35 transition-transform motion-reduce:transition-none", open === i && "rotate-180")} aria-hidden="true" />

@@ -14,6 +14,7 @@ import { OfferBanner } from "../components/offer/OfferBanners.jsx";
 import { LaunchDealBanner } from "../components/offer/LaunchDealBanners.jsx";
 import XmasDealBanner from "../components/offer/XmasDealBanner.jsx";
 import { useCreatorCount } from "../lib/creatorCount";
+import { usePricingTracking } from "../components/pricing/usePricingTracking";
 
 // Pricing page at /pricing: public, prerendered, in the sitemap (title,
 // description and canonical come from data/routeSeoPolicy.js). Logged-out
@@ -162,6 +163,7 @@ export default function Pricing() {
   // Yearly is one click away and shows its full yearly total.
   const [billing, setBilling] = useState("monthly");
   useDisplayFont();
+  usePricingTracking(billing); // views, switches, clicks and one summary per visit (funnel_events)
   return (
     <PricingDataProvider billing={billing}>
       <section className="relative min-h-screen bg-[#0B0D0F] text-white">

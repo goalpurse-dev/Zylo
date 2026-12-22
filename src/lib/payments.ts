@@ -4,6 +4,8 @@ import { supabase } from "./supabaseClient";
 import { claimFromStoredRef, claimSignupCode, readStoredRef } from "./affiliate";
 // @ts-ignore plain JS module
 import { claimStoredInvite } from "./rewards";
+// @ts-ignore plain JS module
+import { visitorCountry } from "./siteEvents";
 // One source for price ids: the map the webhook and create-checkout-session read.
 // @ts-ignore plain JS module shared with the edge functions
 import { PLAN_PRICE_IDS } from "../../supabase/functions/_shared/stripePlanPrices.js";
@@ -160,9 +162,13 @@ export async function startCheckout(params: CheckoutParams, options?: { resumed?
     ? { type: "topup", pack: checked.pack }
     : { type: "subscription", priceId: PLAN_PRICE_IDS[checked.planId][checked.billing] };
 
+  // Tracking only (owner 2026-12-22): the visitor's country and the page checkout was started from. At most 0.8 s.
+  const country = await Promise.race([visitorCountry(), new Promise<null>((resolve) => setTimeout(() => resolve(null), 800))]).catch(() => null);
   const [{ res, data }, before] = await Promise.all([
     callFunction("create-checkout-session", session.access_token, {
       ...body,
+      country,
+      source: location.pathname.slice(0, 80),
       successUrl: checked.successUrl || `${location.origin}/billing/success`,
       cancelUrl: checked.cancelUrl || `${location.origin}/billing/cancel`,
     }),

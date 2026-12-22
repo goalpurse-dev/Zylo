@@ -54,7 +54,7 @@ test("an open checkout with the deal stops at the end (Stripe's 30 min floor, 24
 test("checkout: the server adds the coupon (never the browser), drops the code box, falls back to normal checkout", () => {
   const src = read("supabase/functions/create-checkout-session/index.ts");
   assert.match(src, /from "\.\.\/_shared\/launchDeal\.js"/);
-  assert.match(src, /const \{ type, priceId, pack, successUrl, cancelUrl \} = await req\.json\(\)/, "the browser can't ask for a discount");
+  assert.match(src, /const \{ type, priceId, pack, successUrl, cancelUrl, country, source \} = await req\.json\(\)/, "the browser can't ask for a discount (country and source are tracking only)");
   assert.match(src, /body\.delete\("allow_promotion_codes"\);\s+body\.set\("discounts\[0\]\[coupon\]", LAUNCH_DEAL\.coupon\);/);
   assert.match(src, /launchDealFor\(\{ plan: sold\.plan, billing: sold\.billing, paidBefore: before \}\)\.apply/);
   assert.match(src, /\/v1\/customers\?email=/, "any Stripe customer with the same email counts as paid before");

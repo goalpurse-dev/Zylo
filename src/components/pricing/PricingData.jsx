@@ -10,6 +10,7 @@ import { useLongFormTiers } from "../../lib/longFormTiers";
 import { usePlanPrices } from "../../lib/planPrices";
 import { fruitHeadline, fruitToolKey } from "../../lib/pricingOutputs";
 import { PLAN_LINES } from "../../../supabase/functions/_shared/billingPolicy.js";
+import { trackPricing } from "./usePricingTracking";
 
 /**
  * Everything the pricing page reads, loaded once:
@@ -81,7 +82,9 @@ export function PricingDataProvider({ billing, children }) {
       p.done = true; // the page shows the scheduled change
     }
   }, [account.loading, account.plan, scheduled]);
-  const { busy: payBusy, run: payRun } = usePaymentAction();
+  const { busy: payBusy, run: runPayment } = usePaymentAction();
+  // every purchase button on the page goes through here: which one was clicked is tracked (owner 2026-12-22)
+  const payRun = useMemo(() => (key, fn) => { trackPricing("pricing_plan_click", { button: String(key).slice(0, 40), billing }); return runPayment(key, fn); }, [runPayment, billing]);
   const flag = useFeatureFlag("fruit_v2", account.userId);
   const fruitV2 = flag.enabled;
   const value = useMemo(() => ({

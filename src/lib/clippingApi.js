@@ -2,6 +2,7 @@
 // renderer (scripts/clipping/localServer.mjs: files on the laptop, no credits); otherwise the clipping-api function
 // (Fly per-job worker). Same actions both ways: access, price, analyze, render, status, list, doctext (+ upload).
 import { supabase } from "./supabaseClient";
+import { noteCreditsShort } from "./siteEvents";
 import { LOCAL_TEST, LOCAL_URLS } from "./localTest";
 import { STUDIO_V2_MOCK } from "./studioV2";
 
@@ -82,6 +83,7 @@ export async function clipCall(action, body = {}) {
     let j = null;
     try { j = await error.context?.json?.(); } catch { /* no body */ }
     const code = j?.code ?? j?.error ?? (error.context?.status === 404 ? "NOT_FOUND" : "SERVER");
+    if (code === "INSUFFICIENT_CREDITS") noteCreditsShort("clipping", j?.price); // credits ran out (tracking)
     throw problem(code, { message: j?.error, buy: j?.buy_url ?? (code === "INSUFFICIENT_CREDITS" ? "/billing" : null), price: j?.price, balance: j?.balance });
   }
   return data;
