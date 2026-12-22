@@ -25,6 +25,9 @@ export const SENDERS = {
 // The welcome email goes from notify.tryzyvo.com (owner, 2026-11-03): mail.tryzyvo.com's Gmail reputation
 // is low after the campaigns, and a welcome must not share it.
 export const WELCOME_SENDER = "Niko from Zyvo <niko@notify.tryzyvo.com>";
+// The campaigns since November and the marketing emails of the unfinished checkout: the main domain, which reaches the
+// inbox (0 spam complaints in the last 11 campaigns, checked 2026-12-22).
+export const NIKO_ROOT_SENDER = "Niko <niko@tryzyvo.com>";
 // Replies go to tryzyvo.com mailboxes (Cloudflare forwards them to the owner).
 export const REPLY_TO = { updates: "support@tryzyvo.com", founder: "niko@tryzyvo.com", niko: "niko@tryzyvo.com" };
 export const APP_URL = "https://www.tryzyvo.com";      // www: tryzyvo.com answers with a redirect

@@ -44,14 +44,14 @@ export default function CheckoutReminders() {
       <div className="mx-auto grid max-w-[980px] gap-4">
         <h1 className="text-[24px] font-black">Unfinished-checkout emails</h1>
 
-        <Card title={s.on ? "Switched ON" : "Switched OFF"} note={s.startsAt ? `Counts only checkouts opened after ${when(s.startsAt)}. At most ${s.perTick} emails every 10 minutes and ${s.dailyCap} a day, from notify.tryzyvo.com.` : "Never switched on. The first time it goes on, only checkouts opened from that moment count: never older ones."}>
+        <Card title={s.on ? "Switched ON" : "Switched OFF"} note={s.startsAt ? `Counts only checkouts opened after ${when(s.startsAt)}. At most ${s.perTick} emails every 10 minutes and ${s.dailyCap} a day.${s.on ? "" : " Switching on starts the clock again."}` : "Never switched on. Every time it goes on, only checkouts opened from that moment count: never older ones."}>
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={busy != null} onClick={() => run("switch", { action: "switch", on: !s.on }, (r) => (r.on ? "Switched on." : "Switched off."))}
               className={`${BTN} ${s.on ? "border border-white/20 text-white/80" : "bg-lime-300 text-[#11150D]"}`} data-testid="reminders-switch">{busy === "switch" ? "…" : s.on ? "Switch off" : "Switch on"}</button>
             <button type="button" disabled={busy != null} onClick={() => run("dry", { action: "dry" }, (r) => `Dry run (nothing sent): ${r.created} new checkout(s) found${r.newByReason ? ` (${Object.entries(r.newByReason).map(([k, n]) => `${k.replace(/_/g, " ")}: ${n}`).join(", ")})` : ""}, ${r.due?.length ?? 0} email(s) due now, ${r.waiting} waiting, ${r.skipped} skipped.${s.startsAt ? "" : " (As if it had been switched on 3 days ago.)"}`)}
               className={`${BTN} border border-white/20 text-white/80`}>{busy === "dry" ? "…" : "Dry run"}</button>
-            <button type="button" disabled={busy != null} onClick={() => run("test", { action: "test" }, (r) => `Test copies to ${r.to}: ${r.sent.map((x) => `#${x.step} ${x.ok ? "sent" : x.error ?? "failed"}`).join(", ")}.`)}
-              className={`${BTN} border border-white/20 text-white/80`}>{busy === "test" ? "…" : "Send me the 3 test emails"}</button>
+            <button type="button" disabled={busy != null} onClick={() => run("test", { action: "test" }, (r) => `Test copies to ${r.to}: ${r.sent.map((x) => `${x.step} ${x.ok ? "sent" : x.error ?? "failed"}`).join(", ")}.`)}
+              className={`${BTN} border border-white/20 text-white/80`}>{busy === "test" ? "…" : "Send me every version (7 test emails)"}</button>
           </div>
           {note && <p className="mt-3 text-[13px] text-lime-200" role="status">{note}</p>}
         </Card>

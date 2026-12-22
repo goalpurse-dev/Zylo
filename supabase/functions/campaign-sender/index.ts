@@ -25,7 +25,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { alertAdmin } from "../_shared/adminAlert.ts";
 import { BLOCKY_URL, CAMPAIGNS, CUTAWAY_URL, NW_URL, SPIN_URL, SCARY_URL, XMAS_URL, TOWN_FREE_URL, TOWN_URL, campaignNumbers, campaignReportText, campaignStopReason, openRateProblem, ownerEmailsFrom, previousCampaignProblem, providerProblem, realOpenCount, realOpensProblem } from "../_shared/campaigns.js";
 import { APP_URL } from "../_shared/emailRules.js";
-import { claimEmail, sendClaimedEmailWithId } from "../_shared/userEmail.ts";
+import { claimEmail, releaseEmail, sendClaimedEmailWithId } from "../_shared/userEmail.ts";
+import { checkoutEmail } from "../_shared/checkoutReminders.js";
+import { CHECKOUT_OFFER } from "../_shared/checkoutOffer.js";
+import { dropOffer, grantOffer, offerCouponReady, personNow, stripeGetWith } from "../_shared/checkoutPeople.js";
+import { siteOfferLive } from "../_shared/siteOffers.js";
 
 const SECRET = Deno.env.get("CAMPAIGN_SENDER_SECRET") ?? "";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -100,6 +104,31 @@ async function providersFailing(): Promise<string | null> {
   return providerProblem({ runware, voiceLogs: voiceLogs ?? [], sceneLogs: sceneLogs ?? [], ownerProjectIds, sinceIso: since });
 }
 
+// The win-back of 25 Dec 2026 (personal: "checkout_winback"): checked for this one person right before the email. Never
+// paid (our records and Stripe), still a yes, not in the automatic series, no site offer running, the coupon in place.
+// → { skip: reason } (for good) | { later: reason } (a later tick) | { row, email } (go).
+async function winbackPerson(userId: string): Promise<any> {
+  const stripeGet = stripeGetWith(Deno.env.get("STRIPE_SECRET_KEY") ?? "");
+  try {
+    if (siteOfferLive()) return { later: "a site offer is running" };
+    if (!(await offerCouponReady(stripeGet, CHECKOUT_OFFER))) return { later: "the 15% coupon is not in Stripe" };
+    const { data: row, error } = await sb.from("checkout_winback").select("*").eq("user_id", userId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row) return { skip: "no_checkout_row" };
+    const { data: series, error: seriesErr } = await sb.from("checkout_reminders").select("id").eq("user_id", userId).gte("opened_at", new Date(Date.now() - CHECKOUT_OFFER.everyDays * 86400000).toISOString()).limit(1);
+    if (seriesErr) throw new Error(seriesErr.message);
+    if (series?.length) return { skip: "in_series" };
+    const person = await personNow(sb, stripeGet, userId);
+    if (!person) return { skip: "account_deleted" };
+    if (person.everPaid) return { skip: "paid" };
+    if (person.consent !== "yes") return { skip: "no_consent" };
+    return { row };
+  } catch (e) {
+    console.error("[campaign-sender] win-back check failed, tried again later:", e instanceof Error ? e.message : e);
+    return { later: "check failed" };
+  }
+}
+
 async function sendOne(c: any, def: any): Promise<string> {
   const { data: rows, error } = await sb.rpc("claim_campaign_email", { p_campaign: c.id });
   if (error) { console.error("[campaign-sender] claim failed:", error.message); return "claim_failed"; }
@@ -113,6 +142,13 @@ async function sendOne(c: any, def: any): Promise<string> {
   if (!p || p.email_updates !== true) { await settle("skipped", { reason: "no_consent" }); return "skipped"; }
   if (String(p.email ?? "").trim().toLowerCase() !== row.email) { await settle("skipped", { reason: "address_changed" }); return "skipped"; }
 
+  let person: any = null;
+  if (def.personal === "checkout_winback") {
+    person = await winbackPerson(p.id);
+    if (person.later) { await settle("queued", { send_after: new Date(Date.now() + 5 * 60_000).toISOString() }); return `later: ${person.later}`; } // behind the others, 5 minutes
+    if (person.skip) { await settle("skipped", { reason: person.skip }); return "skipped"; }
+  }
+
   const claim = await claimEmail(sb, row.email, `campaign:${c.id}`, "marketing");
   if (!claim.ok) {
     // The gate is down: put it back, a later minute tries again. Any rule of the gate: skipped for good.
@@ -120,12 +156,23 @@ async function sendOne(c: any, def: any): Promise<string> {
     await settle("skipped", { reason: claim.reason });
     return "skipped";
   }
-  const resendId = await sendClaimedEmailWithId(sb, {
+  let mail: any = null, offer: any = null;
+  if (person) {
+    const w = person.row;
+    offer = await grantOffer(sb, { userId: p.id, source: "winback", sourceId: w.id, plan: w.plan_id, billing: w.billing });
+    if (!offer) { await releaseEmail(sb, claim.id); await settle("skipped", { reason: "had_offer" }); return "skipped"; }
+    mail = checkoutEmail("winback", { id: w.id, plan: w.plan_id, billing: w.billing, amount: w.amount, currency: w.currency, shownCurrency: w.shown_currency, expiresAt: offer.expires_at });
+  }
+  const resendId = await sendClaimedEmailWithId(sb, mail ? {
+    claimId: claim.id, to: row.email, userId: p.id,
+    from: mail.from, replyTo: def.replyTo, subject: mail.subject, why: mail.why, render: mail.render,
+    tags: [{ name: "campaign", value: c.id }],
+  } : {
     claimId: claim.id, to: row.email, userId: p.id,
     from: def.from, replyTo: def.replyTo, subject: def.subject, why: def.why, plain: def.plain === true, render: (footer: any) => def.render(footer, { link: linkFor(def), townPrize: townPrizeOn() }),
     tags: [{ name: "campaign", value: c.id }],
   });
-  if (resendId === null) { await settle("failed", { reason: "send_failed" }); return "failed"; } // the claim was released by the sender
+  if (resendId === null) { if (offer) await dropOffer(sb, offer.id); await settle("failed", { reason: "send_failed" }); return "failed"; } // the claim was released by the sender
   await settle("sent", { resend_id: resendId, sent_at: new Date().toISOString() });
   return "sent";
 }
@@ -137,6 +184,10 @@ async function tick() {
   for (const c of campaigns ?? []) {
     const def = (CAMPAIGNS as any)[c.id];
     if (!def) { await finish(c, "stopped", "no template for this campaign in _shared/campaigns.js"); out[c.id] = "stopped"; continue; }
+    // onlyBetween: a campaign for one evening never runs at any other time (moved, or approved again next year).
+    if (def.onlyBetween && (now < new Date(def.onlyBetween[0]).toISOString() || now > new Date(def.onlyBetween[1]).toISOString())) {
+      await finish(c, "stopped", "outside its one evening"); out[c.id] = "stopped"; continue;
+    }
     // A campaign that depends on the one before it: 0 spam complaints and bounces under 2% there,
     // or this one does not start (and stops, if a complaint about the earlier one arrives later).
     if (c.depends_on) {

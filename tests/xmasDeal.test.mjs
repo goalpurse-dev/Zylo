@@ -68,7 +68,7 @@ test("checkout: the server adds the coupon only through xmasDealFor, with the ex
   // the live-subscription 409 comes before the deal, so "no active plan" holds for Stripe too
   assert.ok(src.indexOf("ALREADY_SUBSCRIBED") < src.indexOf("const withXmas"));
   // a refused coupon falls back to the normal checkout
-  assert.match(src, /\(deal \|\| xmas\) && \/coupon\|discount\/i/);
+  assert.match(src, /\(deal \|\| xmas \|\| offerId\) && \/coupon\|discount\|promotion\/i/);
 });
 
 test("site: the popup never shows during checkout, sign-up or onboarding; the old welcome screen and town popup are gone", async () => {

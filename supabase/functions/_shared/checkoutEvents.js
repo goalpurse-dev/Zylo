@@ -12,7 +12,8 @@ export const cleanCountry = (v) => (typeof v === "string" && COUNTRY.test(v.trim
 const strip = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== ""));
 
 /** The row for a checkout page Stripe just made. session: Stripe's reply; sold: { kind, plan, interval, pack }. */
-export function checkoutOpenedRow({ userId, session, sold, country, source, deal }) {
+// offer: the id of the personal 15% on it (checkout_offers), so "discount used" = this row's checkout paid.
+export function checkoutOpenedRow({ userId, session, sold, country, source, deal, offer }) {
   if (!userId || !session?.id) return null;
   return {
     user_id: userId, event: "checkout_opened",
@@ -20,7 +21,7 @@ export function checkoutOpenedRow({ userId, session, sold, country, source, deal
       ref: session.id, kind: sold?.kind, plan: sold?.plan, interval: sold?.interval, pack: sold?.pack,
       currency: session.currency ? String(session.currency).toLowerCase() : null,
       amount: Number.isFinite(session.amount_total) ? session.amount_total : null,
-      country: cleanCountry(country), source: typeof source === "string" ? source.slice(0, 80) : null, deal: deal ? true : null,
+      country: cleanCountry(country), source: typeof source === "string" ? source.slice(0, 80) : null, deal: deal ? true : null, offer,
     }),
   };
 }

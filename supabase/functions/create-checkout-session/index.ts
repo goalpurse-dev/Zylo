@@ -5,6 +5,7 @@ import { PLAN_PRICE_IDS, TOPUP_PRICE_IDS } from "../_shared/stripePlanPrices.js"
 import { allowedAppUrl, appOriginFor, originOf, withCheckoutSessionId } from "../_shared/appOrigins.js";
 import { LAUNCH_DEAL, launchDealCheckoutExpiry, launchDealFor } from "../_shared/launchDeal.js";
 import { XMAS_DEAL, xmasDealCheckoutExpiry, xmasDealFor } from "../_shared/xmasDeal.js";
+import { CHECKOUT_OFFER, checkoutOfferApplies, checkoutOfferExpiry } from "../_shared/checkoutOffer.js";
 import { checkoutOpenedRow, cleanCountry, recordFunnelRow } from "../_shared/checkoutEvents.js";
 
 /* ---------- CORS helpers ---------- */
@@ -261,6 +262,9 @@ export default {
       const withoutDeal = () => {
         body.set("allow_promotion_codes", "true");
         body.delete("discounts[0][coupon]");
+        body.delete("discounts[0][promotion_code]");
+        body.delete("metadata[offer]");
+        body.delete("subscription_data[metadata][offer]");
         body.delete("expires_at");
         body.delete("metadata[deal]");
         body.delete("subscription_data[metadata][deal]");
@@ -287,6 +291,42 @@ export default {
       };
       if (xmas) withXmas();
 
+      // The personal 15% of the unfinished-checkout emails (_shared/checkoutOffer.js, owner 2026-12-22): this account, the
+      // plan and interval of the email, inside its 48 hours, never paid before, and never together with a site deal or a
+      // typed code. As a promotion code locked to this Stripe customer with ONE redemption: Stripe refuses a second use.
+      let offerId: string | null = null;
+      if (sold && !deal && !xmas) {
+        const { data: offers, error: offerErr } = await sbAdmin.from("checkout_offers").select("*").eq("user_id", user.id)
+          .gt("expires_at", new Date().toISOString()).order("granted_at", { ascending: false }).limit(1);
+        if (offerErr) console.error("[create-checkout-session] offer lookup failed, normal checkout:", offerErr.message);
+        const offer = offers?.[0] ?? null;
+        if (checkoutOfferApplies({ offer, plan: sold.plan, billing: sold.billing, paidBefore: false }).apply) {
+          const before = await paidBefore(sbAdmin, user.id, email, customerIsNew ? "" : stripeCustomerId);
+          const verdict = checkoutOfferApplies({ offer, plan: sold.plan, billing: sold.billing, paidBefore: before });
+          let promo: string | null = verdict.apply && offer.stripe_customer === stripeCustomerId ? offer.stripe_promo : null;
+          if (verdict.apply && !promo) {
+            const made = await stripe("POST", "/v1/promotion_codes", new URLSearchParams({
+              coupon: CHECKOUT_OFFER.coupon, customer: stripeCustomerId, max_redemptions: "1",
+              expires_at: String(Math.floor(Date.parse(offer.expires_at) / 1000) + 3600), // a checkout opened in the last minute may still be paid
+              "metadata[offer]": offer.id, "metadata[user_id]": user.id,
+            }));
+            if (made.ok) {
+              promo = made.data.id;
+              const { error: keepErr } = await sbAdmin.from("checkout_offers").update({ stripe_promo: promo, stripe_customer: stripeCustomerId }).eq("id", offer.id);
+              if (keepErr) console.error("[create-checkout-session] could not keep the promotion code:", keepErr.message);
+            } else console.error("[create-checkout-session] 15% promotion code refused, normal checkout:", made.data?.error?.message, "user", user.id);
+          }
+          if (promo) {
+            offerId = offer.id;
+            body.delete("allow_promotion_codes");
+            body.set("discounts[0][promotion_code]", promo);
+            body.set("expires_at", String(checkoutOfferExpiry(offer.expires_at)));
+            body.set("metadata[offer]", offer.id);
+            body.set("subscription_data[metadata][offer]", offer.id);
+          } else if (!verdict.apply) console.log("[create-checkout-session] 15% offer not applied:", user.id, verdict.why);
+        }
+      }
+
       let session = await stripe("POST", "/v1/checkout/sessions", body);
 
       // "No such customer": the stored id is dead. Make a new customer and try once more.
@@ -298,10 +338,11 @@ export default {
       }
 
       // Stripe turned the coupon down (it ended a moment ago, or was removed): the normal checkout, never no checkout.
-      if (!session.ok && (deal || xmas) && /coupon|discount/i.test(`${session.data?.error?.message ?? ""} ${session.data?.error?.param ?? ""}`)) {
+      if (!session.ok && (deal || xmas || offerId) && /coupon|discount|promotion/i.test(`${session.data?.error?.message ?? ""} ${session.data?.error?.param ?? ""}`)) {
         console.warn("[create-checkout-session] launch deal coupon refused, normal checkout:", session.data?.error?.message, "user", user.id);
         deal = false;
         xmas = false;
+        offerId = null;
         withoutDeal();
         session = await stripe("POST", "/v1/checkout/sessions", body);
       }
@@ -312,8 +353,8 @@ export default {
       }
 
       // checkout opened (funnel_events, ref = the session id); never holds up or fails the checkout
-      await recordFunnelRow(sbAdmin, checkoutOpenedRow({ userId: user.id, session: session.data, sold: tracked, country: visitorCountry, source, deal: deal || xmas }), "create-checkout-session");
-      return json(req, { url: session.data.url, deal: deal || xmas });
+      await recordFunnelRow(sbAdmin, checkoutOpenedRow({ userId: user.id, session: session.data, sold: tracked, country: visitorCountry, source, deal: deal || xmas, offer: offerId }), "create-checkout-session");
+      return json(req, { url: session.data.url, deal: deal || xmas, offer: Boolean(offerId) });
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       console.error("[create-checkout-session] failed:", msg);

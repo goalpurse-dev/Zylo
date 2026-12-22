@@ -3,7 +3,8 @@
 // function, scripts/warmupCampaign.mjs and the tests read this one file.
 // WHO gets a campaign and WHEN is in the database (email_campaigns,
 // email_campaign_queue); every send still passes the email gate.
-import { APP_URL, REPLY_TO, SENDERS } from "./emailRules.js";
+import { APP_URL, NIKO_ROOT_SENDER, REPLY_TO, SENDERS } from "./emailRules.js";
+import { sampleCheckoutEmails } from "./checkoutReminders.js";
 import { OFFER_EMAIL_LINE, offerLive } from "./offer.js";
 import { LAUNCH_DEAL_EMAIL_LINE, launchDealLive } from "./launchDeal.js";
 
@@ -163,7 +164,7 @@ const didYouTry = {
 // The same check-in from the main domain (owner, 2026-11-04: both seed inboxes got it in Gmail's
 // Primary from niko@tryzyvo.com). A one-off test of 20 real people; everything else stays on mail.
 // Open tracking: the owner switched it on for tryzyvo.com before the send (2026-11-04).
-export const ROOT_NIKO = "Niko <niko@tryzyvo.com>";
+export const ROOT_NIKO = NIKO_ROOT_SENDER;
 const didYouTryRoot = { ...didYouTry, from: ROOT_NIKO };
 
 // The Blocky niche email (owner's text, 2026-11-06): plain, no images, one link (the Blocky Stories
@@ -463,6 +464,21 @@ const xmas1 = {
   perTick: 2,
 };
 
+// The one-time win-back of 25 Dec 2026 (owner, 2026-12-22): 15% off the plan each person last opened checkout for. The
+// text is per person (campaign-sender's winbackPerson, _shared/checkoutReminders.js); what stands here is the sample a
+// test copy shows. onlyBetween: outside it the campaign is stopped, so it can never go on another day or next year.
+const winbackSample = sampleCheckoutEmails().find((e) => e.version === "winback").mail;
+const checkout_winback1 = {
+  from: winbackSample.from,
+  replyTo: REPLY_TO.niko,
+  subject: winbackSample.subject,
+  why: winbackSample.why,
+  render: (footer) => winbackSample.render(footer),
+  personal: "checkout_winback",
+  onlyBetween: ["2026-12-25T16:00:00Z", "2026-12-25T20:05:00Z"],
+  skipProviderCheck: true, // the button goes to checkout: it needs neither Runware nor the voice provider
+};
+
 export const CAMPAIGNS = {
   // Day 1 (2026-10-11): the 200 newest people who are ON. Sent before open tracking was switched on.
   warmup_day1: warmup("You signed up recently"),
@@ -530,6 +546,7 @@ export const CAMPAIGNS = {
   spin1,
   // Owner, 2026-12-16: the Christmas email (20% off the first month), Thu 17 Dec 12:00–17:00 Finnish.
   xmas1,
+  checkout_winback1,
 };
 
 // The 12-hour open check (owner, 2026-10-29): opens of a day under its min_open_rate 12 hours after

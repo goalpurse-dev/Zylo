@@ -1,6 +1,7 @@
 // /billing/continue: where the unfinished-checkout emails' button lands (_shared/checkoutReminders.js continueLink).
 // Counts the click (checkout_reminder_click), then straight to Stripe for the same plan. Signed out: the plan is kept
-// and they sign in first (ResumeCheckout continues to checkout afterwards). The server applies the launch deal itself.
+// and they sign in first (ResumeCheckout continues to checkout afterwards). The server applies a deal or their
+// personal 15% itself (create-checkout-session).
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
@@ -24,7 +25,9 @@ export default function Continue() {
   // the click, once per page load, before anything else (never waits, never fails the page)
   useEffect(() => {
     const token = params.get("t"), step = Number(params.get("s"));
-    if (!UUID.test(token ?? "") || ![1, 2, 3].includes(step)) return;
+    if (!UUID.test(token ?? "")) return;
+    if (params.get("s") === "w") { supabase.rpc("checkout_winback_click", { p_token: token }).then(() => {}, () => {}); return; } // the win-back email
+    if (![1, 2, 3].includes(step)) return;
     supabase.rpc("checkout_reminder_click", { p_token: token, p_step: step }).then(() => {}, () => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
