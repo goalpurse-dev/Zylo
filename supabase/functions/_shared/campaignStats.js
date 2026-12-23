@@ -14,6 +14,10 @@ export const KNOWN = Object.freeze({
   checkout_1h: { name: "Checkout, 1 hour", subject: "Reminder, or \"payment didn't work\"", audience: "Opened a plan checkout and didn't pay" },
   checkout_24h: { name: "Checkout, 24 hours", subject: "What the plan gives, or a plain reminder", audience: "Still hasn't paid a day later" },
   checkout_72h: { name: "Checkout, 72 hours (15% off)", subject: "15% off the first payment", audience: "Still hasn't paid after 3 days, marketing emails on" },
+  pricing_24h_a: { name: "Pricing, 24 hours: looked at the prices", subject: "Which plan fits …", audience: "10+ seconds on the pricing page or came back, didn't open checkout, never paid" },
+  pricing_24h_b: { name: "Pricing, 24 hours: ran out of credits", subject: "You were … credits short", audience: "Ran out of credits making something, didn't open checkout, never paid" },
+  pricing_4d_a: { name: "Pricing, 4 days: looked at the prices (10% off)", subject: "10% off your first payment", audience: "Looked at the prices, still hasn't opened checkout" },
+  pricing_4d_b: { name: "Pricing, 4 days: ran out of credits (10% off)", subject: "10% off your first payment", audience: "Ran out of credits, still hasn't opened checkout" },
   scary_followup_1: { name: "Scary follow-up 1", subject: "Episode 2 of … is waiting", audience: "Made a free Scary Stories episode" },
   scary_followup_2: { name: "Scary follow-up 2", subject: "10% off to finish …", audience: "Made a free Scary Stories episode, hasn't paid" },
   scary_followup_3: { name: "Scary follow-up 3", subject: "Last chance: … is removed", audience: "Made a free Scary Stories episode, hasn't paid" },
@@ -42,12 +46,12 @@ export const KNOWN = Object.freeze({
   spin1: { name: "Launch spin", subject: "We added a spin to your account", audience: "Accounts holding the gift spin, email updates on" },
   xmas1: { name: "Christmas gift", subject: "a little christmas gift from me", audience: "Email updates on, no active paid plan" },
 });
-const ALWAYS = ["welcome", "checkout_1h", "checkout_24h", "checkout_72h", "scary_followup_1", "scary_followup_2", "scary_followup_3"];
+const ALWAYS = ["welcome", "checkout_1h", "checkout_24h", "checkout_72h", "pricing_24h_a", "pricing_24h_b", "pricing_4d_a", "pricing_4d_b", "scary_followup_1", "scary_followup_2", "scary_followup_3"];
 const VERSIONS = { reminder: "1 h: reminder", payment_failed: "1 h: payment didn't work", value: "24 h: what the plan gives", plain: "24 h: plain reminder", offer: "72 h: 15% off" };
 const PLANS = { free: "Free", starter: "Starter", pro: "Pro", generative: "Generative" };
 const BUTTONS = {
   checkout: "Continue to checkout", "/welcome/first-video": "Start your first video", "/workspace/image-generator": "Image generator", "/create/scary/…": "Open my episode",
-  "/create": "Create page", "/create/short-form": "Create page", "/pricing": "Pricing", "/": "Zyvo's home page", "/login": "Unknown (had to log in first)", "/signup": "Unknown (had to log in first)",
+  "/create": "Create page", "/create/short-form": "Create page", "/pricing": "Pricing", "/billing/continue": "Continue to checkout", "/": "Zyvo's home page", "/login": "Unknown (had to log in first)", "/signup": "Unknown (had to log in first)",
 };
 
 /** "town_update2" → "Town update 2" for a campaign nobody named. */
@@ -112,7 +116,7 @@ export function sumMoney(list) {
 // ---------- the rows ----------
 function statusOf(id, grp, c, sent, lastSent, switches, now) {
   if (grp === "automatic") {
-    const on = id === "welcome" ? switches?.welcome : id.startsWith("checkout_") ? switches?.checkout : id.startsWith("scary_followup") ? switches?.scary_followup : null;
+    const on = id === "welcome" ? switches?.welcome : id.startsWith("checkout_") ? switches?.checkout : id.startsWith("pricing_") ? switches?.pricing : id.startsWith("scary_followup") ? switches?.scary_followup : null;
     if (on != null) return on ? "On" : "Off";
     return lastSent && now - Date.parse(lastSent) < 7 * DAY ? "On" : "Quiet";
   }

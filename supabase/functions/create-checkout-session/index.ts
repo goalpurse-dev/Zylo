@@ -5,7 +5,7 @@ import { PLAN_PRICE_IDS, TOPUP_PRICE_IDS } from "../_shared/stripePlanPrices.js"
 import { allowedAppUrl, appOriginFor, originOf, withCheckoutSessionId } from "../_shared/appOrigins.js";
 import { LAUNCH_DEAL, launchDealCheckoutExpiry, launchDealFor } from "../_shared/launchDeal.js";
 import { XMAS_DEAL, xmasDealCheckoutExpiry, xmasDealFor } from "../_shared/xmasDeal.js";
-import { CHECKOUT_OFFER, checkoutOfferApplies, checkoutOfferExpiry } from "../_shared/checkoutOffer.js";
+import { checkoutOfferApplies, checkoutOfferExpiry, offerOf } from "../_shared/checkoutOffer.js";
 import { checkoutOpenedRow, cleanCountry, recordFunnelRow } from "../_shared/checkoutEvents.js";
 
 /* ---------- CORS helpers ---------- */
@@ -293,7 +293,7 @@ export default {
 
       // The personal 15% of the unfinished-checkout emails (_shared/checkoutOffer.js, owner 2026-12-22): this account, the
       // plan and interval of the email, inside its 48 hours, never paid before, and never together with a site deal or a
-      // typed code. As a promotion code locked to this Stripe customer with ONE redemption: Stripe refuses a second use.
+      // typed code. The pricing-page emails' 10% (owner 2026-12-23) is the same, but for any plan. As a promotion code locked to this Stripe customer with ONE redemption: Stripe refuses a second use.
       let offerId: string | null = null;
       if (sold && !deal && !xmas) {
         const { data: offers, error: offerErr } = await sbAdmin.from("checkout_offers").select("*").eq("user_id", user.id)
@@ -306,7 +306,7 @@ export default {
           let promo: string | null = verdict.apply && offer.stripe_customer === stripeCustomerId ? offer.stripe_promo : null;
           if (verdict.apply && !promo) {
             const made = await stripe("POST", "/v1/promotion_codes", new URLSearchParams({
-              coupon: CHECKOUT_OFFER.coupon, customer: stripeCustomerId, max_redemptions: "1",
+              coupon: offerOf(offer).coupon, customer: stripeCustomerId, max_redemptions: "1",
               expires_at: String(Math.floor(Date.parse(offer.expires_at) / 1000) + 3600), // a checkout opened in the last minute may still be paid
               "metadata[offer]": offer.id, "metadata[user_id]": user.id,
             }));
@@ -314,7 +314,7 @@ export default {
               promo = made.data.id;
               const { error: keepErr } = await sbAdmin.from("checkout_offers").update({ stripe_promo: promo, stripe_customer: stripeCustomerId }).eq("id", offer.id);
               if (keepErr) console.error("[create-checkout-session] could not keep the promotion code:", keepErr.message);
-            } else console.error("[create-checkout-session] 15% promotion code refused, normal checkout:", made.data?.error?.message, "user", user.id);
+            } else console.error("[create-checkout-session] personal offer's promotion code refused, normal checkout:", offerOf(offer).id, made.data?.error?.message, "user", user.id);
           }
           if (promo) {
             offerId = offer.id;
@@ -323,7 +323,7 @@ export default {
             body.set("expires_at", String(checkoutOfferExpiry(offer.expires_at)));
             body.set("metadata[offer]", offer.id);
             body.set("subscription_data[metadata][offer]", offer.id);
-          } else if (!verdict.apply) console.log("[create-checkout-session] 15% offer not applied:", user.id, verdict.why);
+          } else if (!verdict.apply) console.log("[create-checkout-session] personal offer not applied:", offerOf(offer).id, user.id, verdict.why);
         }
       }
 

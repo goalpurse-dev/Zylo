@@ -2,6 +2,7 @@
 // a dry run and proof copies to the owner. The server (checkout-reminders) decides who may see it: the owner only.
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../../lib/supabaseClient";
+import PricingEmailsCard from "../../components/admin/PricingEmailsCard.jsx";
 
 const call = (body) => supabase.functions.invoke("checkout-reminders", { body }).then(({ data, error }) => {
   if (error) throw new Error(error.message || "request failed");
@@ -56,7 +57,9 @@ export default function CheckoutReminders() {
           {note && <p className="mt-3 text-[13px] text-lime-200" role="status">{note}</p>}
         </Card>
 
-        <Card title="Per email" note="Opened after 1 min leaves out most machine opens. Clicked = opened our checkout link. Paid = paid after that email.">
+        <PricingEmailsCard />
+
+        <Card title="Checkout emails, per email" note="Opened after 1 min leaves out most machine opens. Clicked = opened our checkout link. Paid = paid after that email.">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-[13px] tabular-nums" data-testid="checkout-reminder-stats">
               <thead className="text-white/50"><tr>{["Email", "Sent", "Opened", "After 1 min", "Clicked", "Paid after", "Bounced"].map((h, i) => <th key={h} className={`py-1 font-semibold ${i ? "text-right" : ""}`}>{h}</th>)}</tr></thead>

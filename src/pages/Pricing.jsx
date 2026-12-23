@@ -15,6 +15,7 @@ import { LaunchDealBanner } from "../components/offer/LaunchDealBanners.jsx";
 import XmasDealBanner from "../components/offer/XmasDealBanner.jsx";
 import { useCreatorCount } from "../lib/creatorCount";
 import { usePricingTracking } from "../components/pricing/usePricingTracking";
+import { usePlanFromEmail } from "../components/pricing/usePlanFromEmail";
 
 // Pricing page at /pricing: public, prerendered, in the sitemap (title,
 // description and canonical come from data/routeSeoPolicy.js). Logged-out
@@ -107,7 +108,7 @@ function ScheduledChangeNotice() {
   );
 }
 
-function PricingBody({ billing, setBilling }) {
+function PricingBody({ billing, setBilling, suggested }) {
   const { account } = usePricingData();
   const [askPlan, setAskPlan] = useState(null);
   const creators = useCreatorCount();
@@ -131,7 +132,7 @@ function PricingBody({ billing, setBilling }) {
 
       <div className="flex flex-col gap-5">
         <ScheduledChangeNotice />
-        <PlanCards onAskDowngrade={setAskPlan} />
+        <PlanCards onAskDowngrade={setAskPlan} suggested={suggested} />
         <div className="flex flex-col items-center gap-2 text-center">
           <p className="inline-flex items-center gap-2 text-[12.5px] text-white/50">
             <Shield className="h-4 w-4 text-lime-300" aria-hidden="true" />
@@ -164,10 +165,11 @@ export default function Pricing() {
   const [billing, setBilling] = useState("monthly");
   useDisplayFont();
   usePricingTracking(billing); // views, switches, clicks and one summary per visit (funnel_events)
+  const suggested = usePlanFromEmail(); // the pricing emails' button: that plan's card is marked
   return (
     <PricingDataProvider billing={billing}>
       <section className="relative min-h-screen bg-[#0B0D0F] text-white">
-        <PricingBody billing={billing} setBilling={setBilling} />
+        <PricingBody billing={billing} setBilling={setBilling} suggested={suggested} />
       </section>
     </PricingDataProvider>
   );

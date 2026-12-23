@@ -203,7 +203,7 @@ function SavingLine({ planId }) {
   );
 }
 
-export function PlanCard({ planId, onAskDowngrade }) {
+export function PlanCard({ planId, onAskDowngrade, suggested = false }) {
   const { account, billing, prices, pay, scheduled } = usePricingData();
   const copy = PLAN_COPY[planId];
   const recommended = Boolean(copy.badge);
@@ -219,13 +219,15 @@ export function PlanCard({ planId, onAskDowngrade }) {
   return (
     <article
       aria-labelledby={`plan-${planId}`}
-      className={cx("relative flex flex-col gap-4 rounded-[24px] border p-5 sm:p-6", TINTS[planId], xmas.forMe && "overflow-hidden")}
+      className={cx("relative flex flex-col gap-4 rounded-[24px] border p-5 sm:p-6", TINTS[planId], xmas.forMe && "overflow-hidden", suggested && "scroll-mt-24 ring-2 ring-lime-300 ring-offset-4 ring-offset-[#0B0D0F]")}
+      data-suggested={suggested ? "1" : undefined}
       data-xmas={xmas.forMe ? "1" : undefined}
     >
       {xmas.forMe && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 rounded-t-[24px] border-t border-[#d6ecff]/40" style={{ backgroundImage: FROST }} />}
       <header className="relative">
         {/* The badge row keeps every card's name and credits box on the same line on desktop. */}
         <div className="mb-3 flex min-h-[23px] flex-wrap items-center gap-1.5">
+          {suggested && <span className="inline-block rounded-full bg-white px-2.5 py-1 text-[9.5px] font-black uppercase tracking-wide text-[#11150D]">Suggested in your email</span>}
           {recommended && <span className="inline-block rounded-full bg-lime-300 px-2.5 py-1 text-[9.5px] font-black uppercase tracking-wide text-[#11150D]">{copy.badge}</span>}
           {xmas.forMe && <span className="inline-flex items-center gap-1 rounded-full border border-[#d6ecff]/30 bg-[#d6ecff]/10 px-2.5 py-1 text-[9.5px] font-black uppercase tracking-wide text-[#e3f2ff]" data-testid="xmas-tag"><span aria-hidden="true">❄</span> Christmas deal</span>}
         </div>
@@ -269,11 +271,11 @@ export function PlanCard({ planId, onAskDowngrade }) {
   );
 }
 
-export default function PlanCards({ onAskDowngrade }) {
+export default function PlanCards({ onAskDowngrade, suggested = null }) {
   return (
     // same order on phones and desktop: Starter, Pro, Generative (owner 2026-12-22; Pro no longer jumps to the top on phones)
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:items-start lg:gap-5">
-      {PLAN_ORDER.map((id) => <PlanCard key={id} planId={id} onAskDowngrade={onAskDowngrade} />)}
+      {PLAN_ORDER.map((id) => <PlanCard key={id} planId={id} onAskDowngrade={onAskDowngrade} suggested={id === suggested} />)}
     </div>
   );
 }

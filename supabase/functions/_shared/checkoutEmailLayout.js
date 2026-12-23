@@ -1,5 +1,5 @@
-// The look of the unfinished-checkout emails: Zyvo's dark and green, phone first, one button, no pictures at all (so
-// nothing is lost when a mail app hides images). Tables and inline styles, because mail apps drop most other CSS.
+// The look of the unfinished-checkout emails: Zyvo's dark and green, phone first, one button, no pictures (so
+// nothing is lost when a mail app hides images), except the pricing emails' one linked still ("image", with its words in alt). Tables and inline styles, because mail apps drop most other CSS.
 // Pure: blocks in, { html, text } out. Every colour pair used for text is at least 4.5:1.
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
@@ -21,6 +21,10 @@ const BLOCK = {
       <td valign="middle" style="padding:9px 0;border-bottom:1px solid #23281F;font:400 15px/1.4 ${FONT};color:#D5D9D2">${esc(r[1])}</td></tr>`).join("")}</table>`,
   qa: (b) => b.rows.map((r) => `<p style="margin:0 0 3px;font:700 15px/1.45 ${FONT};color:#FFFFFF">${esc(r[0])}</p>
     <p style="margin:0 0 14px;font:400 15px/1.5 ${FONT};color:#B9BFB5">${esc(r[1])}</p>`).join("\n    "),
+  // one still that opens a video
+  image: (b) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr><td>
+      <a href="${esc(b.url)}" style="display:block;color:${LIME};font:700 15px/1.4 ${FONT};text-decoration:none"><img src="${esc(b.src)}" alt="${esc(b.alt)}" width="478" style="display:block;width:100%;max-width:478px;height:auto;border:0;border-radius:16px;color:${LIME}"></a>
+      <p style="margin:8px 0 0;font:400 14px/1.45 ${FONT};color:#A3AAA0">${esc(b.caption)}</p></td></tr></table>`,
   button: (b) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 22px"><tr><td align="center" bgcolor="${LIME}" style="background-color:${LIME};border-radius:999px;box-shadow:0 4px 0 #65A30D">
       <a href="${esc(b.url)}" style="display:block;padding:16px 20px;font:700 17px/1.2 ${FONT};color:#11150D;text-decoration:none;border-radius:999px">${esc(b.label)}</a></td></tr></table>`,
 };
@@ -30,6 +34,7 @@ const TEXT = {
   plan: (b) => [[b.name, b.was ? `${b.price} (instead of ${b.was})` : b.price].filter(Boolean).join(": "), ...(b.lines ?? []).map((l) => `- ${l}`)],
   list: (b) => b.rows.map((r) => `- ${r[0]} ${r[1]}`),
   qa: (b) => b.rows.flatMap((r) => [r[0], r[1]]),
+  image: (b) => [`${b.alt}: ${b.url}`, b.caption],
   button: (b) => [`${b.label}: ${b.url}`],
 };
 

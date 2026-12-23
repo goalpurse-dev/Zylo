@@ -80,6 +80,20 @@ export async function grantOffer(admin, { userId, source, sourceId, plan, billin
   return data?.[0] ?? null;
 }
 
+/** The pricing emails' 10%, or null when they had any discount email in the last 30 days (or the database didn't answer). */
+export async function grantPricingOffer(admin, userId, seriesId) {
+  const { data, error } = await admin.rpc("grant_pricing_offer", { p_user: userId, p_series: seriesId });
+  if (error) console.error("[checkoutPeople] grant_pricing_offer:", error.message);
+  return data?.[0] ?? null;
+}
+
+/** THE shared check: a discount email from us in the last 30 days, whichever flow (had_discount_email in the database). Throws when it can't tell. */
+export async function hadDiscountEmail(admin, userId) {
+  const { data, error } = await admin.rpc("had_discount_email", { p_user: userId });
+  if (error || typeof data !== "boolean") throw new Error(`had_discount_email: ${error?.message ?? "no answer"}`);
+  return data;
+}
+
 /** The email didn't go out: they never saw the offer, so it doesn't count. */
 export async function dropOffer(admin, offerId) {
   const { error } = await admin.from("checkout_offers").delete().eq("id", offerId).is("stripe_promo", null);
