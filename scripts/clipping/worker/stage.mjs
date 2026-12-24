@@ -16,6 +16,8 @@ cpSync(join(root, "scripts/clipping"), join(stage, "app/scripts/clipping"), { re
 cpSync(join(root, "scripts/creator-hub"), join(stage, "app/scripts/creator-hub"), { recursive: true });
 mkdirSync(join(stage, "app/supabase/functions/_shared"), { recursive: true });
 cpSync(join(root, "supabase/functions/_shared/clipping"), join(stage, "app/supabase/functions/_shared/clipping"), { recursive: true });
+// the voice settings the clipping config and geminiVoice.mjs import (without them the worker does not start)
+cpSync(join(root, "supabase/functions/_shared/voice"), join(stage, "app/supabase/functions/_shared/voice"), { recursive: true });
 mkdirSync(join(stage, "app/render-worker/assets/fonts"), { recursive: true });
 // (Lilita One: the Pop words captions, the story default)
 for (const f of ["Anton-Regular.ttf", "Inter-Variable.ttf", "LilitaOne-Regular.ttf"]) cpSync(join(root, "render-worker/assets/fonts", f), join(stage, "app/render-worker/assets/fonts", f));
