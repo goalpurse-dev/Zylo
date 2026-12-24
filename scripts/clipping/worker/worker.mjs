@@ -23,6 +23,7 @@ import { createClient } from "@supabase/supabase-js";
 import { analyzeUpload, renderJob, pickGameplay } from "../job.mjs";
 import { FFMPEG, py, run, thumbArgs } from "../render.mjs";
 import { storyEditorClip } from "../storyEditor.mjs";
+import { PREVIEW_SECONDS, previews } from "../../creator-hub/preview.mjs";
 import { findClips, zipClips } from "../finder.mjs";
 import { renderSpec } from "../spec.mjs";
 import { parseLink, linkInfo } from "../sources.mjs";
@@ -64,6 +65,24 @@ const upload = async (path, file, type) => {
 };
 // the gameplay library lives in the private bucket clipping-gameplay/<id>.<ext> (scripts/clipping/gameplay.mjs --upload)
 const gameplayFile = async (g) => download(GAMEPLAY_BUCKET, `${g.id}${extname(g.file).toLowerCase()}`, join(GP_CACHE, `${g.id}${extname(g.file).toLowerCase()}`));
+
+// (creator hub, owner 2026-12-24) the free preview of a Reddit Story: the same card, voice and gameplay, stopped after 5
+// seconds; the gameplay clip and its start second are kept for the full video
+const hub = previews({
+  db, worker: WORKER, template: "clipping-reddit", usdPerSec: USD_PER_SEC, log,
+  async make(v, out) {
+    const work = join(TMP, `hub-${v.id}-${v.attempts}`);
+    await mkdir(work, { recursive: true });
+    try {
+      const r = await renderJob({
+        job: { ...v.job, id: v.id, previewSeconds: PREVIEW_SECONDS, watermark: false }, work, out,
+        gameplayOpts: { resolveFile: (g) => join(GP_CACHE, `${g.id}${extname(g.file).toLowerCase()}`) },
+        beforeRender: async (g) => { if (g) await gameplayFile(g); },
+      });
+      return { saved: { gameplayPick: { id: r.gameplay, start: r.gameplayStart } }, usd: 0 };
+    } finally { await rm(work, { recursive: true, force: true }).catch(() => {}); }
+  },
+});
 
 async function processJob(job) {
   const t0 = Date.now();
@@ -215,6 +234,7 @@ async function drain() {
   busy = true;
   try {
     for (;;) {
+      if (await hub.drain()) lastWork = Date.now(); // a preview is a few seconds: it never waits behind a queue of full videos
       const { data: job, error } = await db.rpc("clip_claim", { p_worker: WORKER });
       if (error) { log("claim failed", error.message); break; }
       if (!job?.id) break;

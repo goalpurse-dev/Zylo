@@ -16,6 +16,8 @@ import { clipCall } from "../../lib/clippingApi";
 import { scaryList, scaryStatus } from "../../lib/scaryStories";
 import { call as nwCall } from "../../lib/nightmareWheelApi";
 import { KEEP_LINE } from "../../lib/storageKeep";
+import { EXAMPLES, hubCall, hubDemo, hubPath, hubStatus } from "../../lib/creatorHub";
+import { hubTemplate } from "../../../supabase/functions/_shared/hub/settings.js";
 
 // (owner 2026-12-09) Clipping Studio, Scary Stories and Nightmare Wheel videos in the Library, each with its own tag and
 // chip. Their lists come from each studio's own API (an account without access gets nothing back, quietly).
@@ -63,6 +65,24 @@ function nwRows(jobs) {
   });
 }
 
+// (owner 2026-12-24, step 13) the creator hub: a free preview waits here with "Finish it"; a video being made or one that
+// failed leads to its page. Once the studio's own list has the finished video, that row is the video (never two).
+const HUB_ROW = { "scary-stories": "scary", "nightmare-wheel": "nw", "in-this-town": "town", "clipping-reddit": "clip" };
+const HUB_SHELF = { "scary-stories": "scary", "nightmare-wheel": "nightmare", "in-this-town": "video", "clipping-reddit": "clipping" };
+async function hubVideos(userId) {
+  try { return (await hubStatus(userId, { fresh: true })).has ? (await hubCall("state")).videos ?? [] : []; } catch { return []; }
+}
+function hubRows(videos, others) {
+  const there = new Set(others.map((r) => r.id));
+  return videos.flatMap((v) => {
+    const none = v.finish === "none", making = none ? ["queued", "working"].includes(v.preview) : ["starting", "making"].includes(v.finish);
+    if (none ? !making && v.preview !== "ready" : v.jobId && there.has(`${HUB_ROW[v.template]}:${v.jobId}`)) return [];
+    return [{ id: `hub:${v.id}`, shelf: [HUB_SHELF[v.template]], kind: "video", tag: hubTemplate(v.template)?.name, url: none ? v.previewUrl ?? null : v.videoUrl ?? null, poster: EXAMPLES[v.template]?.poster ?? null, title: v.title, at: v.at,
+      state: making ? "making" : "done", to: hubPath(none ? "preview" : "video", v.template),
+      ...(none && !making ? { sub: "Free 5-second preview", action: "Finish it" } : v.finish === "failed" ? { sub: "Could not be finished" } : {}) }];
+  });
+}
+
 /** which plan (director draft) a video came from: the chat's own record on this device, else the same title */
 function planOf(run, drafts) {
   for (const d of drafts) { try { if (JSON.parse(localStorage.getItem(`zyvo:maestro-run:${d.id}`) ?? "null")?.runId === run.id) return d; } catch { /* none */ } }
@@ -101,6 +121,7 @@ const when = (iso) => {
 };
 
 async function loadAll(userId) {
+  if (hubDemo()) return hubRows(await hubVideos(userId), []);
   if (DIRECTOR_MOCK) {
     const drafts = await listDrafts().then((r) => r.drafts ?? []).catch(() => []);
     return [
@@ -118,7 +139,7 @@ async function loadAll(userId) {
     const r = await q(", files_expired_at");
     return r.error ? q("") : r;
   };
-  const [videos, images, making, lf, drafts, town, clips, scary, nw] = await Promise.all([
+  const [videos, images, making, lf, drafts, town, clips, scary, nw, hub] = await Promise.all([
     done("video", (q) => q),
     done("image", (q) => q.is("settings->>long_form_internal", null)),
     base().in("status", ["queued", "running", "processing"]).is("settings->>long_form_internal", null).gte("created_at", new Date(Date.now() - 86_400_000).toISOString()).order("created_at", { ascending: false }).limit(12),
@@ -128,18 +149,18 @@ async function loadAll(userId) {
     clipCall("finds", { kinds: ["find", "render", "export"] }).then((r) => r?.jobs ?? []).catch(() => []),
     scaryList().then((r) => r?.series ?? []).catch(() => []),
     nwCall("list").then((r) => r?.jobs ?? []).catch(() => []),
+    hubVideos(userId),
   ]);
   const title = (j, fb) => String(j.input?.subject ?? j.prompt ?? fb).slice(0, 90);
   const townItems = townRows(town, drafts), madePlans = new Set(townItems.map((t) => t.planId).filter(Boolean));
+  const studios = [...townItems, ...clipRows(clips), ...scaryRows(scary), ...nwRows(nw)];
   return [
+    ...hubRows(hub, studios),
     ...(making.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: [j.type === "image" ? "image" : "video"], kind: j.type, url: null, title: title(j, "Making…"), at: j.created_at, state: "making" })),
     ...(videos.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: [j.tool_key === FULL_VIDEO_TOOL_KEY ? "finished" : "video"], kind: "video", url: j.result_url, expired: !!j.files_expired_at, title: title(j, "Video"), at: j.created_at, state: "done" })),
     ...(images.data ?? []).map((j) => ({ id: `job:${j.id}`, shelf: ["image"], kind: "image", url: j.result_url, expired: !!j.files_expired_at, title: title(j, "Image"), at: j.created_at, state: "done" })),
     ...((lf?.data?.videos ?? []).map((v) => ({ id: `lf:${v.id}`, shelf: ["long", "finished"], kind: "video", url: v.videoUrl, expired: !v.videoUrl, poster: null, title: `${v.title} · ${v.resolution}`, at: v.finishedAt, state: "done" }))),
-    ...townItems,
-    ...clipRows(clips),
-    ...scaryRows(scary),
-    ...nwRows(nw),
+    ...studios,
     // a plan that became a video is that video now (never a "Plan" next to it)
     ...drafts.filter((d) => !madePlans.has(d.id)).map(planRow),
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
@@ -175,7 +196,7 @@ export default function LibraryV2() {
 
   useEffect(() => {
     if (loading) return;
-    if (!user && !DIRECTOR_MOCK) { setItems([]); return; }
+    if (!user && !DIRECTOR_MOCK && !hubDemo()) { setItems([]); return; }
     let live = true;
     loadAll(user?.id).then((r) => live && setItems(r)).catch(() => live && setItems([]));
     return () => { live = false; };
@@ -217,7 +238,7 @@ export default function LibraryV2() {
 
         {items === null ? (
           <div className="grid place-items-center py-24"><Loader2 className="h-6 w-6 animate-spin text-lime-300" aria-label="Loading" /></div>
-        ) : !user && !DIRECTOR_MOCK ? (
+        ) : !user && !DIRECTOR_MOCK && !hubDemo() ? (
           <div className="mt-16 flex flex-col items-center text-center">
             <FolderOpen className="h-10 w-10 text-lime-300" />
             <p className="mt-3 text-[17px] font-bold text-white">Sign in to see your creations</p>
@@ -247,6 +268,7 @@ export default function LibraryV2() {
                   <div className="px-3 py-2.5">
                     <p className="truncate text-[13.5px] font-bold text-white">{it.title}</p>
                     <p className="mt-0.5 truncate text-[12px] text-white/60">{it.sub ?? when(it.at)}</p>
+                    {it.action && <span className="mt-2 flex min-h-[36px] items-center justify-center rounded-lg bg-lime-300 text-[13px] font-bold text-[#11150D]" data-testid="library-finish">{it.action}</span>}
                   </div>
                 </button>
               </Reveal>

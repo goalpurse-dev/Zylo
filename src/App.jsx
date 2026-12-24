@@ -28,6 +28,7 @@ const LongFormScriptReadyNotifier = lazy(() => import("./components/LongFormScri
 import { BLOCKY_STORIES_PATH } from "./data/blockyStories";
 import { CUTAWAY_PATH } from "./data/cutawayExplainer";
 import { BLOCKY_WORLDS_PATH } from "./data/blockyWorlds";
+import { HUB_PATH, hubDemo } from "./lib/hubPath";
 import { CLAUDE_FIRST_VIDEO_PATH, MCP_CONNECT_PATH, MCP_PATH, MCP_STUDIO_PATH, OLD_CONNECT_CLAUDE_PATH, OLD_STUDIO_PROJECTS_PATH } from "./data/studioKit";
 import { AFFILIATE_PATH, captureRefFromUrl } from "./lib/affiliate";
 import { REWARDS_PATH, captureInviteFromUrl } from "./lib/rewards";
@@ -97,6 +98,7 @@ const MaestroPage = lazy(() => import("./pages/maestro/MaestroPage"));
 const ScaryRunPage = lazy(() => import("./pages/create/ScaryRunPage"));
 const NightmareWheelPage = lazy(() => import("./pages/create/NightmareWheelPage"));
 const ClaudeFirstVideo = lazy(() => import("./pages/maestro/ClaudeFirstVideo"));
+const CreatorHub = lazyRoute(() => import("./pages/hub/CreatorHub"), "creator-hub");
 const AffiliatePage = lazy(() => import("./pages/workspace/affiliate/AffiliatePage.jsx"));
 const RewardsPage = lazy(() => import("./pages/workspace/rewards/RewardsPage.jsx"));
 const AffiliatesAdminPage = lazy(() => import("./pages/admin/Affiliates"));
@@ -867,6 +869,8 @@ return (
   <Route path="/create" element={<StudioV2Only><CreateHub /></StudioV2Only>} />
   <Route path="/maestro" element={<StudioV2Only><MaestroPage /></StudioV2Only>} />
   <Route path={CLAUDE_FIRST_VIDEO_PATH} element={<RequireAuth><ClaudeFirstVideo /></RequireAuth>} />
+  {/* the creator hub of new sign-ups (step 13): hub-api decides who may see it; everyone else goes on to today's flow */}
+  <Route path={`${HUB_PATH}/:step?`} element={hubDemo() ? <CreatorHub /> : <RequireAuth><CreatorHub /></RequireAuth>} />
   <Route path="/maestro/:chatId" element={<StudioV2Only><MaestroPage /></StudioV2Only>} />
   <Route path={AFFILIATE_PATH} element={<AffiliatePage />} />
   <Route path={REWARDS_PATH} element={<RewardsPage />} />

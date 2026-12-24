@@ -247,3 +247,7 @@ verify_jwt = false
 # reference-api: the scan machine (HMAC token) and the cleanup cron (secret) call it without a login; it checks users itself
 [functions.reference-api]
 verify_jwt = false
+
+# The creator hub (owner 2026-12-24): signed-in users (checked inside) and the cron job creator-hub with x-ops-secret
+[functions.hub-api]
+verify_jwt = false

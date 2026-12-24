@@ -10,6 +10,7 @@ import { supabase } from "../../lib/supabaseClient";
 import { clearPendingCheckout, readPendingCheckout } from "../../lib/payments";
 import { adminPreviewMode } from "../../lib/onboarding";
 import { rememberPath } from "../../lib/siteEvents";
+import { hubPath } from "../../lib/hubPath";
 import { ExitQuestion } from "./ExitQuestion";
 
 const PREVIEW_STEPS = ["choose", "payment", "other", "thanks"];
@@ -28,7 +29,8 @@ export default function SiteTracking() {
   useEffect(() => {
     let live = true;
     const check = async () => {
-      if (/^\/billing\/success/.test(window.location.pathname) || !readPendingCheckout()) return;
+      // back from a payment (the creator hub has its own page for that): nothing to ask
+      if (/^\/billing\/success/.test(window.location.pathname) || (window.location.pathname === hubPath("video") && /[?&]paid=1/.test(window.location.search)) || !readPendingCheckout()) return;
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.user) return;
       const { data, error } = await supabase.rpc("checkout_exit_state");

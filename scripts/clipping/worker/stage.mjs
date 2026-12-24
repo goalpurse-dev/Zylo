@@ -13,6 +13,7 @@ const skip = (p) => !/node_modules|[\/]worker[\/]stage|__pycache__/.test(p);
 rmSync(stage, { recursive: true, force: true });
 mkdirSync(join(stage, "app/scripts"), { recursive: true });
 cpSync(join(root, "scripts/clipping"), join(stage, "app/scripts/clipping"), { recursive: true, filter: skip });
+cpSync(join(root, "scripts/creator-hub"), join(stage, "app/scripts/creator-hub"), { recursive: true });
 mkdirSync(join(stage, "app/supabase/functions/_shared"), { recursive: true });
 cpSync(join(root, "supabase/functions/_shared/clipping"), join(stage, "app/supabase/functions/_shared/clipping"), { recursive: true });
 mkdirSync(join(stage, "app/render-worker/assets/fonts"), { recursive: true });

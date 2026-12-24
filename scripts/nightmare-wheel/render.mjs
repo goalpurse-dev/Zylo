@@ -212,8 +212,9 @@ async function measureShots(file, T, lifts) {
   return out;
 }
 
-/** render a script. options: hook (default true), hookOnly, workers, frames [a,b] (no sound) */
-export async function renderVideo(script, output, { hookOnly = false, workers = 4, frames = null } = {}) {
+/** render a script. options: hook (default true), hookOnly, workers, frames [a,b] (no sound), until = stop after this
+ *  many seconds, with sound (the creator hub's 5-second preview: the wheels, before any story is written) */
+export async function renderVideo(script, output, { hookOnly = false, workers = 4, frames = null, until = null } = {}) {
   const t0 = Date.now();
   const { rigs, rooms } = await loadAssets(script);
   let voice = [], files = [];
@@ -222,7 +223,7 @@ export async function renderVideo(script, output, { hookOnly = false, workers = 
   const C = hookOnly ? compile({ ...script, shots: [] }, { rigs, rooms, voice: [], endSeconds: 0.01 }) : compile(script, { rigs, rooms, voice });
   // (round 6) the hook must have one card per slot and no two cards overlapping, or the render stops here
   if (C.T.hook) { const bad = hookIssues({ nightmare: script.nightmare, savior: script.savior }); if (bad.length) throw new Error('HOOK_CARDS_OVERLAP: ' + JSON.stringify(bad.slice(0, 3))); }
-  if (hookOnly) { C.T.shots = [{ kind: 'end', start: HOOK.end, end: HOOK.end + 0.01 }]; C.T.duration = HOOK.end; }
+  if (hookOnly) { C.T.shots = [{ kind: 'end', start: HOOK.end, end: HOOK.end + 0.01 }]; C.T.duration = Math.min(HOOK.end, until ?? HOOK.end); }
   const hookAudio = frames ? null : await makeHookAudio(C, script);
   const duration = C.T.duration;
   const total = Math.round(duration * FPS);

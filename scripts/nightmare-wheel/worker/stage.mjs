@@ -15,6 +15,7 @@ mkdirSync(join(stage, 'app/scripts'), { recursive: true });
 cpSync(join(root, 'scripts/nightmare-wheel'), join(stage, 'app/scripts/nightmare-wheel'), { recursive: true, filter: skip });
 // the free voice (free-voice.mjs + kokoro.py) and its package.json (the writer resolves the Anthropic SDK from it)
 cpSync(join(root, 'scripts/horror-template'), join(stage, 'app/scripts/horror-template'), { recursive: true, filter: (p) => skip(p) && !/[\\/]worker[\\/]|[\\/]writer[\\/]/.test(p) });
+cpSync(join(root, 'scripts/creator-hub'), join(stage, 'app/scripts/creator-hub'), { recursive: true });
 // one install for both folders: /app/scripts/node_modules
 cpSync(join(root, 'scripts/horror-template/package.json'), join(stage, 'app/scripts/package.json'));
 cpSync(join(root, 'scripts/horror-template/package-lock.json'), join(stage, 'app/scripts/package-lock.json'));

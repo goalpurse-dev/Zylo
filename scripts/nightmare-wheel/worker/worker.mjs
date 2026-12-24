@@ -12,8 +12,9 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir, hostname } from 'node:os';
 import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
-import { makeStills, makeFinal } from '../make.mjs';
-import { setNarrator } from '../render.mjs';
+import { choose, makeStills, makeFinal } from '../make.mjs';
+import { renderVideo, setNarrator } from '../render.mjs';
+import { PREVIEW_SECONDS, previews } from '../../creator-hub/preview.mjs';
 
 const IDLE_SEC = Number(process.env.IDLE_SEC ?? 90);
 const USD_PER_SEC = Number(process.env.MACHINE_USD_PER_SEC ?? 0.0000248);
@@ -33,6 +34,20 @@ const upload = async (path, file, type) => {
 };
 // (round 6, owner) Kokoro is the only story narrator for Nightmare Wheel jobs (free); whispered names stay cached ElevenLabs
 const narratorOf = () => null;
+
+// (creator hub, owner 2026-12-24) the free preview: the wheel picks (once: the full video keeps the pick) and the first 5
+// seconds, the hook, are rendered with the free voice. No writer call. It runs next to a full video (one page of its own).
+const hub = previews({
+  db, worker: WORKER, template: 'nightmare-wheel', usdPerSec: USD_PER_SEC, log,
+  async make(v, out) {
+    const hidden = v.job.hidden ?? [];
+    const { nightmare, savior } = await choose({ nightmare: v.job.nightmare ?? 'spin', savior: v.job.savior ?? 'spin', hidden });
+    await renderVideo({ nightmare, savior, hidden, shots: [] }, out, { hookOnly: true, until: PREVIEW_SECONDS, workers: 1 });
+    await rm(out.replace(/\.mp4$/, '_stems'), { recursive: true, force: true });
+    await rm(out.replace(/\.mp4$/, '.timeline.json'), { force: true });
+    return { saved: { pick: { nightmare, savior } }, usd: 0 };
+  },
+});
 
 async function stillsStep(job) {
   const dir = join(tmpdir(), 'nw', job.id);
@@ -62,7 +77,8 @@ async function stillsStep(job) {
   const sheet = await upload(`${base}/stills/sheet.png`, join(dir, r.meta.sheet), 'image/png');
   const writer = r.meta.costs.reduce((a, c) => a + c.usd, 0);
   return {
-    status: 'review', progress: 100, script: r.script, stills, sheet_path: sheet,
+    // (creator hub) a video that was already paid for goes straight on to the final render: nobody waits at a review
+    status: p.auto === true ? 'queued_final' : 'review', progress: p.auto === true ? 80 : 100, script: r.script, stills, sheet_path: sheet,
     pick: { nightmare: r.meta.nightmare, savior: r.meta.savior, spun: r.meta.spun, room: r.meta.room },
     cost: { writer, problems: r.meta.problems, stillsSeconds: r.meta.seconds },
   };
@@ -109,6 +125,7 @@ async function processJob(job) {
 let busy = false;
 let lastWork = Date.now();
 async function drain() {
+  hub.drain().then((n) => { if (n) lastWork = Date.now(); }, (e) => log('previews failed', e?.message ?? e));
   if (busy) return;
   busy = true;
   try {
@@ -135,7 +152,8 @@ http.createServer((req, res) => {
 }).listen(Number(process.env.PORT ?? 8080), () => log(`nightmare-wheel worker ${WORKER} listening`));
 drain();
 setInterval(() => {
-  if (busy) return;
+  if (busy) return hub.drain().catch(() => {});
+  if (hub.busy()) return;
   if (Date.now() - lastWork > IDLE_SEC * 1000) { log('idle: stopping'); process.exit(0); }
   drain();
 }, 10_000);

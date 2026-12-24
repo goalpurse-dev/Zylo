@@ -16,6 +16,7 @@ cpSync(join(root, 'scripts/horror-template'), join(stage, 'app/scripts/horror-te
   recursive: true,
   filter: (p) => !/node_modules|\.timeline\.json$/.test(p),
 });
+cpSync(join(root, 'scripts/creator-hub'), join(stage, 'app/scripts/creator-hub'), { recursive: true });
 for (const f of ['scaryScenarios.js']) cpSync(join(root, 'supabase/functions/_shared/director', f), join(stage, 'app/supabase/functions/_shared/director', f));
 cpSync(join(root, 'render-worker/assets/fonts/Anton-Regular.ttf'), join(stage, 'app/render-worker/assets/fonts/Anton-Regular.ttf'));
 mkdirSync(join(stage, 'models'), { recursive: true });

@@ -58,11 +58,13 @@ export async function prepareStory(story) {
   return { lines, paths, T: buildTimeline(story, lengths) };
 }
 
-function mixAudio(story, { lines, paths, T }) {
-  const mix = bed(story.bed ?? 'house', T.duration);
+// until (creator hub): only the first seconds; the heartbeat belongs to the last two thirds, so an opening has none
+function mixAudio(story, { lines, paths, T }, until = null) {
+  const mix = bed(story.bed ?? 'house', until ?? T.duration);
   const add = (sample, at, gain, max = Infinity) => {
     const o = Math.round(at * RATE);
     const n = Math.min(sample.length, Math.round(max * RATE), mix.length - o);
+    if (n <= 0) return;
     for (let i = 0; i < n; i++) mix[o + i] += sample[i] * gain * Math.min(1, (i + 1) / 80, (n - i) / 900);
   };
   const made = {};
@@ -70,7 +72,7 @@ function mixAudio(story, { lines, paths, T }) {
   for (const [at, max] of T.stings) add(fx('boom'), at, 0.42, max + 1.2);
   for (const [from] of T.glitches) add(fx('zap'), from, 0.22, 0.3);
   for (const [name, at, gain] of T.sfx) add(fx(name), at, gain ?? 0.3, 8);
-  for (let t = T.duration * 0.35; t < T.shots.at(-1).start; t += 60 / (100 + 50 * t / T.duration)) add(fx('heartbeat'), t, 0.1, 0.5);
+  if (!until) for (let t = T.duration * 0.35; t < T.shots.at(-1).start; t += 60 / (100 + 50 * t / T.duration)) add(fx('heartbeat'), t, 0.1, 0.5);
   for (const at of T.buzz) add(fx('buzz'), at, 0.5);
   for (const line of T.speech) {
     const who = story.voices?.[line.speaker] ?? {};
@@ -89,7 +91,8 @@ function mixAudio(story, { lines, paths, T }) {
 
 /**
  * render one story (a stories/*.mjs object or the AI writer's checked script) to an MP4.
- * options: selected = [[a, b]] frame ranges (no sound, for checks), crf, onProgress(0..1)
+ * options: selected = [[a, b]] frame ranges (no sound, for checks), crf, onProgress(0..1), until = stop after this many
+ * seconds (the creator hub's 5-second preview: the same frames the full video starts with)
  * -> { output, duration, timeline }
  */
 // (owner 2026-12-04) the FREE episode carries our "Made with tryzyvo.com" badge: the same file as the Rewards page's
@@ -97,7 +100,7 @@ function mixAudio(story, { lines, paths, T }) {
 // clock + flag block (which ends at canvas y ~250 = 375 in the 1080x1920 video). Paid episodes have none.
 export const WATERMARK = Object.freeze({ file: join(here, 'assets', 'made-with-zyvo.png'), x: 84, y: 390, width: 225 });
 
-export async function renderStory(story, output, { selected = null, crf = 18, onProgress = () => {}, guides = false, watermark = false } = {}) {
+export async function renderStory(story, output, { selected = null, crf = 18, onProgress = () => {}, guides = false, watermark = false, until = null } = {}) {
   const prepared = await prepareStory(story);
   const { T } = prepared;
   const scratch = await mkdtemp(join(tmpdir(), 'zyvo-story-'));
@@ -107,7 +110,7 @@ export async function renderStory(story, output, { selected = null, crf = 18, on
   try {
     await mkdir(dirname(output), { recursive: true });
     const pcmPath = join(scratch, 'mix.pcm');
-    if (!selected) await writeFile(pcmPath, mixAudio(story, prepared));
+    if (!selected) await writeFile(pcmPath, mixAudio(story, prepared, until));
     browser = await chromium.launch({ ...(process.env.CHROME_CHANNEL === 'none' ? {} : { channel: process.env.CHROME_CHANNEL ?? 'chrome' }), headless: true });
     const page = await browser.newPage({ viewport: { width: 720, height: 1280 } });
     page.on('pageerror', (e) => console.error(e));
@@ -132,7 +135,7 @@ export async function renderStory(story, output, { selected = null, crf = 18, on
     { windowsHide: true, stdio: ['pipe', 'ignore', 'inherit'] });
     const done = once(encoder, 'close');
     encoder.stdin.on('error', () => {});
-    const total = Math.round(T.duration * FPS);
+    const total = Math.round(Math.min(T.duration, until ?? Infinity) * FPS);
     for (const [a, b] of selected ?? [[0, total]]) {
       for (let f = a; f < b; f++) {
         const jpeg = Buffer.from(await page.evaluate((t) => window.captureFrame(t), f / FPS), 'base64');
@@ -143,7 +146,7 @@ export async function renderStory(story, output, { selected = null, crf = 18, on
     encoder.stdin.end();
     const [code] = await done;
     if (code !== 0) throw new Error(`FFmpeg exited with ${code}`);
-    return { output, duration: T.duration, timeline: T };
+    return { output, duration: until ? total / FPS : T.duration, timeline: T };
   } finally {
     if (encoder && encoder.exitCode === null) encoder.kill();
     await browser?.close();

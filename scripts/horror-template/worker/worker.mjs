@@ -12,6 +12,8 @@ import { join } from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { renderStory } from '../engine.mjs';
 import { writeEpisode } from '../writer/write.mjs';
+import { writeOpening } from '../writer/opening.mjs';
+import { PREVIEW_SECONDS, previews, turns } from '../../creator-hub/preview.mjs';
 import { SCARY_SCENARIOS } from '../../../supabase/functions/_shared/director/scaryScenarios.js';
 
 const IDLE_SEC = Number(process.env.IDLE_SEC ?? 90);
@@ -24,6 +26,21 @@ async function update(id, patch) {
   const { error } = await db.from('scary_runs').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id);
   if (error) log('update failed', id, error.message);
 }
+
+// (creator hub, owner 2026-12-24) a free preview may be written while an episode is written; the renders take turns
+const turn = turns();
+const storyNoOf = (id) => 100 + (parseInt(id.replace(/-/g, '').slice(0, 6), 16) % 900);
+const hub = previews({
+  db, worker: WORKER, template: 'scary-stories', usdPerSec: MACHINE_USD_PER_SEC, log,
+  async make(v, out) {
+    const scenario = SCARY_SCENARIOS.find((s) => s.id === v.job.scenario);
+    if (!scenario) throw new Error(`UNKNOWN_STORY ${v.job.scenario}`);
+    const storyNo = storyNoOf(v.id);
+    const r = await writeOpening({ scenario, twist: scenario.twists.find((t) => t.id === v.job.twist) ?? null, idea: v.job.idea, episodes: v.job.episodes, country: v.job.country ?? 'US', seed: parseInt(v.id.replace(/-/g, '').slice(0, 8), 16), storyNo }, { log: (m) => log(v.id, m) });
+    try { await turn(() => renderStory(r.story, out, { crf: 23, until: PREVIEW_SECONDS })); } catch (e) { throw Object.assign(e, { costUsd: r.costUsd }); }
+    return { saved: { opening: { ...r.opening, storyNo } }, usd: r.costUsd };
+  },
+});
 
 async function processRun(run) {
   const t0 = Date.now();
@@ -43,8 +60,10 @@ async function processRun(run) {
     // (owner 2026-12-03) the script library: an episode 1 without the user's own idea is the same pick for everyone
     // (story + twist + country). A FREE first episode reuses the saved script (no writer: ~$0.01 instead of ~$0.12);
     // any such episode written fresh is saved for the next free one.
-    const storyNo = 100 + (parseInt(series.id.replace(/-/g, '').slice(0, 6), 16) % 900);
-    const stockKey = run.episode === 1 && !series.idea ? { scenario: series.scenario, twist: series.twist ?? 'surprise', country: series.country ?? 'US' } : null;
+    // (creator hub) the user already saw these first seconds: episode 1 starts with exactly them, under the same number
+    const opening = run.episode === 1 && series.memory?.opening?.beats?.length ? series.memory.opening : null;
+    const storyNo = series.memory?.storyNo ?? opening?.storyNo ?? storyNoOf(series.id);
+    const stockKey = run.episode === 1 && !series.idea && !opening ? { scenario: series.scenario, twist: series.twist ?? 'surprise', country: series.country ?? 'US' } : null;
     let stock = null;
     if (run.free && stockKey) {
       const { data } = await db.from('scary_stock_scripts').select('*').match(stockKey).maybeSingle();
@@ -60,7 +79,7 @@ async function processRun(run) {
       scenario, twist, idea: series.idea, episode: run.episode, episodes: series.episodes, title: series.title || scenario.title,
       memory: earlier, recent, seed: parseInt(run.id.replace(/-/g, '').slice(0, 8), 16),
       // (owner 2026-12-03) US by default; the series' number on the STORY #nnn counter stays the same across its episodes
-      country: series.country ?? 'US', storyNo,
+      country: series.country ?? 'US', storyNo, opening,
     }, { log: (m) => log(run.id, m) });
     if (stock) await db.from('scary_stock_scripts').update({ uses: (stock.uses ?? 0) + 1 }).match(stockKey);
     else if (stockKey) {
@@ -76,20 +95,20 @@ async function processRun(run) {
 
     const out = join(tmpdir(), `${run.id}.mp4`);
     let last = 0;
-    const { duration } = await renderStory(story, out, {
+    const { duration } = await turn(() => renderStory(story, out, {
       crf: 23,
       // (owner 2026-12-04) the free episode carries the "Made with tryzyvo.com" badge; paid episodes stay clean.
       // Switched on with the Fly secret SCARY_FREE_WATERMARK=on (after the owner approved the still).
       watermark: Boolean(run.free) && process.env.SCARY_FREE_WATERMARK === 'on',
       onProgress: (p) => { const pct = 20 + Math.round(p * 75); if (pct - last >= 5) { last = pct; update(run.id, { progress: pct }); } },
-    });
+    }));
     const path = `${run.user_id}/${run.series_id}/episode-${run.episode}-${run.id.slice(0, 8)}.mp4`;
     const { error: upErr } = await db.storage.from('scary-stories').upload(path, await readFile(out), { contentType: 'video/mp4', upsert: true });
     await rm(out, { force: true });
     if (upErr) throw new Error(`UPLOAD: ${upErr.message}`);
 
     // the story so far, for the next episode (nothing re-watches the video)
-    const memory = { episodes: [...earlier.filter((e) => e.episode !== run.episode), { episode: run.episode, ...written.memory }] };
+    const memory = { ...(opening || series.memory?.storyNo ? { storyNo } : {}), episodes: [...earlier.filter((e) => e.episode !== run.episode), { episode: run.episode, ...written.memory }] };
     await db.from('scary_series').update({ memory, title: written.story.title, updated_at: new Date().toISOString() }).eq('id', series.id);
     cost.server = Number((((Date.now() - t0) / 1000) * MACHINE_USD_PER_SEC).toFixed(4));
     const total = Number((cost.writer + cost.server + 0.003).toFixed(4));
@@ -107,6 +126,7 @@ async function processRun(run) {
 let busy = false;
 let lastWork = Date.now();
 async function drain() {
+  hub.drain().then((n) => { if (n) lastWork = Date.now(); }, (e) => log('previews failed', e?.message ?? e));
   if (busy) return;
   busy = true;
   try {
@@ -138,7 +158,8 @@ server.listen(Number(process.env.PORT ?? 8080), () => log(`worker ${WORKER} list
 drain();
 // poll a little while awake (a run queued while we work), then stop the machine
 setInterval(() => {
-  if (busy) return;
+  if (busy) return hub.drain().catch(() => {});
+  if (hub.busy()) return;
   if (Date.now() - lastWork > IDLE_SEC * 1000) { log('idle: stopping'); process.exit(0); }
   drain();
 }, 10_000);

@@ -117,12 +117,12 @@ export function varietyFor(seed, scenario) {
   };
 }
 
-function costUsd(usage) {
+export function costUsd(usage) {
   const u = usage ?? {};
   return ((u.input_tokens ?? 0) * PRICE.input + (u.output_tokens ?? 0) * PRICE.output + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead + (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite) / 1e6;
 }
 
-function parseJson(text) {
+export function parseJson(text) {
   const a = text.indexOf('{');
   const b = text.lastIndexOf('}');
   if (a < 0 || b <= a) throw new Error('the writer did not answer with JSON');
@@ -156,7 +156,16 @@ export async function writeEpisode(job, { client = new Anthropic(), log = () => 
     variety,
   };
   const user = `Write episode ${job.episode} of ${job.episodes}. Use ONLY these places: ${allowed.join(', ')}. Use the variety picks (names, town, clock, camera style, villain colours, open on that place, and use those actions). ${job.idea ? 'Work the user\'s idea in where it fits the story.' : ''}\nDATA:\n${JSON.stringify(data)}`;
-  const messages = [{ role: 'user', content: user }];
+  // (creator hub, owner 2026-12-24) the user already saw the first 5 seconds (writer/opening.mjs): the episode starts with
+  // exactly those beats; the model writes only what follows, and the beats are put back in front before the check
+  const opening = job.episode === 1 && Array.isArray(job.opening?.beats) && job.opening.beats.length ? job.opening : null;
+  const withOpening = (raw) => (!opening ? raw : {
+    ...raw, title: opening.title ?? raw.title, clock: opening.clock ?? raw.clock, clockStep: opening.clockStep ?? raw.clockStep, bed: opening.bed ?? raw.bed,
+    villain: { ...(raw.villain ?? {}), ...(opening.villain ?? {}) }, cast: { ...(raw.cast ?? {}), ...(opening.cast ?? {}) },
+    beats: [...structuredClone(opening.beats), ...(Array.isArray(raw.beats) ? raw.beats : [])],
+  });
+  const openingAsk = !opening ? '' : `\nTHE FIRST ${opening.beats.length} BEATS ARE ALREADY FILMED (the hook and the first line). Do NOT write them again: your "beats" start with beat ${opening.beats.length + 1} and continue straight from them. They count in every rule, word total and beat number (your first beat is number ${opening.beats.length + 1}). Keep their title, clock, cast and places, make the hook's moment really happen later in the episode, and keep this promise: ${JSON.stringify(opening.promise ?? '')}\nFILMED:\n${JSON.stringify({ title: opening.title, clock: opening.clock, cast: opening.cast, beats: opening.beats })}`;
+  const messages = [{ role: 'user', content: user + openingAsk }];
   // a rewrite of an earlier script (owner 2026-12-03: fix a finished story instead of writing a new one): the script goes
   // in as the writer's own answer and the check's problems come back as the first repair request
   if (job.rewrite) {
@@ -184,7 +193,7 @@ export async function writeEpisode(job, { client = new Anthropic(), log = () => 
     if (msg.stop_reason === 'max_tokens') throw new Error('WRITER_TOO_LONG');
     const text = msg.content.filter((c) => c.type === 'text').map((c) => c.text).join('');
     let raw;
-    try { raw = parseJson(text); } catch (e) {
+    try { raw = withOpening(parseJson(text)); } catch (e) {
       log(`round ${round + 1}: not JSON`);
       messages.push({ role: 'assistant', content: msg.content }, { role: 'user', content: 'That was not one JSON object. Answer with the JSON object only.' });
       continue;
@@ -193,7 +202,7 @@ export async function writeEpisode(job, { client = new Anthropic(), log = () => 
     result.wishes.push(...(Array.isArray(raw.wishes) ? raw.wishes.slice(0, 6).map((w) => ({ wanted: String(w?.wanted ?? '').slice(0, 60), used: 'writer note', why: String(w?.why ?? '').slice(0, 120) })) : []));
     log(`round ${round + 1}: ${result.words} words, ${result.story.beats.length} beats, problems: ${result.problems.length}, fixed: ${result.notes.length}`);
     if (!result.problems.length) break;
-    if (round === 0) messages.push({ role: 'assistant', content: msg.content }, { role: 'user', content: `Fix these and answer with the whole corrected JSON:\n- ${result.problems.join('\n- ')}` });
+    if (round === 0) messages.push({ role: 'assistant', content: msg.content }, { role: 'user', content: `Fix these and answer with the whole corrected JSON${opening ? ` (still without the ${opening.beats.length} filmed beats)` : ''}:\n- ${result.problems.join('\n- ')}` });
   }
   if (!result) throw new Error('WRITER_NO_SCRIPT');
   const hard = result.problems.filter((p) => /words|spoken lines|too close/.test(p));

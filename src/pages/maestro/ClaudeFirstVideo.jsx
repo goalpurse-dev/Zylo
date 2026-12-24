@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowDown, Check, Copy, Download, ExternalLink, Loader2 } from "lucide-react";
 import { ConnectPanel } from "../../components/create/ClaudeOption";
 import { useKitDownload } from "../../components/studio-kit/useKitDownload";
@@ -13,6 +13,7 @@ import OnboardingSpin from "../../components/rewards/OnboardingSpin";
 import { useOnboardingSpin } from "../../lib/onboardingSpin";
 import FirstVideoChoice from "../../components/onboarding/FirstVideoChoice";
 import { useScaryAccess } from "../../lib/scaryStories";
+import { HUB_PATH, hubStatus } from "../../lib/creatorHub";
 
 const VIDEO_SCOPES = ["videos", "spend"];
 
@@ -28,7 +29,17 @@ function SetupStep({ number, title, highlighted = false, children }) {
   );
 }
 
+// (owner 2026-12-24, step 13) an account made after the creator hub was switched on goes there instead; asked BEFORE the
+// page below, which earns the welcome spin the moment it opens. No answer within 4 seconds = today's page.
 export default function ClaudeFirstVideo() {
+  const { user } = useAuth();
+  const [hub, setHub] = useState(null);
+  useEffect(() => { let live = true; hubStatus(user?.id).then((s) => live && setHub(Boolean(s.open))); return () => { live = false; }; }, [user?.id]);
+  if (hub === null) return <div className="grid place-items-center py-16"><Loader2 className="h-5 w-5 animate-spin text-white/60" aria-label="Loading" /></div>;
+  return hub ? <Navigate to={HUB_PATH} replace /> : <FirstVideoToday />;
+}
+
+function FirstVideoToday() {
   const { user } = useAuth();
   const navigate = useNavigate();
   // (owner 2026-12-09) the onboarding step after the survey: while REWARDS_ACCESS lets the account in, the welcome spin

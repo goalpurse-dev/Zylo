@@ -15,6 +15,7 @@ export const HOME_SEO = {
 export const WORKSPACE_ROUTE_SEO_POLICIES = [
   { path: "/", seoVisibility: "public", routeType: "public-marketing", ...HOME_SEO },
   { path: "/workspace/creations", seoVisibility: "noindex", routeType: "private-app", title: "Zyvo Creations" },
+  ...["", "/template", "/settings", "/preview", "/video"].map((s) => ({ path: `/welcome/create${s}`, seoVisibility: "noindex", routeType: "private-app", title: "Create Your First Video | Zyvo" })),
   { path: "/welcome/first-video", seoVisibility: "noindex", routeType: "private-app", title: "Your First Video | Zyvo" },
   { path: "/workspace/creations/viral-videos", seoVisibility: "noindex", routeType: "private-app", title: "Zyvo Viral Video Creations" },
   { path: "/workspace/image-generator", seoVisibility: "noindex", routeType: "credit-application", publicLanding: "/image-generator", title: "Zyvo AI Image Generator" },

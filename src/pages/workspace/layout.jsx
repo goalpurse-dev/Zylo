@@ -29,7 +29,8 @@ function WorkspaceLayout() {
   // Phase 6d-1: the mobile Edit page is a full-screen editor — no promo banner there.
   const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches);
   useEffect(() => { const mq = window.matchMedia("(max-width: 767px)"); const on = () => setNarrow(mq.matches); mq.addEventListener("change", on); return () => mq.removeEventListener("change", on); }, []);
-  const hidePromo = narrow && /\/long-form\/project\/[^/]+\/(edit|publish)\/?$/.test(location.pathname);
+  // (step 13) no countdown bar in the creator hub
+  const hidePromo = location.pathname.startsWith("/welcome/create") || (narrow && /\/long-form\/project\/[^/]+\/(edit|publish)\/?$/.test(location.pathname));
 
   // Clean up trailing # left by Supabase OAuth token exchange
   useEffect(() => {
