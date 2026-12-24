@@ -15,7 +15,7 @@ import { storySeconds } from "../../../supabase/functions/_shared/clipping/reddi
 import { composeStory } from "../../../supabase/functions/_shared/clipping/storyClean.js";
 import TemplateSettings from "../../components/hub/TemplateSettings";
 import PayPanel, { CreditsPanel } from "../../components/hub/PayPanel";
-import { Button, Frame, LinkButton, Loop, MUTED, Notice, Offline, Player, RING, Waiting } from "../../components/hub/parts";
+import { Bar, Button, Frame, LinkButton, Loop, MUTED, Notice, Offline, Player, RING, Waiting } from "../../components/hub/parts";
 
 const H1 = "text-[30px] font-semibold leading-tight tracking-[-0.02em] lg:text-[36px]";
 
@@ -49,11 +49,13 @@ function Home({ hub }) {
   const open = videos.find((v) => v.preview === "ready" && v.finish === "none") ?? videos.find((v) => v.finish !== "none" || ["queued", "working"].includes(v.preview));
   return (
     <Frame>
-      <div className="mx-auto w-full max-w-[1040px] px-5 pb-16 pt-10 lg:px-8 lg:pt-14">
+      <div className="mx-auto w-full max-w-[1040px] px-5 pb-10 pt-6 lg:px-8 lg:pb-16 lg:pt-10">
+        <section className="rounded-[14px] border border-[#29292e] bg-[#141416] p-6 lg:p-9">
         <h1 className={H1}>Create your first video</h1>
         <p className={`mt-2 max-w-[520px] text-[17px] ${MUTED}`}>Choose a template, describe your idea and preview the first 5 seconds for free.</p>
         <LinkButton to={hubPath("template")} className="mt-6 w-full min-h-[50px] sm:w-auto sm:px-9" data-testid="hub-start">Create your first video</LinkButton>
         {open && <p className="mt-4"><Link className={`inline-flex min-h-[44px] items-center rounded font-semibold underline underline-offset-4 ${RING}`} to={hubPath(open.finish === "none" ? "preview" : "video", open.template)} data-testid="hub-continue">Go on with your {hubTemplate(open.template).name} video</Link></p>}
+        </section>
         <h2 className="mt-10 text-[17px] font-semibold">Made with Zyvo</h2>
         <ul className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
           {HUB_TEMPLATES.map((t) => (
@@ -80,7 +82,7 @@ function Template({ first, credits }) {
   const navigate = useNavigate(), [id, setId] = useState(first ?? HUB_TEMPLATES[0].id);
   return (
     <Frame step="template" back={hubPath()} credits={credits}>
-      <form className="mx-auto w-full max-w-[640px] px-5 pb-10 pt-9" onSubmit={(e) => { e.preventDefault(); choose(id, "list"); navigate(hubPath("settings", id)); }}>
+      <form id="hub-template-form" className="mx-auto w-full max-w-[640px] px-5 pb-8 pt-9" onSubmit={(e) => { e.preventDefault(); choose(id, "list"); navigate(hubPath("settings", id)); }}>
         <h1 className={H1}>Choose a template</h1>
         <p className={`mt-1.5 text-[16px] ${MUTED}`}>Each one has its own settings. You can change it later.</p>
         <div role="radiogroup" aria-label="Template" className="mt-6 grid gap-2.5">
@@ -96,8 +98,8 @@ function Template({ first, credits }) {
             );
           })}
         </div>
-        <Button type="submit" full className="mt-6" data-testid="hub-continue">Continue</Button>
       </form>
+      <Bar><div className="mx-auto max-w-[600px]"><Button type="submit" form="hub-template-form" full data-testid="hub-continue">Continue</Button></div></Bar>
     </Frame>
   );
 }
@@ -130,38 +132,45 @@ function Settings({ id, video, hub }) {
     ["Preview", !t.preview ? "Not available" : fixed ? "Made" : free ? (full ? "Used up today" : "Free") : "Already used"], ["Full video", price != null ? `${price} credits` : "Not available now"]];
   return (
     <Frame step="settings" back={hubPath("template")} credits={data.credits}>
-      <div className="lg:grid lg:min-h-[calc(100vh-120px)] lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="lg:grid lg:flex-1 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="mx-auto w-full max-w-[640px] px-5 pb-10 pt-8">
           <div className="flex items-center gap-3.5">
             <img src={EXAMPLES[id].poster} alt="" width="40" height="71" className="h-[71px] w-10 rounded-md object-cover" />
             <h1 className="min-w-0 flex-1 text-[24px] font-semibold leading-tight tracking-[-0.01em]">{t.name}</h1>
             <LinkButton look="quiet" to={hubPath("template")} className="min-h-[44px] px-4">Change</LinkButton>
           </div>
-          {fixed && <div className="mt-6"><Notice title="Your video is made with these settings" testId="hub-fixed" actions={<LinkButton to={hubPath(video.finish === "none" ? "preview" : "video", id)}>{video.finish === "none" ? "See your preview" : "See your video"}</LinkButton>}>They stay as they are, so the full video starts exactly like the first 5 seconds.</Notice></div>}
+          {fixed && <div className="mt-6"><Notice title="Your video is made with these settings" testId="hub-fixed">They stay as they are, so the full video starts exactly like the first 5 seconds.</Notice></div>}
           <TemplateSettings id={id} s={s} set={set} prices={data.prices} disabled={fixed || state.busy} />
         </div>
-        <aside className="border-t border-[#29292e] px-5 pb-12 pt-7 lg:border-l lg:border-t-0 lg:px-6" aria-label="Summary">
-          <div className="lg:sticky lg:top-6">
+        <aside className="border-t border-[#29292e] px-5 pb-8 pt-7 lg:border-l lg:border-t-0 lg:px-6" aria-label="Summary">
+          <div>
             <div className="hidden lg:block"><h2 className="mb-2.5 text-[17px] font-semibold">Example</h2><Loop key={ex.clip} {...ex} alt={`${t.name} example`} className="mb-6 aspect-[9/16] w-[196px] rounded-[14px] border border-[#29292e]" /></div>
             <h2 className="text-[17px] font-semibold">Summary</h2>
             <dl className="mt-3 grid gap-2.5">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4"><dt className={MUTED}>{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}</dl>
             {id === "scary-stories" && <p className={`mt-2 text-[13.5px] ${MUTED}`}>Each later episode costs {price} credits, when you make it.</p>}
-            {full ? <LimitChoice id={id} hub={hub} onContinue={() => send(false)} busy={state.busy} /> : !fixed && (
-              <>
-                <Button full busy={state.busy} disabled={price == null} className="mt-5" onClick={() => send(free)} data-testid="hub-submit">{free ? "Create free preview" : "Continue"}</Button>
-                <p className={`mt-3 text-[14px] ${MUTED}`}>{!t.preview ? "This template needs a plan." : free ? "You only need a plan to finish the full video." : data.gift ? "You chose a free Reddit Story instead of a preview." : `Your free preview was used on ${hubTemplate(data.previewOf)?.name ?? "another video"}.`}</p>
-              </>
-            )}
-            {state.error && <p role="alert" className="mt-3 text-[14.5px] text-[#f2a7a7]" data-testid="hub-error">{state.error}</p>}
+            {full ? <Limit scroll={state.limit} /> : !fixed && <p className={`mt-4 text-[14px] ${MUTED}`}>{!t.preview ? "This template needs a plan." : free ? "You only need a plan to finish the full video." : data.gift ? "You chose a free Reddit Story instead of a preview." : `Your free preview was used on ${hubTemplate(data.previewOf)?.name ?? "another video"}.`}</p>}
           </div>
         </aside>
       </div>
+      <Bar>
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-end lg:gap-4">
+          {state.error && <p role="alert" className="text-[14.5px] text-[#f2a7a7]" data-testid="hub-error">{state.error}</p>}
+          {full ? <LimitButtons hub={hub} onContinue={() => send(false)} busy={state.busy} />
+            : fixed ? <LinkButton full className="lg:w-[272px]" to={hubPath(video.finish === "none" ? "preview" : "video", id)} data-testid="hub-see">{video.finish === "none" ? "See your preview" : "See your video"}</LinkButton>
+              : <Button full className="lg:w-[272px]" busy={state.busy} disabled={price == null} onClick={() => send(free)} data-testid="hub-submit">{free ? "Create free preview" : "Continue"}</Button>}
+        </div>
+      </Bar>
     </Frame>
   );
 }
 
 /** today's free previews are used up: one free Reddit Story (a normal prize), or on to the plans without a preview */
-function LimitChoice({ hub, onContinue, busy }) {
+function Limit({ scroll }) {
+  const ref = useRef(null);
+  useEffect(() => { if (scroll) ref.current?.scrollIntoView({ block: "center" }); }, [scroll]);
+  return <div ref={ref} className="mt-5" data-testid="hub-limit"><Notice title="Today's free previews are used up">Take one free Reddit Story instead: a full 60 second video, no plan needed. Or come back tomorrow for the preview; your settings stay here.</Notice></div>;
+}
+function LimitButtons({ hub, onContinue, busy }) {
   const navigate = useNavigate(), [state, setState] = useState({ busy: false, error: null });
   const take = async () => {
     setState({ busy: true, error: null });
@@ -173,12 +182,11 @@ function LimitChoice({ hub, onContinue, busy }) {
     } catch (e) { setState({ busy: false, error: e.message }); hub.reload(); }
   };
   return (
-    <div className="mt-5" data-testid="hub-limit">
-      <Notice title="Today's free previews are used up">Take one free Reddit Story instead: a full 60 second video, no plan needed. Or come back tomorrow for the preview; your settings stay here.</Notice>
-      <Button full className="mt-3" busy={state.busy} disabled={busy} onClick={take}>Take the free Reddit Story</Button>
-      <Button look="quiet" full className="mt-2.5" busy={busy} disabled={state.busy} onClick={onContinue}>Continue without a preview</Button>
-      {state.error && <p role="alert" className="mt-3 text-[14.5px] text-[#f2a7a7]">{state.error}</p>}
-    </div>
+    <>
+      {state.error && <p role="alert" className="text-[14.5px] text-[#f2a7a7]">{state.error}</p>}
+      <Button look="quiet" full className="order-2 lg:order-none lg:w-auto" busy={busy} disabled={state.busy} onClick={onContinue}>Continue without a preview</Button>
+      <Button full className="lg:w-[272px]" busy={state.busy} disabled={busy} onClick={take}>Take the free Reddit Story</Button>
+    </>
   );
 }
 
@@ -199,19 +207,23 @@ function Preview({ id, video, hub }) {
   if (video.preview === "failed") return frame(<FailedPreview id={id} video={video} hub={hub} />);
   const locked = fullSeconds(id, s) - PREVIEW_SECONDS;
   return frame(
-    <div className="mx-auto grid w-full max-w-[960px] gap-8 px-5 pb-14 pt-6 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-16 lg:pt-11">
-      <div className="mx-auto w-[216px] lg:w-[320px]">
+    // on a computer the video takes the height that is left (always 9:16, never cut), so the page needs no scrolling; the
+    // right side sets the smallest height, so a very short window scrolls instead of cutting something off
+    <div className="mx-auto grid w-full max-w-[960px] gap-8 px-5 pb-6 pt-6 lg:max-h-[760px] lg:flex-1 lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-14 lg:py-5 lg:[@media(max-height:680px)]:py-3">
+      <div className="lg:flex lg:min-h-0 lg:items-center lg:justify-center lg:[container-type:size]">
+      <div className="mx-auto w-[216px] lg:mx-0 lg:w-[min(100cqw,calc((100cqh-44px)*9/16))]">
         {ready && !broken ? <Player src={video.previewUrl} label="your preview" autoPlay loop className="aspect-[9/16]" onError={() => { setBroken(true); reload(); }} />
           : ready ? <div className="grid aspect-[9/16] place-items-center rounded-[14px] border border-[#29292e] bg-[#141416] p-4 text-center"><div><p>The preview did not load.</p><Button look="quiet" className="mt-3" onClick={() => { setBroken(false); reload(); }}>Load again</Button></div></div>
             : <Player src={ex.video} poster={ex.poster} label={`the ${t.name} example`} className="aspect-[9/16]" />}
         {ready ? (
           <div data-testid="hub-bar">
-            <div className="mt-3.5 flex gap-1" aria-hidden="true"><span className="h-1.5 rounded-full bg-[#bff264]" style={{ flexGrow: PREVIEW_SECONDS, minWidth: 14 }} /><span className="h-1.5 rounded-full bg-[#29292e]" style={{ flexGrow: locked }} /></div>
+            <div className="mt-3 flex gap-1" aria-hidden="true"><span className="h-1.5 rounded-full bg-[#bff264]" style={{ flexGrow: PREVIEW_SECONDS, minWidth: 14 }} /><span className="h-1.5 rounded-full bg-[#29292e]" style={{ flexGrow: locked }} /></div>
             <p className="mt-2 flex justify-between text-[14px]"><span>{mmss(PREVIEW_SECONDS)} ready</span><span className={`inline-flex items-center gap-1.5 ${MUTED}`}><Lock className="h-3.5 w-3.5" aria-hidden="true" />about {mmss(locked)} locked</span></p>
           </div>
         ) : <p className={`mt-2.5 text-center text-[14px] ${MUTED}`}>An example, not your video</p>}
       </div>
-      {data.paid ? <CreditsPanel template={id} price={price} credits={data.credits} hasPreview={ready} reload={reload} /> : <PayPanel template={id} price={price} hasPreview={ready} reload={reload} />}
+      </div>
+      <div className="lg:self-center">{data.paid ? <CreditsPanel template={id} price={price} credits={data.credits} hasPreview={ready} reload={reload} /> : <PayPanel template={id} price={price} hasPreview={ready} reload={reload} />}</div>
     </div>,
   );
 }

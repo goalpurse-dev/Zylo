@@ -1,6 +1,7 @@
 // The creator hub's building blocks (owner's design of 2026-12-24, dark version): the step bar on top, buttons, the
 // choice chips and the example videos. Colours: panel #141416, raise #1f1f23, line #29292e, muted #a3a3ad, lime #bff264.
-import { useEffect, useId, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { ChevronLeft, Loader2, Play, Volume2, VolumeX } from "lucide-react";
 
@@ -10,12 +11,14 @@ const cx = (...a) => a.filter(Boolean).join(" ");
 
 const STEPS = [["template", "Template"], ["settings", "Settings"], ["preview", "Preview"]];
 /** the frame of every hub page: back arrow + the three steps (a phone shows only the current one) + the credits */
+const BarSlot = createContext(null);
 export function Frame({ step = null, back = null, credits = null, children }) {
+  const [slot, setSlot] = useState(null);
   const at = STEPS.findIndex(([id]) => id === step);
   return (
-    <div className="min-h-full w-full bg-[#0c0c0d] pb-20 lg:pb-0 text-[15px] leading-[1.45] text-[#f4f4f5]" data-testid={`hub-${step ?? "home"}`}>
+    <div className="flex min-h-full w-full flex-col bg-[#0c0c0d] pb-[calc(78px+env(safe-area-inset-bottom))] lg:pb-0 text-[15px] leading-[1.45] text-[#f4f4f5]" data-testid={`hub-${step ?? "home"}`}>
       {step && (
-        <div className="flex h-[60px] items-center gap-3 border-b border-[#29292e] px-5 lg:px-8">
+        <div className="flex h-[60px] shrink-0 items-center gap-3 border-b border-[#29292e] px-5 lg:px-8">
           {back && <Link to={back} aria-label="Back" className={cx("-ml-2 grid h-11 w-11 place-items-center rounded-lg hover:bg-[#1f1f23]", RING)}><ChevronLeft className="h-5 w-5" aria-hidden="true" /></Link>}
           <ol className="hidden items-center gap-6 sm:flex" aria-label="Steps">
             {STEPS.map(([id, name], i) => <li key={id} aria-current={i === at ? "step" : undefined} className={i === at ? "font-semibold" : MUTED}>{name}</li>)}
@@ -24,11 +27,28 @@ export function Frame({ step = null, back = null, credits = null, children }) {
           {credits != null && <p className={cx("ml-auto tabular-nums", MUTED)}>{credits.toLocaleString("en-US")} credits</p>}
         </div>
       )}
-      {children}
+      <BarSlot.Provider value={slot}><div className="flex min-h-0 flex-1 flex-col">{children}</div></BarSlot.Provider>
+      {/* sticky, not fixed: it keeps its own place at the end of the page, so it can never cover the last item. On a phone
+          and tablet it stops above the bottom nav (78 px + the iPhone's safe area) */}
+      <div ref={setSlot} className="sticky bottom-[calc(78px+env(safe-area-inset-bottom))] z-20 lg:bottom-0" />
     </div>
   );
 }
 
+const TYPING = "textarea, input:not([type=radio]):not([type=checkbox])";
+/** the page's main button, always in view at the bottom while the page scrolls behind it */
+export function Bar({ children, className = "" }) {
+  const slot = useContext(BarSlot);
+  // a touch keyboard is up: the bar goes back to its place at the end of the page, so it never lands on the text field
+  useEffect(() => {
+    if (!slot) return undefined;
+    const check = () => { slot.style.position = document.activeElement?.matches?.(TYPING) && window.matchMedia("(pointer: coarse)").matches ? "static" : ""; };
+    const later = () => setTimeout(check, 150); // after a tap on the button itself has landed
+    document.addEventListener("focusin", check); document.addEventListener("focusout", later);
+    return () => { document.removeEventListener("focusin", check); document.removeEventListener("focusout", later); slot.style.position = ""; };
+  }, [slot]);
+  return slot ? createPortal(<div data-testid="hub-bar-main" className={cx("border-t border-[#29292e] bg-[#0c0c0d] px-5 py-3 lg:px-8", className)}>{children}</div>, slot) : null;
+}
 const BTN = "inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[10px] px-5 text-center text-[15px] font-semibold transition-colors disabled:cursor-default motion-reduce:transition-none";
 const LOOK = { lime: "bg-[#bff264] text-[#111408] enabled:hover:bg-[#cdf785] disabled:opacity-60", quiet: "border border-[#29292e] text-[#ededf0] enabled:hover:bg-[#1f1f23] disabled:opacity-50", text: "min-h-[44px] px-2 text-[#a3a3ad] enabled:hover:text-white" };
 export function Button({ look = "lime", busy = false, full = false, className = "", children, disabled, ...rest }) {
@@ -116,7 +136,7 @@ export function Player({ src, poster, label, autoPlay = false, loop = false, cla
   const [muted, setMuted] = useState(autoPlay);
   const toggle = () => { const v = ref.current; if (!v) return; if (v.paused) v.play().catch(() => {}); else v.pause(); };
   return (
-    <div className={cx("relative overflow-hidden rounded-[14px] border border-[#29292e] bg-[#141416]", className)}>
+    <div className={cx("relative overflow-hidden rounded-[14px] bg-[#141416] shadow-[0_0_0_1px_#29292e]", className)}>
       <video ref={ref} src={src} poster={poster ?? undefined} playsInline preload="metadata" autoPlay={autoPlay && !calm()} muted={muted} loop={loop} aria-label={label} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} onError={onError} className="h-full w-full object-cover" />
       <button type="button" onClick={toggle} aria-label={playing ? `Pause ${label}` : `Play ${label}`} className="absolute inset-0 grid place-items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#bff264]">
         {!playing && <span className="grid h-14 w-14 place-items-center rounded-full bg-black/65"><Play className="ml-0.5 h-6 w-6 fill-white text-white" aria-hidden="true" /></span>}

@@ -10,16 +10,18 @@ import { showcaseVideos } from "../../supabase/functions/_shared/clipping/showca
 export { HUB_PATH, hubDemo, hubPath };
 
 // ---------------------------------------------------------------- the example videos (real ones, made with Zyvo)
-const reddit = showcaseVideos("clipping-reddit")[0];
+// public/creator-hub: the strongest seconds of each, cut so that the first frame (and the picture) shows a character
+const reddit = showcaseVideos("clipping-reddit").find((v) => v.id === "reddit-classic-city") ?? showcaseVideos("clipping-reddit")[0];
+const cut = (name, video) => ({ poster: `/creator-hub/${name}.webp`, clip: `/creator-hub/${name}.mp4`, video });
 export const EXAMPLES = Object.freeze({
-  "scary-stories": { poster: "/styles/scary-stories/clips/doorbell-cam.webp", clip: "/styles/scary-stories/clips/doorbell-cam.mp4", video: "/styles/scary-stories/doorbell-cam.mp4" },
-  "nightmare-wheel": { poster: "/styles/nightmare-wheel/examples/bloody-mary-vs-medusa.webp", clip: "/styles/nightmare-wheel/examples/bloody-mary-vs-medusa.mp4", video: "/styles/nightmare-wheel/examples/bloody-mary-vs-medusa.mp4" },
-  "in-this-town": { poster: "/in-this-town/stories/milo.webp", clip: "/in-this-town/clips/milo-a.mp4", video: "/in-this-town/stories/milo.mp4" },
-  "clipping-reddit": { poster: reddit?.poster ?? null, clip: reddit?.src ?? null, video: reddit?.web ?? reddit?.src ?? null },
+  "scary-stories": cut("grandmas-rules", "/styles/scary-stories/grandmas-rules.mp4"),
+  "nightmare-wheel": cut("nightmare-wheel", "/styles/nightmare-wheel/examples/bloody-mary-vs-medusa.mp4"),
+  "in-this-town": cut("in-this-town", "/in-this-town/stories/milo.mp4"),
+  "clipping-reddit": cut("clipping-reddit", reddit?.web ?? reddit?.src ?? null),
 });
 /** the example next to the settings follows the story they pick */
 export const exampleFor = (id, settings) => (id === "scary-stories" && settings?.scenario
-  ? { poster: `/styles/scary-stories/clips/${settings.scenario}.webp`, clip: `/styles/scary-stories/clips/${settings.scenario}.mp4`, video: `/styles/scary-stories/${settings.scenario}.mp4` } : EXAMPLES[id]);
+  ? cut(settings.scenario, `/styles/scary-stories/${settings.scenario}.mp4`) : EXAMPLES[id]);
 
 // ---------------------------------------------------------------- hub-api
 export async function hubCall(action, body = {}) {
@@ -94,6 +96,13 @@ export function useHub() {
     return () => { clearTimeout(timer.current); document.removeEventListener("visibilitychange", back); };
   }, [data, error, wait, load]);
   return { data, error, reload: load, setData };
+}
+
+/** a computer (1024 px and wider: no bottom nav) */
+export function useWide() {
+  const [wide, setWide] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches);
+  useEffect(() => { const m = window.matchMedia("(min-width: 1024px)"), on = () => setWide(m.matches); on(); m.addEventListener("change", on); return () => m.removeEventListener("change", on); }, []);
+  return wide;
 }
 
 /** one row in the existing event log (nothing in the demo) */
