@@ -14,8 +14,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { alertAdmin } from "../_shared/adminAlert.ts";
+import { nextPacificMidnight, readVoiceRows, voiceStatus } from "../_shared/voice/status.js";
+import { geminiAccessMode } from "../_shared/voice/provider.js";
 import { readRunwareBalance } from "../_shared/runwareBalance.ts";
-import { servicesFor, runpodLiveFrom, blenderOnFrom, countFailureKinds, dailyReport, maestroAlert, failureKind, helsinkiClock, instantAlerts, judge, ownerEmails, ratePerDay, REPORT_HOUR_HELSINKI, stuckJobsLines, summarizeBackup } from "../_shared/opsHealth.js";
+import { servicesFor, runpodLiveFrom, blenderOnFrom, countFailureKinds, dailyReport, maestroAlert, failureKind, helsinkiClock, instantAlerts, judge, ownerEmails, ratePerDay, REPORT_HOUR_HELSINKI, stuckJobsLines, summarizeBackup, streakAlarm, voiceAlarms } from "../_shared/opsHealth.js";
 
 const SECRET = Deno.env.get("OPS_HEALTH_SECRET") ?? "";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -87,6 +89,20 @@ async function ledgerPerDay(provider: string): Promise<number> {
   return usd / 7;
 }
 
+let voiceNow: any = null; // what this tick found out about the voices (tick() sends the alarms from it)
+
+/** the last finished orders of each product (real users only), newest first, for the 3-in-a-row alarm */
+async function lastOrders(real: (p: unknown, u?: unknown) => boolean) {
+  const runs = async (table: string) => {
+    const { data } = await sb.from(table).select("id,user_id,status,error_code,error_message,finished_at").eq("env", "prod").in("status", ["done", "failed"]).not("finished_at", "is", null).order("finished_at", { ascending: false }).limit(40);
+    return (data ?? []).filter((r: any) => real(null, r.user_id) && !["WORKER_RESTART", "REVIEW_EXPIRED"].includes(r.error_code)).map((r: any) => ({ id: r.id, ok: r.status === "done", code: r.error_code, message: r.error_message, at: r.finished_at }));
+  };
+  // Long Form: a project that got past its story plan counts as fine; one still at work is left out
+  const { data: lf } = await sb.from("long_form_projects").select("id,user_id,status,updated_at").order("updated_at", { ascending: false }).limit(60);
+  const longForm = (lf ?? []).filter((p: any) => real(p.id, p.user_id) && (/failed$/.test(p.status) || !/draft|setup|planning|queued/.test(p.status))).map((p: any) => ({ id: p.id, ok: !/failed$/.test(p.status), code: p.status, message: "", at: p.updated_at }));
+  return { "In This Town": await runs("blocky_worlds_runs"), "Cutaway": await runs("cutaway_runs"), "Long Form": longForm };
+}
+
 async function collect() {
   const own = await ownerIds();
   const real = (projectId: unknown, userId?: unknown) => !(projectId && own.projects.has(String(projectId))) && !(userId && own.users.has(String(userId)));
@@ -142,13 +158,27 @@ async function collect() {
     const bad = (vl ?? []).filter((l: any) => real(l.details?.projectId) && (l.event === "narration_failed" || /\b40[123]\b|quota_exceeded|insufficient|payment|invalid_api_key/i.test(String(l.details?.error ?? "")) || Number(l.details?.tries ?? 0) >= 3));
     // A key without the user_read permission can't read the plan: then "working" comes from a
     // voiceover that finished lately, and the balance is unknown (the report says how to fix it).
+    // what the last real voice calls were told (also when the balance can't be read: that hid the outage of 20-26 December)
+    const rows = await readVoiceRows(sb), status = voiceStatus(rows, { elevenLeft: left });
+    const since = nextPacificMidnight() - 24 * 3600_000, calls: Record<string, number> = {};
+    for (const v of rows as any[]) if (v.details?.provider === "gemini" && v.event === "ok" && Date.parse(v.created_at) >= since) { const k = /lite/.test(String(v.details.model)) ? "lite" : "flash"; calls[k] = (calls[k] ?? 0) + Number(v.details.calls ?? 1); }
+    const onGemini = geminiAccessMode(env("GEMINI_TTS_ACCESS")) === "all";
+    // (the Cutaway worker has no database: one call per finished video)
+    if (onGemini) { const { count } = await sb.from("cutaway_runs").select("id", { count: "exact", head: true }).eq("status", "done").gte("finished_at", new Date(since).toISOString()); if (count) calls.lite = (calls.lite ?? 0) + count; }
+    voiceNow = { status, calls, limit: Number(env("GEMINI_TTS_DAILY_LIMIT")) || 100, eleven: left != null ? { left, total: Number(r.body?.character_limit ?? 0) } : null, customersOnGemini: onGemini, orders: await lastOrders(real) };
+    const g = status.gemini as any, heard = (rows as any[]).some((v) => v.details?.provider === "gemini");
+    out.gemini = { reachable: !g.ok && g.kind === "quota" ? false : heard && g.ok ? true : undefined, error: g.kind === "quota" ? `402 ${g.why}` : undefined, unit: "usd",
+      note: [onGemini ? "on for customers" : "on for the owner only", `voice calls today: ${Object.entries(calls).map(([k, n]) => `${n} ${k}`).join(", ") || "none"}`, !g.ok && g.kind === "daily" ? "daily limit used up" : null].filter(Boolean).join(" · ") };
     const noPermission = r.status === 401 && /user_read|permission/i.test(String(r.error ?? ""));
     let reachable: boolean | undefined = r.ok;
     if (noPermission) {
       const { count } = await sb.from("long_form_narration_audio_versions").select("id", { count: "exact", head: true }).eq("status", "ready").gte("updated_at", hoursAgo(12));
       reachable = (count ?? 0) > 0 ? true : undefined;
     }
-    out.elevenlabs = { reachable, error: noPermission ? undefined : r.error, balance: left, unit: "characters", perDay, perDaySource: measured != null ? "measured" : "estimate",
+    const lastEleven = (rows as any[]).find((v) => v.details?.provider === "elevenlabs" && v.details?.kind !== "input");
+    const refused = left == null && lastEleven?.event === "failed" && lastEleven.details?.kind === "quota";
+    if (refused) reachable = false;
+    out.elevenlabs = { reachable, error: refused ? `402 ${lastEleven.message}` : noPermission ? undefined : r.error, balance: left, unit: "characters", perDay, perDaySource: measured != null ? "measured" : "estimate",
       resetsInDays: resetUnix ? Math.max(0, (resetUnix * 1000 - Date.now()) / 864e5) : undefined, failures: bad.length, failingUsers: new Set(bad.map((l: any) => l.details?.projectId)).size,
       note: r.ok ? `plan ${r.body?.tier ?? "?"}` : noPermission ? "credits left can't be read: give our ElevenLabs API key the \"User: read\" permission (or make a new key with it)" : undefined };
   }
@@ -224,6 +254,9 @@ async function tick() {
   const results = await collect();
   const alerts = instantAlerts(results);
   for (const a of alerts) await alertAdmin(a.subject, a.text, "ops-health"); // grouped: once per 6 h per kind
+  // the voices close to a limit, and 3 orders in a row failing for the same reason (owner 2026-12-26)
+  const extra = voiceNow ? [...voiceAlarms(voiceNow), ...Object.entries(voiceNow.orders).map(([p, o]) => streakAlarm(p, o as any)).filter(Boolean)] as { subject: string; text: string }[] : [];
+  for (const a of extra) await alertAdmin(a.subject, a.text, "ops-health");
   // Maestro: our own ping + the browsers that couldn't reach it since the last tick
   try {
     const mPing = await ping(`${env("SUPABASE_URL")}/functions/v1/maestro-api`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "status" }) });
@@ -242,7 +275,7 @@ async function tick() {
       reportSent = await alertAdmin(`${rep.subject} — ${clock.date}`, rep.text, "ops-health");
     }
   }
-  return { alerts: alerts.map((a) => a.subject), reportSent, red: results.filter((r) => r.judged.red.length).map((r) => r.service.id) };
+  return { alerts: [...alerts, ...extra].map((a) => a.subject), reportSent, red: results.filter((r) => r.judged.red.length).map((r) => r.service.id) };
 }
 
 Deno.serve(async (req) => {

@@ -113,7 +113,7 @@ export function badFrames(file, { black = 22, blown = 235, run = 3, dark = 32, d
 // live workers: there the steps are exactly as before.
 import { createHash } from "node:crypto";
 const cacheKey = (parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 20);
-export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, env = process.env, node = process.execPath, finalOn = "pod", podClient = null, voiceImpl = null }) {
+export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, voice: voiceTools = {}, cfg, env = process.env, node = process.execPath, finalOn = "pod", podClient = null, voiceImpl = null }) {
   // (2026-11-29, local test mode on Windows) the browser that draws the stills finds itself through the user's profile
   // folders; on the live Linux workers these are unset (nothing changes there)
   const childEnv = (pod = null) => ({ PATH: env.PATH, SystemRoot: env.SystemRoot, HOME: env.HOME, TMPDIR: env.TMPDIR, LOCALAPPDATA: env.LOCALAPPDATA, APPDATA: env.APPDATA, USERPROFILE: env.USERPROFILE, TEMP: env.TEMP, TMP: env.TMP, ProgramData: env.ProgramData, ProgramFiles: env.ProgramFiles, ANTHROPIC_API_KEY: anthropicKey, RUNPOD_API_KEY: env.RUNPOD_API_KEY,
@@ -208,12 +208,14 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
   // chunks, each its own ElevenLabs request, and a cut chunk falls back to eleven_multilingual_v2. Here: the whole
   // script in ONE chunk on the narrator's model, a retake is the whole take again on the SAME model and settings,
   // never a fallback model; then the same pace, tightening and end check as the production voice.
-  async function oneVoice({ script, dir, L, log = () => {} }) {
+  // (2026-12-26) Gemini speaks first for the accounts it is on for, also here (studio/narrate.mjs): one voice for the take.
+  async function oneVoice({ script, dir, L, run = null, log = () => {} }) {
     const imp = (p) => import(pathToFileURL(path.join(ROOT, p)).href);
-    const [{ narratorFor }, { chunkedVoice, CHUNK }, { processTake }, { tightenTake }, { voiceEndProblem }] = await Promise.all([imp("scripts/blockyWorlds/engine/voice/eleven.mjs"), imp("scripts/blockyWorlds/studio/voiceChunks.mjs"), imp("scripts/blockyWorlds/studio/pace.mjs"), imp("scripts/blockyWorlds/studio/tighten.mjs"), imp("scripts/blockyWorlds/studio/voiceEnd.mjs")]);
+    const [{ narratorFor }, { chunkedVoice, CHUNK }, { processTake }, { tightenTake }, { voiceEndProblem }, { narrate }] = await Promise.all([imp("scripts/blockyWorlds/engine/voice/eleven.mjs"), imp("scripts/blockyWorlds/studio/voiceChunks.mjs"), imp("scripts/blockyWorlds/studio/pace.mjs"), imp("scripts/blockyWorlds/studio/tighten.mjs"), imp("scripts/blockyWorlds/studio/voiceEnd.mjs"), imp("scripts/blockyWorlds/studio/narrate.mjs")]);
     const narrator = narratorFor(cfg.narrator), out = path.join(dir, "voice");
     const C = { ...CHUNK, maxChars: 2900, fallbackModel: narrator.model, primaryTries: 3, fallbackTries: 0 };
-    const made = await chunkedVoice({ lines: script.lines, outDir: out, apiKey: elevenKey, narrator, C, check: (usd) => L.check("voice", usd), book: (usd) => L.add("voice", usd), log });
+    const { made, gemini } = await narrate({ lines: script.lines, outDir: out, userId: run?.user_id ?? null, voice: { elevenKey, ...voiceTools }, check: (usd) => L.check("voice", usd), book: (key, usd) => L.add(key, usd), log,
+      eleven: () => chunkedVoice({ lines: script.lines, outDir: out, apiKey: elevenKey, narrator, C, check: (usd) => L.check("voice", usd), book: (usd) => L.add("voice", usd), log }) });
     const v0 = await processTake({ outDir: out });
     const t = tightenTake({ wav: v0.wav, words: v0.words, lines: script.lines, inPlace: true });
     const v = t.error || !t.duration ? v0 : { ...v0, wav: t.wav, words: t.words, duration: t.duration, tightened: t.removed };
@@ -221,7 +223,7 @@ export function makeThreejsSteps({ base, anthropicKey, elevenKey = null, cfg, en
     const models = [...new Set(made.chunks.map((c) => c.model))];
     log(`threejs: one voice: ${made.chunks.length} chunk(s), model ${models.join(", ")}, ${made.retakes} retake(s), ${Number(v.duration).toFixed(1)} s${endNote ? ` (end check: ${endNote})` : ""}`);
     if (models.length > 1 || made.fallbacks) throw Object.assign(new Error(`the voice mixed models (${models.join(", ")})`), { code: "VOICE_MIXED" });
-    fs.writeFileSync(path.join(dir, "voice-record.json"), JSON.stringify({ narrator: { voice: narrator.voiceName, model: narrator.model }, chunks: made.chunks.map((c) => ({ lines: c.lines, chars: c.chars, model: c.model, tries: c.tries.length, cut: c.cut })), retakes: made.retakes, duration: v.duration }));
+    fs.writeFileSync(path.join(dir, "voice-record.json"), JSON.stringify({ narrator: gemini ? { voice: gemini.voice, model: gemini.model } : { voice: narrator.voiceName, model: narrator.model }, chunks: made.chunks.map((c) => ({ lines: c.lines, chars: c.chars, model: c.model, tries: c.tries.length, cut: c.cut })), retakes: made.retakes, duration: v.duration }));
     return { wav: v.wav, words: v.words, duration: v.duration, chars: script.lines.map((l) => String(l.text).trim()).join("\n").length, retakes: made.retakes, fallbacks: 0, chunks: made.chunks.length };
   }
   /** the cut of a free preview inside the whole take: the last word ending by `max` s, preferably one in the middle of a

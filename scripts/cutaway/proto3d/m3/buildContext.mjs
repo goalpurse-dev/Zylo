@@ -35,6 +35,8 @@ for (const d of ["kit", "m2", "m3"]) cp(path.join(P3, d), path.join(out, "wt/scr
 for (const f of fs.readdirSync(path.join(P3, "m2/layouts")).filter((f) => f.endsWith(".template.json") || f === "approved_scripts.json")) cp(path.join(P3, "m2/layouts", f), path.join(out, "wt/scripts/cutaway/proto3d/m2/layouts", f));
 // ...and the CC0 model catalog the planner is offered models from (without it a new part could only use shapes)
 cp(path.join(P3, "kit/modelCatalog.json"), path.join(out, "wt/scripts/cutaway/proto3d/kit/modelCatalog.json"));
+// (the voice provider m2/voice.mjs imports: without it the image crashes when it loads)
+cp(path.join(WT, "supabase/functions/_shared/voice"), path.join(out, "wt/supabase/functions/_shared/voice"), (f) => f.endsWith(".js"));
 cp(path.join(WT, "supabase/functions/_shared/cutaway"), path.join(out, "wt/supabase/functions/_shared/cutaway"), (f) => f.endsWith(".js"));
 for (const f of ["cutawayFinal.mjs", "cutawayFinalPlan.mjs"]) cp(path.join(WT, "render-worker/src", f), path.join(out, "wt/render-worker/src", f));
 cp(path.join(WT, "render-worker/assets/sfx"), path.join(out, "wt/render-worker/assets/sfx"));

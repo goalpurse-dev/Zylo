@@ -38,9 +38,10 @@ import { logEvent } from "../_shared/systemLog.ts";
 import { recordCost, narrationCost } from "../_shared/costLedger.ts";
 import { releaseReservationIfActive, settleReservationIfActive } from "../_shared/longFormReservations.ts";
 import { refundAddon, chargeAddon, voiceRerecordCredits } from "../_shared/stickman/addons.ts";
-import { geminiSpeakLong, levelWav, forcedAlign, elevenAlignmentFrom } from "../_shared/voice/provider.js";
+import { geminiSpeakLong, levelWav, timeWords, elevenAlignmentFrom } from "../_shared/voice/provider.js";
 import { VOICE_CONFIG, MATCH_VOICE_LUFS } from "../_shared/voice/voiceConfig.js";
 import { geminiForUserId } from "../_shared/voice/access.js";
+import { logVoice } from "../_shared/voice/status.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -58,13 +59,13 @@ async function geminiNarrationFor(admin: any, userId: string): Promise<GeminiVoi
 }
 
 // One Gemini narration: the take (one call per ~3,500 characters, joined), levelled to the ElevenLabs takes' loudness
-// (the Long Form mix stays as it is), timed by ElevenLabs forced alignment and handed on in ElevenLabs' alignment shape,
+// (the Long Form mix stays as it is), timed by ElevenLabs forced alignment (OpenAI Whisper when it refuses) and handed on in ElevenLabs' alignment shape,
 // so captions, scenes and reconcile-long-form-narration-alignment run unchanged. A WAV (24 kHz mono): no encoder here.
 async function geminiNarration(text: string, g: GeminiVoice) {
   // (the provider is plain JS: its defaults would narrow these types, so they are passed as any)
   const take = await geminiSpeakLong({ apiKey: GEMINI_KEY, text, voice: g.voice, style: g.style, model: g.model as any });
   const lv = levelWav(take.wav, MATCH_VOICE_LUFS);
-  const al = await forcedAlign({ elevenKey: ELEVENLABS_KEY, audio: lv.wav, text, seconds: take.seconds as any });
+  const al = await timeWords({ elevenKey: ELEVENLABS_KEY, openaiKey: Deno.env.get("OPENAI_API_KEY") ?? "", audio: lv.wav, text, seconds: take.seconds as any, log: console.log } as any);
   return {
     audioBytes: lv.wav, mimeType: "audio/wav",
     durationSeconds: al.words.reduce((m: number, w: any) => Math.max(m, w.e), 0),
@@ -104,9 +105,11 @@ async function doGeneration(admin: any, projectId: string, rowId: string, text: 
         synthesis = await geminiNarration(text, gemini);
         audioBytes = synthesis.audioBytes;
         const gm = synthesis.gemini;
+        await logVoice(admin, { provider: "gemini", template: "long-form", model: gm.model, calls: gm.chunks } as any);
         console.log(`[voice] template=long-form provider=gemini model=${gm.model} voice=${gm.voice} chunks=${gm.chunks} audio_seconds=${gm.audioSeconds} tokens=${gm.tokens} usd=${gm.usd} usd_from_2027=${(gm.geminiUsdFrom2027 + gm.alignUsd).toFixed(6)}`);
       } catch (e) {
         const why = (e instanceof Error ? e.message : String(e)).slice(0, 200);
+        if (!/^ALIGN_FAILED/.test(why)) await logVoice(admin, { provider: "gemini", template: "long-form", model: gemini.model, error: e } as any);
         console.log(`[voice] template=long-form provider=elevenlabs reason="gemini failed: ${why}"`);
         const { data: c0 } = await admin.from("long_form_narration_audio_versions").select("provider_metadata").eq("id", rowId).maybeSingle();
         await admin.from("long_form_narration_audio_versions").update({ voice_provider: "elevenlabs", voice_id: voiceId, voice_model: voiceModel, provider_metadata: { ...(c0?.provider_metadata ?? {}), geminiFailed: why } }).eq("id", rowId);
@@ -123,7 +126,8 @@ async function doGeneration(admin: any, projectId: string, rowId: string, text: 
         if (!fast || classifyNarrationFailure(e instanceof Error ? e.message : String(e)) !== "transient") throw e;
         await sleep(NARRATION_QUICK_RETRY_WAIT_S * 1000);
         return await call();
-      });
+      }).catch(async (e) => { await logVoice(admin, { provider: "elevenlabs", template: "long-form", error: e } as any); throw e; });
+      await logVoice(admin, { provider: "elevenlabs", template: "long-form" } as any);
     }
     // Heartbeat: the provider answered — extend the lease while we save.
     const { data: cur } = await admin.from("long_form_narration_audio_versions").select("provider_metadata").eq("id", rowId).maybeSingle();

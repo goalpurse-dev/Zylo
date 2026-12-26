@@ -13,8 +13,10 @@ export const REPORT_HOUR_HELSINKI = 9;
 export const SERVICES = [
   { id: "runware", name: "Runware", does: "pictures and videos (Long Form scenes, Fruit, Blocky, image and video tools)", kind: "balance", checked: true,
     fix: "Top up at my.runware.ai (Billing). Turn on auto-reload there so it never runs dry.", autoTopUp: "Yes: auto-reload with a threshold, in the Runware dashboard (Billing)." },
-  { id: "elevenlabs", name: "ElevenLabs", does: "voiceovers (Long Form; Cutaway tests)", kind: "plan", checked: true,
+  { id: "elevenlabs", name: "ElevenLabs", does: "voiceovers (the backup voice for In This Town, Cutaway and Long Form)", kind: "plan", checked: true, creditSite: "elevenlabs.io",
     fix: "Upgrade the plan or buy extra credits at elevenlabs.io (Subscription).", autoTopUp: "No top-up as such: buy Pay As You Go credits (used when the monthly quota runs out), or a bigger plan. Older plans can turn on usage-based billing." },
+  { id: "gemini", name: "Google Gemini voices", does: "voiceovers for In This Town, Cutaway and Long Form", kind: "balance", checked: true, creditSite: "aistudio.google.com",
+    fix: "Add credit at aistudio.google.com (Billing).", autoTopUp: "Yes: auto-reload in AI Studio (Billing)." },
   { id: "openai", name: "OpenAI", does: "only the backup for Claude (since 2026-12-12), and Whisper captions", kind: "balance", checked: true, statusPage: "status.openai.com", creditSite: "platform.openai.com",
     fix: "Add credit at platform.openai.com (Billing).", autoTopUp: "Yes: auto recharge (threshold + amount + optional monthly limit) in Billing." },
   { id: "anthropic", name: "Anthropic (Claude)", does: "all AI writing and picture checks (since 2026-12-12: every former OpenAI text call too)", kind: "balance", checked: true, statusPage: "status.anthropic.com", backupName: "OpenAI", backupStatusPage: "status.openai.com",
@@ -246,6 +248,37 @@ export function instantAlerts(results) {
     subject: `Zyvo ALERT: ${r.service.name} — ${r.judged.red[0]}`,
     text: [`${r.service.name} (${r.service.does}) needs you now:`, ...r.judged.red.map((x) => `- ${x}`), "", `What to do: ${r.judged.todo}`, "", serviceLine(r.service, r.state, r.judged)].join("\n"),
   }));
+}
+
+// ORDER AND VOICE ALARMS (owner 2026-12-26: "3 orders in a row failing for the same reason", "a voice service is out of
+// credits or close to its limit"). The voice outage of 20-26 December was mailed as "a video failed (PROVIDER_BALANCE)"
+// between daily RunPod alerts: these say in the subject what is broken.
+export const STREAK = 3, GEMINI_NEAR = 0.7, ELEVEN_NEAR = 0.2;
+/** a failed order's reason in plain words: the same words 3 times in a row = one alarm. Pure. */
+export function failReason(code, message) {
+  const m = `${code ?? ""} ${message ?? ""}`;
+  if (/VOICE|voice failed|ElevenLabs|quota_exceeded/i.test(m)) return /quota|credits remaining|PROVIDER_BALANCE|40[12]/i.test(m) ? "the voice service is out of credits" : "the voice could not be made";
+  if (/no working GPU pod|render pod|RunPod|GPU service|NO_GPU/i.test(m)) return /credit|balance/i.test(m) ? "RunPod is out of credit" : "no GPU machine would start";
+  if (/credit balance is too low|anthropic/i.test(m)) return "Claude is out of credit or not answering";
+  return String(code || "unknown reason");
+}
+/** orders: one product's finished orders, newest first [{ id, ok, code, message, at }] -> the alarm or null. Pure. */
+export function streakAlarm(product, orders, now = Date.now()) {
+  const three = (orders ?? []).slice(0, STREAK);
+  if (three.length < STREAK || three.some((o) => o.ok) || now - Date.parse(three[0].at) > 6 * 3600_000) return null;
+  const why = failReason(three[0].code, three[0].message);
+  if (three.some((o) => failReason(o.code, o.message) !== why)) return null;
+  let n = 0; for (const o of orders) { if (o.ok || failReason(o.code, o.message) !== why) break; n++; }
+  return { subject: `Zyvo ORDERS FAILING: ${product}, ${n} in a row (${why})`,
+    text: [`The last ${n}${n === orders.length ? " or more" : ""} ${product} orders failed for the same reason: ${why}.`, "", ...three.map((o) => `- ${o.at.slice(0, 16).replace("T", " ")} UTC, order ${o.id}: ${String(o.message || o.code || "").slice(0, 200)}`), "", "Check that the credits went back, and fix the cause: the next orders will fail the same way."].join("\n") };
+}
+/** calls: { flash, lite } today's Gemini voice calls; limit: calls a day per model; eleven: { left, total } or null. Pure. */
+export function voiceAlarms({ status, calls = {}, limit = 100, eleven = null, customersOnGemini = true }) {
+  const out = [], backup = status.elevenlabs.ok ? "ElevenLabs is covering." : "ElevenLabs can't cover: new orders are refused before any charge.";
+  if (status.gemini.kind === "daily" && !status.gemini.ok) out.push({ subject: "Zyvo VOICE ALARM: Gemini's daily limit is used up", text: `Google refuses more voices today (until ${status.gemini.until}). ${backup}\n\nWhat to do: ask for a higher limit at aistudio.google.com/rate-limit.\n\nGoogle said: ${status.gemini.why}` });
+  for (const [model, n] of Object.entries(calls)) if (customersOnGemini && status.gemini.ok && n >= limit * GEMINI_NEAR) out.push({ subject: `Zyvo VOICE ALARM: close to Gemini's daily limit (${model})`, text: `${n} of about ${limit} voice calls used today on the ${model} model. When it is full: ${backup}\n\nWhat to do: ask for a higher limit at aistudio.google.com/rate-limit.` });
+  if (eleven?.total > 0 && eleven.left > 0 && eleven.left / eleven.total < ELEVEN_NEAR) out.push({ subject: "Zyvo VOICE ALARM: ElevenLabs credits are running low", text: `${eleven.left} of ${eleven.total} credits left (${Math.round((100 * eleven.left) / eleven.total)}%).\n\nWhat to do: top up at elevenlabs.io (Subscription).` });
+  return out;
 }
 
 // Is it 9:00 in Helsinki (the first tick from 9:00 on), and which Helsinki date is it?

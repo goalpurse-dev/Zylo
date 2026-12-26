@@ -43,7 +43,7 @@ const templates = await rp("/templates").catch(() => []);
 // --env-keys: the existing keys of .env.local go into the template env (the owner's choice: no separate production keys)
 const modelKeys = PROD && !argv.includes("--env-keys")
   ? { ANTHROPIC_API_KEY: "{{ RUNPOD_SECRET_cutaway_anthropic }}", ELEVENLABS_KEY: "{{ RUNPOD_SECRET_cutaway_elevenlabs }}" }
-  : { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? "", ELEVENLABS_KEY: env.ELEVENLABS_KEY ?? "" };
+  : { ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY ?? "", ELEVENLABS_KEY: env.ELEVENLABS_KEY ?? "", ...(env.GEMINI_API_KEY ? { GEMINI_API_KEY: env.GEMINI_API_KEY } : {}) };
 const tname = `${NAME}-${image.split("@sha256:")[1]?.slice(0, 12) ?? "latest"}`;
 let tpl = (Array.isArray(templates) ? templates : []).find((t) => t.name === tname);
 if (!tpl) tpl = await rp("/templates", { method: "POST", body: JSON.stringify({ name: tname, imageName: image, isServerless: true, containerDiskInGb: 30, containerRegistryAuthId: auth.id, env: { NVIDIA_DRIVER_CAPABILITIES: "all", NVIDIA_VISIBLE_DEVICES: "all", ...modelKeys }, dockerStartCmd: [], dockerEntrypoint: [], ports: [] }) });

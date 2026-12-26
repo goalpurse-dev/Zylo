@@ -180,6 +180,121 @@ export async function forcedAlign({ elevenKey, audio, text, seconds = null, mime
   const secs = Number(seconds) > 0 ? Number(seconds) : words.at(-1).e;
   return { words, raw, usd: Number((secs * ALIGN_USD_PER_SECOND).toFixed(6)) };
 }
+// ---- a refusal's kind, retries, and word timings that do not need ElevenLabs (2026-12-26: its credits ran out, and forced
+// alignment is billed from the same credits, so every full-length Gemini take failed too) ----
+
+/** Why a voice call failed: "daily" (the day's calls are used up), "quota" (out of credits / the key is refused),
+ *  "transient" (worth another try) or "input" (this text or voice will never work). Pure. */
+export function voiceFailure(error) {
+  const m = String(error?.message ?? error ?? "");
+  const status = Number(/\b(4\d\d|5\d\d)\b/.exec(m)?.[1] ?? error?.status ?? 0);
+  if (/per[_ ]?day|PerDay|daily (?:limit|quota)/i.test(m)) return "daily";
+  if (/quota_exceeded|insufficient|credits? (?:are |is )?(?:depleted|remaining|exhausted)|payment|billing|spending cap|invalid_api_key|API key not valid|KEY.{0,20}missing|missing_permissions/i.test(m) || [401, 402, 403].includes(status)) return "quota";
+  if (/^VOICE_(TEXT|CONFIG)|cannot go to Gemini as is/.test(m) || (status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status))) return "input";
+  return "transient";
+}
+/** The credits ElevenLabs says are left in a refusal, or null. */
+export const creditsLeft = (message) => { const m = /You have (\d+) credits? remaining/i.exec(String(message ?? "")); return m ? Number(m[1]) : null; };
+
+export const RETRY_WAITS_MS = Object.freeze([3000, 12000]);
+/** fn again after 3 s and 12 s, only for a failure another try can fix */
+export async function withRetry(fn, { waits = RETRY_WAITS_MS, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = () => {} } = {}) {
+  for (let n = 0; ; n++) {
+    try { return await fn(); } catch (e) {
+      if (n >= waits.length || voiceFailure(e) !== "transient") throw e;
+      log(`[voice] try ${n + 1} failed (${String(e?.message ?? e).slice(0, 160)}): again in ${waits[n] / 1000} s`);
+      await sleep(waits[n]);
+    }
+  }
+}
+
+/**
+ * Words a transcriber heard ([{ w, s, e }]) -> a time for each of OUR words. Pure. The same words in the same order are
+ * the anchors; what lies between two anchors ("2,224" heard as "2 224") shares that stretch by letter count. Under 60 %
+ * anchors the audio is not our text: it throws, so a wrong take is never captioned.
+ */
+export function wordsFromHeard(text, heard) {
+  const toks = tokensOf(text), A = toks.map((t) => norm(t.w)), H = (heard ?? []).filter((h) => norm(h.w)), B = H.map((h) => norm(h.w));
+  const n = A.length, m = B.length;
+  if (!n || !m) throw new Error("ALIGN_FAILED: no words heard");
+  const W = m + 1, dp = new Uint16Array((n + 1) * W);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i * W + j] = A[i] && A[i] === B[j] ? dp[(i + 1) * W + j + 1] + 1 : Math.max(dp[(i + 1) * W + j], dp[i * W + j + 1]);
+  const pairs = [];
+  for (let i = 0, j = 0; i < n && j < m;) { if (A[i] && A[i] === B[j]) pairs.push([i++, j++]); else if (dp[(i + 1) * W + j] >= dp[i * W + j + 1]) i++; else j++; }
+  const spoken = A.filter(Boolean).length;
+  if (pairs.length < 0.6 * spoken) throw new Error(`ALIGN_FAILED: only ${pairs.length} of ${spoken} words were heard in the audio`);
+  // a take that stopped early: nothing was heard after the last anchor, and 2 or more of our words are still to come
+  const [li, lj] = pairs.at(-1), missing = A.slice(li + 1).filter(Boolean).length;
+  if (missing >= 2 && lj === m - 1) throw new Error(`ALIGN_FAILED: the last ${missing} words were not heard: the take stopped early`);
+  const out = new Array(n);
+  let pi = -1, pj = -1;
+  for (const [i, j] of [...pairs, [n, m]]) {
+    if (i - pi > 1) {
+      const between = H.slice(pj + 1, j), prevEnd = pj >= 0 ? H[pj].e : 0;
+      const a = between.length ? between[0].s : prevEnd, b = Math.max(a + 0.05, between.length ? between.at(-1).e : j < m ? H[j].s : prevEnd + 0.05);
+      const weight = A.slice(pi + 1, i).map((x) => x.length + 1), all = weight.reduce((x, y) => x + y, 0);
+      let s = a;
+      for (let k = pi + 1; k < i; k++) { const e = s + ((b - a) * weight[k - pi - 1]) / all; out[k] = { w: toks[k].w, s, e }; s = e; }
+    }
+    if (i < n) out[i] = { w: toks[i].w, s: H[j].s, e: H[j].e };
+    pi = i; pj = j;
+  }
+  // Whisper gives some short words no length and their time to the word before ("the 67.30-67.64, mayor 67.64-67.64"):
+  // the two share that time by letter count
+  const MIN = 0.06, letters = (x) => norm(x.w).length + 1;
+  for (let i = 0; i < n; i++) {
+    if (out[i].e - out[i].s >= MIN) continue;
+    let a = i, b = i;
+    while (b + 1 < n && out[b + 1].e - out[b + 1].s < MIN && out[b + 1].s - out[b].e < 0.05) b++;
+    if (a > 0 && out[a].s - out[a - 1].e < 0.05) a--; else if (b + 1 < n && out[b + 1].s - out[b].e < 0.05) b++;
+    const from = out[a].s, span = Math.max(out[b].e - from, 0.02 * (b - a + 1)), all = out.slice(a, b + 1).reduce((x, y) => x + letters(y), 0);
+    let t = from;
+    for (let k = a; k <= b; k++) { const e = t + (span * letters(out[k])) / all; out[k] = { ...out[k], s: t, e }; t = e; }
+    i = b;
+  }
+  let last = 0;
+  return out.map((x) => { const s = Math.max(last, x.s), e = Math.max(s, x.e); last = s; return { w: x.w, s: +s.toFixed(3), e: +e.toFixed(3) }; });
+}
+
+/** OpenAI Whisper: $0.006 a minute. */
+export const WHISPER_USD_PER_SECOND = 0.006 / 60;
+const WHISPER_MAX_BYTES = 24_000_000; // its limit is 25 MB a file
+/** a WAV small enough for Whisper: every 2nd or 3rd sample (averaged), 12 or 8 kHz; the times stay the same */
+export function wavUnder(wav, maxBytes = WHISPER_MAX_BYTES) {
+  if (wav.length <= maxBytes) return wav;
+  const { pcm, rate } = pcmOf(wav);
+  const k = [2, 3].find((x) => 44 + Math.ceil(pcm.length / x) * 2 <= maxBytes);
+  if (!k) throw new Error("ALIGN_FAILED: the audio is too long to time");
+  const out = new Int16Array(Math.floor(pcm.length / k));
+  for (let i = 0; i < out.length; i++) { let s = 0; for (let q = 0; q < k; q++) s += pcm[i * k + q]; out[i] = Math.round(s / k); }
+  return wavFrom(out, rate / k);
+}
+/** Whisper hears the take -> { words on OUR words, usd }. A paid call. */
+export async function whisperAlign({ openaiKey, audio, text, seconds = null, mime = "audio/wav", fetchImpl = fetch }) {
+  if (!openaiKey) throw new Error("ALIGN_FAILED: OPENAI key missing");
+  const wav = mime === "audio/wav", form = new FormData();
+  form.append("file", new Blob([wav ? wavUnder(audio) : audio], { type: mime }), wav ? "voice.wav" : "voice.mp3");
+  form.append("model", "whisper-1"); form.append("response_format", "verbose_json"); form.append("timestamp_granularities[]", "word");
+  const res = await fetchImpl("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: `Bearer ${openaiKey}` }, body: form, signal: AbortSignal.timeout(180_000) });
+  if (!res.ok) throw new Error(`ALIGN_FAILED: whisper ${res.status} ${(await res.text().catch(() => "")).slice(0, 200)}`);
+  const j = await res.json();
+  const words = wordsFromHeard(text, (j.words ?? []).map((w) => ({ w: w.word, s: Number(w.start), e: Number(w.end) })));
+  return { words, usd: Number(((Number(seconds) || Number(j.duration) || words.at(-1).e) * WHISPER_USD_PER_SECOND).toFixed(6)) };
+}
+
+/** Word times for a take: ElevenLabs forced alignment, else `hear` (a free local transcriber) or OpenAI Whisper.
+ *  -> { words, usd, by } */
+export async function timeWords({ elevenKey, openaiKey, hear = null, audio, text, seconds = null, mime = "audio/wav", log = () => {}, align = forcedAlign, whisper = whisperAlign, sleep }) {
+  let first = null;
+  if (elevenKey) {
+    try { const a = await withRetry(() => align({ elevenKey, audio, text, seconds, mime }), { waits: [2000], sleep, log }); return { words: a.words, usd: a.usd, by: "elevenlabs" }; }
+    catch (e) { first = e; log(`[voice] ElevenLabs could not time the take (${String(e?.message ?? e).slice(0, 160)}): the backup times it`); }
+  }
+  if (hear) return { words: wordsFromHeard(text, await hear()), usd: 0, by: "local" };
+  if (!openaiKey) throw first ?? new Error("ALIGN_FAILED: no service to time the words");
+  const a = await withRetry(() => whisper({ openaiKey, audio, text, seconds, mime }), { sleep, log });
+  return { words: a.words, usd: a.usd, by: "whisper" };
+}
 /** (kept for the first tests) just the words */
 export async function forcedAlignWords(args) { return (await forcedAlign(args)).words; }
 
@@ -263,10 +378,10 @@ export function chunkText(text, max = 3500) {
 /** A take of any length: one Gemini call per chunk, one after another, joined. -> geminiSpeak's shape + chunks */
 export async function geminiSpeakLong({ apiKey, text, voice, style = "", model = DEFAULT_GEMINI_MODEL, client = null, maxChars = 3500, gap = 0.3 }) {
   const pieces = chunkText(text, maxChars);
-  if (pieces.length === 1) return { ...(await geminiSpeak({ apiKey, text: pieces[0], voice, style, model, client })), chunks: 1 };
+  if (pieces.length === 1) return { ...(await withRetry(() => geminiSpeak({ apiKey, text: pieces[0], voice, style, model, client }), { log: console.log })), chunks: 1 };
   const ai = client ?? (await sdkClient(apiKey));
   const takes = [];
-  for (const p of pieces) takes.push(await geminiSpeak({ apiKey, text: p, voice, style, model, client: ai }));
+  for (const p of pieces) takes.push(await withRetry(() => geminiSpeak({ apiKey, text: p, voice, style, model, client: ai }), { log: console.log }));
   const { wav } = joinWavs(takes.map((t) => t.wav), gap);
   const sum = (k) => takes.reduce((a, t) => a + t[k], 0);
   return { wav, seconds: wavInfo(wav).seconds, tokens: sum("tokens"), usd: +sum("usd").toFixed(6), usdFrom2027: +sum("usdFrom2027").toFixed(6), model, voice, chunks: takes.length };

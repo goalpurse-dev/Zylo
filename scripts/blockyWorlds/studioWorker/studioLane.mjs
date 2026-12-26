@@ -56,9 +56,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === HERE) {
     const { ledger } = await import("../studio/ledger.mjs");
     const { restStudio, runStudioJob } = await import("./studioJobs.mjs");
     const db = restStudio({ url: cfg.supabaseUrl, key: cfg.serviceKey });
-    const { geminiGate } = await import("./geminiGate.mjs");
-    const steps = makeSteps({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, geminiKey: cfg.geminiKey,
-      geminiFor: geminiGate({ supabaseUrl: cfg.supabaseUrl, serviceKey: cfg.serviceKey, geminiKey: cfg.geminiKey }) });
+    const { voiceTools } = await import("./geminiGate.mjs");
+    const steps = makeSteps({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, ...voiceTools(cfg) });
     // the parent's worker id: the job row was claimed under it (every write checks it)
     out = await runStudioJob(job, { db, steps, makeLedger: ledger, workDir: cfg.workDir, workerId, anthropicKey: cfg.anthropicKey, keepWork: cfg.keepWork, log: say });
   } catch (e) {

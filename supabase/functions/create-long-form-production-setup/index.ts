@@ -35,6 +35,7 @@ import { requireUser } from "../shared/auth.ts";
 import { estimateLongFormProjectQuote, type RenderTier } from "../_shared/longFormProjectQuote.ts";
 import { loadLongFormTier } from "../_shared/longFormTierAccess.ts";
 import { RECIPE_BEATS_PER_MINUTE } from "../../../src/lib/longFormPipelineConstants.ts";
+import { voiceGate, VOICE_DOWN_MESSAGE } from "../_shared/voice/status.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -104,6 +105,10 @@ Deno.serve(async (req) => {
       : profileError.message?.includes("INCOMPLETE_SETUP") || profileError.message?.includes("INVALID_TIER") ? 400 : 500;
     return err(req, "Could not save your production settings.", status, { reason: profileError.message });
   }
+
+  // (2026-12-26) no voice service can speak: said here, before a credit is held (an unreadable log never blocks)
+  const voice = await voiceGate(admin, { mode: Deno.env.get("GEMINI_TTS_ACCESS"), geminiKey: Deno.env.get("GEMINI_API_KEY") } as any);
+  if (!voice.ok) { console.warn("[create-long-form-production-setup] refused, no voice:", voice.why); return err(req, VOICE_DOWN_MESSAGE, 503, { code: "VOICE_DOWN" }); }
 
   const { data: reservation, error: reservationError } = await admin.rpc("reserve_long_form_project_credits", {
     p_project_id: projectId, p_user_id: user.id, p_generation_profile_id: profile.id,

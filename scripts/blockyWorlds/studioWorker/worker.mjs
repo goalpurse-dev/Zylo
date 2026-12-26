@@ -87,9 +87,9 @@ const { restStudio } = await import("./studioJobs.mjs");
 const { startLane } = await import("./studioLane.mjs");
 const studioDb = restStudio({ url: cfg.supabaseUrl, key: cfg.serviceKey });
 let studioSweptAt = 0;
-const { geminiGate } = await import("./geminiGate.mjs");
-const steps = makeSteps({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, geminiKey: cfg.geminiKey,
-  geminiFor: geminiGate({ supabaseUrl: cfg.supabaseUrl, serviceKey: cfg.serviceKey, geminiKey: cfg.geminiKey }) });
+const { voiceTools } = await import("./geminiGate.mjs");
+const voice = voiceTools(cfg);
+const steps = makeSteps({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, ...voice });
 // the Blender kit engine (blenderKit/workerSteps.mjs): OFF by default, owner-only. Used for a run only when
 // BLOCKY_WORLDS_RENDER_ENGINE=blender AND the run's user is in BLOCKY_WORLDS_BLENDER_OWNER_IDS; everyone else keeps Studio
 const { makeBlenderSteps, pickSteps } = await import("../blenderKit/workerSteps.mjs");
@@ -99,7 +99,7 @@ const blenderSteps = makeBlenderSteps({ base: steps, anthropicKey: cfg.anthropic
 let threejsSteps = null, stepsForRun = null;
 try {
   const T = await import("../../threejsEngine/switch/workerSteps.mjs");
-  threejsSteps = T.makeThreejsSteps({ base: steps, anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, cfg: STUDIO, ...(process.env.THREEJS_FINAL_ON === "local" ? { finalOn: "local" } : {}) });   // (local test mode: the laptop GPU)
+  threejsSteps = T.makeThreejsSteps({ base: steps, anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, voice, cfg: STUDIO, ...(process.env.THREEJS_FINAL_ON === "local" ? { finalOn: "local" } : {}) });   // (local test mode: the laptop GPU)
   stepsForRun = T.stepsForRun;
   if (T.threejsOwners().length) say(`Three.js engine ON for ${T.threejsOwners().length} owner id(s) only`);
 } catch (e) { say(`Three.js engine not loaded (everyone keeps today's engine): ${e?.message ?? e}`); }
@@ -150,7 +150,7 @@ async function checkBalances(where) {
 checkBalances("start-up");
 // (owner 2026-12-02) ORDER HEALTH (health.mjs): the checks the API reads before charging, the 3-in-a-row outage switch
 const HEALTH = await import("./health.mjs").catch((e) => { say(`health checks not loaded: ${e?.message ?? e}`); return null; });
-const healthNow = async () => { try { if (!HEALTH || !threejsSteps) return; const C = await import("../../threejsEngine/pod/client.mjs"); await HEALTH.healthCheck({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, podBalance: C.podBalance, bundleUrl: () => C.bundleUrl(), say }); } catch (e) { say(`health check skipped: ${e?.message ?? e}`); } };
+const healthNow = async () => { try { if (!HEALTH || !threejsSteps) return; const C = await import("../../threejsEngine/pod/client.mjs"); await HEALTH.healthCheck({ anthropicKey: cfg.anthropicKey, elevenKey: cfg.elevenKey, geminiKey: cfg.geminiKey, podBalance: C.podBalance, bundleUrl: () => C.bundleUrl(), say }); } catch (e) { say(`health check skipped: ${e?.message ?? e}`); } };
 const sweepPods = () => threejsSteps?.sweepPods?.({ maxMin: 40, log: say }).then((n) => n && say(`render pods swept: ${n}`)).catch((e) => say(`render pod sweep skipped: ${e?.message ?? e}`));
 sweepPods();
 let hello = 0, idleNote = 0;

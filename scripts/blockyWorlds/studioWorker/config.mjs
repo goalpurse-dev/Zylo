@@ -16,6 +16,8 @@ export const OPTION_NAMES = Object.freeze(["BLOCKY_WORLDS_STUDIO_ENDPOINT", "BLO
   "BLOCKY_WORLDS_RENDER_ENGINE", "BLOCKY_WORLDS_BLENDER_OWNER_IDS", "BLOCKY_WORLDS_KIT_DIR",
   // In This Town on Gemini (owner-only): without the key every run keeps the ElevenLabs narrator
   "GEMINI_API_KEY", "GEMINI_TTS_ACCESS", "BLOCKY_WORLDS_OWNER_EMAILS",
+  // times a Gemini take's words when ElevenLabs is out of credits (Whisper, about $0.01 a video)
+  "OPENAI_API_KEY",
   // the Three.js engine (scripts/threejsEngine/switch/workerSteps.mjs): owner ids only
   "BLOCKY_WORLDS_THREEJS_OWNER_IDS"]);
 
@@ -59,6 +61,7 @@ export function loadConfig(env = process.env, { endpointFile } = {}) {
     anthropicKey: String(env.ANTHROPIC_API_KEY).trim(),
     elevenKey: String(env.ELEVENLABS_API_KEY).trim(),
     geminiKey: String(env.GEMINI_API_KEY ?? "").trim() || null,
+    openaiKey: String(env.OPENAI_API_KEY ?? "").trim() || null,
     runpodKey: String(env.RUNPOD_API_KEY).trim(),
     endpoint,
     workerId: `${machine ? `fly-${machine}` : `local-${os.hostname()}`}-${process.pid}-${Date.now().toString(36)}`,

@@ -17,7 +17,7 @@ import { processTake } from "../studio/pace.mjs";
 import { tightenTake } from "../studio/tighten.mjs";
 import { voiceEndProblem } from "../studio/voiceEnd.mjs";
 import { chunkedVoice } from "../studio/voiceChunks.mjs";
-import { geminiTake } from "../studio/geminiVoice.mjs";
+import { narrate } from "../studio/narrate.mjs";
 import { fixAnimalCast } from "../studio/castFix.mjs";
 import { directVideo, derive, MODELS } from "../studio/agent.mjs";
 import { assemble, allChecks } from "../studio/assemble.mjs";
@@ -29,7 +29,7 @@ import { StudioStop } from "./runner.mjs";
 const FF = process.env.FFMPEG ?? "ffmpeg";
 const probe = (f) => Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", f]).toString()) || null;
 
-export function makeSteps({ anthropicKey, elevenKey, geminiKey = null, geminiFor = null, cfg = STUDIO, deps = {} }) {
+export function makeSteps({ anthropicKey, elevenKey, geminiKey = null, geminiFor = null, openaiKey = null, voiceLog = null, cfg = STUDIO, deps = {} }) {
   if (MODELS.sonnet !== cfg.model) throw new Error(`studio/agent.mjs's Sonnet is ${MODELS.sonnet}, the launch config says ${cfg.model}`);
   return {
     /** the narration (Gemini for the accounts GEMINI_TTS_ACCESS lets in, else the ElevenLabs narrator IN CHUNKS:
@@ -38,26 +38,13 @@ export function makeSteps({ anthropicKey, elevenKey, geminiKey = null, geminiFor
       const narrator = narratorFor(cfg.narrator);
       const chars = script.lines.map((l) => String(l.text).trim()).join("\n").length;
       const out = path.join(dir, "voice");
-      // GEMINI FIRST (owner 2026-12-16, owner-only: studio/geminiVoice.mjs): the same take files; ANY failure -> the
-      // ElevenLabs narrator below (the money already spent stays booked)
-      let made = null, gemini = null;
-      const spec = geminiKey && geminiFor ? await geminiFor(userId ?? run?.user_id ?? null).catch(() => null) : null;
-      if (spec) {
-        try {
-          made = await (deps.geminiTake ?? geminiTake)({ lines: script.lines, outDir: out, geminiKey, elevenKey, voice: spec,
-            check: (usd) => L.check("voice", usd), book: (key, usd) => L.add(key, usd), log });
-          gemini = made.gemini;
-          log(`[voice] template=in-this-town provider=gemini model=${gemini.model} voice=${gemini.voice} audioSeconds=${gemini.audioSeconds} tokens=${gemini.tokens} usd=${gemini.usd} alignUsd=${gemini.alignUsd}`);
-        } catch (e) {
-          made = null;
-          log(`[voice] template=in-this-town provider=gemini FAILED (${String(e?.message ?? e).slice(0, 200)}): falling back to ElevenLabs ${narrator.voiceName}`);
-        }
-      }
+      // GEMINI FIRST (owner 2026-12-16), then ElevenLabs (studio/narrate.mjs, the same for every engine).
       // THE CHUNKED VOICE (owner 2026-11-21, after two runs failed VOICE_CUT): ~400-character chunks of whole lines, each
       // chunk's end checked; a cut chunk is made again ALONE (eleven_v3 once more, then eleven_multilingual_v2); joined
       // with natural gaps into one take. A cut never fails the video (the least-cut take is used and logged).
-      if (!made) made = await (deps.chunkedVoice ?? chunkedVoice)({ lines: script.lines, outDir: out, apiKey: elevenKey, narrator,
-        check: (usd) => L.check("voice", usd), book: (usd) => L.add("voice", usd), log });
+      const { made, gemini } = await narrate({ lines: script.lines, outDir: out, userId: userId ?? run?.user_id ?? null, voice: { geminiKey, geminiFor, elevenKey, openaiKey, voiceLog }, take: deps.geminiTake,
+        check: (usd) => L.check("voice", usd), book: (key, usd) => L.add(key, usd), log,
+        eleven: () => (deps.chunkedVoice ?? chunkedVoice)({ lines: script.lines, outDir: out, apiKey: elevenKey, narrator, check: (usd) => L.check("voice", usd), book: (usd) => L.add("voice", usd), log }) });
       const v0 = await processTake({ outDir: out });
       // THE MILO TIGHTENING (owner 2026-11-18, studio/tighten.mjs): the real silences cut like the golden Milo take
       // (free; a failure keeps the take as processed)

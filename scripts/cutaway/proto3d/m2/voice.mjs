@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { REPLAY, replayVoice } from "./providers.mjs";
 import { allow, add } from "./budget.mjs";
-import { geminiSpeak, forcedAlign } from "../../../../supabase/functions/_shared/voice/provider.js";
+import { geminiSpeak, timeWords, withRetry } from "../../../../supabase/functions/_shared/voice/provider.js";
 import { MATCH_VOICE_LUFS } from "../../../../supabase/functions/_shared/voice/voiceConfig.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -94,15 +94,18 @@ export async function makeVoice({ text, sentences = null, out, ff, wt, log, sect
     // loudness (the mix stays as it is), the same mp3 format, word times from ElevenLabs forced alignment on that mp3.
     // Any failure: the ElevenLabs take below, as before (the automatic fallback), and the log says why.
     const gv = geminiVoiceOfRun();
+    let geminiWhy = null;
     if (gv) {
       let g = null;
       try {
-        g = await geminiSpeak({ apiKey: keyOf("GEMINI_API_KEY"), text: say, voice: gv.voice, style: gv.style ?? "", model: gv.model });
+        g = await withRetry(() => geminiSpeak({ apiKey: keyOf("GEMINI_API_KEY"), text: say, voice: gv.voice, style: gv.style ?? "", model: gv.model }), { log: console.log });
         const wavIn = `${mp3}.gemini.wav`;
         fs.writeFileSync(wavIn, g.wav);
         execFileSync(ff, ["-v", "error", "-y", "-i", wavIn, "-af", `loudnorm=I=${MATCH_VOICE_LUFS}:TP=-1.5:LRA=11`, "-ar", "44100", "-ac", "1", "-b:a", "128k", mp3]);
         fs.rmSync(wavIn, { force: true });
-        const al = await forcedAlign({ elevenKey: keyOf("ELEVENLABS_KEY"), audio: fs.readFileSync(mp3), mime: "audio/mpeg", text: say, seconds: g.seconds });
+        // (2026-12-26) ElevenLabs out of credits refuses the timing too: then the word check's own transcriber (free) times it
+        const hear = () => JSON.parse(execFileSync(python, [path.join(here, "transcribe.py"), mp3, ff, "small.en"], { maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "pipe"] }).toString()).words;
+        const al = await timeWords({ elevenKey: keyOf("ELEVENLABS_KEY"), hear, log: console.log, audio: fs.readFileSync(mp3), mime: "audio/mpeg", text: say, seconds: g.seconds });
         const u = +(g.usd + al.usd).toFixed(5); usd += u; add(u);
         fs.writeFileSync(wordsFile, JSON.stringify(al.words));
         if (!line) fs.writeFileSync(path.join(out, "voice.json"), JSON.stringify({ text, provider: "gemini", model: g.model, voice: g.voice, chars: text.length, audioSeconds: +g.seconds.toFixed(2), tokens: g.tokens, geminiUsd: g.usd, alignUsd: al.usd, usd }, null, 1));
@@ -110,7 +113,7 @@ export async function makeVoice({ text, sentences = null, out, ff, wt, log, sect
         console.log(`[voice] template=cutaway provider=gemini model=${g.model} voice=${g.voice} audio_seconds=${g.seconds.toFixed(2)} tokens=${g.tokens} usd=${u} usd_from_2027=${(g.usdFrom2027 + al.usd).toFixed(5)}`);
         return;
       } catch (e) {
-        const why = String(e?.message ?? e).slice(0, 200);
+        const why = geminiWhy = String(e?.message ?? e).slice(0, 200);
         // a Gemini take that was made (and paid) before the failure still counts
         const paid = g ? g.usd : 0;
         if (paid) { usd += paid; add(paid); }
@@ -124,7 +127,7 @@ export async function makeVoice({ text, sentences = null, out, ff, wt, log, sect
       method: "POST", headers: { "xi-api-key": key, "Content-Type": "application/json" },
       body: JSON.stringify({ text: say, model_id: model, voice_settings: { stability: 0.3, similarity_boost: 0.75, style: 0.45, use_speaker_boost: true, speed: 1.1 }, ...(prev ? { previous_text: prev } : {}), ...(next ? { next_text: next } : {}) }),
     });
-    if (!res.ok) throw new Error(`voice failed (not billed): ${res.status} ${(await res.text()).slice(0, 300)}`);
+    if (!res.ok) throw new Error(`voice failed (not billed): ${res.status} ${(await res.text()).slice(0, 300)}${geminiWhy ? ` (Gemini failed first: ${geminiWhy})` : ""}`);
     const chars = Number(res.headers.get("character-cost")) || say.length;
     const u = +(chars * PER_CHAR).toFixed(4); usd += u; add(u);
     const body = await res.json();

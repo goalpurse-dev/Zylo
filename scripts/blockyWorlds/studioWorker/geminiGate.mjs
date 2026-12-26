@@ -4,6 +4,7 @@
 // the Auth admin REST API (the worker has no supabase-js). Fails closed: any error = ElevenLabs.
 //   geminiGate({ supabaseUrl, serviceKey, geminiKey }) -> async (userId) => voice spec | null
 import { geminiForUserId } from "../../../supabase/functions/_shared/voice/access.js";
+import { voiceRow } from "../../../supabase/functions/_shared/voice/status.js";
 import { townGeminiVoice } from "../studio/geminiVoice.mjs";
 import { VOICE_CONFIG } from "../../../supabase/functions/_shared/voice/voiceConfig.js";
 
@@ -14,6 +15,16 @@ export function restAdmin({ supabaseUrl, serviceKey, fetchImpl = fetch }) {
       if (!r.ok) throw new Error(`auth admin ${r.status}`);
       return { data: { user: await r.json() }, error: null };
     } } },
+  };
+}
+
+/** what every voice step gets: the keys, the gate and the note-taker (system_logs rows, _shared/voice/status.js) */
+export function voiceTools(cfg, { fetchImpl = fetch } = {}) {
+  const { supabaseUrl, serviceKey, geminiKey, openaiKey } = cfg;
+  const H = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, "Content-Type": "application/json" };
+  return {
+    geminiKey, openaiKey, geminiFor: geminiGate({ supabaseUrl, serviceKey, geminiKey, fetchImpl }),
+    voiceLog: async (row) => { await fetchImpl(`${supabaseUrl}/rest/v1/system_logs`, { method: "POST", headers: { ...H, Prefer: "return=minimal" }, body: JSON.stringify(voiceRow(row)), signal: AbortSignal.timeout(10_000) }); },
   };
 }
 

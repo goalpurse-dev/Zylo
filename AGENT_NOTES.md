@@ -98,3 +98,9 @@ src/lib/townHandover.js, _shared/modelOverload.ts (switch re-checks itself; row 
 QuickGenerate.jsx + useQuickGenerate.js + lib/planGating.js (clips locked "Starter plan"), tests, docs/handover-2026-12-18-user-errors.md.
 Pushed to laptop-transfer + main. NOT deployed: owner runs maestro-api, director-api, zyvo-mcp, job-worker,
 runware-image, render-long-form-scene (live not diffed: CLI blocked).
+
+## Chat T: In This Town owner chat (started 2026-12-26), voices on Gemini after the 20-26 Dec ElevenLabs outage
+- Owns In This Town (scripts/threejsEngine, scripts/blockyWorlds, blocky-worlds-*) and `_shared/voice/*`. Built on laptop-transfer, NOTHING deployed; the owner runs `scripts/voice/deploy.mjs town|cutaway` and the Supabase commands.
+- Every In This Town engine now speaks through `scripts/blockyWorlds/studio/narrate.mjs` (the Three.js engine called ElevenLabs directly: the Gemini switch did nothing). Word times: ElevenLabs, else Whisper (`timeWords`).
+- `_shared/voice/status.js`: system_logs source "voice"; orders are refused before the charge when no voice works (cutaway-api, create-long-form-production-setup, the worker's health.json). ops-health has the voice and 3-in-a-row alarms.
+- Open: Long Form, 35 of 38 projects since 17 Dec stop at "the story plan stalled after 3 resumes".
